@@ -7,7 +7,7 @@ interface CalendarSidebarCalendarDialogProps {
   calendar: Calendar | null;
   open: boolean;
   deleting: boolean;
-  eventCount: number;
+  eventCount: number | null;
   onOpenChange: (open: boolean) => void;
   onSave: (name: string, color: string) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
@@ -58,7 +58,7 @@ export function CalendarSidebarCalendarDialog({
       title={deleting ? "Delete calendar?" : editing ? "Edit calendar" : "New calendar"}
       description={
         deleting
-          ? `This removes the local calendar${eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac. Google calendars are never deleted here.`
+          ? `This removes the local calendar${eventCount === null ? " and its events" : eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac. Google calendars are never deleted here.`
           : calendar?.source === "google"
             ? "Choose a local display color for this Google calendar."
             : "Choose a name and display color for this local calendar."

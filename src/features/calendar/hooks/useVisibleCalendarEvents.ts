@@ -10,9 +10,16 @@ export function useVisibleCalendarEvents(
       store.events.filter((event) => visibleCalendarIds.has(event.calendarId ?? "local-personal")),
     [store.events, visibleCalendarIds],
   );
+  const failures = useMemo(
+    () => store.failures.filter((failure) => visibleCalendarIds.has(failure.calendarId)),
+    [store.failures, visibleCalendarIds],
+  );
   const visibleStore = useMemo(
     () => ({
       events,
+      failures,
+      refreshing: store.refreshing,
+      revision: store.revision,
       loadState: store.loadState,
       subscriptionError: store.subscriptionError,
       retry: store.retry,
@@ -23,6 +30,9 @@ export function useVisibleCalendarEvents(
     }),
     [
       events,
+      failures,
+      store.refreshing,
+      store.revision,
       store.loadState,
       store.subscriptionError,
       store.retry,

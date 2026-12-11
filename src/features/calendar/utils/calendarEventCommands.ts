@@ -4,6 +4,7 @@ import type { CalendarEvent } from "../../events/event.types";
 import type { EventDraft } from "../../events/eventOverlay.types";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 import { createEventDraft } from "../../events/utils/eventForm";
+import { isRecurringOccurrence } from "../../events/utils/occurrence";
 import type { EventFocusController } from "../hooks/useEventFocus";
 import type { useEventReschedule } from "../hooks/useEventReschedule";
 import { DEFAULT_CALENDAR_ID } from "../../calendars/calendarColor";
@@ -53,6 +54,7 @@ export function createEventCommands({
       (state.mode === "closed" && selectedEvent !== null));
   const selectedEventWritable =
     selectedEvent !== null &&
+    !isRecurringOccurrence(selectedEvent) &&
     writableCalendarIds.has(selectedEvent.calendarId ?? DEFAULT_CALENDAR_ID);
   const createAtCursor = () => overlay.create(createEventDraft(selectedDate, minute, duration));
 

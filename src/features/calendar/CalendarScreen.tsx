@@ -63,7 +63,6 @@ function CalendarScreenContent({
     overlay,
     store,
     calendars,
-    visibleEvents,
     visibleStore,
     reschedule,
     manipulation,
@@ -77,6 +76,8 @@ function CalendarScreenContent({
     searchShortcut,
     search,
     searchLoading,
+    library,
+    timelineEvents,
     searchError,
     searchBlocked,
     statusbarActive,
@@ -106,8 +107,8 @@ function CalendarScreenContent({
                 settingsShortcut={settingsShortcut}
                 calendar={{
                   selectedDate,
-                  events: visibleEvents,
-                  allEvents: store.events,
+                  events: timelineEvents,
+                  allEvents: library.loaded && !library.loading ? library.events : null,
                   calendars: calendars.calendars,
                   calendarError: calendars.error,
                   calendarLoading: calendars.loading,

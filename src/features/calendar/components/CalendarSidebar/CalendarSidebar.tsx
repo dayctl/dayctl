@@ -21,7 +21,8 @@ import "./CalendarSidebar.css";
 export interface CalendarSidebarProps {
   selectedDate: Date;
   events: readonly CalendarEvent[];
-  allEvents: readonly CalendarEvent[];
+  /** Every event once loaded, otherwise null. */
+  allEvents: readonly CalendarEvent[] | null;
   calendars: readonly Calendar[];
   calendarError: string | null;
   calendarLoading: boolean;
@@ -181,9 +182,9 @@ export function CalendarSidebar({
         deleting={dialog?.mode === "delete"}
         open={dialog !== null}
         eventCount={
-          selectedCalendar
+          selectedCalendar && allEvents
             ? allEvents.filter((event) => event.calendarId === selectedCalendar.id).length
-            : 0
+            : null
         }
         onOpenChange={(open) => {
           if (!open) setDialog(null);

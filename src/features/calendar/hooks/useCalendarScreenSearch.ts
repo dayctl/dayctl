@@ -4,7 +4,7 @@ import { useGlobalSearch } from "../../../app/search/hooks/useGlobalSearch";
 import type { CommandId } from "../../../app/commands/command.types";
 import type { CalendarEventActions } from "./useCalendarEventActions";
 import type { useCalendarCommands } from "./useCalendarCommands";
-import type { useCalendarEvents } from "../../events/hooks/useCalendarEvents";
+import type { useEventLibrary } from "../../events/hooks/useEventLibrary";
 import type { useCalendars } from "../../calendars/useCalendars";
 import type { DateFormat } from "../../../shared/dateFormat";
 import type { TimeFormat } from "../../../shared/formatters";
@@ -18,7 +18,7 @@ interface CalendarScreenSearchOptions {
   blocked: boolean;
   keyboard: ReturnType<typeof useCalendarCommands>;
   actions: CalendarEventActions;
-  store: ReturnType<typeof useCalendarEvents>;
+  library: ReturnType<typeof useEventLibrary>;
   calendars: ReturnType<typeof useCalendars>;
   dateFormat: DateFormat;
   timeFormat: TimeFormat;
@@ -26,7 +26,7 @@ interface CalendarScreenSearchOptions {
 }
 
 export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
-  const { open, setOpen, blocked, keyboard, actions, store, calendars, run } = options;
+  const { open, setOpen, blocked, keyboard, actions, library, calendars, run } = options;
   const application = useCalendarApplicationCommands((id) => {
     if (id === "search.open") {
       if (!blocked) setOpen(true);
@@ -37,7 +37,7 @@ export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
   const search = useGlobalSearch({
     open,
     onOpenChange: setOpen,
-    events: store.events,
+    events: library.events,
     calendars: calendars.calendars,
     commands: { ...keyboard.commands, ...application.commands },
     blocked,

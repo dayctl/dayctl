@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { CalendarEvent, CreateEventInput, UpdateEventInput } from "../event.types";
+import type {
+  CalendarEvent,
+  CreateEventInput,
+  EventDateWindow,
+  UpdateEventInput,
+} from "../event.types";
 import type { EventRepository } from "../repositories/eventRepository";
 
-import { errorMessage } from "../utils/errorMessage";
+import { assertSingleEventId } from "../utils/occurrence";
 import { validateEvent } from "../utils/eventValidation";
 import { applicationOperationLock } from "../../../shared/applicationOperationLock";
+import { useEventRanges } from "./useEventRanges";
 
 type LoadState =
   { status: "loading" } | { status: "ready" } | { status: "failed"; message: string };
 
-export function useCalendarEvents(repository: EventRepository) {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
+export function useCalendarEvents(
+  repository: EventRepository,
+  windows: readonly EventDateWindow[],
+  timeZone: string,
+) {
+  const [subscribed, setSubscribed] = useState(!repository.subscribe);
+  const ranges = useEventRanges(repository, windows, timeZone, subscribed);
+  const { store: rangeStore } = ranges;
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingOperations = useRef(0);
 
@@ -34,101 +46,97 @@ export function useCalendarEvents(repository: EventRepository) {
     return result;
   }, []);
 
-  const load = useCallback(
-    () =>
-      enqueue(async () => {
-        setEvents(await repository.list());
-        setLoadState({ status: "ready" });
-      }).catch((error: unknown) => {
-        setLoadState({
-          status: "failed",
-          message: errorMessage(error, "Unable to load events."),
-        });
-      }),
-    [enqueue, repository],
-  );
+  const refresh = useCallback(() => {
+    setRevision((current) => current + 1);
+    rangeStore.invalidate();
+  }, [rangeStore]);
 
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
-    let loading = false;
-    let reloadRequested = false;
-    const refresh = () => {
-      if (!active) return;
-      if (loading) {
-        reloadRequested = true;
-        return;
-      }
-      loading = true;
-      void load().finally(() => {
-        loading = false;
-        if (reloadRequested && active) {
-          reloadRequested = false;
-          refresh();
-        }
-      });
-    };
+
     if (repository.subscribe) {
       void repository
-        .subscribe(refresh)
+        .subscribe(() => {
+          if (active) refresh();
+        })
         .then((cleanup) => {
           if (active) {
             unlisten = cleanup;
             setSubscriptionError(null);
-            refresh();
+            setSubscribed(true);
           } else cleanup();
         })
         .catch(() => {
           if (active) {
             setSubscriptionError("Live calendar refresh is unavailable.");
-            refresh();
+            setSubscribed(true);
           }
         });
-    } else {
-      refresh();
     }
+
     return () => {
       active = false;
       unlisten?.();
     };
-  }, [load, repository]);
+  }, [refresh, repository]);
 
   const retry = useCallback(() => {
-    setLoadState({ status: "loading" });
-    void load();
-  }, [load]);
+    if (subscriptionError) refresh();
+    rangeStore.retry();
+  }, [rangeStore, refresh, subscriptionError]);
+
+  const saved = useCallback(
+    (event: CalendarEvent) => {
+      setRevision((current) => current + 1);
+      rangeStore.upsert(event);
+    },
+    [rangeStore],
+  );
 
   const createEvent = useCallback(
     (input: CreateEventInput) =>
       enqueue(async () => {
-        const saved = await repository.create(validateEvent(input));
-        setEvents((current) => [...current, saved]);
-        return saved;
+        const created = await repository.create(validateEvent(input));
+        saved(created);
+        return created;
       }),
-    [enqueue, repository],
+    [enqueue, repository, saved],
   );
 
   const updateEvent = useCallback(
     (id: string, input: UpdateEventInput) =>
       enqueue(async () => {
-        const saved = await repository.update(id, validateEvent(input));
-        setEvents((current) => current.map((event) => (event.id === id ? saved : event)));
-        return saved;
+        assertSingleEventId(id);
+        const updated = await repository.update(id, validateEvent(input));
+        saved(updated);
+        return updated;
       }),
-    [enqueue, repository],
+    [enqueue, repository, saved],
   );
 
   const deleteEvent = useCallback(
     (id: string) =>
       enqueue(async () => {
+        assertSingleEventId(id);
         await repository.delete(id);
-        setEvents((current) => current.filter((event) => event.id !== id));
+        setRevision((current) => current + 1);
+        rangeStore.remove(id);
       }),
-    [enqueue, repository],
+    [enqueue, repository, rangeStore],
   );
 
+  const loadState: LoadState = ranges.error
+    ? { status: "failed", message: ranges.error }
+    : ranges.loading
+      ? { status: "loading" }
+      : { status: "ready" };
+
   return {
-    events,
+    events: ranges.events,
+    failures: ranges.failures,
+    refreshing: ranges.refreshing,
+    revision,
     loadState,
     subscriptionError,
     retry,

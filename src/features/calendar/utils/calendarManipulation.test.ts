@@ -236,3 +236,20 @@ describe("auto-scroll", () => {
     expect(getAutoScrollStep(100, 100, 600)).toBe(-12);
   });
 });
+
+it("never grabs a recurring occurrence", () => {
+  const occurrence = {
+    id: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261209T090000",
+    title: "Standup",
+    startsAt: "2026-12-09T09:00:00.000Z",
+    endsAt: "2026-12-09T10:00:00.000Z",
+    occurrence: {
+      seriesId: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e",
+      originalStart: "20261209T090000",
+      modified: false,
+    },
+  };
+
+  expect(canGrab(occurrence, "move", "slot")).toBe(false);
+  expect(canGrab(occurrence, "resize-start", "slot")).toBe(false);
+});

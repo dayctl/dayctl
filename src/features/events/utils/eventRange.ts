@@ -1,4 +1,4 @@
-import type { CalendarEvent } from "../event.types";
+import type { CalendarEvent, EventDateWindow } from "../event.types";
 
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 
@@ -50,4 +50,15 @@ export function compareEvents(first: CalendarEvent, second: CalendarEvent): numb
 
 export function getEventsForDay(events: readonly CalendarEvent[], date: Date): CalendarEvent[] {
   return events.filter((event) => eventOccursOnDate(event, date)).sort(compareEvents);
+}
+
+export function eventOverlapsDates(event: CalendarEvent, window: EventDateWindow): boolean {
+  if (event.allDay) {
+    return event.startsAt < window.endDate && event.endsAt > window.startDate;
+  }
+
+  return (
+    Date.parse(event.startsAt) < calendarDateToLocalDate(window.endDate).getTime() &&
+    Date.parse(event.endsAt) > calendarDateToLocalDate(window.startDate).getTime()
+  );
 }

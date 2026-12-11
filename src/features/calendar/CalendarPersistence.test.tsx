@@ -73,7 +73,7 @@ it("keeps the event visible when deleting fails", async () => {
 
 it("offers a retry when storage cannot be opened", async () => {
   const repository = createMemoryEventRepository();
-  vi.spyOn(repository, "list").mockRejectedValueOnce(new Error("Unable to open."));
+  vi.spyOn(repository, "listRange").mockRejectedValueOnce(new Error("Unable to open."));
   render(
     <PreferencesProvider>
       <CalendarScreen repository={repository} />

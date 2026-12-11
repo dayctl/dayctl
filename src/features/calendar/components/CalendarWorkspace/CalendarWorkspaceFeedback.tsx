@@ -40,10 +40,11 @@ export function CalendarWorkspaceFeedback({
       <CalendarStorageNotice
         loadState={store.loadState}
         subscriptionError={store.subscriptionError}
+        failedSeries={store.failures.length}
         onRetry={store.retry}
       />
 
-      {menu && (
+      {menu && !store.events.find((event) => event.id === menu.eventId)?.occurrence && (
         <CalendarEventMenu
           target={menu}
           onClose={closeMenu}

@@ -12,11 +12,12 @@ import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import { getStartupView } from "../../../app/preferences/preferences";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 import { useCompactLayout } from "../../../shared/useCompactLayout";
-import { useCalendarEvents } from "../../events/hooks/useCalendarEvents";
 import { useEventOverlay } from "../../events/hooks/useEventOverlay";
 import type { EventRepository } from "../../events/repositories/eventRepository";
 import type { CalendarRepository } from "../../calendars/calendarRepository";
 import { useCalendars } from "../../calendars/useCalendars";
+import { useCalendarEventData } from "./useCalendarEventData";
+import { useTimelineEvents } from "./useTimelineEvents";
 import { useVisibleCalendarEvents } from "./useVisibleCalendarEvents";
 import { useCalendarCommands } from "./useCalendarCommands";
 import { useCalendarEventActions } from "./useCalendarEventActions";
@@ -45,12 +46,13 @@ export function useCalendarScreenState(
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);
   const overlay = useEventOverlay();
-  const store = useCalendarEvents(repository);
+  const { store, library } = useCalendarEventData(repository, navigation);
   const calendars = useCalendars(calendarRepository);
   const { events: visibleEvents, store: visibleStore } = useVisibleCalendarEvents(
     store,
     calendars.visibleCalendarIds,
   );
+  const timelineEvents = useTimelineEvents(library, visibleEvents, calendars.visibleCalendarIds);
   const reschedule = useEventReschedule(visibleEvents, store.updateEvent);
   const dragEnabled = !reschedule.pending && store.loadState.status === "ready";
   const manipulation = useCalendarManipulation({
@@ -140,7 +142,7 @@ export function useCalendarScreenState(
     blocked: searchBlocked,
     keyboard,
     actions,
-    store,
+    library,
     calendars,
     dateFormat: preferences.dateFormat,
     timeFormat: preferences.timeFormat,
@@ -191,7 +193,9 @@ export function useCalendarScreenState(
     setSearchOpen,
     searchBlocked,
     search,
-    searchLoading: store.loadState.status === "loading" || calendars.loading,
-    searchError: store.loadState.status === "failed" ? store.loadState.message : calendars.error,
+    library,
+    timelineEvents,
+    searchLoading: library.loading || calendars.loading,
+    searchError: library.error ?? calendars.error,
   };
 }

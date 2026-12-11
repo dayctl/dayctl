@@ -1,8 +1,30 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-import type { CalendarEvent } from "../../features/events/event.types";
+import type {
+  CalendarEvent,
+  EventRangeResult,
+  RangeFailure,
+  RecurringOccurrence,
+} from "../../features/events/event.types";
+import { EventRangeTooLargeError } from "../../features/events/repositories/eventRepository";
 import type { EventRepository } from "../../features/events/repositories/eventRepository";
+import { toNativeIpcError } from "./nativeIpcError";
+import { assertSingleEventId } from "../../features/events/utils/occurrence";
+
+interface NativeRangeItem {
+  event: CalendarEvent;
+  occurrence?: RecurringOccurrence & { id: string };
+}
+
+interface NativeRangeResult {
+  items: NativeRangeItem[];
+  failed: {
+    seriesId: string;
+    calendarId: string;
+    error: { kind: RangeFailure["kind"]; message: string };
+  }[];
+}
 
 function toError(error: unknown): never {
   throw new Error(
@@ -16,10 +38,47 @@ function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   return invoke<T>(command, args).catch(toError);
 }
 
+function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
+  return {
+    events: items.map(({ event, occurrence }) =>
+      occurrence
+        ? {
+            ...event,
+            id: occurrence.id,
+            occurrence: {
+              seriesId: occurrence.seriesId,
+              originalStart: occurrence.originalStart,
+              modified: occurrence.modified,
+            },
+          }
+        : event,
+    ),
+    failures: failed.map(({ seriesId, calendarId, error }) => ({
+      seriesId,
+      calendarId,
+      ...error,
+    })),
+  };
+}
+
 export const tauriEventRepository: EventRepository = {
   subscribe: (onChange) => listen<void>("yellowey://calendar-data-changed", () => onChange()),
   list: () => call<CalendarEvent[]>("list_events"),
+  listRange: (range) =>
+    invoke<NativeRangeResult>("list_event_range", { request: range }).then(
+      toRangeResult,
+      (reason: unknown) => {
+        const error = toNativeIpcError(reason, "Unable to access the event database.");
+        throw error.code === "INVALID_RANGE" ? new EventRangeTooLargeError(error.message) : error;
+      },
+    ),
   create: (input) => call<CalendarEvent>("create_event", { input }),
-  update: (id, input) => call<CalendarEvent>("update_event", { id, input }),
-  delete: (id) => call<void>("delete_event", { id }),
+  update: async (id, input) => {
+    assertSingleEventId(id);
+    return call<CalendarEvent>("update_event", { id, input });
+  },
+  delete: async (id) => {
+    assertSingleEventId(id);
+    return call<void>("delete_event", { id });
+  },
 };

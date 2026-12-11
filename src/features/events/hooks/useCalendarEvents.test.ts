@@ -13,8 +13,10 @@ const validEvent = {
   endsAt: "2026-12-17T10:00:00.000Z",
 };
 
+const december = [{ startDate: "2026-12-01", endDate: "2027-01-01" }];
+
 function setup(repository = createMemoryEventRepository()) {
-  return renderHook(() => useCalendarEvents(repository));
+  return renderHook(() => useCalendarEvents(repository, december, "UTC"));
 }
 
 describe("useCalendarEvents", () => {
@@ -176,7 +178,7 @@ describe("useCalendarEvents", () => {
     const repository = createMemoryEventRepository();
     const saved = await repository.create(validEvent);
     const list = vi
-      .spyOn(repository, "list")
+      .spyOn(repository, "listRange")
       .mockRejectedValueOnce(new Error("Unable to access the event database."));
     const { result } = setup(repository);
 
@@ -192,7 +194,7 @@ describe("useCalendarEvents", () => {
 
     await waitFor(() => expect(result.current.loadState.status).toBe("ready"));
     expect(result.current.events).toEqual([saved]);
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(list.mock.calls[1]).toEqual(list.mock.calls[0]);
   });
 
   it("applies rapid updates in the order they were requested", async () => {
@@ -232,5 +234,84 @@ describe("useCalendarEvents", () => {
     });
 
     expect(result.current.events).toEqual([saved]);
+  });
+
+  it("moves an event between loaded ranges and drops a deleted one from every range", async () => {
+    const repository = createMemoryEventRepository();
+    const windows = [{ startDate: "2026-12-01", endDate: "2027-02-01" }];
+    const { result } = renderHook(() => useCalendarEvents(repository, windows, "UTC"));
+    await waitFor(() => expect(result.current.loadState.status).toBe("ready"));
+    const created = await act(() => result.current.createEvent(validEvent));
+    expect(result.current.events.map((event) => event.id)).toEqual([created.id]);
+
+    await act(() =>
+      result.current.updateEvent(created.id, {
+        title: validEvent.title,
+        startsAt: "2027-01-20T09:00:00.000Z",
+        endsAt: "2027-01-20T10:00:00.000Z",
+      }),
+    );
+    expect(result.current.events[0].startsAt).toBe("2027-01-20T09:00:00.000Z");
+
+    await act(() => result.current.deleteEvent(created.id));
+    expect(result.current.events).toEqual([]);
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("refuses to change a recurring occurrence through a single-event command", async () => {
+    const repository = createMemoryEventRepository();
+    const update = vi.spyOn(repository, "update");
+    const remove = vi.spyOn(repository, "delete");
+    const { result } = setup(repository);
+    await waitFor(() => expect(result.current.loadState.status).toBe("ready"));
+    const occurrence = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000";
+
+    await expect(result.current.updateEvent(occurrence, validEvent)).rejects.toThrow(
+      "Recurring events cannot be changed yet.",
+    );
+    await expect(result.current.deleteEvent(occurrence)).rejects.toThrow(
+      "Recurring events cannot be changed yet.",
+    );
+    expect(update).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("keeps events visible and reports a failed refresh without clearing the calendar", async () => {
+    const repository = createMemoryEventRepository();
+    let notify: (() => void) | undefined;
+    repository.subscribe = (onChange) => {
+      notify = onChange;
+      return Promise.resolve(() => {});
+    };
+    await repository.create(validEvent);
+    const { result } = setup(repository);
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+
+    vi.spyOn(repository, "listRange").mockRejectedValue(new Error("Unable to access."));
+    act(() => notify?.());
+
+    await waitFor(() =>
+      expect(result.current.loadState).toEqual({ status: "failed", message: "Unable to access." }),
+    );
+    expect(result.current.events).toHaveLength(1);
+  });
+
+  it("does not request a range before the live subscription is established", async () => {
+    const repository = createMemoryEventRepository();
+    let subscribed!: (cleanup: () => void) => void;
+    repository.subscribe = () => new Promise((resolve) => (subscribed = resolve));
+    const listRange = vi.spyOn(repository, "listRange");
+    const { result } = setup(repository);
+
+    await Promise.resolve();
+    expect(listRange).not.toHaveBeenCalled();
+    expect(result.current.loadState.status).toBe("loading");
+
+    await act(() => {
+      subscribed(() => {});
+      return Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.loadState.status).toBe("ready"));
+    expect(listRange.mock.calls[0][0]).toMatchObject({ startDate: "2026-12-01" });
   });
 });

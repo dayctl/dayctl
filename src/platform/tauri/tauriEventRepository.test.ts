@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { EventRangeTooLargeError } from "../../features/events/repositories/eventRepository";
 import { tauriEventRepository } from "./tauriEventRepository";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -36,5 +37,84 @@ it("surfaces sanitized native messages and hides unstructured failures", async (
   vi.mocked(invoke).mockRejectedValueOnce('invalid args: "private title"');
   await expect(tauriEventRepository.create(input)).rejects.toThrow(
     /^Unable to access the event database\.$/,
+  );
+});
+
+it("requests a bounded range from the native layer and keeps occurrences apart", async () => {
+  const event = { id: "series", calendarId: "local-personal", ...input };
+  vi.mocked(invoke).mockResolvedValue({
+    items: [
+      { event: { id: "single", calendarId: "local-personal", ...input } },
+      {
+        event,
+        occurrence: {
+          id: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000",
+          seriesId: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e",
+          originalStart: "20261217T090000",
+          modified: true,
+        },
+      },
+    ],
+    failed: [
+      {
+        seriesId: "broken",
+        calendarId: "local-personal",
+        error: { kind: "unsupported", message: "Sub-daily recurrence cannot be expanded." },
+      },
+    ],
+  });
+  const range = { startDate: "2026-12-01", endDate: "2027-01-01", timeZone: "Europe/Prague" };
+
+  const result = await tauriEventRepository.listRange(range);
+
+  expect(vi.mocked(invoke)).toHaveBeenCalledWith("list_event_range", { request: range });
+  expect(result.events[0]).toEqual({ id: "single", calendarId: "local-personal", ...input });
+  expect(result.events[1]).toMatchObject({
+    id: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000",
+    occurrence: { seriesId: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e", modified: true },
+  });
+  expect(result.failures).toEqual([
+    {
+      seriesId: "broken",
+      calendarId: "local-personal",
+      kind: "unsupported",
+      message: "Sub-daily recurrence cannot be expanded.",
+    },
+  ]);
+});
+
+it("never sends an occurrence identifier to a single-event command", async () => {
+  const occurrence = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000";
+
+  await expect(tauriEventRepository.update(occurrence, input)).rejects.toThrow(
+    "Recurring events cannot be changed yet.",
+  );
+  await expect(tauriEventRepository.delete(occurrence)).rejects.toThrow(
+    "Recurring events cannot be changed yet.",
+  );
+  expect(vi.mocked(invoke)).not.toHaveBeenCalled();
+});
+
+it("reports a rejected range as too large with the native message", async () => {
+  vi.mocked(invoke).mockRejectedValueOnce({
+    code: "INVALID_RANGE",
+    message: "Too many occurrences in the requested range.",
+  });
+  const range = { startDate: "2026-01-01", endDate: "2026-04-01", timeZone: "UTC" };
+
+  const error: unknown = await tauriEventRepository
+    .listRange(range)
+    .catch((reason: unknown) => reason);
+
+  expect(error).toBeInstanceOf(EventRangeTooLargeError);
+  expect(error).toMatchObject({ message: "Too many occurrences in the requested range." });
+});
+
+it("hides unstructured range failures", async () => {
+  vi.mocked(invoke).mockRejectedValueOnce("private details");
+  const range = { startDate: "2026-01-01", endDate: "2026-02-01", timeZone: "UTC" };
+
+  await expect(tauriEventRepository.listRange(range)).rejects.toThrow(
+    "Unable to access the event database.",
   );
 });

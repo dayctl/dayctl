@@ -4,15 +4,17 @@ import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents"
 interface CalendarStorageNoticeProps {
   loadState: ReturnType<typeof useCalendarEvents>["loadState"];
   subscriptionError?: string | null;
+  failedSeries?: number;
   onRetry: () => void;
 }
 
 export function CalendarStorageNotice({
   loadState,
   subscriptionError,
+  failedSeries = 0,
   onRetry,
 }: CalendarStorageNoticeProps) {
-  if (loadState.status === "ready" && !subscriptionError) {
+  if (loadState.status === "ready" && !subscriptionError && failedSeries === 0) {
     return null;
   }
 
@@ -27,6 +29,12 @@ export function CalendarStorageNotice({
             Refresh
           </Button>
         </>
+      ) : loadState.status === "ready" ? (
+        <p className="m-0 text-secondary" role="status">
+          {failedSeries === 1
+            ? "A recurring event could not be shown."
+            : `${failedSeries} recurring events could not be shown.`}
+        </p>
       ) : loadState.status === "loading" ? (
         <p className="m-0 text-secondary" role="status">
           Loading events…

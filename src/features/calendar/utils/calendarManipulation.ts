@@ -56,6 +56,10 @@ export function canGrab(
   kind: CalendarEventSource["kind"],
   type: CalendarDropTarget["type"],
 ): boolean {
+  if (event.occurrence) {
+    return false;
+  }
+
   if (kind !== "move") {
     return !event.allDay && type === "slot";
   }

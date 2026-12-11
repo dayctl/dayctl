@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "../event.types";
+import { eventOverlapsDates } from "../utils/eventRange";
 import type { EventRepository } from "./eventRepository";
 
 export function createMemoryEventRepository(): EventRepository {
@@ -16,6 +17,11 @@ export function createMemoryEventRepository(): EventRepository {
 
   return {
     list: () => run(() => [...events.values()]),
+    listRange: (range) =>
+      run(() => ({
+        events: [...events.values()].filter((event) => eventOverlapsDates(event, range)),
+        failures: [],
+      })),
     create: (input) =>
       run(() => {
         const event = {

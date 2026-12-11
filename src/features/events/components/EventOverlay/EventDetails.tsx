@@ -9,6 +9,7 @@ import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
+import { isRecurringOccurrence } from "../../utils/occurrence";
 
 interface EventDetailsProps {
   event: CalendarEvent;
@@ -25,7 +26,10 @@ interface EventDetailsProps {
 export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const calendar = calendars.find((item) => item.id === event.calendarId);
-  const readOnly = !calendar || !["owner", "writer"].includes(calendar.accessLevel);
+  const readOnly =
+    !calendar ||
+    !["owner", "writer"].includes(calendar.accessLevel) ||
+    isRecurringOccurrence(event);
 
   useLayoutEffect(() => {
     ref.current?.focus({ preventScroll: true });
