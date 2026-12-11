@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Improved:** Calendar synchronization preserves queued changes across provider schema upgrades.
+
 ## 0.1.10
 
 - **Improved:** Reproducible CI preflight and release build validation.
