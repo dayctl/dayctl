@@ -1,6 +1,6 @@
 # Recurrence
 
-The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range` only: no IPC command creates or edits a series, and the interface does not render an occurrence yet. Google calendars are unaffected and keep synchronizing expanded instances ([calendar providers](calendar-providers.md)).
+The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range` only: no IPC command creates or edits a series, and the interface draws an occurrence read-only. See [frontend](frontend.md). Google calendars are unaffected and keep synchronizing expanded instances ([calendar providers](calendar-providers.md)).
 
 Expansion reads SQLite and computes in memory. It never touches the network.
 

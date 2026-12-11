@@ -46,7 +46,7 @@ export function useCalendarScreenState(
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);
   const overlay = useEventOverlay();
-  const { store, library } = useCalendarEventData(repository, navigation);
+  const { store, library, onShowLaterOccurrences } = useCalendarEventData(repository, navigation);
   const calendars = useCalendars(calendarRepository);
   const { events: visibleEvents, store: visibleStore } = useVisibleCalendarEvents(
     store,
@@ -195,6 +195,7 @@ export function useCalendarScreenState(
     search,
     library,
     timelineEvents,
+    onShowLaterOccurrences,
     searchLoading: library.loading || calendars.loading,
     searchError: library.error ?? calendars.error,
   };

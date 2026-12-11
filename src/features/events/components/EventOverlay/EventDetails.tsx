@@ -1,4 +1,4 @@
-import { AlignLeft, CalendarDays, MapPin, X } from "lucide-react";
+import { AlignLeft, CalendarDays, MapPin, Repeat, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -71,6 +71,16 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
 
         <EventDetailsTime event={event} />
         {calendar && <EventDetailsText icon={CalendarDays} label="Calendar" text={calendar.name} />}
+
+        {event.occurrence && (
+          <EventDetailsText
+            icon={Repeat}
+            label="Repeats"
+            text={
+              event.occurrence.modified ? "Repeating event, changed occurrence" : "Repeating event"
+            }
+          />
+        )}
 
         {event.location && (
           <EventDetailsText icon={MapPin} label="Location" text={event.location} />

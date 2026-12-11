@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { getRenderedWindow } from "./calendarRenderedRange";
+import {
+  getLaterTimelineEnd,
+  getRenderedWindow,
+  getTimelineWindow,
+  TIMELINE_DAYS,
+} from "./calendarRenderedRange";
 
 const friday = new Date(2026, 11, 11);
 
@@ -41,5 +46,22 @@ describe("rendered window", () => {
       startDate: "2027-03-01",
       endDate: "2027-03-07",
     });
+  });
+
+  it("loads occurrences for the next Timeline days after the selected date", () => {
+    expect(getTimelineWindow(friday, null)).toEqual({
+      startDate: "2026-12-11",
+      endDate: "2027-03-13",
+    });
+    expect(TIMELINE_DAYS).toBe(92);
+  });
+
+  it("extends the Timeline window in steps and never past its maximum", () => {
+    const first = getTimelineWindow(friday, null);
+    const second = getTimelineWindow(friday, getLaterTimelineEnd(first));
+
+    expect(second).toEqual({ startDate: "2026-12-11", endDate: "2027-06-13" });
+    expect(getTimelineWindow(friday, "2040-01-01").endDate).toBe("2028-12-12");
+    expect(getTimelineWindow(friday, "2026-12-20").endDate).toBe("2027-03-13");
   });
 });

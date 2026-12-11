@@ -2,6 +2,7 @@ import type { CalendarEvent } from "../../../events/event.types";
 
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
+import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
 import { formatEventRange } from "./timelineFormat";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
 
@@ -23,6 +24,7 @@ export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: Tim
       className="flex min-h-control-regular w-full min-w-0 cursor-pointer items-start gap-2 rounded-control border-0 bg-transparent px-2 py-1.5 text-left text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[selected=true]:bg-accent-subtle compact:min-h-control-touch pointer-coarse:min-h-control-touch"
       data-selected={selected}
       data-timeline-event={event.id}
+      aria-label={event.occurrence ? `${event.title}, repeats` : undefined}
       aria-pressed={selected}
       onClick={() => onSelect(event, occurrenceDate)}
       onDoubleClick={() => onSelect(event, occurrenceDate, true)}
@@ -40,6 +42,7 @@ export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: Tim
 
         <span className="truncate text-xs tabular-nums text-secondary">
           {formatEventRange(event, timeFormat, dateFormat)}
+          {event.occurrence && <EventRepeatIcon className="ml-1 inline-block align-[-2px]" />}
         </span>
       </span>
     </button>

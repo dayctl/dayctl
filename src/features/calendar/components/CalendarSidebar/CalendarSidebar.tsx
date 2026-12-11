@@ -21,6 +21,7 @@ import "./CalendarSidebar.css";
 export interface CalendarSidebarProps {
   selectedDate: Date;
   events: readonly CalendarEvent[];
+  onShowLaterOccurrences?: () => void;
   /** Every event once loaded, otherwise null. */
   allEvents: readonly CalendarEvent[] | null;
   calendars: readonly Calendar[];
@@ -50,6 +51,7 @@ const monthFormatter = new Intl.DateTimeFormat("en", {
 export function CalendarSidebar({
   selectedDate,
   events,
+  onShowLaterOccurrences,
   allEvents,
   calendars,
   calendarError,
@@ -141,6 +143,7 @@ export function CalendarSidebar({
           <Timeline
             selectedDate={selectedDate}
             events={events}
+            onShowLater={onShowLaterOccurrences}
             selectedEventId={selectedEventId}
             onSelectEvent={onSelectEvent}
             showHeading={false}

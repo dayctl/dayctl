@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { CalendarEvent } from "../../../events/event.types";
 import { eventOccursOnDate, getEventStart } from "../../../events/utils/eventRange";
 import { TimelineEvent } from "./TimelineEvent";
+import { Button } from "../../../../design-system/components";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 
 import { groupTimelineEvents } from "./timelineEvents";
@@ -15,6 +16,7 @@ interface TimelineProps {
   emptyText?: string;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
   showHeading?: boolean;
+  onShowLater?: () => void;
 }
 
 export function Timeline({
@@ -24,6 +26,7 @@ export function Timeline({
   emptyText = "No upcoming events",
   onSelectEvent,
   showHeading = true,
+  onShowLater,
 }: TimelineProps) {
   const groups = useMemo(() => groupTimelineEvents(events, selectedDate), [events, selectedDate]);
   const dateFormat = useDateFormat();
@@ -62,6 +65,12 @@ export function Timeline({
             </section>
           ))}
         </div>
+      )}
+
+      {onShowLater && (
+        <Button variant="neutral" onClick={onShowLater}>
+          Show later occurrences
+        </Button>
       )}
     </section>
   );

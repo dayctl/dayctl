@@ -274,7 +274,8 @@
 
 @container (height < 16px) {
   .time-grid__event-title,
-  .time-grid__event-time {
+  .time-grid__event-time,
+  .time-grid__event-repeat {
     display: none;
   }
   .time-grid__event::before {

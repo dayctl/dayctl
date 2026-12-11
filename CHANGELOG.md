@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Added:** Recurring event occurrences appear in every calendar view and the Timeline with a repeat icon, and open read-only details.
 - **Improved:** The calendar grid loads events by visible period.
 - **Improved:** Calendar synchronization preserves queued changes across provider schema upgrades.
 

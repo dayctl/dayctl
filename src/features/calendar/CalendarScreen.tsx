@@ -78,6 +78,7 @@ function CalendarScreenContent({
     searchLoading,
     library,
     timelineEvents,
+    onShowLaterOccurrences,
     searchError,
     searchBlocked,
     statusbarActive,
@@ -108,6 +109,7 @@ function CalendarScreenContent({
                 calendar={{
                   selectedDate,
                   events: timelineEvents,
+                  onShowLaterOccurrences,
                   allEvents: library.loaded && !library.loading ? library.events : null,
                   calendars: calendars.calendars,
                   calendarError: calendars.error,

@@ -84,7 +84,7 @@ export function createEventCommands({
     },
     "event.copy": {
       label: "Copy selected event",
-      enabled: selectedEvent !== null && !busy,
+      enabled: selectedEvent !== null && !isRecurringOccurrence(selectedEvent) && !busy,
       execute: () => selectedEvent && copy(selectedEvent),
     },
     "event.paste": {

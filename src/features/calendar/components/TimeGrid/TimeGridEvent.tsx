@@ -6,6 +6,7 @@ import { clipGridInterval, getGridIntervalStyle } from "../../utils/timeGridGeom
 import type { TimeGridRange } from "../../utils/timeGridGeometry";
 import type { PositionedEvent } from "../../utils/timeGridLayout";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
+import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
 import { EventHint } from "../EventHint/EventHint";
 
 interface TimeGridEventProps {
@@ -53,12 +54,12 @@ export function TimeGridEvent({
       data-gesture="event"
       data-date={getDateKey(date)}
       data-selected={selected}
-      data-draggable="true"
+      data-draggable={event.occurrence ? undefined : "true"}
       data-dragging={dragging || undefined}
       data-clipped-start={interval.clippedStart || undefined}
       data-clipped-end={interval.clippedEnd || undefined}
       aria-pressed={selected}
-      aria-label={`${event.title}, ${startLabel} to ${endLabel}`}
+      aria-label={`${event.title}, ${startLabel} to ${endLabel}${event.occurrence ? ", repeats" : ""}`}
       title={event.title}
       style={{
         ...style,
@@ -75,9 +76,14 @@ export function TimeGridEvent({
         onSelect(event, date, true);
       }}
     >
-      <span className="time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold">
+      <span
+        className={`time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold${event.occurrence ? " pr-4" : ""}`}
+      >
         {event.title}
       </span>
+      {event.occurrence && (
+        <EventRepeatIcon className="time-grid__event-repeat absolute right-1 top-1" />
+      )}
 
       <span className="time-grid__event-time overflow-hidden text-ellipsis whitespace-nowrap tabular-nums text-secondary">
         {startLabel} – {endLabel}

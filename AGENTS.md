@@ -56,3 +56,12 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 - Preserve keyboard accessibility, touch behavior and both color themes.
 - Do not refactor unrelated modules without a concrete reason.
 - Remove obsolete implementations after replacing them.
+
+## Code comments
+
+- Prefer self-explanatory code over comments.
+- Use descriptive names, explicit types, and small, focused functions.
+- Do not add routine JSDoc, Rustdoc, or inline comments.
+- Keep necessary explanations of non-obvious invariants, security constraints, and compatibility requirements.
+- Never add comments describing implementation history, task numbers, or planned phases.
+- Keep architectural explanations in `docs/`.

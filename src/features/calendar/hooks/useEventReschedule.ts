@@ -51,7 +51,7 @@ export function useEventReschedule(
   }
 
   async function reschedule(before: CalendarEvent, input: CreateEventInput) {
-    if (saving.current) {
+    if (saving.current || before.occurrence) {
       return;
     }
 

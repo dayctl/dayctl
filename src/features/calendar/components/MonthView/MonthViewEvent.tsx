@@ -5,6 +5,7 @@ import type { CalendarEvent } from "../../../events/event.types";
 import { getEventEnd, getEventStart } from "../../../events/utils/eventRange";
 import { addCalendarDays, calendarDaysBetween } from "../../../events/utils/eventDate";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
+import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
 import { EventHint } from "../EventHint/EventHint";
 
 interface MonthViewEventProps {
@@ -67,11 +68,11 @@ export function MonthViewEvent({
       data-event-last-date={endKey}
       data-first={rangeStart === startKey}
       data-last={rangeEnd === endKey || (!event.allDay && endKey < rangeEnd)}
-      data-draggable="true"
+      data-draggable={event.occurrence ? undefined : "true"}
       data-selected={selected}
       aria-pressed={selected}
       title={event.title}
-      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${event.title}`}
+      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${event.title}${event.occurrence ? ", repeats" : ""}`}
       onClick={(click) => {
         click.stopPropagation();
         onSelect(event, dateAt(click.clientX, click.currentTarget.getBoundingClientRect()));
@@ -97,6 +98,7 @@ export function MonthViewEvent({
       <span className="month-view__title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium">
         {event.title}
       </span>
+      {event.occurrence && <EventRepeatIcon className="shrink-0 compact:hidden" />}
 
       <EventHint eventId={event.id} date={key} />
     </button>
