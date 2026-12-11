@@ -1,6 +1,6 @@
 # Development rules
 
-Details: [docs/architecture.md](docs/architecture.md), [docs/design-system.md](docs/design-system.md).
+Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [design system](docs/design-system.md), [development](docs/development.md).
 
 ## Mandatory
 
@@ -10,7 +10,7 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/design-system.md](d
 - One source of truth. Views come from `features/calendar/utils/calendarViews.ts`, date primitives from `shared/calendarDate.ts`, formatters from `shared/formatters.ts`.
 - Name internal components after their parent: `CalendarToolbarHeading`, not `Heading`.
 - Named exports, type-only imports, no `any`, no commented-out code, no dead code.
-- One responsibility per file. Review files over 150 lines; over 200 needs a reason listed in the architecture doc.
+- One responsibility per file. Review files over 150 lines; over 200 needs a reason listed in [development](docs/development.md#file-size-exceptions). Do not split cohesive code only to meet a number.
 - Date-only values (`YYYY-MM-DD`), local wall-clock time and absolute timestamps are different things. Never convert between them implicitly. All-day end dates are exclusive.
 - Events are read and written only through `EventRepository`. SQL lives only in `src-tauri`; expose no generic query command and never fall back to temporary storage in a production build.
 - Schema changes are new migrations. Never edit a released migration or discard user data.
@@ -19,9 +19,22 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/design-system.md](d
 - Do not change a test to accept an accidental behavior change.
 - Keep the docs accurate in the same change.
 
+## Writing
+
+- Use plain, readable technical English. Describe current behavior and contracts, not how the work was done.
+- Keep task IDs, phase names, agent reports and prompt references out of source and public documents.
+- Use descriptive names. Comment only constraints, invariants, security decisions and behavior the code cannot express.
+- Keep one document per topic, close to what it describes; link instead of repeating. Remove obsolete comments and documents.
+- Do not claim production readiness, compliance or availability without evidence. Keep unfinished features inaccessible.
+
+## Dependencies and commits
+
+- Add a dependency only when it is justified, with a locked version.
+- Use lowercase Conventional Commits without scopes.
+
 ## Changelog and releases
 
-- Maintain the root `CHANGELOG.md`; record completed user-visible changes under `Unreleased`.
+- Maintain the root `CHANGELOG.md`, organized by version without release dates; record completed user-visible changes under `Unreleased`.
 - Use supported entry types and short English descriptions. Consolidate related entries and avoid duplicates.
 - Don't document unfinished work as released. Preserve historical entries unless correcting a factual error.
 - Use `pnpm release:prepare patch|minor|major` for version changes.
@@ -39,7 +52,7 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/design-system.md](d
 - Move code into shared only when it has a clear shared responsibility.
 - Keep native APIs behind platform adapters.
 - Prefer composition over inheritance and unnecessary abstraction.
-- Add regression tests when fixing bugs.
+- Add regression tests for behavior changes and bug fixes.
 - Preserve keyboard accessibility, touch behavior and both color themes.
 - Do not refactor unrelated modules without a concrete reason.
 - Remove obsolete implementations after replacing them.

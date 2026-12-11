@@ -54,3 +54,41 @@ Playwright uses WebKit, Vite's development app, fixed date/preferences and exist
 CI stages are named in output. For license failures, confirm the frontend build passed before `pnpm licenses:generate`; inspect `scripts/licenses/` and keep generated reports ignored. For Rust failures, check the exact rust-toolchain file and Cargo lock, then rerun `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` and `pnpm check`. WebKit traces/screenshots are retained for seven days only on failed GitHub Actions runs; they contain deterministic fixture data.
 
 CI runs on the GitHub-hosted `xcode-27` arm64 image. GitHub updates hosted image patches over time; local SDK patch versions may differ. The image includes Xcode 27 and Apple SDKs, but local developer machines still need the same major version for native equivalence.
+
+## Native keyboard checks
+
+Automated tests do not cover the native WebView. After changing editor keyboard handling:
+
+- Check `g`, `ga`, standalone `a`, `gg`, invalid continuation, timeout, and pending `g` cancellation with Escape.
+- Check the pending-key status indicator clears on completion, cancellation, timeout, focus change, mode change, save, and editor closure.
+- Check Escape in Insert and Normal modes, with nested date/time pickers and Select menus, in both the desktop popover and compact sheet.
+- Check toggling from both time fields restores focus to All day; toggle back and verify the configured times remain valid.
+- Check invalid time drafts block all-day conversion, and valid timed/all-day conversion preserves event dates and calendar identity.
+- Check Vim disabled, IME composition, modifiers, repeated keys, and an in-flight save.
+- Check command input focus, Tab/arrow completion, unknown-command feedback, Escape, repeated saves, dirty `:q`/`:q!`, nested popovers, compact sheets, and software-keyboard insets.
+
+## Recurrence benchmark
+
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml --release range_benchmark -- --ignored --nocapture
+```
+
+## Range loading benchmark
+
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml --release range_ipc_benchmark -- --ignored --nocapture
+```
+
+## File size exceptions
+
+ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt. Reasons for files over the limit or close to it:
+
+- `useCalendarGestures.ts`: one pointer state machine; splitting would share mutable gesture state across files.
+- `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
+- `useCalendarCommands.ts`: the one place the command registry is assembled.
+- `CalendarScreen.tsx`: composes the controllers and delegates everything else.
+- `calendarSelection.ts`: one range model and its pure helpers.
+- `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
+- `events/series.rs`: series writes share validation and ownership checks.
+- `events/range.rs`: one query contract with its result types.
+- `events/repository.rs`: all SQL for the `events` table.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Improved:** The calendar grid loads events by visible period.
 - **Improved:** Calendar synchronization preserves queued changes across provider schema upgrades.
 
 ## 0.1.10

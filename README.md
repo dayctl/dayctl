@@ -34,19 +34,11 @@ brew install --cask marnguye/tap/yellowey
 
 Download the latest macOS build from [GitHub Releases](https://github.com/marnguye/yellowey/releases/latest).
 
-## Development
+## Documentation
 
-See [development setup](docs/development.md) for pinned toolchains and preflight commands.
-
-```sh
-corepack enable
-pnpm install --frozen-lockfile
-./deploy doctor
-./deploy hooks install
-pnpm tauri dev
-```
-
-See [release process](docs/release-process.md) before preparing or publishing a release, and [architecture](docs/architecture.md) for application design.
+- [Contributing](CONTRIBUTING.md): setup and pull requests
+- [Architecture](docs/architecture.md): how the application is built
+- [Security](SECURITY.md): data handling and reporting
 
 ## License
 

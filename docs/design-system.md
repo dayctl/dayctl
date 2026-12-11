@@ -62,7 +62,7 @@ Views are `day`, `2`-`6`, `week` and `month`. Keys `d`, `g2`-`g6`, `w`, `m` sele
 - Keyboard users reschedule through the editor.
 - A completed move or resize does not open the event.
 
-See [architecture.md](architecture.md#calendar-interactions) for ownership and persistence.
+See [frontend.md](frontend.md#calendar-interactions) for ownership and persistence.
 
 ## Events and event overlay
 

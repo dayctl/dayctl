@@ -1,28 +1,54 @@
-# Calendar provider foundation
+# Calendar providers
 
-Yellowey's native provider contracts live in `src-tauri/src/providers`. `ProviderId` is the persisted and IPC provider identifier; `provider_authority` scopes subjects to servers (empty for Google), so equal usernames on different CalDAV servers cannot collide. `CalendarProvider` defines availability, authentication, calendar discovery, paginated synchronization, idempotent creation, conditional update/deletion, credential invalidation and disconnection. `ProviderResolver` is the injection seam for deterministic provider tests. Provider transport types stay in each adapter.
+Synchronization is split between a provider-independent engine and one adapter per provider. Google Calendar is the only adapter. CalDAV accounts can be represented in the database, but no CalDAV connection or synchronization exists.
 
-Migration 0009 rebuilds the constrained `accounts` and `calendars` tables so they can represent Google and CalDAV identities. It copies their rows inside a transaction with foreign key enforcement disabled only for the parent-table reconstruction, restores enforcement immediately, then checks every existing foreign key. Triggers reject account/calendar provider mismatches. SQLite rows, identifiers, event data, presentation settings, external links, cursors, outbox records, and conflicts are retained. The migration does not enable CalDAV synchronization or expose a CalDAV connection flow.
+## Responsibilities
 
-Production synchronization resolves the persisted account provider and authority before obtaining credentials. `SyncEngine` owns account locks, generations, persistence, retry scheduling and lifecycle coordination; it calls `CalendarProvider` for authentication, paging, mutation execution and conflict inspection. Google's adapter owns Google API requests, token refresh, response mapping, stable event IDs, pagination/cursor errors and conditional mutations. Engine tests inject a fake CalDAV-shaped provider through the same resolver and synchronization path. Provider identity and calendar source mismatches are rejected before authentication or remote requests.
+| Part               | Owns                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `SyncEngine`       | Account locks, generations, persistence, retries, outbox processing, conflicts              |
+| `SyncScheduler`    | When a pass runs, request coalescing, lifecycle gate                                        |
+| `CalendarProvider` | Authentication, calendar discovery, paged sync, create, update, delete, inspection, cleanup |
+| `ProviderResolver` | Selecting the adapter for a stored account; tests inject their own                          |
 
-New outbox mutations use a versioned domain envelope (`StoredMutationV1`). The Google adapter decodes that value into Google event JSON. Legacy Google JSON remains recognized and replayable, so existing pending, retrying, processing, failed and conflicted records are not rewritten during migration. Updates and deletes require an ETag before sending a conditional request. When an update has no ETag, the provider is inspected and a conflict is recorded; when a delete has no ETag, a confirmed remote absence completes the delete, while an existing remote event becomes a conflict. Failed inspections remain retryable and are never treated as remote deletion.
+Transport types stay inside the adapter. `ProviderId` is the persisted and IPC identifier. `provider_authority` scopes subjects to a server (empty for Google), so equal user names on different servers do not collide. A provider catalog command reports availability and capabilities.
 
-Credentials use account, provider, authority, subject and purpose identities in the credential-store interface. The legacy Google OAuth identity deliberately maps to the existing Keychain service and subject key, so users do not need to reconnect; the persisted account uniqueness constraint keeps that legacy key isolated. Other identities include the account ID and receive separate provider/server Keychain namespaces. Secrets remain outside SQLite and provider mutation records.
+The engine resolves the stored provider and authority before it requests credentials. A mismatch between account and calendar source, or a provider without an adapter, is rejected before any authentication or request.
 
-CalDAV remains unavailable: no adapter is registered, so persisted CalDAV accounts are rejected before credentials or remote access. The existing Google connect/bootstrap flow still performs OAuth and calendar discovery in the accounts module; the new adapter handles sync authentication and refresh, but provider-driven connection and disconnection lifecycle is not yet complete. The provider catalog command reports backend availability and capabilities. Unsupported platforms expose unavailable providers instead of claiming sync support.
+## Google sign-in and credentials
 
-Google synchronization is registered through `GoogleProviderResolver`; the production `SyncEngine` uses only the `CalendarProvider` methods for authentication, discovery, paging, outbox mutations and conflict inspection. The Google adapter owns authenticated API requests, calendar-list pagination and response/error mapping. The initial OAuth authorization flow remains in the Google account bootstrap module because it owns the browser callback and provider consent flow; its resulting access token is passed to the resolved adapter as a one-time credential. CalDAV accounts can be represented in SQLite, but are not yet connectable or synchronizable.
+Connecting an account runs in the accounts module, not in the adapter, because it owns the browser consent flow and callback: Authorization Code with PKCE, random state, the system browser and a short-lived listener on `127.0.0.1`. The resulting access token is handed to the adapter once. Later authentication and refresh happen in the adapter, with refreshes serialized per account.
 
-## Phase B recurrence decisions
+Credential identities contain account, provider, authority, subject and purpose. Google refresh tokens keep their original Keychain service, `app.yellowey.calendar:google`, keyed by subject, so existing users stay connected. Other identities get separate namespaces that include the account ID. Reconnecting rejects a different Google identity before replacing credentials.
 
-- Define canonical series identity independently from an expanded occurrence or provider resource identifier.
-- Give each occurrence a stable identity derived from its canonical series and original start, including moved exceptions.
-- Store a series master and exceptions without assuming each provider uses the same exception representation.
-- Preserve the event's IANA time zone and wall-clock recurrence definition; do not reduce recurrence to UTC timestamps.
-- Add range-based retrieval so providers can return only relevant expanded instances without making the local cache the recurrence authority.
-- Keep Google's `singleEvents=true` expanded-instance behavior compatible while introducing explicit series-aware reads and writes.
-- Treat a CalDAV resource ETag as a resource-level concurrency token. One resource may contain a master and exceptions, so updates must preserve unrelated components and use conditional resource writes.
-- Make occurrence-level versus series-level edits explicit in the domain mutation; provider adapters map the choice to their own transport semantics.
+Disconnecting holds the lifecycle gate while it checks for pending changes, revokes access, removes the credential and deletes the cached data. It never deletes remote calendars or events.
 
-Do not finalize recurring-event schema or identity constraints until these decisions are tested against Google exceptions and CalDAV resources containing both a series and exceptions.
+## When synchronization runs
+
+At startup, after connecting an account, after a local change, on manual request, on window focus when the last success is older than 15 seconds, and by polling every 60 seconds in the foreground or 300 seconds in the background. Overlapping requests coalesce into one follow-up pass.
+
+Navigating the calendar reads SQLite only and never starts a synchronization.
+
+## Inbound changes
+
+Google events are requested with `singleEvents=true`, so each instance of a recurring event is stored as its own event. Pages are written with provider IDs and ETags, and the cursor is saved after the last page. An expired cursor starts a full scan that retires stale cached events only after every page succeeded. Malformed data keeps the cache and blocks cursor advancement.
+
+## Outbox
+
+A local change and its outbox record commit in one transaction. Records use a versioned domain envelope (`StoredMutationV1`) that the adapter translates; records written as raw Google JSON by earlier versions are still replayed. Creation uses a stable event ID and checks for it before retrying an ambiguous insert.
+
+Updates and deletes are sent only with the base ETag. Without one, the adapter inspects the remote event: an existing event becomes a conflict, and a confirmed absence completes a delete. A failed inspection is retried and never treated as a deletion.
+
+## Failures
+
+A failing calendar does not stop the others. Authentication and rate-limit failures stop the pass for that account. A 401 response refreshes the token once; only confirmed credential invalidity marks the account revoked. Backoff and provider retry instructions defer later work.
+
+## Conflicts
+
+A conflict stores the local and remote versions with their ETags. Resolution is offered for edit/edit, edit/remote deletion, local deletion/remote edit and deletion on both sides: keep the local version, use the remote version, or, when both exist, keep both. Each choice re-reads the remote event and compares ETags before changing anything. A choice that needs a remote write stays pending until the outbox confirms it, and can be retried.
+
+## Limitations
+
+- Recurring series cannot be edited through a provider.
+- Conflict resolution has automated tests only; it has not been verified against a real Google account.
+- Platforms without Google support report the provider as unavailable.
