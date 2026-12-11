@@ -4,23 +4,27 @@ import { usePreferences } from "../../../../app/preferences/PreferencesProvider"
 import { Pencil, Trash2 } from "lucide-react";
 import { isApplePlatform } from "../../../../app/keyboard/applicationShortcuts";
 import { Button } from "../../../../design-system/components";
+import type { MutationScope } from "../../event.types";
 import { errorMessage } from "../../utils/errorMessage";
+import { EventScopeOptions } from "./EventScopeOptions";
 
 interface EventDetailsActionsProps {
   title: string;
   readOnly?: boolean;
   confirmDelete: boolean;
+  repeating?: boolean;
   busyRef: RefObject<boolean>;
   onEdit: () => void;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
-  onDelete: () => Promise<void>;
+  onDelete: (scope: MutationScope) => Promise<void>;
 }
 
 export function EventDetailsActions({
   title,
   readOnly = false,
   confirmDelete,
+  repeating = false,
   busyRef,
   onEdit,
   onRequestDelete,
@@ -33,6 +37,7 @@ export function EventDetailsActions({
 
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+  const [scope, setScope] = useState<MutationScope>("occurrence");
 
   const { vimEnabled } = usePreferences().preferences;
   const showVimHints = vimEnabled && !deleting;
@@ -48,7 +53,7 @@ export function EventDetailsActions({
     setDeleting(true);
     setError("");
 
-    onDelete().then(
+    onDelete(repeating ? scope : "occurrence").then(
       () => {
         busyRef.current = false;
       },
@@ -112,6 +117,15 @@ export function EventDetailsActions({
           <p className="m-0 break-words text-sm" role="alert">
             Delete “{title}”?
           </p>
+
+          {repeating && (
+            <EventScopeOptions
+              value={scope}
+              unavailable={{}}
+              disabled={deleting}
+              onChange={setScope}
+            />
+          )}
 
           <div className="flex items-center justify-end gap-2">
             <div ref={cancelDeleteRef}>

@@ -123,6 +123,7 @@ pub async fn connect_google(
         .map_err(|_| IpcError {
             code: "GOOGLE_AUTH_FAILED".to_owned(),
             message: "Google authorization failed. Try again.".to_owned(),
+            detail: None,
         })
         .and_then(|value| value)?;
         Ok(result)
@@ -204,6 +205,7 @@ pub async fn reconnect_google(
         }).await.map_err(|_| IpcError {
             code: "GOOGLE_AUTH_FAILED".to_owned(),
             message: "Google authorization failed. Try again.".to_owned(),
+            detail: None,
         }).and_then(|value| value)?;
         Ok(result)
     }
@@ -258,5 +260,6 @@ fn ipc(code: &str, message: &str) -> IpcError {
     IpcError {
         code: code.to_owned(),
         message: message.to_owned(),
+        detail: None,
     }
 }

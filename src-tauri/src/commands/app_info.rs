@@ -13,6 +13,8 @@ pub struct AppInfo {
 pub struct IpcError {
     pub code: String,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 #[tauri::command]
@@ -45,6 +47,7 @@ pub fn restart_application(app: tauri::AppHandle) -> Result<(), IpcError> {
         Err(IpcError {
             code: "UNSUPPORTED_PLATFORM".to_owned(),
             message: "Application restart is supported on macOS only".to_owned(),
+            detail: None,
         })
     }
 }
@@ -94,6 +97,7 @@ mod tests {
         let error = IpcError {
             code: "APP_INFO_FAILED".to_owned(),
             message: "Unable to load application information".to_owned(),
+            detail: None,
         };
 
         assert_eq!(

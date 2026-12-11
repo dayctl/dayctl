@@ -68,7 +68,7 @@ export function MonthViewEvent({
       data-event-last-date={endKey}
       data-first={rangeStart === startKey}
       data-last={rangeEnd === endKey || (!event.allDay && endKey < rangeEnd)}
-      data-draggable={event.occurrence ? undefined : "true"}
+      data-draggable="true"
       data-selected={selected}
       aria-pressed={selected}
       title={event.title}

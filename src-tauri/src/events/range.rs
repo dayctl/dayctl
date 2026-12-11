@@ -18,6 +18,7 @@ pub struct OccurrenceRef {
     pub id: String,
     pub series_id: String,
     pub original_start: String,
+    pub revision: String,
     pub modified: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recurrence: Option<RecurrenceConfig>,
@@ -266,6 +267,7 @@ fn item(
             id: format!("{}/{original_start}", series.id),
             series_id: series.id.clone(),
             original_start,
+            revision: series.revision.to_string(),
             modified: occurrence.modified,
             recurrence,
         }),

@@ -54,6 +54,7 @@ export function CalendarEventOverlay({
       onSaved={reveal}
       onCreateSeries={store.createSeries}
       onSeriesSaved={revealSeries}
+      onUpdateOccurrence={store.updateOccurrence}
       calendars={calendars}
     >
       <CalendarDraftProvider>{children}</CalendarDraftProvider>
@@ -63,8 +64,13 @@ export function CalendarEventOverlay({
         calendars={calendars}
         compact={compact}
         onRequestDelete={onRequestDelete}
-        onDelete={async (eventId) => {
-          await store.deleteEvent(eventId);
+        onDelete={async (event, scope) => {
+          if (event.occurrence) {
+            const { seriesId, originalStart, revision } = event.occurrence;
+            if (!store.deleteOccurrence)
+              throw new Error("Repeating events are not available here.");
+            await store.deleteOccurrence({ target: { seriesId, originalStart, revision }, scope });
+          } else await store.deleteEvent(event.id);
           overlay.close();
         }}
       />

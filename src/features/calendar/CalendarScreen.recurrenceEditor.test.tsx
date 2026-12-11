@@ -30,6 +30,7 @@ function dailyOccurrences(input: CreateSeriesInput): CalendarEvent[] {
       occurrence: {
         seriesId: SERIES,
         originalStart: `${key}T090000`,
+        revision: "1",
         modified: false,
         recurrence: input.recurrence,
       },

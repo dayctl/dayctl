@@ -50,9 +50,41 @@ export interface CreatedSeries {
   calendarId: string;
 }
 
+export type MutationScope = "occurrence" | "following" | "series";
+
+export interface OccurrenceTarget {
+  seriesId: string;
+  originalStart: string;
+  revision: string;
+}
+
+export interface UpdateOccurrenceInput {
+  target: OccurrenceTarget;
+  scope: MutationScope;
+  event: CreateEventInput;
+  timeZone: string;
+  recurrence?: RecurrenceConfig;
+  discardConfirmation?: string;
+}
+
+export interface DeleteOccurrenceInput {
+  target: OccurrenceTarget;
+  scope: MutationScope;
+}
+
+export interface SeriesMutationResult {
+  seriesId: string;
+  createdSeriesId?: string;
+  deleted: boolean;
+  removedExceptions: number;
+  revision: string;
+  originalStart: string;
+}
+
 export interface RecurringOccurrence {
   seriesId: string;
   originalStart: string;
+  revision: string;
   modified: boolean;
   recurrence?: RecurrenceConfig;
 }

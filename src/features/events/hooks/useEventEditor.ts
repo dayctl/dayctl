@@ -6,20 +6,28 @@ import type {
   CreatedSeries,
   CreateEventInput,
   CreateSeriesInput,
+  SeriesMutationResult,
+  UpdateOccurrenceInput,
 } from "../event.types";
 import type { Calendar } from "../../calendars/calendar.types";
 import type { EventOverlayState } from "../eventOverlay.types";
 import { errorMessage } from "../utils/errorMessage";
 import {
-  eventToForm,
+  persistedFormValues,
   formToSubmission,
   moveFormStart,
   type EventFormValues,
 } from "../utils/eventForm";
-import { initialEditorValues } from "../utils/eventEditorValues";
+import { createEditorSession } from "../utils/eventEditorValues";
 import { areEventFormValuesEqual } from "../utils/eventFormEquality";
-import type { EventSaveDisposition } from "../eventEditor.types";
+import type {
+  DiscardConfirmation,
+  EventEditorSession,
+  EventSaveDisposition,
+} from "../eventEditor.types";
 import { canCreateRecurrence } from "../utils/recurrenceForm";
+import { unavailableScopes } from "../utils/occurrenceUpdate";
+import { useEventOccurrenceSave } from "./useEventOccurrenceSave";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 
 interface UseEventEditorOptions {
@@ -30,6 +38,7 @@ interface UseEventEditorOptions {
   onSaved: (event: CalendarEvent) => void;
   onCreateSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
   onSeriesSaved?: (startDate: string) => void;
+  onUpdateOccurrence?: (input: UpdateOccurrenceInput) => Promise<SeriesMutationResult>;
   calendars: readonly Calendar[];
 }
 
@@ -42,21 +51,10 @@ export function useEventEditor({
   onSaved,
   onCreateSeries,
   onSeriesSaved,
+  onUpdateOccurrence,
 }: UseEventEditorOptions) {
-  const createSession = () => {
-    const values = initialEditorValues(state, events, calendars);
-
-    return {
-      source: state,
-      eventId: state.mode === "edit" ? state.eventId : null,
-      seriesId: null as string | null,
-      values,
-      baseline: values,
-      error: "",
-      saving: false,
-    };
-  };
-  const [session, setSession] = useState(createSession);
+  const createSession = () => createEditorSession(state, events, calendars);
+  const [session, setSession] = useState<EventEditorSession>(createSession);
   const activeSourceRef = useRef(state);
 
   useLayoutEffect(() => {
@@ -67,6 +65,16 @@ export function useEventEditor({
     setSession(createSession());
   }
 
+  const occurrenceSave = useEventOccurrenceSave({
+    session,
+    setSession,
+    busyRef,
+    activeSourceRef,
+    onUpdateOccurrence,
+    onSeriesSaved,
+    fail,
+  });
+
   const dirty =
     session.values !== null &&
     session.baseline !== null &&
@@ -75,27 +83,36 @@ export function useEventEditor({
   function change(next: (values: EventFormValues) => EventFormValues) {
     setSession((current) =>
       current.values && !current.seriesId
-        ? { ...current, values: next(current.values), error: "" }
+        ? { ...current, values: next(current.values), confirmation: null, error: "" }
         : current,
     );
   }
 
-  function fail(error: unknown, source = session.source) {
+  function fail(
+    error: unknown,
+    source = session.source,
+    confirmation?: DiscardConfirmation | null,
+  ) {
     setSession((current) => ({
       ...current,
       ...(current.source === source
-        ? { saving: false, error: errorMessage(error, "Unable to save event.") }
+        ? {
+            saving: false,
+            confirmation: confirmation ?? null,
+            error: errorMessage(error, "Unable to save event."),
+          }
         : {}),
     }));
   }
 
   async function submit(disposition: EventSaveDisposition = "close"): Promise<boolean> {
-    if (!session.values || busyRef.current || session.saving) {
-      return false;
-    }
-
-    if (session.seriesId) {
-      setError("A repeating event cannot be changed yet.");
+    if (
+      !session.values ||
+      session.seriesId ||
+      session.occurrence ||
+      busyRef.current ||
+      session.saving
+    ) {
       return false;
     }
 
@@ -163,16 +180,7 @@ export function useEventEditor({
       return false;
     }
 
-    const persistedValues = eventToForm(saved);
-
-    const savedValues =
-      persistedValues.allDay && session.values.allDay
-        ? {
-            ...persistedValues,
-            startTime: session.values.startTime,
-            endTime: session.values.endTime,
-          }
-        : persistedValues;
+    const savedValues = persistedFormValues(saved, session.values);
 
     setSession((current) => ({
       ...current,
@@ -199,7 +207,16 @@ export function useEventEditor({
 
   return {
     calendars,
-    repeatAvailable: Boolean(onCreateSeries) && session.eventId === null,
+    repeatAvailable:
+      (Boolean(onCreateSeries) && session.eventId === null) ||
+      (session.occurrence !== null && Boolean(onUpdateOccurrence)),
+    occurrence: session.occurrence,
+    scopeChoice: session.scopeChoice,
+    orphaned: session.confirmation !== null,
+    unavailableScopes: session.values
+      ? unavailableScopes(session.values.repeat, session.baseline?.repeat)
+      : {},
+    ...occurrenceSave,
     seriesSaved: session.seriesId !== null,
     mode: session.eventId ? ("edit" as const) : ("create" as const),
     eventId: session.eventId,
@@ -209,7 +226,11 @@ export function useEventEditor({
     updateField: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) =>
       change((values) => ({ ...values, [field]: value })),
     updateStart: (date: string, time: string) =>
-      change((values) => moveFormStart(values, date, time)),
+      change((values) => {
+        const moved = moveFormStart(values, date, time);
+
+        return session.occurrence ? { ...moved, repeat: values.repeat } : moved;
+      }),
     submit,
     dirty,
     setError,

@@ -7,6 +7,8 @@ use super::model::{Event, EventInput};
 use super::range::{self, RangeResult};
 use super::range_request::RangeRequest;
 use super::repository;
+use super::series_edit_request::{self, DeleteRequest, UpdateRequest};
+use super::series_mutation::Outcome;
 use super::series_request::{self, CreatedSeries, SeriesRequest};
 use crate::commands::app_info::IpcError;
 use crate::database::{Database, Error, Result};
@@ -62,6 +64,32 @@ pub async fn create_event_series(
     let scheduler = Arc::clone(&sync);
     run_mutation(database, scheduler, move |connection| {
         series_request::create(connection, &request)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn update_recurring_event(
+    database: Store<'_>,
+    sync: State<'_, Arc<SyncScheduler>>,
+    request: UpdateRequest,
+) -> std::result::Result<Outcome, IpcError> {
+    let scheduler = Arc::clone(&sync);
+    run_mutation(database, scheduler, move |connection| {
+        series_edit_request::update(connection, &request)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_recurring_event(
+    database: Store<'_>,
+    sync: State<'_, Arc<SyncScheduler>>,
+    request: DeleteRequest,
+) -> std::result::Result<Outcome, IpcError> {
+    let scheduler = Arc::clone(&sync);
+    run_mutation(database, scheduler, move |connection| {
+        series_edit_request::delete(connection, &request)
     })
     .await
 }

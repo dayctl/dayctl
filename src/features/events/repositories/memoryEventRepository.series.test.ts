@@ -65,3 +65,122 @@ it("follows weekday, weekday-position and date end rules", async () => {
     }),
   ).toEqual(["2026-03-27", "2026-04-24", "2026-05-29"]);
 });
+
+async function stored(recurrence: CreateSeriesInput["recurrence"]) {
+  const repository = createMemoryEventRepository();
+  const { seriesId } = await repository.createSeries!(input(recurrence));
+
+  const target = async (day: string) => {
+    const { events } = await repository.listRange(window);
+    const occurrence = events.find((event) => event.occurrence?.seriesId === seriesId)?.occurrence;
+
+    return { seriesId, originalStart: day, revision: occurrence?.revision ?? "" };
+  };
+
+  return { repository, seriesId, target };
+}
+
+const daily = { frequency: "daily", interval: 1, end: { kind: "afterCount", count: 5 } } as const;
+const moved = {
+  title: "Moved",
+  allDay: true,
+  startsAt: "2026-03-30",
+  endsAt: "2026-03-31",
+} as const;
+
+it("changes one occurrence without changing its identity or the others", async () => {
+  const { repository, seriesId, target } = await stored(daily);
+
+  await repository.updateOccurrence!({
+    target: await target("20260328"),
+    scope: "occurrence",
+    event: moved,
+    timeZone: "UTC",
+  });
+  await repository.updateOccurrence!({
+    target: await target("20260328"),
+    scope: "occurrence",
+    event: { ...moved, title: "Moved again" },
+    timeZone: "UTC",
+  });
+  const { events } = await repository.listRange(window);
+  const changed = events.find((event) => event.id === `${seriesId}/20260328`);
+
+  expect(events).toHaveLength(5);
+  expect(changed).toMatchObject({ title: "Moved again", startsAt: "2026-03-30" });
+  expect(changed?.occurrence?.modified).toBe(true);
+  expect(events.filter((event) => event.title === "Series")).toHaveLength(4);
+});
+
+it("cancels one occurrence and keeps it out of later expansions", async () => {
+  const { repository, target } = await stored(daily);
+
+  await repository.deleteOccurrence!({ target: await target("20260329"), scope: "occurrence" });
+
+  expect((await repository.listRange(window)).events.map((event) => event.startsAt)).toEqual([
+    "2026-03-27",
+    "2026-03-28",
+    "2026-03-30",
+    "2026-03-31",
+  ]);
+  expect((await repository.listRange(window)).events).toHaveLength(4);
+});
+
+it("splits at the original position and moves later changes to the new series", async () => {
+  const { repository, seriesId, target } = await stored({ ...daily, end: { kind: "never" } });
+
+  const result = await repository.updateOccurrence!({
+    target: await target("20260330"),
+    scope: "following",
+    event: { ...moved, title: "From Monday", startsAt: "2026-03-30", endsAt: "2026-03-31" },
+    timeZone: "UTC",
+  });
+  const { events } = await repository.listRange(window);
+
+  expect(result.createdSeriesId).toBeDefined();
+  expect(events.filter((event) => event.occurrence?.seriesId === seriesId)).toHaveLength(3);
+  expect(
+    events.filter((event) => event.occurrence?.seriesId === result.createdSeriesId)[0],
+  ).toMatchObject({ title: "From Monday", startsAt: "2026-03-30" });
+});
+
+it("deletes this and following events by truncating, or the whole series", async () => {
+  const { repository, target } = await stored(daily);
+
+  await repository.deleteOccurrence!({ target: await target("20260329"), scope: "following" });
+  expect((await repository.listRange(window)).events).toHaveLength(2);
+
+  const result = await repository.deleteOccurrence!({
+    target: await target("20260327"),
+    scope: "series",
+  });
+  expect(result.deleted).toBe(true);
+  expect((await repository.listRange(window)).events).toEqual([]);
+});
+
+it("refuses an occurrence of a series that no longer exists", async () => {
+  const { repository } = await stored(daily);
+
+  await expect(
+    repository.deleteOccurrence!({
+      target: { seriesId: "gone", originalStart: "20260327", revision: "1" },
+      scope: "occurrence",
+    }),
+  ).rejects.toThrow("no longer exists");
+});
+
+it("refuses a request made against an older revision and writes nothing", async () => {
+  const { repository, target } = await stored(daily);
+  const seen = await target("20260328");
+
+  await repository.deleteOccurrence!({ target: seen, scope: "occurrence" });
+  await expect(
+    repository.updateOccurrence!({
+      target: seen,
+      scope: "series",
+      event: moved,
+      timeZone: "UTC",
+    }),
+  ).rejects.toMatchObject({ code: "OCCURRENCE_STALE" });
+  expect((await repository.listRange(window)).events).toHaveLength(4);
+});

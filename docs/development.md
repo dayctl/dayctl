@@ -90,5 +90,8 @@ ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt. 
 - `calendarSelection.ts`: one range model and its pure helpers.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
 - `events/series.rs`: series writes share validation and ownership checks.
+- `events/series_mutation.rs`: scope validation, exceptions, orphan resolution and series edits share one transaction and one ownership check.
+- `events/series_split.rs`: head truncation and tail creation, with the rule transformation that keeps their union equal to the original, are one invariant.
+- `useEventEditor.ts`: one editor session shared by create, edit and occurrence saves; the saves read and write the same session state.
 - `events/range.rs`: one query contract with its result types.
 - `events/repository.rs`: all SQL for the `events` table.

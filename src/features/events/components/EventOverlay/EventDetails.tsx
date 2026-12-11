@@ -3,14 +3,13 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { IconButton } from "../../../../design-system/components";
-import type { CalendarEvent, RecurringOccurrence } from "../../event.types";
+import type { CalendarEvent, MutationScope, RecurringOccurrence } from "../../event.types";
 import { describeRecurrence } from "../../utils/recurrenceDescription";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
-import { isRecurringOccurrence } from "../../utils/occurrence";
 
 interface EventDetailsProps {
   event: CalendarEvent;
@@ -21,7 +20,7 @@ interface EventDetailsProps {
   onClose: () => void;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
-  onDelete: () => Promise<void>;
+  onDelete: (scope: MutationScope) => Promise<void>;
 }
 
 function describeOccurrence({ modified, originalStart, recurrence }: RecurringOccurrence): string {
@@ -36,10 +35,7 @@ function describeOccurrence({ modified, originalStart, recurrence }: RecurringOc
 export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const calendar = calendars.find((item) => item.id === event.calendarId);
-  const readOnly =
-    !calendar ||
-    !["owner", "writer"].includes(calendar.accessLevel) ||
-    isRecurringOccurrence(event);
+  const readOnly = !calendar || !["owner", "writer"].includes(calendar.accessLevel);
 
   useLayoutEffect(() => {
     ref.current?.focus({ preventScroll: true });
@@ -99,7 +95,12 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
         )}
       </div>
 
-      <EventDetailsActions {...actions} title={event.title} readOnly={readOnly} />
+      <EventDetailsActions
+        {...actions}
+        title={event.title}
+        repeating={event.occurrence !== undefined}
+        readOnly={readOnly}
+      />
     </div>
   );
 }

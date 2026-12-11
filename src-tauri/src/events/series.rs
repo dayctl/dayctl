@@ -39,6 +39,7 @@ pub struct SeriesException {
 #[derive(Clone, Debug)]
 pub struct Series {
     pub id: String,
+    pub revision: i64,
     pub calendar_id: String,
     pub details: Details,
     pub schedule: Schedule,
@@ -115,17 +116,6 @@ pub fn put_exception(
     series_id: &str,
     exception: SeriesException,
 ) -> Result<()> {
-    let replacement = exception
-        .replacement
-        .map(|item| -> Result<_> {
-            item.schedule.validate()?;
-            Ok((
-                validate_details(item.details)?,
-                encode_schedule(&item.schedule),
-            ))
-        })
-        .transpose()?;
-    let (details, columns) = replacement.unzip();
     let transaction = connection.transaction()?;
     let series = writable(&transaction, calendar_id, series_id)?;
     let position = BTreeSet::from([exception.position]);
@@ -139,13 +129,36 @@ pub fn put_exception(
     if !known && series.exceptions.len() >= Limits::default().max_dates {
         return Err(Error::Invalid("The series has too many exceptions."));
     }
-    transaction.execute(
+    insert_exception(&transaction, series_id, &series.schedule, &exception)?;
+    transaction.commit()?;
+    Ok(())
+}
+
+pub(super) fn insert_exception(
+    connection: &Connection,
+    series_id: &str,
+    series_schedule: &Schedule,
+    exception: &SeriesException,
+) -> Result<()> {
+    let replacement = exception
+        .replacement
+        .as_ref()
+        .map(|item| -> Result<_> {
+            item.schedule.validate()?;
+            Ok((
+                validate_details(item.details.clone())?,
+                encode_schedule(&item.schedule),
+            ))
+        })
+        .transpose()?;
+    let (details, columns) = replacement.unzip();
+    connection.execute(
         "INSERT OR REPLACE INTO event_exceptions (series_id, position, title, location,
          description, time_kind, time_zone, starts, duration)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             series_id,
-            series.schedule.format_position(exception.position),
+            series_schedule.format_position(exception.position),
             details.as_ref().map(|item| &item.title),
             details.as_ref().and_then(|item| item.location.as_ref()),
             details.as_ref().and_then(|item| item.description.as_ref()),
@@ -155,7 +168,6 @@ pub fn put_exception(
             columns.as_ref().map(|item| item.duration),
         ],
     )?;
-    transaction.commit()?;
     Ok(())
 }
 
@@ -178,7 +190,12 @@ pub fn delete_exception(
     Ok(())
 }
 
-fn save(connection: &Connection, calendar_id: &str, id: &str, input: &SeriesInput) -> Result<()> {
+pub(super) fn save(
+    connection: &Connection,
+    calendar_id: &str,
+    id: &str,
+    input: &SeriesInput,
+) -> Result<()> {
     let columns = encode_schedule(&input.schedule);
     connection.execute(
         "INSERT INTO event_series (id, calendar_id, title, location, description, time_kind,
@@ -226,7 +243,7 @@ fn ensure_local(connection: &Connection, calendar_id: &str) -> Result<()> {
     Ok(())
 }
 
-fn validate_details(details: Details) -> Result<Details> {
+pub(super) fn validate_details(details: Details) -> Result<Details> {
     let (title, location, description) =
         validate_text(&details.title, details.location, details.description)?;
     Ok(Details {

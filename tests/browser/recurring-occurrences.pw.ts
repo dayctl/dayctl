@@ -29,6 +29,7 @@ async function installNativeFixture(page: Page) {
         id: `${series}/${day.replace(/-/g, "")}T090000`,
         seriesId: series,
         originalStart: `${day.replace(/-/g, "")}T090000`,
+        revision: "1",
         modified: false,
       },
     });

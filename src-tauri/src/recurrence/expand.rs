@@ -123,7 +123,7 @@ pub fn contains(
     Ok(positions.is_subset(&found))
 }
 
-fn members(
+pub(super) fn members(
     schedule: &Schedule,
     recurrence: &Recurrence,
     horizon: NaiveDateTime,
@@ -146,7 +146,7 @@ fn members(
     Ok(found)
 }
 
-fn rule_positions(
+pub(super) fn rule_positions(
     text: &str,
     schedule: &Schedule,
     horizon: NaiveDateTime,
@@ -224,7 +224,11 @@ fn repeats_instant(
         && found.contains(&zone.local(zone.instant(position, chrono_tz::UTC), chrono_tz::UTC))
 }
 
-fn check_input(schedule: &Schedule, recurrence: &Recurrence, limits: &Limits) -> Result<()> {
+pub(super) fn check_input(
+    schedule: &Schedule,
+    recurrence: &Recurrence,
+    limits: &Limits,
+) -> Result<()> {
     schedule.validate()?;
     for dates in [&recurrence.rdates, &recurrence.exdates] {
         if dates.len() > limits.max_dates {

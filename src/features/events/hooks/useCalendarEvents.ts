@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
   CreateSeriesInput,
+  DeleteOccurrenceInput,
+  UpdateOccurrenceInput,
   CalendarEvent,
   CreateEventInput,
   EventDateWindow,
@@ -130,6 +132,34 @@ export function useCalendarEvents(
     [enqueue, repository, refresh],
   );
 
+  const updateOccurrence = useCallback(
+    (input: UpdateOccurrenceInput) =>
+      enqueue(async () => {
+        if (!repository.updateOccurrence) {
+          throw new Error("Repeating events are not available here.");
+        }
+
+        const result = await repository.updateOccurrence(input);
+        refresh();
+        return result;
+      }),
+    [enqueue, repository, refresh],
+  );
+
+  const deleteOccurrence = useCallback(
+    (input: DeleteOccurrenceInput) =>
+      enqueue(async () => {
+        if (!repository.deleteOccurrence) {
+          throw new Error("Repeating events are not available here.");
+        }
+
+        const result = await repository.deleteOccurrence(input);
+        refresh();
+        return result;
+      }),
+    [enqueue, repository, refresh],
+  );
+
   const deleteEvent = useCallback(
     (id: string) =>
       enqueue(async () => {
@@ -157,6 +187,8 @@ export function useCalendarEvents(
     retry,
     createEvent,
     createSeries: repository.createSeries ? createSeries : undefined,
+    updateOccurrence: repository.updateOccurrence ? updateOccurrence : undefined,
+    deleteOccurrence: repository.deleteOccurrence ? deleteOccurrence : undefined,
     updateEvent,
     deleteEvent,
     isBusy,

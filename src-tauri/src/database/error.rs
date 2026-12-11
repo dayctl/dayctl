@@ -1,8 +1,19 @@
 use crate::commands::app_info::IpcError;
 use crate::providers::ProviderErrorKind;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MutationKind {
+    Unsupported,
+    InvalidOccurrence,
+    Stale,
+    Permission,
+    Orphaned,
+}
+
 #[derive(Debug)]
 pub enum Error {
+    Mutation(MutationKind, &'static str),
+    Confirmation(String),
     Invalid(&'static str),
     InvalidRange(&'static str),
     NotFound,
@@ -38,7 +49,25 @@ impl From<std::io::Error> for Error {
 
 impl From<Error> for IpcError {
     fn from(error: Error) -> Self {
+        let mut detail = None;
         let (code, message) = match error {
+            Error::Confirmation(token) => {
+                detail = Some(token);
+                (
+                    "EXCEPTIONS_ORPHANED",
+                    "This change would remove changed or cancelled occurrences.",
+                )
+            }
+            Error::Mutation(kind, message) => (
+                match kind {
+                    MutationKind::Unsupported => "RECURRENCE_UNSUPPORTED",
+                    MutationKind::InvalidOccurrence => "OCCURRENCE_INVALID",
+                    MutationKind::Stale => "OCCURRENCE_STALE",
+                    MutationKind::Permission => "RECURRENCE_PERMISSION",
+                    MutationKind::Orphaned => "EXCEPTIONS_ORPHANED",
+                },
+                message,
+            ),
             Error::InvalidRange(message) => ("INVALID_RANGE", message),
             Error::Invalid(message) => ("INVALID_EVENT", message),
             Error::NotFound => ("EVENT_NOT_FOUND", "This event no longer exists."),
@@ -98,6 +127,7 @@ impl From<Error> for IpcError {
         Self {
             code: code.to_owned(),
             message: message.to_owned(),
+            detail,
         }
     }
 }

@@ -7,7 +7,7 @@ import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./even
 
 import { formatMinute } from "../../../shared/formatters";
 import { validateEvent } from "./eventValidation";
-import { DEFAULT_REPEAT, normalizeRepeat, repeatToConfig } from "./recurrenceForm";
+import { DEFAULT_REPEAT, configToRepeat, normalizeRepeat, repeatToConfig } from "./recurrenceForm";
 import type { RepeatFormValues } from "./recurrenceForm";
 
 export interface EventFormValues {
@@ -65,18 +65,24 @@ export function draftToForm(draft: EventDraft): EventFormValues {
   };
 }
 
+function repeatOf(event: CalendarEvent, date: string): RepeatFormValues {
+  const config = event.occurrence?.recurrence;
+
+  return config ? configToRepeat(config, date) : DEFAULT_REPEAT;
+}
+
 export function eventToForm(event: CalendarEvent): EventFormValues {
   const content = {
     calendarId: event.calendarId ?? "local-personal",
     title: event.title,
     location: event.location ?? "",
     description: event.description ?? "",
-    repeat: DEFAULT_REPEAT,
   };
 
   if (event.allDay) {
     return {
       ...content,
+      repeat: repeatOf(event, event.startsAt),
       allDay: true,
       date: event.startsAt,
       startTime: "09:00",
@@ -90,12 +96,24 @@ export function eventToForm(event: CalendarEvent): EventFormValues {
 
   return {
     ...content,
+    repeat: repeatOf(event, getDateKey(start)),
     allDay: false,
     date: getDateKey(start),
     startTime: formatTimeInput(start),
     endDate: getDateKey(end),
     endTime: formatTimeInput(end),
   };
+}
+
+export function persistedFormValues(
+  saved: CalendarEvent,
+  entered: EventFormValues,
+): EventFormValues {
+  const persisted = eventToForm(saved);
+
+  return persisted.allDay && entered.allDay
+    ? { ...persisted, startTime: entered.startTime, endTime: entered.endTime }
+    : persisted;
 }
 
 export function moveFormStart(

@@ -267,10 +267,10 @@ describe("useCalendarEvents", () => {
     const occurrence = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000";
 
     await expect(result.current.updateEvent(occurrence, validEvent)).rejects.toThrow(
-      "Recurring events cannot be changed yet.",
+      "A repeating event must be changed with a scope.",
     );
     await expect(result.current.deleteEvent(occurrence)).rejects.toThrow(
-      "Recurring events cannot be changed yet.",
+      "A repeating event must be changed with a scope.",
     );
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();

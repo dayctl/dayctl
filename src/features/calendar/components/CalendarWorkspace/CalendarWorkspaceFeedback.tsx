@@ -5,6 +5,7 @@ import type { useCalendarManipulation } from "../../hooks/useCalendarManipulatio
 import type { useCalendarNavigation } from "../../hooks/useCalendarNavigation";
 import type { useCalendarTouch } from "../../hooks/useCalendarTouch";
 import type { useEventReschedule } from "../../hooks/useEventReschedule";
+import { CalendarRescheduleScope } from "./CalendarRescheduleScope";
 import { CalendarEventMenu } from "../CalendarEventMenu/CalendarEventMenu";
 import { CalendarManipulationFeedback } from "../CalendarManipulationFeedback/CalendarManipulationFeedback";
 import { CalendarStorageNotice } from "../CalendarStorageNotice/CalendarStorageNotice";
@@ -37,6 +38,13 @@ export function CalendarWorkspaceFeedback({
         onDismiss={reschedule.dismiss}
       />
 
+      {reschedule.scopePrompt && (
+        <CalendarRescheduleScope
+          onChoose={(scope) => void reschedule.chooseScope(scope)}
+          onCancel={reschedule.cancelScope}
+        />
+      )}
+
       <CalendarStorageNotice
         loadState={store.loadState}
         subscriptionError={store.subscriptionError}
@@ -44,7 +52,7 @@ export function CalendarWorkspaceFeedback({
         onRetry={store.retry}
       />
 
-      {menu && !store.events.find((event) => event.id === menu.eventId)?.occurrence && (
+      {menu && (
         <CalendarEventMenu
           target={menu}
           onClose={closeMenu}

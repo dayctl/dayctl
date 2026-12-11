@@ -237,7 +237,7 @@ describe("auto-scroll", () => {
   });
 });
 
-it("never grabs a recurring occurrence", () => {
+it("grabs a recurring occurrence like an ordinary event", () => {
   const occurrence = {
     id: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261209T090000",
     title: "Standup",
@@ -246,10 +246,11 @@ it("never grabs a recurring occurrence", () => {
     occurrence: {
       seriesId: "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e",
       originalStart: "20261209T090000",
+      revision: "1",
       modified: false,
     },
   };
 
-  expect(canGrab(occurrence, "move", "slot")).toBe(false);
-  expect(canGrab(occurrence, "resize-start", "slot")).toBe(false);
+  expect(canGrab(occurrence, "move", "slot")).toBe(true);
+  expect(canGrab(occurrence, "resize-start", "slot")).toBe(true);
 });

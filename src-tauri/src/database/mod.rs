@@ -7,4 +7,4 @@ pub mod migrations;
 mod tests;
 
 pub use connection::Database;
-pub use error::{Error, Result};
+pub use error::{Error, MutationKind, Result};

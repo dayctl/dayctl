@@ -89,13 +89,14 @@ fn details(row: &Row, first: usize) -> rusqlite::Result<Details> {
 pub(super) fn load(connection: &Connection, id: &str) -> Result<Series> {
     let mut statement = connection.prepare(
         "SELECT calendar_id, title, location, description, time_kind, time_zone, starts,
-         duration, rule, rdates, exdates FROM event_series WHERE id = ?1",
+         duration, rule, rdates, exdates, revision FROM event_series WHERE id = ?1",
     )?;
     let mut rows = statement.query([id])?;
     let row = rows.next()?.ok_or(Error::NotFound)?;
     let schedule = decode_schedule(row, 4)?;
     Ok(Series {
         id: id.to_owned(),
+        revision: row.get(11)?,
         calendar_id: row.get(0)?,
         details: details(row, 1)?,
         recurrence: Recurrence {

@@ -22,6 +22,7 @@ interface EventEditorRepeatFieldsProps {
   values: EventFormValues;
   calendars?: readonly Calendar[];
   inputLocked: boolean;
+  repeatRequired?: boolean;
   onChange: (field: "repeat", value: RepeatFormValues) => void;
 }
 
@@ -54,6 +55,7 @@ export function EventEditorRepeatFields({
   values,
   calendars,
   inputLocked,
+  repeatRequired = false,
   onChange: onChangeField,
 }: EventEditorRepeatFieldsProps) {
   const { repeat, date: startDate } = values;
@@ -73,7 +75,7 @@ export function EventEditorRepeatFields({
           <Select
             label="Repeat"
             value={repeat.preset}
-            options={PRESETS}
+            options={repeatRequired ? PRESETS.slice(1) : PRESETS}
             disabled={!supported}
             className="w-full"
             onChange={(preset) => onChange(chooseRepeatPreset(repeat, preset, startDate))}

@@ -54,7 +54,6 @@ export function createEventCommands({
       (state.mode === "closed" && selectedEvent !== null));
   const selectedEventWritable =
     selectedEvent !== null &&
-    !isRecurringOccurrence(selectedEvent) &&
     writableCalendarIds.has(selectedEvent.calendarId ?? DEFAULT_CALENDAR_ID);
   const createAtCursor = () => overlay.create(createEventDraft(selectedDate, minute, duration));
 

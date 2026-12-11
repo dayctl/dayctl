@@ -2,6 +2,7 @@ import type { CalendarEvent } from "../event.types";
 import { eventOverlapsDates } from "../utils/eventRange";
 import type { EventRepository } from "./eventRepository";
 import { previewOccurrences } from "./memorySeries";
+import { removePreviewOccurrence, updatePreviewOccurrence } from "./memorySeriesMutations";
 import type { MemorySeries } from "./memorySeries";
 
 export function createMemoryEventRepository(): EventRepository {
@@ -30,7 +31,7 @@ export function createMemoryEventRepository(): EventRepository {
       })),
     createSeries: (input) =>
       run(() => {
-        const created = { id: crypto.randomUUID(), input };
+        const created = { id: crypto.randomUUID(), input, revision: 1, exceptions: new Map() };
         series.set(created.id, created);
         return { seriesId: created.id, calendarId: input.event.calendarId };
       }),
@@ -44,6 +45,8 @@ export function createMemoryEventRepository(): EventRepository {
         events.set(event.id, event);
         return event;
       }),
+    updateOccurrence: (input) => run(() => updatePreviewOccurrence(series, input)),
+    deleteOccurrence: (input) => run(() => removePreviewOccurrence(series, input)),
     update: (id, input) =>
       run(() => {
         requireEvent(id);

@@ -302,6 +302,7 @@ fn the_ipc_response_has_a_stable_camel_case_shape() {
             "id": format!("{series_id}/20250102T090000"),
             "seriesId": series_id,
             "originalStart": "20250102T090000",
+            "revision": "1",
             "modified": false,
             "recurrence": { "frequency": "daily", "interval": 1, "end": { "kind": "never" } }
         })

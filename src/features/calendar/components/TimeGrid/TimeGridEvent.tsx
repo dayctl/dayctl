@@ -54,7 +54,7 @@ export function TimeGridEvent({
       data-gesture="event"
       data-date={getDateKey(date)}
       data-selected={selected}
-      data-draggable={event.occurrence ? undefined : "true"}
+      data-draggable="true"
       data-dragging={dragging || undefined}
       data-clipped-start={interval.clippedStart || undefined}
       data-clipped-end={interval.clippedEnd || undefined}

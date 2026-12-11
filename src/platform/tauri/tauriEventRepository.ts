@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   CalendarEvent,
   CreatedSeries,
+  SeriesMutationResult,
   EventRangeResult,
   RangeFailure,
   RecurringOccurrence,
@@ -35,6 +36,10 @@ function toError(error: unknown): never {
   );
 }
 
+function rejectWithCode(reason: unknown): never {
+  throw toNativeIpcError(reason, "Unable to change the repeating event.");
+}
+
 function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   return invoke<T>(command, args).catch(toError);
 }
@@ -49,6 +54,7 @@ function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
             occurrence: {
               seriesId: occurrence.seriesId,
               originalStart: occurrence.originalStart,
+              revision: occurrence.revision,
               modified: occurrence.modified,
               recurrence: occurrence.recurrence,
             },
@@ -79,6 +85,35 @@ export const tauriEventRepository: EventRepository = {
     call<CreatedSeries>("create_event_series", {
       request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
     }),
+  updateOccurrence: ({ target, scope, event, timeZone, recurrence, discardConfirmation }) =>
+    invoke<SeriesMutationResult>("update_recurring_event", {
+      request: {
+        seriesId: target.seriesId,
+        originalStart: target.originalStart,
+        expectedRevision: target.revision,
+        scope,
+        event: {
+          title: event.title,
+          location: event.location,
+          description: event.description,
+          allDay: event.allDay === true,
+          startsAt: event.startsAt,
+          endsAt: event.endsAt,
+        },
+        timeZone,
+        recurrence,
+        discardConfirmation,
+      },
+    }).catch(rejectWithCode),
+  deleteOccurrence: ({ target, scope }) =>
+    invoke<SeriesMutationResult>("delete_recurring_event", {
+      request: {
+        seriesId: target.seriesId,
+        originalStart: target.originalStart,
+        expectedRevision: target.revision,
+        scope,
+      },
+    }).catch(rejectWithCode),
   update: async (id, input) => {
     assertSingleEventId(id);
     return call<CalendarEvent>("update_event", { id, input });

@@ -1,12 +1,13 @@
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 
-import type { CalendarEvent } from "../../event.types";
+import type { CalendarEvent, MutationScope } from "../../event.types";
 import type { Calendar } from "../../../calendars/calendar.types";
 import type { EventOverlayController } from "../../hooks/useEventOverlay";
 import { EventDetails } from "./EventDetails";
 import { EventEditor } from "./EventEditor";
 import { EventPopover } from "./EventPopover";
 import { EventSheet } from "./EventSheet";
+import { EventEditorContext } from "./eventEditorContext";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 
 interface EventOverlayProps {
@@ -15,7 +16,7 @@ interface EventOverlayProps {
   calendars: readonly Calendar[];
   compact: boolean;
   onRequestDelete: () => void;
-  onDelete: (eventId: string) => Promise<void>;
+  onDelete: (event: CalendarEvent, scope: MutationScope) => Promise<void>;
 }
 
 export function EventOverlay({
@@ -31,9 +32,15 @@ export function EventOverlay({
   const open = state.mode === "create" || (state.mode !== "closed" && event) ? state : null;
   const Surface = compact ? EventSheet : EventPopover;
   const { vimEnabled } = usePreferences().preferences;
+  const editor = useContext(EventEditorContext);
 
   function handleEscape() {
     if (busyRef.current) {
+      return;
+    }
+
+    if (editor?.scopeChoice) {
+      editor.cancelScope();
       return;
     }
 
@@ -70,7 +77,7 @@ export function EventOverlay({
           onClose={dismiss}
           onRequestDelete={onRequestDelete}
           onCancelDelete={overlay.cancelDelete}
-          onDelete={() => onDelete(event.id)}
+          onDelete={(scope) => onDelete(event, scope)}
         />
       ) : (
         <EventEditor

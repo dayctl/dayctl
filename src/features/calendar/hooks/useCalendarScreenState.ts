@@ -53,7 +53,7 @@ export function useCalendarScreenState(
     calendars.visibleCalendarIds,
   );
   const timelineEvents = useTimelineEvents(library, visibleEvents, calendars.visibleCalendarIds);
-  const reschedule = useEventReschedule(visibleEvents, store.updateEvent);
+  const reschedule = useEventReschedule(visibleEvents, store.updateEvent, store.updateOccurrence);
   const dragEnabled = !reschedule.pending && store.loadState.status === "ready";
   const manipulation = useCalendarManipulation({
     rootRef: gestureRef,

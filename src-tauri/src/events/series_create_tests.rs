@@ -11,18 +11,18 @@ use super::series_request::{self, SeriesRequest};
 use crate::database::{Database, Error, migrations};
 use crate::recurrence::{Limits, RecurrenceConfig, Schedule, Zone};
 
-const LOCAL: &str = "local-personal";
+pub(super) const LOCAL: &str = "local-personal";
 
-struct TempDatabase(PathBuf);
+pub(super) struct TempDatabase(PathBuf);
 
 impl TempDatabase {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let directory = std::env::temp_dir().join(format!("yellowey-series-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&directory).unwrap();
         Self(directory)
     }
 
-    fn open(&self) -> Database {
+    pub(super) fn open(&self) -> Database {
         Database::new(self.0.join("yellowey.sqlite3"))
     }
 }
@@ -33,7 +33,7 @@ impl Drop for TempDatabase {
     }
 }
 
-fn memory() -> Connection {
+pub(super) fn memory() -> Connection {
     let mut connection = Connection::open_in_memory().unwrap();
     connection
         .pragma_update(None, "foreign_keys", true)
@@ -42,7 +42,7 @@ fn memory() -> Connection {
     connection
 }
 
-fn series_request(overrides: Value) -> SeriesRequest {
+pub(super) fn series_request(overrides: Value) -> SeriesRequest {
     let mut base = json!({
         "calendarId": LOCAL,
         "title": "Standup",
@@ -58,7 +58,7 @@ fn series_request(overrides: Value) -> SeriesRequest {
     serde_json::from_value(base).unwrap()
 }
 
-fn all_day(start: &str, end: &str, recurrence: Value) -> SeriesRequest {
+pub(super) fn all_day(start: &str, end: &str, recurrence: Value) -> SeriesRequest {
     series_request(json!({
         "allDay": true,
         "startsAt": start,
@@ -67,7 +67,7 @@ fn all_day(start: &str, end: &str, recurrence: Value) -> SeriesRequest {
     }))
 }
 
-fn query(connection: &Connection, start: &str, end: &str, zone: &str) -> RangeResult {
+pub(super) fn query(connection: &Connection, start: &str, end: &str, zone: &str) -> RangeResult {
     let limits = Limits::default();
     let request: RangeRequest =
         serde_json::from_value(json!({ "startDate": start, "endDate": end, "timeZone": zone }))
@@ -81,7 +81,7 @@ fn query(connection: &Connection, start: &str, end: &str, zone: &str) -> RangeRe
     .unwrap()
 }
 
-fn starts(result: &RangeResult) -> Vec<String> {
+pub(super) fn starts(result: &RangeResult) -> Vec<String> {
     result
         .items
         .iter()
@@ -89,7 +89,7 @@ fn starts(result: &RangeResult) -> Vec<String> {
         .collect()
 }
 
-fn count(connection: &Connection, table: &str) -> i64 {
+pub(super) fn count(connection: &Connection, table: &str) -> i64 {
     connection
         .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
             row.get(0)

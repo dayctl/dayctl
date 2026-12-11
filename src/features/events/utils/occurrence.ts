@@ -12,6 +12,6 @@ export function isRecurringOccurrence(event: CalendarEvent): boolean {
 
 export function assertSingleEventId(id: string): void {
   if (isOccurrenceId(id)) {
-    throw new Error("Recurring events cannot be changed yet.");
+    throw new Error("A repeating event must be changed with a scope.");
   }
 }

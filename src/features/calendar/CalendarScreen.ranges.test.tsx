@@ -103,7 +103,7 @@ it("tells the user when recurring events could not be expanded instead of showin
   expect(await screen.findByText("A recurring event could not be shown.")).toBeTruthy();
 });
 
-it("shows an expanded occurrence read-only and offers no editing", async () => {
+it("offers editing and deletion for an expanded occurrence", async () => {
   const repository = createMemoryEventRepository();
   const series = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e";
   vi.spyOn(repository, "listRange").mockResolvedValue({
@@ -114,7 +114,12 @@ it("shows an expanded occurrence read-only and offers no editing", async () => {
         title: "Standup",
         startsAt: new Date(2026, 11, 9, 9).toISOString(),
         endsAt: new Date(2026, 11, 9, 10).toISOString(),
-        occurrence: { seriesId: series, originalStart: "20261209T090000", modified: false },
+        occurrence: {
+          seriesId: series,
+          originalStart: "20261209T090000",
+          revision: "1",
+          modified: false,
+        },
       },
     ],
     failures: [],
@@ -125,8 +130,8 @@ it("shows an expanded occurrence read-only and offers no editing", async () => {
   fireEvent.click(events[0]);
 
   expect(await screen.findByRole("dialog", { name: "Event details" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
-  expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Edit/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Delete/ })).toBeTruthy();
 });
 
 it("lists every upcoming event in the Timeline, far beyond the loaded range", async () => {

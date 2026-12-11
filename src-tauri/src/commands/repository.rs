@@ -28,6 +28,7 @@ pub fn open_repository_page() -> Result<(), IpcError> {
     let failure = || IpcError {
         code: "OPEN_REPOSITORY_FAILED".to_owned(),
         message: "Unable to open the project repository".to_owned(),
+        detail: None,
     };
     let (program, arguments) = opener().ok_or_else(failure)?;
 

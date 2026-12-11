@@ -256,7 +256,7 @@ fn check_position(start: NaiveDate, position: i8) -> Result<()> {
     }
 }
 
-fn until_value(schedule: &Schedule, last: NaiveDate) -> String {
+pub(super) fn until_value(schedule: &Schedule, last: NaiveDate) -> String {
     let end_of_day = last.and_time(NaiveTime::from_hms_opt(23, 59, 59).unwrap_or_default());
     match schedule {
         Schedule::AllDay { .. } => last.format("%Y%m%d").to_string(),
@@ -271,7 +271,7 @@ fn until_value(schedule: &Schedule, last: NaiveDate) -> String {
     }
 }
 
-fn until_date(schedule: &Schedule, value: &str) -> Option<String> {
+pub(super) fn until_date(schedule: &Schedule, value: &str) -> Option<String> {
     let local: NaiveDateTime = match schedule {
         Schedule::AllDay { .. } => NaiveDate::parse_from_str(value, "%Y%m%d")
             .ok()?

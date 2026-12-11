@@ -87,10 +87,10 @@ it("never sends an occurrence identifier to a single-event command", async () =>
   const occurrence = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e/20261217T090000";
 
   await expect(tauriEventRepository.update(occurrence, input)).rejects.toThrow(
-    "Recurring events cannot be changed yet.",
+    "A repeating event must be changed with a scope.",
   );
   await expect(tauriEventRepository.delete(occurrence)).rejects.toThrow(
-    "Recurring events cannot be changed yet.",
+    "A repeating event must be changed with a scope.",
   );
   expect(vi.mocked(invoke)).not.toHaveBeenCalled();
 });
@@ -154,4 +154,67 @@ it("surfaces the native reason when a series is refused", async () => {
       recurrence: { frequency: "daily", interval: 1, end: { kind: "never" } },
     }),
   ).rejects.toThrow("Recurring events can only be changed in local calendars.");
+});
+
+it("sends a recurring edit with its original position and scope as one typed request", async () => {
+  vi.mocked(invoke).mockResolvedValue({
+    seriesId: "series",
+    deleted: false,
+    removedExceptions: 0,
+    revision: "4",
+    originalStart: "20261217T090000",
+  });
+  const target = { seriesId: "series", originalStart: "20261217T090000", revision: "3" };
+
+  await tauriEventRepository.updateOccurrence!({
+    target,
+    scope: "following",
+    event: { ...input, calendarId: "local-personal" },
+    timeZone: "Europe/Prague",
+    discardConfirmation: "token",
+  });
+  await tauriEventRepository.deleteOccurrence!({ target, scope: "occurrence" });
+
+  expect(vi.mocked(invoke).mock.calls).toEqual([
+    [
+      "update_recurring_event",
+      {
+        request: {
+          seriesId: "series",
+          originalStart: "20261217T090000",
+          expectedRevision: "3",
+          scope: "following",
+          event: { ...input, allDay: false },
+          timeZone: "Europe/Prague",
+          recurrence: undefined,
+          discardConfirmation: "token",
+        },
+      },
+    ],
+    [
+      "delete_recurring_event",
+      {
+        request: {
+          seriesId: "series",
+          originalStart: "20261217T090000",
+          expectedRevision: "3",
+          scope: "occurrence",
+        },
+      },
+    ],
+  ]);
+});
+
+it("keeps the structured code of a refused recurring mutation", async () => {
+  vi.mocked(invoke).mockRejectedValue({
+    code: "OCCURRENCE_STALE",
+    message: "This occurrence has changed. Refresh the calendar.",
+  });
+
+  await expect(
+    tauriEventRepository.deleteOccurrence!({
+      target: { seriesId: "series", originalStart: "20261217T090000", revision: "3" },
+      scope: "series",
+    }),
+  ).rejects.toMatchObject({ code: "OCCURRENCE_STALE" });
 });

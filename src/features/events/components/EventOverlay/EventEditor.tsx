@@ -9,6 +9,7 @@ import { eventEditorLabel } from "./eventOverlayLabels";
 import { EventEditorContext } from "./eventEditorContext";
 import { EventEditorFields } from "./EventEditorFields";
 import { EventEditorFooter } from "./EventEditorFooter";
+import { EventEditorScope } from "./EventEditorScope";
 import type { EventEditorKeyboardContext } from "../../eventOverlay.types";
 import type { useEventEditor } from "../../hooks/useEventEditor";
 
@@ -55,7 +56,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   });
 
   function toggleAllDay() {
-    if (!editor.values || editor.saving || editor.seriesSaved) return;
+    if (!editor.values || editor.saving || editor.seriesSaved || editor.occurrence) return;
 
     if (!editor.values.allDay) {
       const timeInputs = formRef.current?.querySelectorAll<HTMLInputElement>(
@@ -86,7 +87,9 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   }
 
   const { values, saving, submit } = editor;
-  const canSubmit = Boolean(values.title.trim()) && !saving && !editor.seriesSaved;
+  const choosingScope = editor.scopeChoice !== null;
+  const canSubmit =
+    Boolean(values.title.trim()) && !saving && !editor.seriesSaved && !choosingScope;
   const inputLocked = vimEnabled && keyboard.mode !== "insert";
 
   function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>): boolean {
@@ -128,7 +131,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (saving || !event.currentTarget.reportValidity()) {
+    if (saving || choosingScope || !event.currentTarget.reportValidity()) {
       return;
     }
 
@@ -137,7 +140,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
       return;
     }
 
-    void submit();
+    if (editor.occurrence) editor.askScope("close");
+    else void submit();
   }
 
   return (
@@ -163,7 +167,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
           values={values}
           titleRef={titleRef}
           error={editor.error}
-          disabled={saving || editor.seriesSaved}
+          disabled={saving || editor.seriesSaved || choosingScope}
+          occurrence={editor.occurrence !== null}
           inputLocked={inputLocked}
           calendars={editor.calendars}
           calendarDisabled={editor.mode === "edit"}
@@ -184,6 +189,15 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
             onCancel={commands.cancel}
           />
         </div>
+      ) : choosingScope ? (
+        <EventEditorScope
+          unavailable={editor.unavailableScopes}
+          orphaned={editor.orphaned}
+          saving={saving}
+          onConfirm={(scope) => void editor.saveOccurrence(scope)}
+          onBack={editor.cancelScope}
+          onScopeChange={editor.discardConfirmation}
+        />
       ) : (
         <EventEditorFooter
           mode={editor.seriesSaved ? "series" : editor.mode}

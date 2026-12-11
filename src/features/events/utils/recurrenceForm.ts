@@ -183,3 +183,36 @@ export function repeatToConfig(
 
   return { frequency, interval, end };
 }
+
+function isPreset(config: RecurrenceConfig, startDate: string): boolean {
+  if (config.interval !== 1) return false;
+  if (config.frequency === "weekly") {
+    return config.weekdays?.length === 1 && config.weekdays[0] === weekdayOf(startDate);
+  }
+
+  return config.frequency !== "monthly" || config.monthly?.kind === "dayOfMonth";
+}
+
+export function configToRepeat(config: RecurrenceConfig, startDate: string): RepeatFormValues {
+  const { monthly } = config;
+
+  return {
+    preset: isPreset(config, startDate) ? config.frequency : "custom",
+    frequency: config.frequency,
+    interval: String(config.interval),
+    weekdays: [...(config.weekdays ?? [])],
+    monthlyChoice:
+      monthly?.kind === "weekdayPosition"
+        ? monthly.position === -1
+          ? "lastWeekday"
+          : "weekday"
+        : "dayOfMonth",
+    endKind: config.end.kind,
+    endDate: config.end.kind === "onDate" ? config.end.date : defaultEndDate(startDate),
+    count: config.end.kind === "afterCount" ? String(config.end.count) : DEFAULT_REPEAT.count,
+  };
+}
+
+export function isRepeatChanged(left: RepeatFormValues, right: RepeatFormValues): boolean {
+  return JSON.stringify(left) !== JSON.stringify(right);
+}

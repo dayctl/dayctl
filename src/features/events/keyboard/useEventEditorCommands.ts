@@ -100,6 +100,13 @@ export function useEventEditorCommands({
       return;
     }
 
+    if (editor.occurrence) {
+      if (editor.askScope(command === "w" ? "stay" : "close")) setFeedback("");
+      else setFeedback(editor.error || "Check the highlighted event fields before saving.");
+      keyboard.setMode("normal");
+      return;
+    }
+
     executingRef.current = true;
     let saved: boolean;
 

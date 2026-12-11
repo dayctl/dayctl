@@ -22,7 +22,7 @@ function occurrence(
   return {
     id: `${series}/${originalStart}`,
     calendarId: "local-personal",
-    occurrence: { seriesId: series, originalStart, modified },
+    occurrence: { seriesId: series, originalStart, revision: "1", modified },
     ...fields,
   };
 }
@@ -212,7 +212,7 @@ describe("recurring occurrences in the calendar views", () => {
 });
 
 describe("recurring occurrence interaction", () => {
-  it("opens read-only details with the effective schedule", async () => {
+  it("opens details with the effective schedule and editing actions", async () => {
     await setup();
 
     fireEvent.click(chips(`${SERIES}/20261208T090000`)[0]);
@@ -222,8 +222,8 @@ describe("recurring occurrence interaction", () => {
     expect(dialog.textContent).toContain("Repeating event");
     expect(dialog.textContent).toContain("Room 4");
     expect(dialog.textContent).toContain("Daily sync");
-    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Edit/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Delete/ })).toBeTruthy();
   });
 
   it("marks a changed occurrence in its details", async () => {
@@ -238,7 +238,7 @@ describe("recurring occurrence interaction", () => {
     );
   });
 
-  it("selects by keyboard and opens details, while edit, delete and copy do nothing", async () => {
+  it("selects by keyboard and asks for a scope before deleting, while copy does nothing", async () => {
     const { repository } = await setup({ occurrences: [standup("2026-12-08")] });
     const update = vi.spyOn(repository, "update");
     const remove = vi.spyOn(repository, "delete");
@@ -261,25 +261,29 @@ describe("recurring occurrence interaction", () => {
     );
     press(target?.getAttribute("data-event-hint") ?? "");
     press("x");
-    press("e");
+
+    expect(await screen.findByRole("radio", { name: "This event" })).toHaveProperty(
+      "checked",
+      true,
+    );
+    expect(screen.getByRole("radio", { name: "This and following events" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "All events" })).toBeTruthy();
+    press("Escape");
     press("y");
     press("p");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    press("Enter");
 
-    expect(await screen.findByRole("dialog", { name: "Event details" })).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("does not make an occurrence draggable", async () => {
+  it("makes an occurrence draggable like an ordinary event", async () => {
     await setup();
 
     const chip = chips(`${SERIES}/20261208T090000`)[0];
     const ordinary = [...chips()].find((item) => item.title === "Review");
 
-    expect(chip.dataset.draggable).toBeUndefined();
+    expect(chip.dataset.draggable).toBe("true");
     expect(ordinary?.dataset.draggable).toBe("true");
   });
 });

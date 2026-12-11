@@ -24,6 +24,7 @@ interface EventEditorFieldsProps {
   calendars: readonly Calendar[];
   calendarDisabled: boolean;
   repeatCalendars?: readonly Calendar[];
+  occurrence?: boolean;
   onChange: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) => void;
   onToggleAllDay: () => void;
   onStartChange: (date: string, time: string) => void;
@@ -42,6 +43,7 @@ export function EventEditorFields({
   calendars,
   calendarDisabled,
   repeatCalendars,
+  occurrence = false,
   onChange,
   onToggleAllDay,
   onStartChange,
@@ -170,6 +172,7 @@ export function EventEditorFields({
           data-editor-field="allDay"
           aria-label="All day"
           checked={values.allDay}
+          disabled={occurrence}
           onCheckedChange={onToggleAllDay}
         />
       </div>
@@ -177,6 +180,7 @@ export function EventEditorFields({
       <EventEditorRepeatFields
         values={values}
         calendars={repeatCalendars}
+        repeatRequired={occurrence}
         inputLocked={inputLocked}
         onChange={onChange}
       />
