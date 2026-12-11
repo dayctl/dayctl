@@ -66,6 +66,7 @@ export function attachCalendarWheelPaging({
   dispose: () => void;
 } {
   let gesture: WheelGesture | null = null;
+  let suppressHorizontalUntil = 0;
 
   function clearGesture() {
     window.clearTimeout(gesture?.timer);
@@ -79,6 +80,10 @@ export function attachCalendarWheelPaging({
   }
 
   function reset() {
+    if (gesture?.axis === "horizontal") {
+      suppressHorizontalUntil = performance.now() + WHEEL_END_MS;
+    }
+
     clearGesture();
   }
 
@@ -117,6 +122,19 @@ export function attachCalendarWheelPaging({
 
     if (x !== 0 && horizontalScrollAvailable(event.target, root, x)) {
       cancel();
+      return;
+    }
+
+    if (
+      performance.now() < suppressHorizontalUntil &&
+      Math.abs(x) > Math.abs(y) * WHEEL_AXIS_RATIO
+    ) {
+      suppressHorizontalUntil = performance.now() + WHEEL_END_MS;
+
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+
       return;
     }
 

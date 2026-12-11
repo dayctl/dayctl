@@ -47,4 +47,69 @@ describe("calendar viewport range", () => {
     ).toBe(true);
     expect(isSameCalendarVisibleRange(range, null)).toBe(false);
   });
+
+  it("uses the displayed month instead of leading days from the previous month", () => {
+    const root = document.createElement("div");
+    const pager = document.createElement("div");
+
+    pager.className = "month-view__pager";
+    setBounds(pager, 0, 700);
+
+    const page = document.createElement("div");
+
+    page.dataset.pagerPage = "";
+    page.dataset.pagerDate = "2027-01-01";
+    page.dataset.pagerCurrent = "true";
+
+    setBounds(page, 0, 700);
+
+    for (const date of ["2026-12-30", "2027-01-06"]) {
+      const day = document.createElement("div");
+
+      day.className = "month-view__day";
+      day.dataset.date = date;
+
+      setBounds(day, 300, 100);
+      page.append(day);
+    }
+
+    pager.append(page);
+    root.append(pager);
+
+    expect(getCalendarVisibleRange(root)?.referenceDate).toEqual(new Date(2027, 0, 1));
+  });
+
+  it("uses the dominant month during continuous scrolling", () => {
+    const root = document.createElement("div");
+    const pager = document.createElement("div");
+
+    pager.className = "month-view__pager";
+    setBounds(pager, 0, 700);
+
+    for (const [date, left] of [
+      ["2024-05-01", -450],
+      ["2024-06-01", 250],
+    ] as const) {
+      const page = document.createElement("div");
+
+      page.dataset.pagerPage = "";
+      page.dataset.pagerDate = date;
+
+      setBounds(page, left, 700);
+
+      const day = document.createElement("div");
+
+      day.className = "month-view__day";
+      day.dataset.date = date;
+
+      setBounds(day, left + 500, 100);
+
+      page.append(day);
+      pager.append(page);
+    }
+
+    root.append(pager);
+
+    expect(getCalendarVisibleRange(root)?.referenceDate).toEqual(new Date(2024, 5, 1));
+  });
 });

@@ -149,21 +149,22 @@ test("month navigation stays covered and bounded through sustained direction cha
         title: document.querySelector(".calendar-toolbar__leading h1")?.textContent,
         activeMonth: (() => {
           const center = bounds.left + bounds.width / 2;
-          const day = [
-            ...pager.querySelectorAll<HTMLElement>("[data-pager-visible='true'] .month-view__day"),
-          ]
-            .map((element) => ({ element, rect: element.getBoundingClientRect() }))
-            .filter(({ rect }) => rect.left <= center && rect.right > center)
-            .sort(
-              (a, b) =>
-                Math.abs(a.rect.left + a.rect.width / 2 - center) -
-                Math.abs(b.rect.left + b.rect.width / 2 - center),
-            )[0]?.element;
-          const date = day?.dataset.date;
+
+          const activePage = [...pager.querySelectorAll<HTMLElement>("[data-pager-page]")].find(
+            (element) => {
+              const rect = element.getBoundingClientRect();
+
+              return rect.left <= center && rect.right > center;
+            },
+          );
+
+          const date = activePage?.dataset.pagerDate;
+
           return date
-            ? new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
-                new Date(`${date}T00:00`),
-              )
+            ? new Intl.DateTimeFormat("en", {
+                month: "long",
+                year: "numeric",
+              }).format(new Date(`${date}T00:00`))
             : null;
         })(),
       };

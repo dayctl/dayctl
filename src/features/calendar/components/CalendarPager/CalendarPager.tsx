@@ -43,6 +43,7 @@ export function CalendarPager({ pages, className = "", children }: CalendarPager
             key={page.key}
             className="calendar-pager__page"
             data-pager-page
+            data-pager-date={page.key}
             data-pager-current={page.offset === 0 || undefined}
             aria-hidden={page.offset !== 0 || undefined}
             inert={page.offset !== 0}

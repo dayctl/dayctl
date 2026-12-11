@@ -6,6 +6,33 @@ export interface CalendarVisibleRange {
   referenceDate: Date;
 }
 
+function getVisibleMonthReference(pager: HTMLElement, bounds: DOMRect): Date | null {
+  let reference: Date | null = null;
+  let largestOverlap = 0;
+
+  for (const page of pager.querySelectorAll<HTMLElement>("[data-pager-page][data-pager-date]")) {
+    const rect = page.getBoundingClientRect();
+
+    const overlap = Math.max(
+      0,
+      Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left),
+    );
+
+    const current = page.hasAttribute("data-pager-current");
+
+    if (
+      page.dataset.pagerDate &&
+      overlap > 0 &&
+      (overlap > largestOverlap || (overlap === largestOverlap && current))
+    ) {
+      largestOverlap = overlap;
+      reference = new Date(`${page.dataset.pagerDate}T00:00`);
+    }
+  }
+
+  return reference;
+}
+
 export function getCalendarVisibleRange(root: HTMLElement): CalendarVisibleRange | null {
   const pager = root.querySelector<HTMLElement>(".month-view__pager, .time-grid__body-pager");
   if (!pager) return null;
@@ -37,7 +64,9 @@ export function getCalendarVisibleRange(root: HTMLElement): CalendarVisibleRange
   return {
     startDate: visible[0].date,
     endDate: visible[visible.length - 1].date,
-    referenceDate: new Date(`${reference.date}T00:00`),
+    referenceDate:
+      (pager.matches(".month-view__pager") ? getVisibleMonthReference(pager, bounds) : null) ??
+      new Date(`${reference.date}T00:00`),
   };
 }
 

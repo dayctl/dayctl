@@ -58,9 +58,21 @@ export function useCalendarNavigation(initialView: CalendarView = "month") {
   const movePage = useCallback(
     (direction: -1 | 1, count = 1) => {
       setVisibleRangeState(null);
+
       setDates((current) => {
-        let selectedDate = current.selectedDate;
         let anchorDate = current.anchorDate;
+        let selectedDate = current.selectedDate;
+
+        const selectedIsInPeriod =
+          view === "month"
+            ? getDateKey(startOfMonth(selectedDate)) === getDateKey(startOfMonth(anchorDate))
+            : getVisibleDays(anchorDate, view, weekStart).some(
+                (day) => getDateKey(day) === getDateKey(selectedDate),
+              );
+
+        if (!selectedIsInPeriod) {
+          selectedDate = anchorDate;
+        }
 
         for (let step = 0; step < count; step++) {
           selectedDate = movePeriod(selectedDate, view, direction);
@@ -69,9 +81,10 @@ export function useCalendarNavigation(initialView: CalendarView = "month") {
 
         return { selectedDate, anchorDate };
       });
+
       requestAlignment();
     },
-    [view, requestAlignment],
+    [view, weekStart, requestAlignment],
   );
 
   const scrollPage = useCallback(
