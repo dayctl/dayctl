@@ -16,7 +16,7 @@ interface InterfaceCommandContext {
   sidebarEnabled: boolean;
   toggleSidebar: () => void;
   openCommandLine: () => void;
-  onOpenPanel: (panel: Exclude<SidebarPanel, "calendar">) => void;
+  onOpenPanel: (panel: SidebarPanel) => void;
 }
 
 export function createEscapeCommand({
@@ -114,6 +114,11 @@ export function createInterfaceCommands({
       label: "Keyboard shortcuts",
       enabled: panelsAvailable,
       execute: () => onOpenPanel("shortcuts"),
+    },
+    "calendar.open": {
+      label: "Open calendar",
+      enabled: panelsAvailable,
+      execute: () => onOpenPanel("calendar"),
     },
     "settings.open": {
       label: "Settings",

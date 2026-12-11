@@ -1,23 +1,29 @@
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 
-export function Tooltip({ children, content }: { children: ReactNode; content: string }) {
+interface TooltipProps {
+  children: ReactElement;
+  content: string;
+  shortcut?: string;
+  side?: "top" | "right" | "bottom" | "left";
+}
+
+export function Tooltip({ children, content, shortcut, side = "top" }: TooltipProps) {
   return (
     <TooltipPrimitive.Provider delayDuration={350}>
       <TooltipPrimitive.Root>
-        <TooltipPrimitive.Trigger
-          type="button"
-          className="inline-grid size-control-regular min-w-control-regular place-items-center rounded-control border-0 bg-transparent p-0 text-secondary cursor-pointer hover:bg-surface-hover hover:text-primary focus-visible:bg-focus-background pointer-coarse:size-control-touch pointer-coarse:min-w-control-touch"
-          aria-label={content}
-        >
-          {children}
-        </TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
-            className="z-30 max-w-64 rounded-panel bg-surface px-3 py-2 text-sm leading-normal text-primary"
+            className="z-30 flex max-w-64 items-center gap-3 rounded-md bg-neutral-800 px-2 py-1.5 text-xs leading-none text-white shadow-md dark:bg-neutral-200 dark:text-neutral-900"
+            side={side}
             sideOffset={6}
+            collisionPadding={8}
           >
-            {content}
+            <span>{content}</span>
+
+            {shortcut && <kbd className="font-sans text-xs opacity-70">{shortcut}</kbd>}
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       </TooltipPrimitive.Root>

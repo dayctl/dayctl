@@ -20,6 +20,7 @@ export type CommandId =
   | "calendar.endOfMonth"
   | "calendar.nextPeriod"
   | "calendar.previousPeriod"
+  | "calendar.open"
   | ViewCommandId
   | "event.create"
   | "event.open"

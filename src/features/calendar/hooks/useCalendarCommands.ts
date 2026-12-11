@@ -33,7 +33,7 @@ interface CalendarCommandsOptions {
   panelOpen: boolean;
   sidebarResizing: boolean;
   searchOpen: boolean;
-  onOpenPanel: (panel: Exclude<SidebarPanel, "calendar">) => void;
+  onOpenPanel: (panel: SidebarPanel) => void;
   onClosePanel: () => void;
 }
 

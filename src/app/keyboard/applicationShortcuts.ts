@@ -18,9 +18,16 @@ export const SEARCH_SHORTCUT: ApplicationShortcut = {
   description: "Search events and commands",
 };
 
+export const CALENDAR_SHORTCUT: ApplicationShortcut = {
+  command: "calendar.open",
+  key: "1",
+  description: "Open calendar",
+};
+
 export const APPLICATION_SHORTCUTS: readonly ApplicationShortcut[] = [
   SETTINGS_SHORTCUT,
   SEARCH_SHORTCUT,
+  CALENDAR_SHORTCUT,
 ];
 
 export function isApplePlatform(): boolean {
