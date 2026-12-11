@@ -4,6 +4,7 @@ use crate::providers::ProviderErrorKind;
 #[derive(Debug)]
 pub enum Error {
     Invalid(&'static str),
+    InvalidRange(&'static str),
     NotFound,
     Conflict,
     Busy,
@@ -20,6 +21,15 @@ impl From<rusqlite::Error> for Error {
     }
 }
 
+impl From<crate::recurrence::Error> for Error {
+    fn from(error: crate::recurrence::Error) -> Self {
+        use crate::recurrence::Error::{Invalid, Limit, Unsupported};
+        match error {
+            Invalid(message) | Unsupported(message) | Limit(message) => Self::Invalid(message),
+        }
+    }
+}
+
 impl From<std::io::Error> for Error {
     fn from(_: std::io::Error) -> Self {
         Self::Storage
@@ -29,6 +39,7 @@ impl From<std::io::Error> for Error {
 impl From<Error> for IpcError {
     fn from(error: Error) -> Self {
         let (code, message) = match error {
+            Error::InvalidRange(message) => ("INVALID_RANGE", message),
             Error::Invalid(message) => ("INVALID_EVENT", message),
             Error::NotFound => ("EVENT_NOT_FOUND", "This event no longer exists."),
             Error::Conflict => (

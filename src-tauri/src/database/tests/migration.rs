@@ -1,3 +1,4 @@
+use rusqlite::Connection;
 use uuid::Uuid;
 
 use super::{TempDatabase, drop_default_column, migrations, schema, seed_v4};
@@ -313,4 +314,96 @@ fn provider_migration_failure_rolls_back_tables_and_restores_foreign_keys() {
     assert!(foreign_keys);
     assert_eq!(account_count, 1);
     assert_eq!(temporary_tables, 0);
+}
+
+fn dump(connection: &Connection, table: &str) -> Vec<String> {
+    let mut statement = connection
+        .prepare(&format!("SELECT * FROM {table} ORDER BY 1"))
+        .unwrap();
+    let columns = statement.column_count();
+    statement
+        .query_map([], |row| {
+            (0..columns)
+                .map(|index| row.get_ref(index).map(|value| format!("{value:?}")))
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .map(|values| values.join("|"))
+        })
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap()
+}
+
+const PRESERVED: [&str; 7] = [
+    "accounts",
+    "calendars",
+    "events",
+    "external_event_links",
+    "calendar_sync_state",
+    "sync_outbox",
+    "sync_conflicts",
+];
+
+fn preserved(connection: &Connection) -> Vec<Vec<String>> {
+    PRESERVED
+        .iter()
+        .map(|table| dump(connection, table))
+        .collect()
+}
+
+fn version(connection: &Connection) -> u32 {
+    connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .unwrap()
+}
+
+#[test]
+fn recurrence_migrations_preserve_existing_rows_and_roll_back_on_failure() {
+    let fixture = schema(9);
+    let mut connection = fixture.raw();
+    seed_v4(&mut connection);
+    let before = preserved(&connection);
+
+    connection
+        .execute_batch("CREATE TABLE event_exceptions (blocker TEXT);")
+        .unwrap();
+    assert!(migrations::migrate(&mut connection, migrations::MIGRATIONS).is_err());
+    assert_eq!(version(&connection), 9);
+    assert!(connection.prepare("SELECT 1 FROM event_series").is_err());
+
+    connection
+        .execute_batch("DROP TABLE event_exceptions;")
+        .unwrap();
+    migrations::migrate(&mut connection, migrations::MIGRATIONS).unwrap();
+    assert_eq!(preserved(&connection), before);
+}
+
+#[test]
+fn schedule_migration_upgrades_version_ten_and_rolls_back_on_failure() {
+    let fixture = schema(10);
+    let mut connection = fixture.raw();
+    seed_v4(&mut connection);
+    let before = preserved(&connection);
+
+    connection
+        .execute_batch("CREATE INDEX event_series_calendar ON events(calendar_id);")
+        .unwrap();
+    assert!(migrations::migrate(&mut connection, migrations::MIGRATIONS).is_err());
+    assert_eq!(version(&connection), 10);
+    assert!(
+        connection
+            .prepare("SELECT event_id FROM event_series")
+            .is_ok()
+    );
+
+    connection
+        .execute_batch("DROP INDEX event_series_calendar;")
+        .unwrap();
+    migrations::migrate(&mut connection, migrations::MIGRATIONS).unwrap();
+    assert_eq!(version(&connection), 11);
+    assert!(
+        connection
+            .prepare("SELECT time_kind FROM event_series")
+            .is_ok()
+    );
+    assert_eq!(preserved(&connection), before);
 }

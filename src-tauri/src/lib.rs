@@ -6,6 +6,8 @@ mod events;
 #[cfg(target_os = "macos")]
 mod menu;
 pub mod providers;
+#[cfg_attr(not(test), allow(dead_code))]
+mod recurrence;
 mod sync;
 
 use std::sync::Arc;
@@ -65,6 +67,7 @@ pub fn run() {
             commands::app_info::quit_application,
             commands::repository::open_repository,
             events::commands::list_events,
+            events::commands::list_event_range,
             events::commands::create_event,
             events::commands::update_event,
             events::commands::delete_event,

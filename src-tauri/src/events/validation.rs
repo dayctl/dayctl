@@ -17,10 +17,14 @@ pub fn validate_id(id: &str) -> Result<()> {
     }
 }
 
-pub fn validate_event(input: EventInput) -> Result<EventInput> {
-    let title = trim(&input.title).to_owned();
-    let location = optional(input.location);
-    let description = optional(input.description);
+pub(super) fn validate_text(
+    title: &str,
+    location: Option<String>,
+    description: Option<String>,
+) -> Result<(String, Option<String>, Option<String>)> {
+    let title = trim(title).to_owned();
+    let location = optional(location);
+    let description = optional(description);
 
     if title.is_empty() {
         return Err(Error::Invalid("Event title is required."));
@@ -36,6 +40,12 @@ pub fn validate_event(input: EventInput) -> Result<EventInput> {
             "Description cannot exceed 10000 characters.",
         ));
     }
+    Ok((title, location, description))
+}
+
+pub fn validate_event(input: EventInput) -> Result<EventInput> {
+    let (title, location, description) =
+        validate_text(&input.title, input.location, input.description)?;
 
     let (starts_at, ends_at) = if input.all_day {
         if !is_calendar_date(&input.starts_at) || !is_calendar_date(&input.ends_at) {

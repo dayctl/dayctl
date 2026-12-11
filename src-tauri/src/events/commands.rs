@@ -4,9 +4,12 @@ use rusqlite::Connection;
 use tauri::State;
 
 use super::model::{Event, EventInput};
+use super::range::{self, RangeResult};
+use super::range_request::RangeRequest;
 use super::repository;
 use crate::commands::app_info::IpcError;
 use crate::database::{Database, Error, Result};
+use crate::recurrence::Limits;
 use crate::sync::SyncScheduler;
 
 type Store<'a> = State<'a, Arc<Database>>;
@@ -14,6 +17,24 @@ type Store<'a> = State<'a, Arc<Database>>;
 #[tauri::command]
 pub async fn list_events(database: Store<'_>) -> std::result::Result<Vec<Event>, IpcError> {
     run(database, repository::list).await
+}
+
+#[tauri::command]
+pub async fn list_event_range(
+    database: Store<'_>,
+    request: RangeRequest,
+) -> std::result::Result<RangeResult, IpcError> {
+    let limits = Limits::default();
+    let window = request.window(&limits).map_err(IpcError::from)?;
+    let rows = run(database, move |connection| {
+        range::snapshot(connection, &window)
+    })
+    .await?;
+    tauri::async_runtime::spawn_blocking(move || range::resolve(rows, &window, &limits))
+        .await
+        .map_err(|_| Error::Storage)
+        .and_then(|result| result)
+        .map_err(IpcError::from)
 }
 
 #[tauri::command]

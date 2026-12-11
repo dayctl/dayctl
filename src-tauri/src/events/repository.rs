@@ -26,6 +26,24 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Event>> {
     Ok(events)
 }
 
+pub(super) fn list_between(
+    connection: &Connection,
+    starts: (&str, &str),
+    dates: (&str, &str),
+) -> Result<Vec<Event>> {
+    let mut statement = connection.prepare(concat!(
+        "SELECT ",
+        columns!(),
+        " FROM events WHERE deleted_at IS NULL AND (",
+        "(all_day = 0 AND starts_at < ?2 AND ends_at > ?1) OR ",
+        "(all_day = 1 AND start_date < ?4 AND end_date > ?3))"
+    ))?;
+    let events = statement
+        .query_map(params![starts.0, starts.1, dates.0, dates.1], read)?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(events)
+}
+
 pub fn create(connection: &mut Connection, input: EventInput) -> Result<Event> {
     let event = validate_event(input)?;
     let id = Uuid::new_v4().to_string();
