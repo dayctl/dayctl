@@ -1,4 +1,4 @@
-import type { CalendarEvent, CreateEventInput } from "../event.types";
+import type { CalendarEvent, CreateEventInput, CreateSeriesInput } from "../event.types";
 
 import type { EventDraft } from "../eventOverlay.types";
 
@@ -7,6 +7,8 @@ import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./even
 
 import { formatMinute } from "../../../shared/formatters";
 import { validateEvent } from "./eventValidation";
+import { DEFAULT_REPEAT, normalizeRepeat, repeatToConfig } from "./recurrenceForm";
+import type { RepeatFormValues } from "./recurrenceForm";
 
 export interface EventFormValues {
   calendarId: string;
@@ -18,6 +20,7 @@ export interface EventFormValues {
   endTime: string;
   location: string;
   description: string;
+  repeat: RepeatFormValues;
 }
 
 export function createEventDraft(date: Date, startMinute = 540, durationMinutes = 60): EventDraft {
@@ -58,6 +61,7 @@ export function draftToForm(draft: EventDraft): EventFormValues {
     endTime: draft.endTime,
     location: draft.location ?? "",
     description: draft.description ?? "",
+    repeat: DEFAULT_REPEAT,
   };
 }
 
@@ -67,6 +71,7 @@ export function eventToForm(event: CalendarEvent): EventFormValues {
     title: event.title,
     location: event.location ?? "",
     description: event.description ?? "",
+    repeat: DEFAULT_REPEAT,
   };
 
   if (event.allDay) {
@@ -98,6 +103,12 @@ export function moveFormStart(
   date: string,
   startTime: string,
 ): EventFormValues {
+  const moved = shiftFormStart(values, date, startTime);
+
+  return { ...moved, repeat: normalizeRepeat(moved.repeat, values.date, moved.date) };
+}
+
+function shiftFormStart(values: EventFormValues, date: string, startTime: string): EventFormValues {
   if (!isCalendarDate(date)) {
     return { ...values, date };
   }
@@ -166,4 +177,24 @@ export function formToEvent(form: EventFormValues): CreateEventInput {
     startsAt: localDateTimeToIso(form.date, form.startTime),
     endsAt: localDateTimeToIso(form.endDate, form.endTime),
   });
+}
+
+export function formToSubmission(
+  form: EventFormValues,
+  timeZone: string,
+  seriesAllowed: boolean,
+): { input: CreateEventInput; series: CreateSeriesInput | null } {
+  const input = formToEvent(form);
+  const recurrence = repeatToConfig(form.repeat, form.date);
+
+  if (!recurrence) return { input, series: null };
+
+  if (!seriesAllowed) {
+    throw new Error("Repeating events are only available in local calendars.");
+  }
+
+  return {
+    input,
+    series: { event: { ...input, calendarId: form.calendarId }, timeZone, recurrence },
+  };
 }

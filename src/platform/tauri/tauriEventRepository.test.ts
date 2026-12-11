@@ -118,3 +118,40 @@ it("hides unstructured range failures", async () => {
     "Unable to access the event database.",
   );
 });
+
+it("sends a series as one typed native request and returns its identity", async () => {
+  vi.mocked(invoke).mockResolvedValue({ seriesId: "series", calendarId: "local-personal" });
+  const recurrence = { frequency: "daily", interval: 2, end: { kind: "never" } } as const;
+
+  const created = await tauriEventRepository.createSeries!({
+    event: { ...input, calendarId: "local-personal" },
+    timeZone: "Europe/Prague",
+    recurrence,
+  });
+
+  expect(created).toEqual({ seriesId: "series", calendarId: "local-personal" });
+  expect(vi.mocked(invoke)).toHaveBeenCalledWith("create_event_series", {
+    request: {
+      ...input,
+      calendarId: "local-personal",
+      allDay: false,
+      timeZone: "Europe/Prague",
+      recurrence,
+    },
+  });
+});
+
+it("surfaces the native reason when a series is refused", async () => {
+  vi.mocked(invoke).mockRejectedValue({
+    code: "INVALID_EVENT",
+    message: "Recurring events can only be changed in local calendars.",
+  });
+
+  await expect(
+    tauriEventRepository.createSeries!({
+      event: { ...input, calendarId: "google" },
+      timeZone: "UTC",
+      recurrence: { frequency: "daily", interval: 1, end: { kind: "never" } },
+    }),
+  ).rejects.toThrow("Recurring events can only be changed in local calendars.");
+});

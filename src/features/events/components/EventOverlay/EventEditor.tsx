@@ -55,7 +55,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   });
 
   function toggleAllDay() {
-    if (!editor.values || editor.saving) return;
+    if (!editor.values || editor.saving || editor.seriesSaved) return;
 
     if (!editor.values.allDay) {
       const timeInputs = formRef.current?.querySelectorAll<HTMLInputElement>(
@@ -86,7 +86,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   }
 
   const { values, saving, submit } = editor;
-  const canSubmit = Boolean(values.title.trim()) && !saving;
+  const canSubmit = Boolean(values.title.trim()) && !saving && !editor.seriesSaved;
   const inputLocked = vimEnabled && keyboard.mode !== "insert";
 
   function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>): boolean {
@@ -163,10 +163,11 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
           values={values}
           titleRef={titleRef}
           error={editor.error}
-          disabled={saving}
+          disabled={saving || editor.seriesSaved}
           inputLocked={inputLocked}
           calendars={editor.calendars}
           calendarDisabled={editor.mode === "edit"}
+          repeatCalendars={editor.repeatAvailable ? editor.calendars : undefined}
           onChange={editor.updateField}
           onToggleAllDay={toggleAllDay}
           onStartChange={editor.updateStart}
@@ -185,7 +186,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
         </div>
       ) : (
         <EventEditorFooter
-          mode={editor.mode}
+          mode={editor.seriesSaved ? "series" : editor.mode}
           saving={saving}
           canSubmit={canSubmit}
           escapeCloses={!vimEnabled || (keyboard.mode === "normal" && !keyboard.sequence.pending)}

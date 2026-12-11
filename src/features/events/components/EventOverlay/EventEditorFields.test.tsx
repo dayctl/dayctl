@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { DEFAULT_REPEAT } from "../../utils/recurrenceForm";
 import { createRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -54,6 +55,7 @@ const values: EventFormValues = {
   endTime: "10:00",
   location: "",
   description: "",
+  repeat: DEFAULT_REPEAT,
 };
 
 it("groups calendar names by storage and Google account without repeating email labels", async () => {

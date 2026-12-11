@@ -2,12 +2,18 @@ import { Button } from "../../../../design-system/components";
 import { isApplePlatform } from "../../../../app/keyboard/applicationShortcuts";
 
 interface EventEditorFooterProps {
-  mode: "create" | "edit";
+  mode: "create" | "edit" | "series";
   saving: boolean;
   canSubmit: boolean;
   escapeCloses: boolean;
   onCancel: () => void;
 }
+
+const SAVE_LABELS = {
+  create: "Create event",
+  edit: "Save changes",
+  series: "Repeating event saved",
+} as const;
 
 export function EventEditorFooter({
   mode,
@@ -48,7 +54,7 @@ export function EventEditorFooter({
         aria-keyshortcuts="Meta+Enter Control+Enter"
         disabled={!canSubmit || saving}
       >
-        {saving ? "Saving…" : mode === "create" ? "Create event" : "Save changes"}
+        {saving ? "Saving…" : SAVE_LABELS[mode]}
 
         {!saving && (
           <kbd

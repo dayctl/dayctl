@@ -1,19 +1,26 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import type { CalendarEvent, CreateEventInput } from "../event.types";
+import type {
+  CalendarEvent,
+  CreatedSeries,
+  CreateEventInput,
+  CreateSeriesInput,
+} from "../event.types";
 import type { Calendar } from "../../calendars/calendar.types";
 import type { EventOverlayState } from "../eventOverlay.types";
 import { errorMessage } from "../utils/errorMessage";
 import {
-  draftToForm,
   eventToForm,
-  formToEvent,
+  formToSubmission,
   moveFormStart,
   type EventFormValues,
 } from "../utils/eventForm";
+import { initialEditorValues } from "../utils/eventEditorValues";
 import { areEventFormValuesEqual } from "../utils/eventFormEquality";
 import type { EventSaveDisposition } from "../eventEditor.types";
+import { canCreateRecurrence } from "../utils/recurrenceForm";
+import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 
 interface UseEventEditorOptions {
   state: EventOverlayState;
@@ -21,27 +28,9 @@ interface UseEventEditorOptions {
   busyRef: RefObject<boolean>;
   onSubmit: (input: CreateEventInput, eventId: string | null) => Promise<CalendarEvent>;
   onSaved: (event: CalendarEvent) => void;
+  onCreateSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
+  onSeriesSaved?: (startDate: string) => void;
   calendars: readonly Calendar[];
-}
-
-function initialValues(
-  state: EventOverlayState,
-  events: readonly CalendarEvent[],
-  calendars: readonly Calendar[],
-) {
-  if (state.mode === "create") {
-    return {
-      ...draftToForm(state.draft),
-      calendarId:
-        calendars.find(
-          (calendar) => calendar.isDefault && ["owner", "writer"].includes(calendar.accessLevel),
-        )?.id ?? "local-personal",
-    };
-  }
-
-  const event = state.mode === "edit" && events.find((item) => item.id === state.eventId);
-
-  return event ? eventToForm(event) : null;
 }
 
 export function useEventEditor({
@@ -51,13 +40,16 @@ export function useEventEditor({
   onSubmit,
   calendars,
   onSaved,
+  onCreateSeries,
+  onSeriesSaved,
 }: UseEventEditorOptions) {
   const createSession = () => {
-    const values = initialValues(state, events, calendars);
+    const values = initialEditorValues(state, events, calendars);
 
     return {
       source: state,
       eventId: state.mode === "edit" ? state.eventId : null,
+      seriesId: null as string | null,
       values,
       baseline: values,
       error: "",
@@ -82,7 +74,9 @@ export function useEventEditor({
 
   function change(next: (values: EventFormValues) => EventFormValues) {
     setSession((current) =>
-      current.values ? { ...current, values: next(current.values), error: "" } : current,
+      current.values && !current.seriesId
+        ? { ...current, values: next(current.values), error: "" }
+        : current,
     );
   }
 
@@ -100,11 +94,20 @@ export function useEventEditor({
       return false;
     }
 
+    if (session.seriesId) {
+      setError("A repeating event cannot be changed yet.");
+      return false;
+    }
+
     const source = session.source;
-    let input: CreateEventInput;
+    let submission: ReturnType<typeof formToSubmission>;
 
     try {
-      input = formToEvent(session.values);
+      const calendar = calendars.find((item) => item.id === session.values?.calendarId);
+      const seriesAllowed =
+        Boolean(onCreateSeries) && !session.eventId && canCreateRecurrence(calendar);
+
+      submission = formToSubmission(session.values, getViewerTimeZone(), seriesAllowed);
     } catch (error) {
       fail(error, source);
       return false;
@@ -118,10 +121,15 @@ export function useEventEditor({
       error: "",
     }));
 
-    let saved: CalendarEvent;
+    let saved: CalendarEvent | null = null;
+    let createdSeries: CreatedSeries | null = null;
 
     try {
-      saved = await onSubmit(input, session.eventId);
+      if (submission.series && onCreateSeries) {
+        createdSeries = await onCreateSeries(submission.series);
+      } else {
+        saved = await onSubmit(submission.input, session.eventId);
+      }
     } catch (error) {
       fail(error, source);
       return false;
@@ -130,6 +138,28 @@ export function useEventEditor({
     }
 
     if (activeSourceRef.current !== source) {
+      return false;
+    }
+
+    if (createdSeries) {
+      const { seriesId } = createdSeries;
+
+      setSession((current) => ({
+        ...current,
+        seriesId,
+        baseline: current.values,
+        saving: false,
+        error: "",
+      }));
+
+      if (disposition === "close") {
+        onSeriesSaved?.(session.values.date);
+      }
+
+      return true;
+    }
+
+    if (!saved) {
       return false;
     }
 
@@ -169,6 +199,8 @@ export function useEventEditor({
 
   return {
     calendars,
+    repeatAvailable: Boolean(onCreateSeries) && session.eventId === null,
+    seriesSaved: session.seriesId !== null,
     mode: session.eventId ? ("edit" as const) : ("create" as const),
     eventId: session.eventId,
     values: session.values,

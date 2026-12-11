@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
+  CreateSeriesInput,
   CalendarEvent,
   CreateEventInput,
   EventDateWindow,
@@ -115,6 +116,20 @@ export function useCalendarEvents(
     [enqueue, repository, saved],
   );
 
+  const createSeries = useCallback(
+    (input: CreateSeriesInput) =>
+      enqueue(async () => {
+        if (!repository.createSeries) {
+          throw new Error("Repeating events are not available here.");
+        }
+
+        const created = await repository.createSeries(input);
+        refresh();
+        return created;
+      }),
+    [enqueue, repository, refresh],
+  );
+
   const deleteEvent = useCallback(
     (id: string) =>
       enqueue(async () => {
@@ -141,6 +156,7 @@ export function useCalendarEvents(
     subscriptionError,
     retry,
     createEvent,
+    createSeries: repository.createSeries ? createSeries : undefined,
     updateEvent,
     deleteEvent,
     isBusy,

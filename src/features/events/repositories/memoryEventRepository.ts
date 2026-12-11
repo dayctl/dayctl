@@ -1,9 +1,12 @@
 import type { CalendarEvent } from "../event.types";
 import { eventOverlapsDates } from "../utils/eventRange";
 import type { EventRepository } from "./eventRepository";
+import { previewOccurrences } from "./memorySeries";
+import type { MemorySeries } from "./memorySeries";
 
 export function createMemoryEventRepository(): EventRepository {
   const events = new Map<string, CalendarEvent>();
+  const series = new Map<string, MemorySeries>();
 
   function requireEvent(id: string) {
     if (!events.has(id)) {
@@ -19,9 +22,18 @@ export function createMemoryEventRepository(): EventRepository {
     list: () => run(() => [...events.values()]),
     listRange: (range) =>
       run(() => ({
-        events: [...events.values()].filter((event) => eventOverlapsDates(event, range)),
+        events: [
+          ...[...events.values()].filter((event) => eventOverlapsDates(event, range)),
+          ...[...series.values()].flatMap((item) => previewOccurrences(item, range)),
+        ],
         failures: [],
       })),
+    createSeries: (input) =>
+      run(() => {
+        const created = { id: crypto.randomUUID(), input };
+        series.set(created.id, created);
+        return { seriesId: created.id, calendarId: input.event.calendarId };
+      }),
     create: (input) =>
       run(() => {
         const event = {

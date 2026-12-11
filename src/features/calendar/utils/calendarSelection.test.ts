@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_REPEAT } from "../../events/utils/recurrenceForm";
 
 import {
   getAllDaySegment,
@@ -166,6 +167,7 @@ describe("editor handoff", () => {
     endTime: "14:15",
     location: "",
     description: "",
+    repeat: DEFAULT_REPEAT,
   };
 
   it("round-trips a timed selection through the editor values", () => {

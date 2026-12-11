@@ -48,7 +48,7 @@ The WebView calls named Tauri commands with typed arguments. No command accepts 
 
 ## Persistence and retrieval
 
-Events are stored in SQLite through numbered, transactional migrations. The calendar loads events by date range: `list_event_range` returns the ordinary events and the expanded recurring occurrences overlapping a bounded window, for an explicit viewer time zone. It reads SQLite only and never starts a synchronization, so it works offline. The native layer reads the data under the database lock, releases it, and expands recurrence afterwards. The Timeline, search and calendar-wide counts still use the whole event list (`list_events`). The application cannot create a series yet. See [database](database.md), [frontend](frontend.md) and [recurrence](recurrence.md).
+Events are stored in SQLite through numbered, transactional migrations. The calendar loads events by date range: `list_event_range` returns the ordinary events and the expanded recurring occurrences overlapping a bounded window, for an explicit viewer time zone. It reads SQLite only and never starts a synchronization, so it works offline. The native layer reads the data under the database lock, releases it, and expands recurrence afterwards. The Timeline, search and calendar-wide counts still use the whole event list (`list_events`). `create_event_series` creates a recurring series in a local calendar from a typed recurrence configuration: Rust validates it, builds the canonical rule and writes the series in one transaction. See [database](database.md), [frontend](frontend.md) and [recurrence](recurrence.md).
 
 ### A local edit
 

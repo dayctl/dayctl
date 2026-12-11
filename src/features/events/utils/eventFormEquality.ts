@@ -10,6 +10,7 @@ export function areEventFormValuesEqual(left: EventFormValues, right: EventFormV
     left.endDate === right.endDate &&
     left.endTime === right.endTime &&
     left.location === right.location &&
-    left.description === right.description
+    left.description === right.description &&
+    left.repeat === right.repeat
   );
 }

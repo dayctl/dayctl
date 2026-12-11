@@ -21,10 +21,40 @@ export type CreateEventInput = TimedEventInput | AllDayEventInput;
 
 export type UpdateEventInput = CreateEventInput;
 
+export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
+
+export type RecurrenceWeekday =
+  "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+export type MonthlyPattern = { kind: "dayOfMonth" } | { kind: "weekdayPosition"; position: number };
+
+export type RecurrenceEnd =
+  { kind: "never" } | { kind: "onDate"; date: string } | { kind: "afterCount"; count: number };
+
+export interface RecurrenceConfig {
+  frequency: RecurrenceFrequency;
+  interval: number;
+  weekdays?: RecurrenceWeekday[];
+  monthly?: MonthlyPattern;
+  end: RecurrenceEnd;
+}
+
+export interface CreateSeriesInput {
+  event: CreateEventInput & { calendarId: string };
+  timeZone: string;
+  recurrence: RecurrenceConfig;
+}
+
+export interface CreatedSeries {
+  seriesId: string;
+  calendarId: string;
+}
+
 export interface RecurringOccurrence {
   seriesId: string;
   originalStart: string;
   modified: boolean;
+  recurrence?: RecurrenceConfig;
 }
 
 export type CalendarEvent = CreateEventInput & {

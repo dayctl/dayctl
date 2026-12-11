@@ -1,6 +1,6 @@
 # Recurrence
 
-The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range` only: no IPC command creates or edits a series, and the interface draws an occurrence read-only. See [frontend](frontend.md). Google calendars are unaffected and keep synchronizing expanded instances ([calendar providers](calendar-providers.md)).
+The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range` and creates a series through `create_event_series`; no IPC command edits or splits a series, and the interface draws an occurrence read-only. See [frontend](frontend.md). Google calendars are unaffected and keep synchronizing expanded instances ([calendar providers](calendar-providers.md)).
 
 Expansion reads SQLite and computes in memory. It never touches the network.
 
@@ -48,6 +48,20 @@ Following RFC 5545 sections 3.3.5 and 3.3.10:
 ## Exceptions
 
 An exception must name an occurrence of its series, at most once. Expansion rejects duplicates, positions outside the recurrence set and invalid replacement schedules. Changing a series schedule is refused if it would orphan an exception or change the time kind or zone under existing ones. Only local calendars accept series writes.
+
+## Creating a series
+
+The editor sends a `RecurrenceConfig` and the event; it never builds or parses an RRULE. Rust validates the configuration against the start date and builds the canonical rule, then `events::series::create` writes the event and its recurrence in one transaction, so a failure leaves nothing behind. Only local calendars with owner or writer access accept it.
+
+`RecurrenceConfig` (camelCase, unknown fields refused):
+
+- `frequency`: `daily`, `weekly`, `monthly` or `yearly`.
+- `interval`: 1 to 999.
+- `weekdays`: weekly only, full lower-case names. Empty means the start weekday.
+- `monthly`: monthly only. `{ kind: "dayOfMonth" }` repeats on the start day; `{ kind: "weekdayPosition", position }` uses 1 to 4 or -1 (last) and must match the start date.
+- `end`: `never`, `onDate` (a date on or after the start, through the end of that local day) or `afterCount` (1 to 999).
+
+Yearly repeats follow the start date. Custom BYSETPOS patterns, several weekday positions and sub-daily frequencies are not offered. Range results add `recurrence` to an occurrence only when its series rule is exactly one Rust would generate from a configuration and it has no extra or excluded dates; the frontend describes only those series and shows "Repeating event" for the rest.
 
 ## Range query
 

@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 
 import type {
   CalendarEvent,
+  CreatedSeries,
   EventRangeResult,
   RangeFailure,
   RecurringOccurrence,
@@ -49,6 +50,7 @@ function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
               seriesId: occurrence.seriesId,
               originalStart: occurrence.originalStart,
               modified: occurrence.modified,
+              recurrence: occurrence.recurrence,
             },
           }
         : event,
@@ -73,6 +75,10 @@ export const tauriEventRepository: EventRepository = {
       },
     ),
   create: (input) => call<CalendarEvent>("create_event", { input }),
+  createSeries: ({ event, timeZone, recurrence }) =>
+    call<CreatedSeries>("create_event_series", {
+      request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
+    }),
   update: async (id, input) => {
     assertSingleEventId(id);
     return call<CalendarEvent>("update_event", { id, input });

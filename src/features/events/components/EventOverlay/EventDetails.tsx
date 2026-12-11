@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { IconButton } from "../../../../design-system/components";
-import type { CalendarEvent } from "../../event.types";
+import type { CalendarEvent, RecurringOccurrence } from "../../event.types";
+import { describeRecurrence } from "../../utils/recurrenceDescription";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
@@ -21,6 +22,15 @@ interface EventDetailsProps {
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onDelete: () => Promise<void>;
+}
+
+function describeOccurrence({ modified, originalStart, recurrence }: RecurringOccurrence): string {
+  const day = originalStart.slice(0, 8).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
+  const description = recurrence && describeRecurrence(recurrence, day);
+
+  if (!description) return modified ? "Repeating event, changed occurrence" : "Repeating event";
+
+  return modified ? `${description}. Changed occurrence` : description;
 }
 
 export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
@@ -76,9 +86,7 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
           <EventDetailsText
             icon={Repeat}
             label="Repeats"
-            text={
-              event.occurrence.modified ? "Repeating event, changed occurrence" : "Repeating event"
-            }
+            text={describeOccurrence(event.occurrence)}
           />
         )}
 

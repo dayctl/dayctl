@@ -8,6 +8,7 @@ import { useWeekStart } from "../../../../app/preferences/useWeekStart";
 import { DatePicker, Switch, TimePicker } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { getInputLockProps } from "../../../../design-system/utils/inputLock";
+import { EventEditorRepeatFields } from "./EventEditorRepeatFields";
 import { EventEditorCalendarField } from "./EventEditorCalendarField";
 import type { EventFormValues } from "../../utils/eventForm";
 
@@ -22,6 +23,7 @@ interface EventEditorFieldsProps {
   disabled: boolean;
   calendars: readonly Calendar[];
   calendarDisabled: boolean;
+  repeatCalendars?: readonly Calendar[];
   onChange: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) => void;
   onToggleAllDay: () => void;
   onStartChange: (date: string, time: string) => void;
@@ -39,6 +41,7 @@ export function EventEditorFields({
   disabled,
   calendars,
   calendarDisabled,
+  repeatCalendars,
   onChange,
   onToggleAllDay,
   onStartChange,
@@ -48,6 +51,7 @@ export function EventEditorFields({
   const timeFormat = useTimeFormat();
   const dateFormat = useDateFormat();
   const weekStart = useWeekStart();
+  const pickerLock = { inputLocked, openOnEnter: inputLocked, preserveDraftOnEscape: true };
 
   return (
     <fieldset
@@ -90,9 +94,7 @@ export function EventEditorFields({
               value={values.startTime}
               invalid={Boolean(error)}
               onChange={(time) => onStartChange(values.date, time)}
-              inputLocked={inputLocked}
-              openOnEnter={inputLocked}
-              preserveDraftOnEscape
+              {...pickerLock}
             />
           </div>
 
@@ -106,9 +108,7 @@ export function EventEditorFields({
               value={values.endTime}
               invalid={Boolean(error)}
               onChange={(time) => onChange("endTime", time)}
-              inputLocked={inputLocked}
-              openOnEnter={inputLocked}
-              preserveDraftOnEscape
+              {...pickerLock}
             />
           </div>
         </EventPropertyRow>
@@ -124,9 +124,7 @@ export function EventEditorFields({
             invalid={Boolean(error)}
             errorMessage={error}
             onChange={(date) => onStartChange(date, values.startTime)}
-            inputLocked={inputLocked}
-            openOnEnter={inputLocked}
-            preserveDraftOnEscape
+            {...pickerLock}
           />
         </div>
         <span className="text-tertiary" aria-hidden="true">
@@ -142,9 +140,7 @@ export function EventEditorFields({
             invalid={Boolean(error)}
             errorMessage={error}
             onChange={(date) => onChange("endDate", date)}
-            inputLocked={inputLocked}
-            openOnEnter={inputLocked}
-            preserveDraftOnEscape
+            {...pickerLock}
           />
         </div>
       </EventPropertyRow>
@@ -177,6 +173,13 @@ export function EventEditorFields({
           onCheckedChange={onToggleAllDay}
         />
       </div>
+
+      <EventEditorRepeatFields
+        values={values}
+        calendars={repeatCalendars}
+        inputLocked={inputLocked}
+        onChange={onChange}
+      />
 
       <EventPropertyRow icon={MapPin}>
         <input

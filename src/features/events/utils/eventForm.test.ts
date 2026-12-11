@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_REPEAT } from "./recurrenceForm";
 
 import type { EventFormValues } from "./eventForm";
 import { createEventDraft, draftToForm, formToEvent, moveFormStart } from "./eventForm";
@@ -13,6 +14,7 @@ const values: EventFormValues = {
   endTime: "10:00",
   location: " Room 2 ",
   description: "Line one\nLine two",
+  repeat: DEFAULT_REPEAT,
 };
 
 describe("event form conversion", () => {

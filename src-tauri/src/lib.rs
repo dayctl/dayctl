@@ -68,6 +68,7 @@ pub fn run() {
             commands::repository::open_repository,
             events::commands::list_events,
             events::commands::list_event_range,
+            events::commands::create_event_series,
             events::commands::create_event,
             events::commands::update_event,
             events::commands::delete_event,

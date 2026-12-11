@@ -7,7 +7,7 @@ use super::repository::list_between;
 use super::series::Series;
 use super::series_rows::load;
 use crate::database::{Error, Result};
-use crate::recurrence::{self, Exception, Limits, Occurrence, Schedule, Window};
+use crate::recurrence::{self, Exception, Limits, Occurrence, RecurrenceConfig, Schedule, Window};
 
 const DATE: &str = "%Y-%m-%d";
 const TIMESTAMP: &str = "%Y-%m-%dT%H:%M:%S%.3fZ";
@@ -19,6 +19,8 @@ pub struct OccurrenceRef {
     pub series_id: String,
     pub original_start: String,
     pub modified: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recurrence: Option<RecurrenceConfig>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -159,10 +161,18 @@ pub fn resolve(snapshot: Snapshot, window: &Window, limits: &Limits) -> Result<R
                         "Too many occurrences in the requested range.",
                     ));
                 }
+                let recurrence = series
+                    .recurrence
+                    .rule
+                    .as_deref()
+                    .filter(|_| {
+                        series.recurrence.rdates.is_empty() && series.recurrence.exdates.is_empty()
+                    })
+                    .and_then(|rule| RecurrenceConfig::from_rule(rule, &series.schedule));
                 keyed.extend(occurrences.iter().map(|occurrence| {
                     (
                         occurrence.schedule.bounds(window.viewer).0,
-                        item(&series, occurrence, window),
+                        item(&series, occurrence, window, recurrence.clone()),
                     )
                 }));
             }
@@ -208,7 +218,12 @@ fn expand(
     )
 }
 
-fn item(series: &Series, occurrence: &Occurrence, window: &Window) -> RangeItem {
+fn item(
+    series: &Series,
+    occurrence: &Occurrence,
+    window: &Window,
+    recurrence: Option<RecurrenceConfig>,
+) -> RangeItem {
     let details = series
         .exceptions
         .iter()
@@ -252,6 +267,7 @@ fn item(series: &Series, occurrence: &Occurrence, window: &Window) -> RangeItem 
             series_id: series.id.clone(),
             original_start,
             modified: occurrence.modified,
+            recurrence,
         }),
     }
 }

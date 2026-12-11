@@ -17,15 +17,16 @@ App → EventRepository (features/events/repositories)
 
 ## Repository and commands
 
-| Repository          | Command            | Result        |
-| ------------------- | ------------------ | ------------- |
-| `list()`            | `list_events`      | all events    |
-| `listRange(range)`  | `list_event_range` | range result  |
-| `create(input)`     | `create_event`     | stored record |
-| `update(id, input)` | `update_event`     | stored record |
-| `delete(id)`        | `delete_event`     | nothing       |
+| Repository            | Command               | Result          |
+| --------------------- | --------------------- | --------------- |
+| `list()`              | `list_events`         | all events      |
+| `listRange(range)`    | `list_event_range`    | range result    |
+| `create(input)`       | `create_event`        | stored record   |
+| `createSeries(input)` | `create_event_series` | series identity |
+| `update(id, input)`   | `update_event`        | stored record   |
+| `delete(id)`          | `delete_event`        | nothing         |
 
-`list_event_range` takes `{ startDate, endDate, timeZone }`: date-only values (`endDate` exclusive) and an IANA zone, which turns the dates into local midnights. It validates the dates, the zone and the window against the limits in [recurrence](recurrence.md) and answers `INVALID_RANGE` when one is refused. It returns `items` (each an `event` and, for an expanded occurrence, `occurrence` with its `id`, `seriesId`, `originalStart` and `modified`) and `failed` (series that could not be expanded, with a kind and message). `list_events` returns ordinary events only and stays for the Timeline, search and counts.
+`list_event_range` takes `{ startDate, endDate, timeZone }`: date-only values (`endDate` exclusive) and an IANA zone, which turns the dates into local midnights. It validates the dates, the zone and the window against the limits in [recurrence](recurrence.md) and answers `INVALID_RANGE` when one is refused. It returns `items` (each an `event` and, for an expanded occurrence, `occurrence` with its `id`, `seriesId`, `originalStart` and `modified`) and `failed` (series that could not be expanded, with a kind and message). `create_event_series` takes `{ calendarId, title, location?, description?, allDay, startsAt, endsAt, timeZone, recurrence }` and returns `{ seriesId, calendarId }`. Timed values are instants, converted to local wall-clock time in `timeZone`, so a series keeps its wall-clock time across offset changes; all-day values are dates with an exclusive end. It answers `INVALID_EVENT` for a refused request and writes nothing. Each expanded occurrence of a series that Rust can describe also carries `recurrence`. `list_events` returns ordinary events only and stays for the Timeline, search and counts.
 
 There is no read-by-ID: nothing needs it. `update` replaces the whole event, so move and resize send the original snapshot with a new range through the same call, and Undo sends the snapshot back. Gesture previews stay outside the event collection.
 

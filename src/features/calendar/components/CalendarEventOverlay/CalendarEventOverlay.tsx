@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { getDateKey } from "../../../../shared/calendarDate";
+import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
 import { EventEditorProvider } from "../../../events/components/EventOverlay/EventEditorProvider";
 import { EventOverlay } from "../../../events/components/EventOverlay/EventOverlay";
 import type { CalendarEvent, CreateEventInput } from "../../../events/event.types";
@@ -36,6 +36,11 @@ export function CalendarEventOverlay({
     overlay.closeOnEvent(saved.id, getDateKey(date));
   }
 
+  function revealSeries(startDate: string) {
+    onSelectDate(calendarDateToLocalDate(startDate));
+    overlay.close();
+  }
+
   async function save(input: CreateEventInput, eventId: string | null): Promise<CalendarEvent> {
     return eventId ? store.updateEvent(eventId, input) : store.createEvent(input);
   }
@@ -47,6 +52,8 @@ export function CalendarEventOverlay({
       busyRef={overlay.busyRef}
       onSubmit={save}
       onSaved={reveal}
+      onCreateSeries={store.createSeries}
+      onSeriesSaved={revealSeries}
       calendars={calendars}
     >
       <CalendarDraftProvider>{children}</CalendarDraftProvider>

@@ -1,6 +1,8 @@
 import type {
   CalendarEvent,
   CreateEventInput,
+  CreatedSeries,
+  CreateSeriesInput,
   EventRange,
   EventRangeResult,
   UpdateEventInput,
@@ -11,6 +13,7 @@ export interface EventRepository {
   list: () => Promise<CalendarEvent[]>;
   listRange: (range: EventRange) => Promise<EventRangeResult>;
   create: (input: CreateEventInput) => Promise<CalendarEvent>;
+  createSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
   update: (id: string, input: UpdateEventInput) => Promise<CalendarEvent>;
   delete: (id: string) => Promise<void>;
 }

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Added:** Recurring event occurrences appear in every calendar view and the Timeline with a repeat icon, and open read-only details.
+- **Added:** Recurring events can be created in the event editor for local calendars, with daily, weekly, monthly and yearly repeats, custom intervals and end conditions, and readable repeat descriptions in event details.
 - **Improved:** The calendar grid loads events by visible period.
 - **Improved:** Calendar synchronization preserves queued changes across provider schema upgrades.
 

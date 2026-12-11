@@ -90,7 +90,7 @@ export function useEventEditorCommands({
       return;
     }
 
-    if (editor.eventId && !dirty) {
+    if ((editor.eventId || editor.seriesSaved) && !dirty) {
       if (command === "w") {
         setFeedback("No changes to save.");
         keyboard.setMode("normal");

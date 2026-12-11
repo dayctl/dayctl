@@ -7,6 +7,7 @@ use super::model::{Event, EventInput};
 use super::range::{self, RangeResult};
 use super::range_request::RangeRequest;
 use super::repository;
+use super::series_request::{self, CreatedSeries, SeriesRequest};
 use crate::commands::app_info::IpcError;
 use crate::database::{Database, Error, Result};
 use crate::recurrence::Limits;
@@ -50,6 +51,19 @@ pub async fn create_event(
     .await?;
     schedule_sync(sync, event.calendar_id.clone());
     Ok(event)
+}
+
+#[tauri::command]
+pub async fn create_event_series(
+    database: Store<'_>,
+    sync: State<'_, Arc<SyncScheduler>>,
+    request: SeriesRequest,
+) -> std::result::Result<CreatedSeries, IpcError> {
+    let scheduler = Arc::clone(&sync);
+    run_mutation(database, scheduler, move |connection| {
+        series_request::create(connection, &request)
+    })
+    .await
 }
 
 #[tauri::command]
