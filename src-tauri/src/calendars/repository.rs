@@ -266,6 +266,7 @@ fn read(row: &rusqlite::Row) -> rusqlite::Result<Calendar> {
     let source = match source.as_str() {
         "local" => CalendarSource::Local,
         "google" => CalendarSource::Google,
+        "caldav" => CalendarSource::Caldav,
         _ => {
             return Err(rusqlite::Error::FromSqlConversionFailure(
                 3,

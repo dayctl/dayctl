@@ -2,7 +2,7 @@ export interface Calendar {
   id: string;
   name: string;
   color: string;
-  source: "local" | "google";
+  source: "local" | "google" | "caldav";
   accessLevel: "owner" | "writer" | "reader" | "freeBusyReader";
   visible: boolean;
   isDefault: boolean;

@@ -1,4 +1,5 @@
 use crate::commands::app_info::IpcError;
+use crate::providers::ProviderErrorKind;
 
 #[derive(Debug)]
 pub enum Error {
@@ -8,6 +9,7 @@ pub enum Error {
     Busy,
     UnsupportedSchema,
     Storage,
+    Provider(ProviderErrorKind),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -42,6 +44,44 @@ impl From<Error> for IpcError {
                 "The event database was created by a newer version of Yellowey.",
             ),
             Error::Storage => ("STORAGE_FAILED", "Unable to access the event database."),
+            Error::Provider(kind) => match kind {
+                ProviderErrorKind::Authentication => (
+                    "PROVIDER_AUTH",
+                    "Reconnect this calendar account to continue.",
+                ),
+                ProviderErrorKind::Permission => (
+                    "PROVIDER_PERMISSION",
+                    "The calendar provider denied access.",
+                ),
+                ProviderErrorKind::RateLimited => (
+                    "PROVIDER_RATE_LIMIT",
+                    "The calendar provider is rate limited. Try again later.",
+                ),
+                ProviderErrorKind::CursorExpired => (
+                    "PROVIDER_CURSOR_EXPIRED",
+                    "The calendar is being synchronized again.",
+                ),
+                ProviderErrorKind::MissingResource => (
+                    "PROVIDER_NOT_FOUND",
+                    "The remote calendar resource is unavailable.",
+                ),
+                ProviderErrorKind::Conflict => (
+                    "PROVIDER_CONFLICT",
+                    "The remote event changed. Review the conflict.",
+                ),
+                ProviderErrorKind::MalformedResponse => (
+                    "PROVIDER_INVALID_RESPONSE",
+                    "The calendar provider returned invalid data.",
+                ),
+                ProviderErrorKind::Network | ProviderErrorKind::TemporarilyUnavailable => (
+                    "PROVIDER_UNAVAILABLE",
+                    "The calendar provider is temporarily unavailable.",
+                ),
+                ProviderErrorKind::Account | ProviderErrorKind::Unavailable => (
+                    "PROVIDER_UNAVAILABLE",
+                    "This calendar provider is unavailable.",
+                ),
+            },
         };
 
         Self {

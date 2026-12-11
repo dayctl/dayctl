@@ -7,6 +7,7 @@ use oauth2::reqwest::blocking::ClientBuilder;
 use oauth2::{AuthType, AuthUrl, ClientId, ClientSecret, RefreshToken, TokenResponse, TokenUrl};
 
 use super::credentials::{CredentialError, CredentialStore, MacKeychain};
+use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
 
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const EARLY_REFRESH: Duration = Duration::from_secs(60);
@@ -35,7 +36,7 @@ struct CachedToken {
 pub(crate) struct GoogleTokenManager {
     credentials: Arc<dyn CredentialStore>,
     refresher: Arc<dyn TokenRefresher>,
-    accounts: Mutex<HashMap<String, Arc<Mutex<Option<CachedToken>>>>>,
+    accounts: Mutex<HashMap<ProviderCredentialIdentity, Arc<Mutex<Option<CachedToken>>>>>,
 }
 
 impl GoogleTokenManager {
@@ -61,7 +62,20 @@ impl GoogleTokenManager {
     }
 
     pub fn access_token(&self, subject: &str) -> Result<String, TokenFailure> {
-        if subject.is_empty() || subject.len() > 255 {
+        self.access_token_for(&ProviderCredentialIdentity {
+            account_id: String::new(),
+            provider: ProviderId::Google,
+            authority: None,
+            subject: subject.to_owned(),
+            purpose: CredentialPurpose::OAuthRefreshToken,
+        })
+    }
+
+    pub(crate) fn access_token_for(
+        &self,
+        identity: &ProviderCredentialIdentity,
+    ) -> Result<String, TokenFailure> {
+        if identity.subject.is_empty() || identity.subject.len() > 255 {
             return Err(TokenFailure::TemporarilyUnavailable);
         }
         let account_lock = {
@@ -69,7 +83,7 @@ impl GoogleTokenManager {
                 .accounts
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
-            Arc::clone(accounts.entry(subject.to_owned()).or_default())
+            Arc::clone(accounts.entry(identity.clone()).or_default())
         };
         let mut cached = account_lock
             .lock()
@@ -81,14 +95,17 @@ impl GoogleTokenManager {
             return Ok(cached.as_ref().unwrap().access_token.clone());
         }
 
-        let refresh_token = self.credentials.get(subject).map_err(|error| match error {
-            CredentialError::Missing => TokenFailure::ReconnectRequired,
-            CredentialError::Unavailable => TokenFailure::TemporarilyUnavailable,
-        })?;
+        let refresh_token = self
+            .credentials
+            .get_for(identity)
+            .map_err(|error| match error {
+                CredentialError::Missing => TokenFailure::ReconnectRequired,
+                CredentialError::Unavailable => TokenFailure::TemporarilyUnavailable,
+            })?;
         let grant = self.refresher.refresh(&refresh_token)?;
         if let Some(replacement) = grant.refresh_token.as_deref() {
             self.credentials
-                .save(subject, replacement)
+                .save_for(identity, replacement)
                 .map_err(|_| TokenFailure::TemporarilyUnavailable)?;
         }
         let expiration = grant.expires_in.max(Duration::from_secs(1));
@@ -101,11 +118,21 @@ impl GoogleTokenManager {
     }
 
     pub fn invalidate(&self, subject: &str) {
+        self.invalidate_for(&ProviderCredentialIdentity {
+            account_id: String::new(),
+            provider: ProviderId::Google,
+            authority: None,
+            subject: subject.to_owned(),
+            purpose: CredentialPurpose::OAuthRefreshToken,
+        });
+    }
+
+    pub(crate) fn invalidate_for(&self, identity: &ProviderCredentialIdentity) {
         let account_lock = self
             .accounts
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .get(subject)
+            .get(identity)
             .cloned();
         if let Some(account_lock) = account_lock {
             *account_lock

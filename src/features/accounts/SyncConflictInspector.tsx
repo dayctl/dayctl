@@ -79,7 +79,7 @@ export function SyncConflictInspector({
           timeFormat={timeFormat}
         />
         <ConflictEventVersion
-          label="Google version"
+          label="Remote version"
           event={conflict.remote}
           deleted={conflict.remoteDeleted}
           dateFormat={dateFormat}
@@ -88,9 +88,9 @@ export function SyncConflictInspector({
         {conflict.summary.state !== "open" && (
           <p role="status" className="m-0 text-xs text-secondary">
             {conflict.summary.state === "queued"
-              ? "Resolution queued; waiting for Google."
+              ? "Resolution queued; waiting for the calendar provider."
               : conflict.summary.state === "completed"
-                ? "Resolution completed and confirmed by Google."
+                ? "Resolution completed and confirmed by the calendar provider."
                 : "Resolution failed. Retry when the account is available."}
           </p>
         )}
@@ -132,9 +132,9 @@ export function SyncConflictInspector({
                     Keep my version
                   </Button>
                 )}
-                {conflict.canUseGoogle && (
-                  <Button size="compact" onClick={() => setConfirm("useGoogle")}>
-                    Use Google version
+                {conflict.canUseRemote && (
+                  <Button size="compact" onClick={() => setConfirm("useRemote")}>
+                    Use remote version
                   </Button>
                 )}
                 {conflict.canKeepBoth && (
@@ -154,11 +154,11 @@ export function SyncConflictInspector({
 function confirmationText(resolution: ConflictResolution): string {
   switch (resolution) {
     case "keepLocal":
-      return "This will send your version to Google using the latest revision.";
-    case "useGoogle":
-      return "This replaces your pending local version with the Google version.";
+      return "This will send your version to the calendar provider using the latest revision.";
+    case "useRemote":
+      return "This replaces your pending local version with the remote version.";
     case "keepBoth":
-      return "This keeps the Google event and creates a separate copy of your version.";
+      return "This keeps the remote event and creates a separate copy of your version.";
     case "retry":
       return "This retries the already queued resolution without creating another event.";
   }

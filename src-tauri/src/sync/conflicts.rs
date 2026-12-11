@@ -5,13 +5,14 @@ use uuid::Uuid;
 use super::repository::{self, RemoteEvent, SyncTarget};
 use crate::database::{Error, Result};
 use crate::events::model::EventInput;
-use crate::providers::google::GoogleEvent;
+use crate::providers::{ProviderResolver, StoredMutation, StoredMutationV1};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ConflictResolution {
     KeepLocal,
-    UseGoogle,
+    #[serde(alias = "useGoogle")]
+    UseRemote,
     KeepBoth,
     Retry,
 }
@@ -68,6 +69,7 @@ pub struct ConflictDetails {
     pub remote_deleted: bool,
     pub can_keep_local: bool,
     pub can_use_google: bool,
+    pub can_use_remote: bool,
     pub can_keep_both: bool,
 }
 
@@ -90,6 +92,7 @@ pub(crate) struct ConflictRecord {
     pub local_value: String,
     pub remote_value: Option<String>,
     pub provider_calendar_id: String,
+    pub provider: String,
     pub access_level: String,
     pub account_status: String,
     pub provider_event_id: Option<String>,
@@ -100,6 +103,7 @@ pub(crate) struct ConflictRecord {
 pub(crate) fn list(
     connection: &Connection,
     account_id: Option<&str>,
+    providers: &dyn ProviderResolver,
 ) -> Result<Vec<ConflictDetails>> {
     if account_id.is_some_and(|id| id.is_empty() || id.len() > 64) {
         return Err(Error::Invalid("Invalid account identifier."));
@@ -107,14 +111,18 @@ pub(crate) fn list(
     let records = query_records(connection, account_id)?;
     records
         .into_iter()
-        .map(|record| details(connection, record))
+        .map(|record| details(connection, record, providers))
         .collect()
 }
 
-pub(crate) fn get(connection: &Connection, id: &str) -> Result<ConflictDetails> {
+pub(crate) fn get(
+    connection: &Connection,
+    id: &str,
+    providers: &dyn ProviderResolver,
+) -> Result<ConflictDetails> {
     validate_id(id)?;
     let record = query_record(connection, id)?.ok_or(Error::NotFound)?;
-    details(connection, record)
+    details(connection, record, providers)
 }
 
 pub(crate) fn load_for_resolution(
@@ -170,6 +178,7 @@ pub(crate) fn apply(
         account_id: record.account_id.clone(),
         calendar_id: record.calendar_id.clone(),
         provider_calendar_id: record.provider_calendar_id.clone(),
+        provider: record.provider.clone(),
         access_level: record.access_level.clone(),
         sync_token: None,
         generation: 0,
@@ -196,7 +205,7 @@ pub(crate) fn apply(
             )?;
             false
         }
-        ConflictResolution::UseGoogle => {
+        ConflictResolution::UseRemote => {
             if let Some(remote) = remote {
                 let content = remote.content.as_ref().ok_or(Error::Conflict)?;
                 repository::update_event(
@@ -219,7 +228,7 @@ pub(crate) fn apply(
         }
         ConflictResolution::KeepLocal => {
             if !writable {
-                return Err(Error::Invalid("This Google calendar is read-only."));
+                return Err(Error::Invalid("This calendar is read-only."));
             }
             if local.deleted && remote.is_none() {
                 delete_pending(&transaction, record)?;
@@ -242,7 +251,7 @@ pub(crate) fn apply(
         }
         ConflictResolution::KeepBoth => {
             if !writable {
-                return Err(Error::Invalid("This Google calendar is read-only."));
+                return Err(Error::Invalid("This calendar is read-only."));
             }
             let Some(remote) = remote else {
                 return Err(Error::Invalid(
@@ -284,6 +293,7 @@ pub(crate) fn refresh(
         account_id: record.account_id.clone(),
         calendar_id: record.calendar_id.clone(),
         provider_calendar_id: record.provider_calendar_id.clone(),
+        provider: record.provider.clone(),
         access_level: record.access_level.clone(),
         sync_token: None,
         generation: 0,
@@ -340,21 +350,15 @@ fn queue_local(
         )?;
     }
     let mutation = if operation == "delete" {
-        serde_json::json!({"providerEventId": provider_id})
+        StoredMutation::encode(StoredMutationV1::Delete {
+            provider_event_id: Some(provider_id),
+        })
+        .map_err(|_| Error::Storage)?
     } else {
-        let content = &local.content;
-        let start = if content.all_day {
-            serde_json::json!({"date": content.starts_at})
-        } else {
-            serde_json::json!({"dateTime": content.starts_at})
-        };
-        let end = if content.all_day {
-            serde_json::json!({"date": content.ends_at})
-        } else {
-            serde_json::json!({"dateTime": content.ends_at})
-        };
-        serde_json::json!({"summary": content.title, "description": content.description,
-            "location": content.location, "start": start, "end": end})
+        StoredMutation::encode(StoredMutationV1::Upsert {
+            event: local.content.clone(),
+        })
+        .map_err(|_| Error::Storage)?
     };
     let outbox_id = record
         .outbox_id
@@ -371,7 +375,7 @@ fn queue_local(
          ON CONFLICT(id) DO UPDATE SET operation = excluded.operation, base_etag = excluded.base_etag,
          mutation = excluded.mutation, status = 'pending', retry_after = NULL, updated_at = excluded.updated_at",
         params![outbox_id, record.account_id, record.calendar_id, record.event_id, operation,
-            remote.and_then(|event| event.etag.as_deref()), mutation.to_string(), repository::now()],
+            remote.and_then(|event| event.etag.as_deref()), mutation, repository::now()],
     )?;
     Ok(())
 }
@@ -403,6 +407,7 @@ const QUERY: &str = "SELECT f.id, f.account_id, f.calendar_id, f.event_id, f.rev
  c.access_level, a.status, l.provider_event_id,
  (SELECT o.id FROM sync_outbox o WHERE o.account_id = f.account_id AND o.calendar_id = f.calendar_id
   AND o.event_id = f.event_id ORDER BY o.created_at LIMIT 1), a.email, c.name, f.resolution_status
+ , c.source
  FROM sync_conflicts f JOIN events e ON e.id = f.event_id
  JOIN calendars c ON c.id = f.calendar_id JOIN accounts a ON a.id = f.account_id
  LEFT JOIN external_event_links l ON l.event_id = f.event_id
@@ -426,10 +431,15 @@ fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<ConflictRecord> {
         provider_event_id: row.get(12)?,
         outbox_id: row.get(13)?,
         resolution_status: row.get(16)?,
+        provider: row.get(17)?,
     })
 }
 
-fn details(connection: &Connection, record: ConflictRecord) -> Result<ConflictDetails> {
+fn details(
+    connection: &Connection,
+    record: ConflictRecord,
+    providers: &dyn ProviderResolver,
+) -> Result<ConflictDetails> {
     let (email, calendar_name, state): (String, String, String) = connection.query_row(
         "SELECT a.email, c.name, f.resolution_status FROM sync_conflicts f
          JOIN accounts a ON a.id = f.account_id JOIN calendars c ON c.id = f.calendar_id WHERE f.id = ?1",
@@ -437,14 +447,18 @@ fn details(connection: &Connection, record: ConflictRecord) -> Result<ConflictDe
     )?;
     let local: LocalVersion =
         serde_json::from_str(&record.local_value).map_err(|_| Error::Storage)?;
+    let identity = repository::account_identity(connection, &record.account_id)?;
+    let provider = providers
+        .resolve(&identity)
+        .map_err(|_| Error::Invalid("Calendar provider is unavailable for this account."))?;
     let remote_mapped = record
         .remote_value
         .as_deref()
         .map(|raw| {
-            let provider: GoogleEvent = serde_json::from_str(raw).map_err(|_| Error::Storage)?;
-            let mapped = super::engine::map_event(provider, false)
-                .map_err(|_| Error::Invalid("Google event data could not be inspected."))?;
-            Ok::<_, Error>((mapped.content.map(ConflictEvent::from), mapped.deleted))
+            let mapped = provider
+                .decode_event_snapshot(raw)
+                .map_err(|_| Error::Invalid("Calendar event data could not be inspected."))?;
+            Ok::<_, Error>((mapped.event.map(ConflictEvent::from), mapped.deleted))
         })
         .transpose()?;
     let remote = remote_mapped.as_ref().and_then(|(event, _)| event.clone());
@@ -486,6 +500,10 @@ fn details(connection: &Connection, record: ConflictRecord) -> Result<ConflictDe
         remote_deleted,
         can_keep_local: writable,
         can_use_google: matches!(
+            record.account_status.as_str(),
+            "connected" | "offline" | "attention"
+        ),
+        can_use_remote: matches!(
             record.account_status.as_str(),
             "connected" | "offline" | "attention"
         ),

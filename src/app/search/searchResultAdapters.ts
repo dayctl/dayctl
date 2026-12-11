@@ -53,9 +53,9 @@ export function buildSearchResults({
         formatEventDate(item),
         calendar?.name,
         calendar && (nameCounts.get(calendar.name) ?? 0) > 1
-          ? calendar.source === "google"
-            ? calendar.accountEmail
-            : "On my Mac"
+          ? calendar.source === "local"
+            ? "On my Mac"
+            : calendar.accountEmail || (calendar.source === "google" ? "Google" : "CalDAV")
           : undefined,
         calendar && !calendar.visible ? "Hidden calendar" : undefined,
       ]

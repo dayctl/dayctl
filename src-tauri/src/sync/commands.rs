@@ -11,6 +11,13 @@ use crate::commands::app_info::IpcError;
 use crate::database::Error;
 
 #[tauri::command]
+pub fn list_calendar_providers(
+    scheduler: State<'_, Arc<SyncScheduler>>,
+) -> Vec<crate::providers::ProviderInfo> {
+    scheduler.provider_info()
+}
+
+#[tauri::command]
 pub async fn synchronize_account(
     scheduler: State<'_, Arc<SyncScheduler>>,
     account_id: String,

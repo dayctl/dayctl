@@ -1,6 +1,6 @@
 export interface CalendarAccount {
   id: string;
-  provider: "google";
+  provider: "google" | "caldav";
   email: string;
   displayName: string | null;
   status: "connected" | "offline" | "attention" | "revoked";
@@ -15,6 +15,18 @@ export interface GoogleSetupStatus {
   message: string;
 }
 
+export interface CalendarProviderInfo {
+  provider: CalendarAccount["provider"];
+  availability: { available: boolean; reason: string | null };
+  capabilities: {
+    calendarDiscovery: boolean;
+    incrementalSync: boolean;
+    conditionalUpdates: boolean;
+    conditionalDeletes: boolean;
+    idempotentCreation: boolean;
+  };
+}
+
 export type AccountOperation =
   | { kind: "connect" }
   | { kind: "reconnect"; accountId: string }
@@ -23,6 +35,7 @@ export type AccountOperation =
 
 export interface CalendarAccountsController {
   accounts: CalendarAccount[];
+  providers: CalendarProviderInfo[];
   setup: GoogleSetupStatus | null;
   loading: boolean;
   loadError: string | null;
@@ -64,7 +77,7 @@ export interface CalendarSyncReport {
   deferredCalendars: number;
 }
 
-export type ConflictResolution = "keepLocal" | "useGoogle" | "keepBoth" | "retry";
+export type ConflictResolution = "keepLocal" | "useRemote" | "keepBoth" | "retry";
 
 export interface ConflictEvent {
   title: string;
@@ -92,7 +105,8 @@ export interface SyncConflict {
   localDeleted: boolean;
   remoteDeleted: boolean;
   canKeepLocal: boolean;
-  canUseGoogle: boolean;
+  canUseRemote: boolean;
+  canUseGoogle?: boolean;
   canKeepBoth: boolean;
 }
 

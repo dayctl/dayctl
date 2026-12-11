@@ -5,6 +5,7 @@ use uuid::Uuid;
 use super::model::{Event, EventInput};
 use super::validation::{format_timestamp, validate_event, validate_id};
 use crate::database::{Error, Result};
+use crate::providers::{StoredMutation, StoredMutationV1};
 
 macro_rules! columns {
     () => {
@@ -183,13 +184,16 @@ pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {
             )
             .optional()?
             .flatten();
-        let mutation = serde_json::json!({"providerEventId": provider_id});
+        let mutation = StoredMutation::encode(StoredMutationV1::Delete {
+            provider_event_id: Some(provider_id),
+        })
+        .map_err(|_| Error::Storage)?;
         let timestamp = format_timestamp(OffsetDateTime::now_utc());
         transaction.execute(
             "UPDATE events SET deleted_at = ?2 WHERE id = ?1",
             params![id, timestamp],
         )?;
-        transaction.execute("INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, base_etag, mutation, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'delete', ?5, ?6, 'pending', ?7, ?7)", params![Uuid::new_v4().to_string(), account_id, calendar_id, id, etag, mutation.to_string(), timestamp])?;
+        transaction.execute("INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, base_etag, mutation, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'delete', ?5, ?6, 'pending', ?7, ?7)", params![Uuid::new_v4().to_string(), account_id, calendar_id, id, etag, mutation, timestamp])?;
     } else {
         transaction.execute("DELETE FROM events WHERE id = ?1", [id])?;
     }
@@ -210,7 +214,7 @@ pub fn calendar_id_for_event(connection: &Connection, id: &str) -> Result<String
 
 fn ensure_writable_calendar(connection: &Connection, calendar_id: &str) -> Result<()> {
     match connection.query_row(
-        "SELECT access_level FROM calendars WHERE id = ?1 AND access_level IN ('owner', 'writer')",
+        "SELECT access_level FROM calendars WHERE id = ?1 AND source IN ('local', 'google') AND access_level IN ('owner', 'writer')",
         [calendar_id],
         |row| row.get::<_, String>(0),
     ) {
@@ -237,25 +241,17 @@ fn enqueue_remote(
     let Some(account_id) = account_id else {
         return Ok(());
     };
-    let start = if event.all_day {
-        serde_json::json!({"date": event.starts_at})
-    } else {
-        serde_json::json!({"dateTime": event.starts_at})
-    };
-    let end = if event.all_day {
-        serde_json::json!({"date": event.ends_at})
-    } else {
-        serde_json::json!({"dateTime": event.ends_at})
-    };
-    let mutation = serde_json::json!({"summary":event.title,"description":event.description,
-        "location":event.location,"start":start,"end":end});
+    let mutation = StoredMutation::encode(StoredMutationV1::Upsert {
+        event: event.clone(),
+    })
+    .map_err(|_| Error::Storage)?;
     let timestamp = format_timestamp(OffsetDateTime::now_utc());
     if operation == "update" {
         let coalesced = transaction.execute(
             "UPDATE sync_outbox SET operation = 'create', mutation = ?2, status = 'pending',
              retry_after = NULL, updated_at = ?3 WHERE event_id = ?1 AND operation = 'create'
              AND status IN ('pending', 'retry')",
-            params![event_id, mutation.to_string(), timestamp],
+            params![event_id, mutation, timestamp],
         )?;
         if coalesced > 0 {
             return Ok(());
@@ -264,7 +260,7 @@ fn enqueue_remote(
             "UPDATE sync_outbox SET mutation = ?2, status = 'pending', retry_after = NULL,
              updated_at = ?3 WHERE event_id = ?1 AND operation = 'update'
              AND status IN ('pending', 'retry')",
-            params![event_id, mutation.to_string(), timestamp],
+            params![event_id, mutation, timestamp],
         )?;
         if coalesced > 0 {
             return Ok(());
@@ -281,7 +277,7 @@ fn enqueue_remote(
             event_id,
             operation,
             etag,
-            mutation.to_string(),
+            mutation,
             timestamp
         ],
     )?;

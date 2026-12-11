@@ -230,18 +230,37 @@ impl SyncScheduler {
         self.run(Trigger::Manual, || self.engine.sync_account(account_id))
     }
 
-    pub fn sync_account_with_token(
+    pub fn sync_account_with_credential(
         self: &Arc<Self>,
         account_id: &str,
         token: &str,
     ) -> Result<SyncReport> {
         self.run(Trigger::AccountConnection, || {
-            self.engine.sync_account_with_token(account_id, token)
+            self.engine.sync_account_with_credential(account_id, token)
         })
+    }
+
+    pub fn discover_calendars_with_credential(
+        &self,
+        account_id: &str,
+        credential: &str,
+    ) -> Result<Vec<crate::providers::ProviderCalendar>> {
+        self.with_activity(|| {
+            self.engine
+                .discover_calendars_with_credential(account_id, credential)
+        })?
+    }
+
+    pub fn disconnect_account(self: &Arc<Self>, account_id: &str) -> Result<(bool, bool)> {
+        self.with_exclusive_activity(|| self.engine.disconnect_account(account_id))?
     }
 
     pub fn account_status(&self, account_id: &str) -> Result<Vec<super::engine::SyncStatus>> {
         self.engine.account_status(account_id)
+    }
+
+    pub fn provider_info(&self) -> Vec<crate::providers::ProviderInfo> {
+        self.engine.provider_info()
     }
 
     pub fn list_conflicts(
@@ -285,10 +304,6 @@ impl SyncScheduler {
         drop(guard);
         self.schedule_followup();
         result
-    }
-
-    pub fn invalidate_credentials(&self, subject: &str) {
-        self.engine.invalidate_credentials(subject);
     }
 
     pub fn notify_calendar_data_changed(&self) {

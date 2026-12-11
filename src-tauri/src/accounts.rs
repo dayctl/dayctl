@@ -4,7 +4,7 @@ pub(crate) mod repository;
 #[cfg(target_os = "macos")]
 pub(crate) mod credentials;
 #[cfg(target_os = "macos")]
-mod google;
+pub(crate) mod google;
 #[cfg(target_os = "macos")]
 pub(crate) mod token;
 

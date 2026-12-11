@@ -80,6 +80,7 @@ pub fn run() {
             accounts::commands::cancel_google_authorization,
             accounts::commands::disconnect_account,
             sync::commands::synchronize_account,
+            sync::commands::list_calendar_providers,
             sync::commands::get_account_sync_status,
             sync::commands::list_sync_conflicts,
             sync::commands::get_sync_conflict,

@@ -4,6 +4,7 @@ use crate::calendars::{
     repository as calendars,
 };
 use crate::events::{model::EventInput, repository as events};
+use uuid::Uuid;
 
 #[test]
 fn version_four_preserves_existing_google_default() {
@@ -110,16 +111,17 @@ fn migration_repairs_missing_read_only_and_multiple_default_selections() {
 fn disconnecting_default_google_account_falls_back_to_personal() {
     let fixture = schema(4);
     let mut connection = fixture.raw();
-    let account = crate::accounts::repository::upsert_google(
-        &mut connection,
-        "disconnect-subject",
-        "disconnect@example.com",
-        None,
-    )
-    .unwrap();
+    let account_id = Uuid::new_v4().to_string();
+    connection
+        .execute(
+            "INSERT INTO accounts (id, provider, provider_subject, email, status, created_at, updated_at)
+             VALUES (?1, 'google', 'disconnect-subject', 'disconnect@example.com', 'connected', 'created', 'updated')",
+            [&account_id],
+        )
+        .unwrap();
     calendars::sync_google(
         &mut connection,
-        &account.id,
+        &account_id,
         vec![ExternalCalendar {
             provider_calendar_id: "selected-calendar".to_owned(),
             name: "Selected".to_owned(),
@@ -149,7 +151,7 @@ fn disconnecting_default_google_account_falls_back_to_personal() {
     let database = fixture.open();
     assert_ne!(defaults(&database), vec!["local-personal"]);
     database
-        .with(|connection| crate::accounts::repository::disconnect(connection, &account.id))
+        .with(|connection| crate::accounts::repository::disconnect(connection, &account_id))
         .unwrap();
     assert_eq!(defaults(&database), vec!["local-personal"]);
     assert_eq!(database.with(calendars::list).unwrap().len(), 1);

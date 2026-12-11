@@ -15,7 +15,6 @@ use tiny_http::{Header, Method, Response, Server};
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
-const CALENDAR_LIST_URL: &str = "https://www.googleapis.com/calendar/v3/users/me/calendarList";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const CALLBACK_PATH: &str = "/oauth2/callback";
 pub(super) const KEYCHAIN_SERVICE: &str = "app.yellowey.calendar:google";
@@ -34,23 +33,6 @@ pub struct GoogleIdentity {
     pub name: Option<String>,
     pub access_token: AccessToken,
     pub refresh_token: Option<RefreshToken>,
-}
-
-#[derive(Deserialize)]
-pub struct GoogleCalendar {
-    pub id: String,
-    pub summary: String,
-    #[serde(rename = "accessRole")]
-    pub access_role: String,
-    #[serde(rename = "backgroundColor")]
-    pub background_color: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct CalendarListPage {
-    items: Vec<GoogleCalendar>,
-    #[serde(rename = "nextPageToken")]
-    next_page_token: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -202,60 +184,6 @@ fn verify_expected_subject(
     Ok(())
 }
 
-pub fn fetch_calendars(access_token: &AccessToken) -> Result<Vec<GoogleCalendar>, &'static str> {
-    let http = reqwest::blocking::Client::builder()
-        .https_only(true)
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|_| "Unable to prepare Google Calendar request.")?;
-    let mut calendars = Vec::new();
-    let mut page_token: Option<String> = None;
-    for _ in 0..100 {
-        let mut url = oauth2::url::Url::parse(CALENDAR_LIST_URL)
-            .map_err(|_| "Google Calendar endpoint is invalid.")?;
-        url.query_pairs_mut().append_pair("maxResults", "250");
-        if let Some(token) = &page_token {
-            url.query_pairs_mut().append_pair("pageToken", token);
-        }
-        let mut response = http
-            .get(url)
-            .bearer_auth(access_token.secret())
-            .send()
-            .map_err(|_| "Unable to load Google calendars.")?;
-        if !response.status().is_success() {
-            return Err("Unable to load Google calendars.");
-        }
-        if response
-            .content_length()
-            .is_some_and(|length| length > MAX_RESPONSE_BYTES)
-        {
-            return Err("Google calendar list response was too large.");
-        }
-        let mut body = Vec::new();
-        response
-            .by_ref()
-            .take(MAX_RESPONSE_BYTES + 1)
-            .read_to_end(&mut body)
-            .map_err(|_| "Unable to read Google calendar list.")?;
-        if body.len() as u64 > MAX_RESPONSE_BYTES {
-            return Err("Google calendar list response was too large.");
-        }
-        let page: CalendarListPage = serde_json::from_slice(&body)
-            .map_err(|_| "Google calendar list response was invalid.")?;
-        if calendars.len() + page.items.len() > 5_000 {
-            return Err("Google account has too many calendars to import.");
-        }
-        calendars.extend(page.items);
-        let Some(next) = page.next_page_token else {
-            return Ok(calendars);
-        };
-        page_token = Some(next);
-    }
-    Err("Google calendar list exceeded the page limit.")
-}
-
 fn wait_for_callback(
     server: &Server,
     redirect: &str,
@@ -366,9 +294,10 @@ fn respond(request: tiny_http::Request, status: u16, text: &'static str) {
 
 pub fn save_refresh_token(subject: &str, token: Option<&str>) -> Result<(), &'static str> {
     use super::credentials::{CredentialError, CredentialStore, MacKeychain};
+    let identity = refresh_credential_identity(subject);
 
     let Some(token) = token else {
-        if MacKeychain.get(subject).is_err() {
+        if MacKeychain.get_for(&identity).is_err() {
             return Err(
                 "Google did not provide a refresh credential. Reconnect and approve offline access.",
             );
@@ -376,7 +305,7 @@ pub fn save_refresh_token(subject: &str, token: Option<&str>) -> Result<(), &'st
         return Ok(());
     };
     MacKeychain
-        .save(subject, token)
+        .save_for(&identity, token)
         .map_err(|error| match error {
             CredentialError::Missing | CredentialError::Unavailable => {
                 "Unable to store Google credential in macOS Keychain."
@@ -387,13 +316,13 @@ pub fn save_refresh_token(subject: &str, token: Option<&str>) -> Result<(), &'st
 pub fn remove_refresh_token(subject: &str) -> Result<(), &'static str> {
     use super::credentials::{CredentialStore, MacKeychain};
     MacKeychain
-        .remove(subject)
+        .remove_for(&refresh_credential_identity(subject))
         .map_err(|_| "Unable to remove Google credential from macOS Keychain.")
 }
 
 pub fn revoke_refresh_token(subject: &str) -> Result<bool, &'static str> {
     use super::credentials::{CredentialError, CredentialStore, MacKeychain};
-    let token = match MacKeychain.get(subject) {
+    let token = match MacKeychain.get_for(&refresh_credential_identity(subject)) {
         Ok(token) => token,
         Err(CredentialError::Missing) => return Ok(false),
         Err(_) => return Err("Unable to read Google credential from macOS Keychain."),
@@ -421,6 +350,16 @@ pub fn revoke_refresh_token(subject: &str) -> Result<bool, &'static str> {
         Err(_) => return Ok(false),
     };
     Ok(response.status().is_success() || response.status().as_u16() == 400)
+}
+
+fn refresh_credential_identity(subject: &str) -> crate::providers::ProviderCredentialIdentity {
+    crate::providers::ProviderCredentialIdentity {
+        account_id: String::new(),
+        provider: crate::providers::ProviderId::Google,
+        authority: None,
+        subject: subject.to_owned(),
+        purpose: crate::providers::CredentialPurpose::OAuthRefreshToken,
+    }
 }
 
 #[cfg(test)]

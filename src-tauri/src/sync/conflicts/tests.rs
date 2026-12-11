@@ -5,6 +5,18 @@ use uuid::Uuid;
 
 use super::*;
 
+#[test]
+fn remote_resolution_uses_neutral_name_and_accepts_legacy_ipc_value() {
+    assert!(matches!(
+        serde_json::from_str::<ConflictResolution>("\"useGoogle\"").unwrap(),
+        ConflictResolution::UseRemote
+    ));
+    assert_eq!(
+        serde_json::to_string(&ConflictResolution::UseRemote).unwrap(),
+        "\"useRemote\""
+    );
+}
+
 struct Fixture {
     path: PathBuf,
     database: Arc<crate::database::Database>,
@@ -97,6 +109,7 @@ impl Fixture {
                     account_id: account.id.clone(),
                     calendar_id: calendar_id.clone(),
                     provider_calendar_id: "provider-calendar".to_owned(),
+                    provider: "google".to_owned(),
                     access_level: "writer".to_owned(),
                     sync_token: None,
                     generation: 0,
@@ -172,9 +185,14 @@ impl Drop for Fixture {
 fn inspection_returns_typed_versions_without_provider_payloads() {
     let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
     let id = fixture.conflict_id();
+    let adapter = crate::providers::google::GoogleProvider::with_api(
+        crate::providers::google::GoogleApi::new().unwrap(),
+        None,
+    );
+    let providers = crate::providers::google::GoogleProviderResolver::with_provider(adapter);
     let conflict = fixture
         .database
-        .with(|connection| get(connection, &id))
+        .with(|connection| get(connection, &id, &providers))
         .unwrap();
     assert_eq!(conflict.local.as_ref().unwrap().title, "Local version");
     assert_eq!(conflict.remote.as_ref().unwrap().title, "Google version");
@@ -221,7 +239,7 @@ fn use_google_applies_remote_and_clears_superseded_work_atomically() {
                 connection,
                 &record,
                 &fixture.revision,
-                ConflictResolution::UseGoogle,
+                ConflictResolution::UseRemote,
                 Some(&fixture.remote),
             )
         })
@@ -281,7 +299,7 @@ fn stale_revisions_and_read_only_writes_are_rejected_without_mutation() {
             connection,
             &record,
             "stale",
-            ConflictResolution::UseGoogle,
+            ConflictResolution::UseRemote,
             Some(&fixture.remote)
         )),
         Err(Error::Conflict)
@@ -378,7 +396,7 @@ fn local_update_against_remote_deletion_can_restore_or_accept_deletion() {
                 connection,
                 &record,
                 &record.revision,
-                ConflictResolution::UseGoogle,
+                ConflictResolution::UseRemote,
                 None,
             )
         })
@@ -439,7 +457,7 @@ fn local_update_against_remote_deletion_can_restore_or_accept_deletion() {
                 connection,
                 &record,
                 &record.revision,
-                ConflictResolution::UseGoogle,
+                ConflictResolution::UseRemote,
                 Some(&accept.remote),
             )
         })
@@ -565,7 +583,7 @@ fn provider_write_failure_rolls_back_event_outbox_and_conflict_state() {
                 connection,
                 &record,
                 &fixture.revision,
-                ConflictResolution::UseGoogle,
+                ConflictResolution::UseRemote,
                 Some(&fixture.remote)
             ))
             .is_err()

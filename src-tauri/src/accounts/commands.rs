@@ -87,18 +87,18 @@ pub async fn connect_google(
                             )
                         })
                         .map_err(Into::<IpcError>::into)?;
-                    let calendars = super::google::fetch_calendars(&identity.access_token)
-                        .map_err(|message| ipc("GOOGLE_SYNC_FAILED", message))?
+                    let calendars = sync
+                        .discover_calendars_with_credential(
+                            &account.id,
+                            identity.access_token.secret(),
+                        )
+                        .map_err(Into::<IpcError>::into)?
                         .into_iter()
-                        .filter_map(|calendar| {
-                            Some(crate::calendars::model::ExternalCalendar {
-                                provider_calendar_id: calendar.id,
-                                name: calendar.summary,
-                                access_level: crate::calendars::model::AccessLevel::from_provider(
-                                    &calendar.access_role,
-                                )?,
-                                color: calendar.background_color,
-                            })
+                        .map(|calendar| crate::calendars::model::ExternalCalendar {
+                            provider_calendar_id: calendar.provider_calendar_id,
+                            name: calendar.name,
+                            access_level: calendar.access_level,
+                            color: calendar.color,
                         })
                         .collect();
                     let calendar_account_id = account.id.clone();
@@ -116,7 +116,7 @@ pub async fn connect_google(
                 .map_err(Into::<IpcError>::into)??;
             let account_id = account.id.clone();
             let token = identity.access_token.secret().clone();
-            let _ = sync.sync_account_with_token(&account_id, &token);
+            let _ = sync.sync_account_with_credential(&account_id, &token);
             Ok(account)
         })
         .await
@@ -199,7 +199,7 @@ pub async fn reconnect_google(
                 })?;
                 Ok::<_, IpcError>((account, identity.access_token.secret().clone()))
             })??;
-            let _ = sync.sync_account_with_token(&account.id, &token);
+            let _ = sync.sync_account_with_credential(&account.id, &token);
             Ok(account)
         }).await.map_err(|_| IpcError {
             code: "GOOGLE_AUTH_FAILED".to_owned(),
@@ -224,41 +224,15 @@ pub fn cancel_google_authorization(auth: State<'_, Arc<AuthState>>) {
 
 #[tauri::command]
 pub async fn disconnect_account(
-    database: Store<'_>,
     sync: State<'_, Arc<crate::sync::SyncScheduler>>,
     id: String,
 ) -> std::result::Result<bool, IpcError> {
     let sync = Arc::clone(&sync);
-    #[cfg(target_os = "macos")]
-    {
-        sync.with_exclusive_activity(|| {
-            let lookup_id = id.clone();
-            let (subject, has_calendars) = database
-                .with(move |connection| repository::prepare_disconnect(connection, &lookup_id))
-                .map_err(Into::<IpcError>::into)?;
-            let revoked = super::google::revoke_refresh_token(&subject)
-                .map_err(|message| ipc("KEYCHAIN_FAILED", message))?;
-            super::google::remove_refresh_token(&subject)
-                .map_err(|message| ipc("KEYCHAIN_FAILED", message))?;
-            database
-                .with(move |connection| repository::disconnect(connection, &id))
-                .map_err(IpcError::from)?;
-            sync.invalidate_credentials(&subject);
-            if has_calendars {
-                sync.notify_calendar_data_changed();
-            }
-            Ok::<_, IpcError>(revoked)
-        })
-        .map_err(Into::<IpcError>::into)?
+    let (revoked, has_calendars) = sync.disconnect_account(&id).map_err(IpcError::from)?;
+    if has_calendars {
+        sync.notify_calendar_data_changed();
     }
-    #[cfg(not(target_os = "macos"))]
-    sync.with_activity(|| {
-        database
-            .with(move |connection| repository::disconnect(connection, &id))
-            .map(|()| true)
-            .map_err(Into::into)
-    })
-    .map_err(Into::into)?
+    Ok(revoked)
 }
 
 struct AuthFinish<'a>(&'a AuthState);

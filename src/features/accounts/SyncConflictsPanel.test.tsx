@@ -37,7 +37,7 @@ const conflict: SyncConflict = {
   localDeleted: false,
   remoteDeleted: false,
   canKeepLocal: true,
-  canUseGoogle: true,
+  canUseRemote: true,
   canKeepBoth: true,
 };
 
@@ -57,11 +57,11 @@ it("shows both versions and confirms Google replacement before resolving", async
   fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
   expect(await screen.findByText("Local title")).toBeTruthy();
   expect(screen.getByText("Google title")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Use Google version" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use remote version" }));
   expect(screen.getByText(/replaces your pending local version/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
   await waitFor(() =>
-    expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "useGoogle"),
+    expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "useRemote"),
   );
 });
 
@@ -87,10 +87,14 @@ it("keeps queued outcomes pending", async () => {
   fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Keep my version" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-  expect(await screen.findByText("Resolution queued; waiting for Google.")).toBeTruthy();
+  expect(
+    await screen.findByText("Resolution queued; waiting for the calendar provider."),
+  ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Keep both" })).toBeNull();
   notify?.();
-  expect(await screen.findByText("Resolution completed and confirmed by Google.")).toBeTruthy();
+  expect(
+    await screen.findByText("Resolution completed and confirmed by the calendar provider."),
+  ).toBeTruthy();
 });
 
 it("offers retry for a failed resolution without creating another event", async () => {

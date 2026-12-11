@@ -6,12 +6,14 @@ use uuid::Uuid;
 
 use crate::database::{Error, Result};
 use crate::events::model::EventInput;
+use crate::providers::{ProviderAccountIdentity, ProviderId};
 
 #[derive(Clone, Debug)]
 pub struct SyncTarget {
     pub account_id: String,
     pub calendar_id: String,
     pub provider_calendar_id: String,
+    pub provider: String,
     pub access_level: String,
     pub sync_token: Option<String>,
     pub generation: i64,
@@ -51,6 +53,7 @@ pub struct OutboxItem {
     pub account_id: String,
     pub calendar_id: String,
     pub provider_calendar_id: String,
+    pub provider: String,
     pub event_id: String,
     pub provider_event_id: Option<String>,
     pub operation: String,
@@ -66,20 +69,25 @@ struct ConflictLocal {
     deleted: bool,
 }
 
-pub fn account_subject(connection: &Connection, account_id: &str) -> Result<String> {
-    connection
-        .query_row(
-            "SELECT provider_subject FROM accounts WHERE id = ?1 AND provider = 'google' AND status IN ('connected', 'offline', 'attention')",
+pub fn account_identity(
+    connection: &Connection,
+    account_id: &str,
+) -> Result<ProviderAccountIdentity> {
+    connection.query_row(
+            "SELECT provider, provider_authority, provider_subject FROM accounts WHERE id = ?1 AND status IN ('connected', 'offline', 'attention')",
             [account_id],
-            |row| row.get(0),
-        )
-        .optional()?
-        .ok_or(Error::NotFound)
+            |row| {
+                let provider: String = row.get(0)?;
+                let provider = provider.parse::<ProviderId>().map_err(|_| rusqlite::Error::InvalidQuery)?;
+                let authority: String = row.get(1)?;
+                Ok(ProviderAccountIdentity { account_id: account_id.to_owned(), provider, authority: (!authority.is_empty()).then_some(authority), subject: row.get(2)? })
+            },
+        ).optional()?.ok_or(Error::NotFound)
 }
 
 pub fn connected_account_ids(connection: &Connection) -> Result<Vec<String>> {
     let mut statement = connection.prepare(
-        "SELECT id FROM accounts WHERE provider = 'google' AND status IN ('connected', 'offline', 'attention') ORDER BY id",
+        "SELECT id FROM accounts WHERE provider IN ('google', 'caldav') AND status IN ('connected', 'offline', 'attention') ORDER BY id",
     )?;
     statement
         .query_map([], |row| row.get(0))?
@@ -106,11 +114,11 @@ pub fn retry_deferred(target: &SyncTarget) -> bool {
 }
 
 pub fn targets(connection: &Connection, account_id: &str) -> Result<Vec<SyncTarget>> {
-    account_subject(connection, account_id)?;
+    account_identity(connection, account_id)?;
     let mut statement = connection.prepare(
-        "SELECT c.id, c.provider_calendar_id, c.access_level, s.sync_token, s.generation, s.retry_after
+        "SELECT c.id, c.provider_calendar_id, c.source, c.access_level, s.sync_token, s.generation, s.retry_after
          FROM calendars c LEFT JOIN calendar_sync_state s ON s.calendar_id = c.id
-         WHERE c.account_id = ?1 AND c.source = 'google' AND c.sync_enabled = 1
+         WHERE c.account_id = ?1 AND c.source IN ('google', 'caldav') AND c.sync_enabled = 1
          ORDER BY c.id",
     )?;
     statement
@@ -119,10 +127,11 @@ pub fn targets(connection: &Connection, account_id: &str) -> Result<Vec<SyncTarg
                 account_id: account_id.to_owned(),
                 calendar_id: row.get(0)?,
                 provider_calendar_id: row.get(1)?,
-                access_level: row.get(2)?,
-                sync_token: row.get(3)?,
-                generation: row.get::<_, Option<i64>>(4)?.unwrap_or(0),
-                retry_after: row.get(5)?,
+                provider: row.get(2)?,
+                access_level: row.get(3)?,
+                sync_token: row.get(4)?,
+                generation: row.get::<_, Option<i64>>(5)?.unwrap_or(0),
+                retry_after: row.get(6)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()
@@ -198,7 +207,7 @@ pub fn persist_page(
         }
 
         let Some(content) = event.content.as_ref() else {
-            return Err(Error::Invalid("Google returned an invalid event."));
+            return Err(Error::Invalid("The provider returned an invalid event."));
         };
 
         let Some((event_id, current_etag)) = link else {
@@ -335,7 +344,7 @@ pub fn set_retry_after(
 
 pub fn pending_outbox(connection: &Connection, target: &SyncTarget) -> Result<Vec<OutboxItem>> {
     let mut statement = connection.prepare(
-        "SELECT o.id, o.account_id, o.calendar_id, c.provider_calendar_id, o.event_id,
+        "SELECT o.id, o.account_id, o.calendar_id, c.provider_calendar_id, c.source, o.event_id,
          l.provider_event_id, o.operation, o.base_etag, o.mutation, o.attempt_count FROM sync_outbox o
          JOIN calendars c ON c.id = o.calendar_id LEFT JOIN external_event_links l ON l.event_id = o.event_id
          WHERE o.account_id = ?1 AND o.calendar_id = ?2 AND o.status IN ('pending', 'retry')
@@ -351,12 +360,13 @@ pub fn pending_outbox(connection: &Connection, target: &SyncTarget) -> Result<Ve
                     account_id: row.get(1)?,
                     calendar_id: row.get(2)?,
                     provider_calendar_id: row.get(3)?,
-                    event_id: row.get(4)?,
-                    provider_event_id: row.get(5)?,
-                    operation: row.get(6)?,
-                    base_etag: row.get(7)?,
-                    mutation: row.get(8)?,
-                    attempt_count: row.get(9)?,
+                    provider: row.get(4)?,
+                    event_id: row.get(5)?,
+                    provider_event_id: row.get(6)?,
+                    operation: row.get(7)?,
+                    base_etag: row.get(8)?,
+                    mutation: row.get(9)?,
+                    attempt_count: row.get(10)?,
                 })
             },
         )?
@@ -378,6 +388,7 @@ pub fn complete_outbox(
                 account_id: item.account_id.clone(),
                 calendar_id: item.calendar_id.clone(),
                 provider_calendar_id: item.provider_calendar_id.clone(),
+                provider: item.provider.clone(),
                 access_level: "writer".to_owned(),
                 sync_token: None,
                 generation: 0,
@@ -445,6 +456,7 @@ pub fn record_outbox_conflict(
         account_id: item.account_id.clone(),
         calendar_id: item.calendar_id.clone(),
         provider_calendar_id: item.provider_calendar_id.clone(),
+        provider: item.provider.clone(),
         access_level: "writer".to_owned(),
         sync_token: None,
         generation: 0,

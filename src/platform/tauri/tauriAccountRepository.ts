@@ -1,7 +1,11 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-import type { CalendarAccount, GoogleSetupStatus } from "../../features/accounts/account.types";
+import type {
+  CalendarAccount,
+  CalendarProviderInfo,
+  GoogleSetupStatus,
+} from "../../features/accounts/account.types";
 import type { AccountRepository } from "../../features/accounts/accountRepository";
 import { toNativeIpcError } from "./nativeIpcError";
 
@@ -33,6 +37,41 @@ export const tauriAccountRepository: AccountRepository = {
           message: "Google Calendar is unavailable in this build.",
         }),
 
+  providerInfo: () =>
+    isTauri()
+      ? invokeAccount<CalendarProviderInfo[]>(
+          "list_calendar_providers",
+          undefined,
+          "Unable to check calendar provider availability.",
+        )
+      : Promise.resolve([
+          {
+            provider: "google",
+            availability: {
+              available: false,
+              reason: "Native calendar providers are unavailable in the browser.",
+            },
+            capabilities: {
+              calendarDiscovery: false,
+              incrementalSync: false,
+              conditionalUpdates: false,
+              conditionalDeletes: false,
+              idempotentCreation: false,
+            },
+          },
+          {
+            provider: "caldav",
+            availability: { available: false, reason: "CalDAV is not available yet." },
+            capabilities: {
+              calendarDiscovery: false,
+              incrementalSync: false,
+              conditionalUpdates: false,
+              conditionalDeletes: false,
+              idempotentCreation: false,
+            },
+          },
+        ]),
+
   connectGoogle: () =>
     invokeAccount("connect_google", undefined, "Unable to connect Google account."),
 
@@ -51,7 +90,7 @@ export const tauriAccountRepository: AccountRepository = {
     invokeAccount(
       "synchronize_account",
       { accountId: id },
-      "Unable to synchronize Google Calendar.",
+      "Unable to synchronize this calendar account.",
     ),
 
   subscribe: (onChange) =>

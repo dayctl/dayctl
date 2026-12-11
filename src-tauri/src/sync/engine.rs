@@ -4,10 +4,12 @@ use std::sync::{Arc, Mutex};
 use rusqlite::OptionalExtension;
 use serde::Serialize;
 
-use crate::accounts::token::{GoogleTokenManager, TokenFailure};
 use crate::database::{Database, Error, Result};
-use crate::events::model::EventInput;
-use crate::providers::google::{GoogleApi, GoogleApiError, GoogleEvent, GoogleEventDateTime};
+use crate::providers::{
+    CalendarProvider, ProviderAccountIdentity, ProviderAvailability, ProviderCapabilities,
+    ProviderCredential, ProviderError, ProviderErrorKind, ProviderEvent, ProviderId, ProviderInfo,
+    ProviderResolver, SyncCursor,
+};
 
 use super::conflicts::{self, ConflictDetails, ConflictRecord, ConflictResolution};
 use super::repository::{self, EventChanges, RemoteEvent, SyncTarget};
@@ -62,8 +64,7 @@ pub struct ConflictResolutionResult {
 
 pub struct SyncEngine {
     database: Arc<Database>,
-    tokens: Option<Arc<GoogleTokenManager>>,
-    api: GoogleApi,
+    providers: Arc<dyn ProviderResolver>,
     account_locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
 }
 
@@ -86,43 +87,56 @@ pub(crate) fn empty_report(outcome: SyncOutcome) -> SyncReport {
 
 impl SyncEngine {
     pub fn new(database: Arc<Database>) -> Self {
+        #[cfg(target_os = "macos")]
+        let providers = Arc::new(
+            crate::providers::google::GoogleProviderResolver::production()
+                .expect("fixed Google API URL is valid"),
+        );
+        #[cfg(not(target_os = "macos"))]
+        let providers = Arc::new(UnavailableProviderResolver);
         Self {
             database,
-            tokens: GoogleTokenManager::from_keychain().ok().map(Arc::new),
-            api: GoogleApi::new().expect("fixed Google API URL is valid"),
+            providers,
             account_locks: Mutex::new(HashMap::new()),
         }
     }
 
     #[cfg(test)]
-    fn with_api(database: Arc<Database>, api: GoogleApi) -> Self {
+    fn with_resolver(database: Arc<Database>, providers: Arc<dyn ProviderResolver>) -> Self {
         Self {
             database,
-            tokens: None,
-            api,
+            providers,
             account_locks: Mutex::new(HashMap::new()),
         }
+    }
+
+    #[cfg(test)]
+    fn with_api(database: Arc<Database>, api: crate::providers::google::GoogleApi) -> Self {
+        let provider = crate::providers::google::GoogleProvider::with_api(api, None);
+        Self::with_resolver(
+            database,
+            Arc::new(crate::providers::google::GoogleProviderResolver::with_provider(provider)),
+        )
     }
 
     #[cfg(test)]
     fn with_api_and_tokens(
         database: Arc<Database>,
-        api: GoogleApi,
-        tokens: Arc<GoogleTokenManager>,
+        api: crate::providers::google::GoogleApi,
+        tokens: Arc<crate::accounts::token::GoogleTokenManager>,
     ) -> Self {
-        Self {
+        let provider = crate::providers::google::GoogleProvider::with_api(api, Some(tokens));
+        Self::with_resolver(
             database,
-            tokens: Some(tokens),
-            api,
-            account_locks: Mutex::new(HashMap::new()),
-        }
+            Arc::new(crate::providers::google::GoogleProviderResolver::with_provider(provider)),
+        )
     }
 
     pub fn sync_account(&self, account_id: &str) -> Result<SyncReport> {
         self.sync_account_inner(account_id, None)
     }
 
-    pub fn sync_account_with_token(
+    pub fn sync_account_with_credential(
         &self,
         account_id: &str,
         access_token: &str,
@@ -130,14 +144,65 @@ impl SyncEngine {
         self.sync_account_inner(account_id, Some(access_token))
     }
 
+    pub fn discover_calendars_with_credential(
+        &self,
+        account_id: &str,
+        credential: &str,
+    ) -> Result<Vec<crate::providers::ProviderCalendar>> {
+        let identity = self
+            .database
+            .with(|connection| repository::account_identity(connection, account_id))?;
+        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
+        if provider.id() != identity.provider || !provider.availability().available {
+            return Err(Error::Provider(ProviderErrorKind::Unavailable));
+        }
+        let mut credential = provider
+            .authenticate(&identity, Some(credential))
+            .map_err(provider_error)?;
+        provider
+            .discover_calendars(&mut credential)
+            .map_err(provider_error)
+    }
+
+    pub fn disconnect_account(&self, account_id: &str) -> Result<(bool, bool)> {
+        let account_lock = {
+            let mut locks = self
+                .account_locks
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            Arc::clone(locks.entry(account_id.to_owned()).or_default())
+        };
+        let _guard = account_lock
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let (identity, has_calendars) = self.database.with(|connection| {
+            crate::accounts::repository::prepare_disconnect(connection, account_id)
+        })?;
+        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
+        if provider.id() != identity.provider {
+            return Err(Error::Provider(ProviderErrorKind::Unavailable));
+        }
+        let revoked = provider.disconnect(&identity).map_err(provider_error)?;
+        if let Err(error) = self
+            .database
+            .with(|connection| crate::accounts::repository::disconnect(connection, account_id))
+        {
+            let _ = self.database.with(|connection| {
+                crate::accounts::repository::update_status(connection, account_id, "revoked")
+            });
+            return Err(error);
+        }
+        Ok((revoked, has_calendars))
+    }
+
     pub fn list_conflicts(&self, account_id: Option<&str>) -> Result<Vec<ConflictDetails>> {
         self.database
-            .with(|connection| conflicts::list(connection, account_id))
+            .with(|connection| conflicts::list(connection, account_id, self.providers.as_ref()))
     }
 
     pub fn conflict(&self, conflict_id: &str) -> Result<ConflictDetails> {
         self.database
-            .with(|connection| conflicts::get(connection, conflict_id))
+            .with(|connection| conflicts::get(connection, conflict_id, self.providers.as_ref()))
     }
 
     pub fn resolve_conflict(
@@ -150,9 +215,9 @@ impl SyncEngine {
             .database
             .with(|connection| conflicts::load_for_resolution(connection, conflict_id, revision))?;
         if !matches!(record.access_level.as_str(), "owner" | "writer")
-            && !matches!(resolution, ConflictResolution::UseGoogle)
+            && !matches!(resolution, ConflictResolution::UseRemote)
         {
-            return Err(Error::Invalid("This Google calendar is read-only."));
+            return Err(Error::Invalid("This calendar is read-only."));
         }
         let account_lock = {
             let mut locks = self
@@ -164,37 +229,19 @@ impl SyncEngine {
         let _guard = account_lock
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let subject = self
+        let identity = self
             .database
-            .with(|connection| repository::account_subject(connection, &record.account_id))?;
-        let tokens = self.tokens.as_ref().ok_or(Error::Invalid(
-            "Google Calendar is not configured in this build.",
-        ))?;
-        let mut token = tokens
-            .access_token(&subject)
-            .map_err(|failure| match failure {
-                TokenFailure::ReconnectRequired => {
-                    Error::Invalid("Reconnect this Google account to continue.")
-                }
-                TokenFailure::TemporarilyUnavailable => {
-                    Error::Invalid("Google token refresh is temporarily unavailable.")
-                }
-            })?;
-        let provider_id = record
-            .provider_event_id
-            .clone()
-            .unwrap_or(stable_google_event_id(&record.event_id)?);
-        let current = match self.request_with_refresh(&subject, &mut token, |access| {
-            self.api
-                .get_event(access, &record.provider_calendar_id, &provider_id)
-        }) {
-            Ok(event) => Some(
-                map_event(event, false)
-                    .map_err(|_| Error::Invalid("Google returned an invalid event."))?,
-            ),
-            Err(error) if error.status == Some(404) => None,
-            Err(error) => return Err(api_error(error)),
-        };
+            .with(|connection| repository::account_identity(connection, &record.account_id))?;
+        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
+        let mut credential = provider
+            .authenticate(&identity, None)
+            .map_err(provider_error)?;
+        let provider_id = record.provider_event_id.clone().ok_or(Error::NotFound)?;
+        let current = provider
+            .inspect_event(&mut credential, &record.provider_calendar_id, &provider_id)
+            .map_err(provider_error)?
+            .as_ref()
+            .map(provider_event_to_remote);
         if !remote_matches(&record, current.as_ref())? {
             self.database
                 .with(|connection| conflicts::refresh(connection, &record, current.as_ref()))?;
@@ -214,17 +261,11 @@ impl SyncEngine {
         })
     }
 
-    pub fn invalidate_credentials(&self, subject: &str) {
-        if let Some(tokens) = &self.tokens {
-            tokens.invalidate(subject);
-        }
-    }
-
     pub fn sync_calendar_id(&self, calendar_id: &str) -> Result<SyncReport> {
         let account_id: Option<String> = self.database.with(|connection| {
             connection
                 .query_row(
-                    "SELECT account_id FROM calendars WHERE id = ?1 AND source = 'google'",
+                    "SELECT account_id FROM calendars WHERE id = ?1 AND source IN ('google', 'caldav')",
                     [calendar_id],
                     |row| row.get(0),
                 )
@@ -320,11 +361,56 @@ impl SyncEngine {
         let _guard = account_lock
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let (subject, targets) = self.database.with(|connection| {
-            let subject = repository::account_subject(connection, account_id)?;
+        let (identity, targets) = self.database.with(|connection| {
+            let identity = repository::account_identity(connection, account_id)?;
             let targets = repository::targets(connection, account_id)?;
-            Ok((subject, targets))
+            Ok((identity, targets))
         })?;
+        if targets
+            .iter()
+            .any(|target| target.provider != identity.provider.as_str())
+        {
+            return Err(Error::Invalid(
+                "Calendar provider does not match its account.",
+            ));
+        }
+        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
+        if provider.id() != identity.provider || !provider.availability().available {
+            return Err(Error::Invalid(
+                "Calendar provider is unavailable for this account.",
+            ));
+        }
+        let mut credential = match provider.authenticate(&identity, supplied_token) {
+            Ok(credential) => credential,
+            Err(error) => {
+                if error.kind == ProviderErrorKind::Authentication {
+                    self.database.with(|connection| {
+                        repository::mark_reconnect_required(connection, account_id)
+                    })?;
+                }
+                let mapped = provider_error(error);
+                for target in &targets {
+                    record_target_error(&self.database, target, &mapped);
+                }
+                return Ok(SyncReport {
+                    outcome: SyncOutcome::Failed,
+                    accounts_processed: 1,
+                    statuses: targets
+                        .iter()
+                        .map(|target| self.status(target))
+                        .collect::<Result<Vec<_>>>()?,
+                    changed: false,
+                    sqlite_committed: !targets.is_empty(),
+                    inserted: 0,
+                    updated: 0,
+                    deleted: 0,
+                    full_syncs: 0,
+                    incremental_syncs: 0,
+                    successful_calendars: 0,
+                    deferred_calendars: 0,
+                });
+            }
+        };
         self.database.with(|connection| {
             for target in &targets {
                 repository::record_attempt(connection, target)?;
@@ -332,48 +418,6 @@ impl SyncEngine {
             Ok(())
         })?;
         let sqlite_committed = !targets.is_empty();
-        let mut token = if let Some(token) = supplied_token {
-            token.to_owned()
-        } else {
-            let tokens = self.tokens.as_ref().ok_or(Error::Invalid(
-                "Google Calendar is not configured in this build.",
-            ))?;
-            match tokens.access_token(&subject) {
-                Ok(token) => token,
-                Err(TokenFailure::ReconnectRequired) => {
-                    self.database.with(|connection| {
-                        repository::mark_reconnect_required(connection, account_id)
-                    })?;
-                    return Err(Error::Invalid(
-                        "Reconnect this Google account to continue syncing.",
-                    ));
-                }
-                Err(TokenFailure::TemporarilyUnavailable) => {
-                    let error = Error::Invalid("Google token refresh is temporarily unavailable.");
-                    for target in &targets {
-                        record_target_error(&self.database, target, &error);
-                    }
-                    return Ok(SyncReport {
-                        outcome: SyncOutcome::Failed,
-                        accounts_processed: 1,
-                        statuses: targets
-                            .iter()
-                            .map(|target| self.status(target))
-                            .collect::<Result<Vec<_>>>()?,
-                        changed: false,
-                        sqlite_committed,
-                        inserted: 0,
-                        updated: 0,
-                        deleted: 0,
-                        full_syncs: 0,
-                        incremental_syncs: 0,
-                        successful_calendars: 0,
-                        deferred_calendars: 0,
-                    });
-                }
-            }
-        };
-
         let mut statuses = Vec::with_capacity(targets.len());
         let mut changed = false;
         let mut totals = EventChanges::default();
@@ -395,13 +439,21 @@ impl SyncEngine {
                 full_syncs += 1;
             }
             let mut outbox_changes = EventChanges::default();
-            let outbox_result = self.process_outbox(&mut token, &target, &mut outbox_changes);
+            let outbox_result =
+                self.process_outbox(provider, &mut credential, &target, &mut outbox_changes);
             changed |=
                 outbox_changes.inserted + outbox_changes.updated + outbox_changes.deleted > 0;
             totals.add(outbox_changes);
             if let Err(error) = &outbox_result {
                 failures += 1;
                 record_target_error(&self.database, &target, error);
+                if matches!(error, Error::Provider(ProviderErrorKind::Authentication)) {
+                    let _ = self.database.with(|connection| {
+                        crate::accounts::repository::update_status(
+                            connection, account_id, "revoked",
+                        )
+                    });
+                }
                 account_blocked = is_account_wide(error);
             }
             if account_blocked {
@@ -409,7 +461,8 @@ impl SyncEngine {
                 break;
             }
             let mut calendar_changes = EventChanges::default();
-            let result = self.sync_calendar(&mut token, &target, &mut calendar_changes);
+            let result =
+                self.sync_calendar(provider, &mut credential, &target, &mut calendar_changes);
             changed |=
                 calendar_changes.inserted + calendar_changes.updated + calendar_changes.deleted > 0;
             totals.add(calendar_changes);
@@ -427,6 +480,13 @@ impl SyncEngine {
                 Err(error) => {
                     failures += 1;
                     record_target_error(&self.database, &target, &error);
+                    if matches!(error, Error::Provider(ProviderErrorKind::Authentication)) {
+                        let _ = self.database.with(|connection| {
+                            crate::accounts::repository::update_status(
+                                connection, account_id, "revoked",
+                            )
+                        });
+                    }
                     account_blocked = is_account_wide(&error);
                 }
             }
@@ -462,16 +522,14 @@ impl SyncEngine {
 
     fn process_outbox(
         &self,
-        access_token: &mut String,
+        provider: &dyn CalendarProvider,
+        credential: &mut ProviderCredential,
         target: &SyncTarget,
         changes: &mut EventChanges,
     ) -> Result<()> {
         if !matches!(target.access_level.as_str(), "owner" | "writer") {
             return Ok(());
         }
-        let subject = self
-            .database
-            .with(|connection| repository::account_subject(connection, &target.account_id))?;
         let items = self
             .database
             .with(|connection| repository::pending_outbox(connection, target))?;
@@ -482,78 +540,124 @@ impl SyncEngine {
             {
                 continue;
             }
-            let mutation: serde_json::Value = match serde_json::from_str(&item.mutation) {
+            let mutation = match provider.decode_mutation(&item.mutation) {
                 Ok(mutation) => mutation,
-                Err(_) => {
+                Err(error) => {
                     self.database.with(|connection| {
                         repository::fail_outbox(connection, &item, "failed", None)
                     })?;
-                    continue;
+                    return Err(provider_error(error));
                 }
             };
-            let result = match item.operation.as_str() {
-                "create" => {
-                    let provider_id = match stable_google_event_id(&item.event_id) {
-                        Ok(id) => id,
-                        Err(_) => {
-                            self.database.with(|connection| {
-                                repository::fail_outbox(connection, &item, "failed", None)
-                            })?;
-                            continue;
-                        }
-                    };
-                    self.request_with_refresh(&subject, access_token, |token| {
-                        match self
-                            .api
-                            .get_event(token, &item.provider_calendar_id, &provider_id)
-                        {
-                            Ok(existing) => Ok(existing),
-                            Err(error) if error.status == Some(404) => self.api.insert_event(
-                                token,
-                                &item.provider_calendar_id,
-                                &provider_id,
-                                &mutation,
-                            ),
-                            Err(error) => Err(error),
-                        }
-                    })
-                }
-                "update" => {
-                    let Some(provider_id) = item.provider_event_id.as_deref() else {
+            let result = match (item.operation.as_str(), mutation) {
+                ("create", crate::providers::StoredMutationV1::Upsert { event }) => provider
+                    .create_event(
+                        credential,
+                        &item.provider_calendar_id,
+                        &event,
+                        &item.event_id,
+                    ),
+                ("update", crate::providers::StoredMutationV1::Upsert { event }) => {
+                    let Some(remote_id) = item.provider_event_id.as_deref() else {
                         self.database.with(|connection| {
                             repository::fail_outbox(connection, &item, "failed", None)
                         })?;
                         continue;
                     };
-                    self.request_with_refresh(&subject, access_token, |token| {
-                        self.api.patch_event(
-                            token,
+                    let Some(etag) = item.base_etag.as_deref() else {
+                        match provider.inspect_event(
+                            credential,
                             &item.provider_calendar_id,
-                            provider_id,
-                            item.base_etag.as_deref(),
-                            &mutation,
-                        )
-                    })
+                            remote_id,
+                        ) {
+                            Ok(remote) => {
+                                let remote = remote.as_ref().map(provider_event_to_remote);
+                                self.database.with(|connection| {
+                                    repository::record_outbox_conflict(
+                                        connection,
+                                        &item,
+                                        remote.as_ref(),
+                                    )
+                                })?;
+                                changes.updated += 1;
+                                continue;
+                            }
+                            Err(error) => {
+                                self.database.with(|connection| {
+                                    repository::fail_outbox(
+                                        connection,
+                                        &item,
+                                        "retry",
+                                        error.retry_after,
+                                    )
+                                })?;
+                                return Err(provider_error(error));
+                            }
+                        }
+                    };
+                    provider.update_event(
+                        credential,
+                        &item.provider_calendar_id,
+                        remote_id,
+                        &event,
+                        etag,
+                    )
                 }
-                "delete" => {
-                    let Some(provider_id) = item.provider_event_id.as_deref().or_else(|| {
-                        mutation
-                            .get("providerEventId")
-                            .and_then(serde_json::Value::as_str)
-                    }) else {
+                ("delete", crate::providers::StoredMutationV1::Delete { provider_event_id }) => {
+                    let Some(remote_id) = item
+                        .provider_event_id
+                        .as_deref()
+                        .or(provider_event_id.as_deref())
+                    else {
                         self.database.with(|connection| {
                             repository::fail_outbox(connection, &item, "failed", None)
                         })?;
                         continue;
                     };
-                    match self.request_with_refresh(&subject, access_token, |token| {
-                        self.api.delete_event(
-                            token,
+                    let Some(etag) = item.base_etag.as_deref() else {
+                        match provider.inspect_event(
+                            credential,
                             &item.provider_calendar_id,
-                            provider_id,
-                            item.base_etag.as_deref(),
-                        )
-                    }) {
+                            remote_id,
+                        ) {
+                            Ok(None) => {
+                                self.database.with(|connection| {
+                                    repository::complete_outbox(connection, &item, None)
+                                })?;
+                                changes.deleted += 1;
+                                continue;
+                            }
+                            Ok(Some(remote)) => {
+                                let remote = provider_event_to_remote(&remote);
+                                self.database.with(|connection| {
+                                    repository::record_outbox_conflict(
+                                        connection,
+                                        &item,
+                                        Some(&remote),
+                                    )
+                                })?;
+                                changes.updated += 1;
+                                continue;
+                            }
+                            Err(error) => {
+                                self.database.with(|connection| {
+                                    repository::fail_outbox(
+                                        connection,
+                                        &item,
+                                        "retry",
+                                        error.retry_after,
+                                    )
+                                })?;
+                                return Err(provider_error(error));
+                            }
+                        }
+                    };
+                    match provider.delete_event(
+                        credential,
+                        &item.provider_calendar_id,
+                        remote_id,
+                        etag,
+                    ) {
                         Ok(()) => {
                             self.database.with(|connection| {
                                 repository::complete_outbox(connection, &item, None)
@@ -573,15 +677,7 @@ impl SyncEngine {
             };
             match result {
                 Ok(remote) => {
-                    let mapped = match map_event(remote, false) {
-                        Ok(mapped) => mapped,
-                        Err(_) => {
-                            self.database.with(|connection| {
-                                repository::fail_outbox(connection, &item, "retry", None)
-                            })?;
-                            return Err(Error::Invalid("Google returned an invalid event."));
-                        }
-                    };
+                    let mapped = provider_event_to_remote(&remote);
                     self.database.with(|connection| {
                         repository::complete_outbox(connection, &item, Some(&mapped))
                     })?;
@@ -591,39 +687,50 @@ impl SyncEngine {
                         changes.updated += 1;
                     }
                 }
-                Err(error) if error.status == Some(412) => {
-                    let remote = item
-                        .provider_event_id
-                        .as_deref()
-                        .and_then(|provider_id| {
-                            self.request_with_refresh(&subject, access_token, |token| {
-                                self.api
-                                    .get_event(token, &item.provider_calendar_id, provider_id)
-                            })
-                            .ok()
-                        })
-                        .and_then(|event| map_event(event, false).ok());
+                Err(error) if error.kind == ProviderErrorKind::Conflict => {
+                    let inspected = match item.provider_event_id.as_deref() {
+                        Some(remote_id) => match provider.inspect_event(
+                            credential,
+                            &item.provider_calendar_id,
+                            remote_id,
+                        ) {
+                            Ok(remote) => remote.map(|event| provider_event_to_remote(&event)),
+                            Err(error) => {
+                                self.database.with(|connection| {
+                                    repository::fail_outbox(
+                                        connection,
+                                        &item,
+                                        "retry",
+                                        error.retry_after,
+                                    )
+                                })?;
+                                return Err(provider_error(error));
+                            }
+                        },
+                        None => None,
+                    };
                     self.database.with(|connection| {
-                        repository::record_outbox_conflict(connection, &item, remote.as_ref())
+                        repository::record_outbox_conflict(connection, &item, inspected.as_ref())
                     })?;
                     changes.updated += 1;
                 }
-                Err(error) if matches!(error.status, Some(400 | 403 | 404)) => {
+                Err(error)
+                    if matches!(
+                        error.kind,
+                        ProviderErrorKind::Permission
+                            | ProviderErrorKind::MissingResource
+                            | ProviderErrorKind::MalformedResponse
+                    ) =>
+                {
                     self.database.with(|connection| {
                         repository::fail_outbox(connection, &item, "failed", None)
                     })?;
                 }
-                Err(error) if error.reason.as_deref() == Some("tokenRefreshUnavailable") => {
+                Err(error) if error.kind == ProviderErrorKind::Authentication => {
                     self.database.with(|connection| {
                         repository::fail_outbox(connection, &item, "retry", error.retry_after)
                     })?;
-                    return Err(api_error(error));
-                }
-                Err(error) if error.status == Some(401) => {
-                    self.database.with(|connection| {
-                        repository::fail_outbox(connection, &item, "retry", error.retry_after)
-                    })?;
-                    return Err(api_error(error));
+                    return Err(provider_error(error));
                 }
                 Err(error) => {
                     self.database.with(|connection| {
@@ -637,7 +744,8 @@ impl SyncEngine {
 
     fn sync_calendar(
         &self,
-        access_token: &mut String,
+        provider: &dyn CalendarProvider,
+        credential: &mut ProviderCredential,
         target: &SyncTarget,
         changes: &mut EventChanges,
     ) -> Result<()> {
@@ -648,10 +756,7 @@ impl SyncEngine {
         } else {
             target.generation
         };
-        let mut sync_token = target.sync_token.as_deref();
-        let subject = self
-            .database
-            .with(|connection| repository::account_subject(connection, &target.account_id))?;
+        let mut cursor = target.sync_token.clone().map(SyncCursor);
         for attempt in 0..=1 {
             let mut page_token: Option<String> = None;
             let mut pages = 0;
@@ -659,24 +764,27 @@ impl SyncEngine {
                 pages += 1;
                 if pages > MAX_PAGES {
                     return Err(Error::Invalid(
-                        "Google calendar exceeded the synchronization page limit.",
+                        "Calendar exceeded the synchronization page limit.",
                     ));
                 }
-                let page = match self.request_with_refresh(&subject, access_token, |token| {
-                    self.api.list_events_page(
-                        token,
-                        &target.provider_calendar_id,
-                        sync_token,
-                        page_token.as_deref(),
-                    )
-                }) {
+                let page = match provider.synchronize_page(
+                    credential,
+                    &target.provider_calendar_id,
+                    cursor.as_ref(),
+                    page_token.as_deref(),
+                    target.access_level == "freeBusyReader",
+                ) {
                     Ok(page) => page,
-                    Err(error) if error.status == Some(410) && !full && attempt == 0 => {
+                    Err(error)
+                        if error.kind == ProviderErrorKind::CursorExpired
+                            && !full
+                            && attempt == 0 =>
+                    {
                         full = true;
                         generation = self
                             .database
                             .with(|connection| repository::begin_full_sync(connection, target))?;
-                        sync_token = None;
+                        cursor = None;
                         break;
                     }
                     Err(error) => {
@@ -685,18 +793,16 @@ impl SyncEngine {
                                 repository::set_retry_after(connection, target, delay)
                             })?;
                         }
-                        return Err(api_error(error));
+                        return Err(provider_error(error));
                     }
                 };
-                let next_page = page.next_page_token.clone();
-                let next_sync = page.next_sync_token;
-                let mut mapped = Vec::with_capacity(page.items.len());
-                for event in page.items {
-                    mapped.push(
-                        map_event(event, target.access_level == "freeBusyReader")
-                            .map_err(|_| Error::Invalid("Google returned an invalid event."))?,
-                    );
-                }
+                let next_page = page.next_page;
+                let next_cursor = page.next_cursor;
+                let mapped = page
+                    .events
+                    .iter()
+                    .map(provider_event_to_remote)
+                    .collect::<Vec<_>>();
                 changes.add(self.database.with(|connection| {
                     repository::persist_page(connection, target, generation, mapped)
                 })?);
@@ -704,72 +810,18 @@ impl SyncEngine {
                     page_token = Some(next);
                     continue;
                 }
-                let token = next_sync.ok_or(Error::Invalid(
-                    "Google did not return a synchronization cursor.",
+                let cursor = next_cursor.ok_or(Error::Invalid(
+                    "Calendar provider did not return a synchronization cursor.",
                 ))?;
                 changes.add(self.database.with(|connection| {
-                    repository::finish_sync(connection, target, generation, &token, full)
+                    repository::finish_sync(connection, target, generation, &cursor.0, full)
                 })?);
                 return Ok(());
             }
         }
         Err(Error::Invalid(
-            "Google synchronization cursor expired repeatedly.",
+            "Calendar synchronization cursor expired repeatedly.",
         ))
-    }
-
-    fn request_with_refresh<T>(
-        &self,
-        subject: &str,
-        access_token: &mut String,
-        request: impl Fn(&str) -> std::result::Result<T, GoogleApiError>,
-    ) -> std::result::Result<T, GoogleApiError> {
-        match request(access_token) {
-            Err(error) if error.status == Some(401) => {
-                let Some(tokens) = &self.tokens else {
-                    return Err(error);
-                };
-                tokens.invalidate(subject);
-                match tokens.access_token(subject) {
-                    Ok(refreshed) => {
-                        *access_token = refreshed;
-                        match request(access_token) {
-                            Err(retry_error) if retry_error.status == Some(401) => {
-                                if let Ok(account_id) = self.database.with(|connection| {
-                                    connection.query_row(
-                                        "SELECT id FROM accounts WHERE provider_subject = ?1 AND provider = 'google'",
-                                        [subject],
-                                        |row| row.get::<_, String>(0),
-                                    ).map_err(Into::into)
-                                }) {
-                                    let _ = self.database.with(|connection| repository::mark_reconnect_required(connection, &account_id));
-                                }
-                                Err(retry_error)
-                            }
-                            result => result,
-                        }
-                    }
-                    Err(TokenFailure::ReconnectRequired) => {
-                        if let Ok(account_id) = self.database.with(|connection| {
-                            connection.query_row(
-                                "SELECT id FROM accounts WHERE provider_subject = ?1 AND provider = 'google'",
-                                [subject],
-                                |row| row.get::<_, String>(0),
-                            ).map_err(Into::into)
-                        }) {
-                            let _ = self.database.with(|connection| repository::mark_reconnect_required(connection, &account_id));
-                        }
-                        Err(error)
-                    }
-                    Err(TokenFailure::TemporarilyUnavailable) => Err(GoogleApiError {
-                        status: None,
-                        reason: Some("tokenRefreshUnavailable".to_owned()),
-                        retry_after: None,
-                    }),
-                }
-            }
-            result => result,
-        }
     }
 
     pub fn status(&self, target: &SyncTarget) -> Result<SyncStatus> {
@@ -797,139 +849,94 @@ impl SyncEngine {
             .with(|connection| repository::targets(connection, account_id))?;
         targets.iter().map(|target| self.status(target)).collect()
     }
+
+    pub fn provider_info(&self) -> Vec<ProviderInfo> {
+        [ProviderId::Google, ProviderId::Caldav]
+            .into_iter()
+            .map(|provider_id| {
+                let identity = ProviderAccountIdentity {
+                    account_id: String::new(),
+                    provider: provider_id,
+                    subject: String::new(),
+                    authority: None,
+                };
+                match self.providers.resolve(&identity) {
+                    Ok(provider) => ProviderInfo {
+                        provider: provider_id,
+                        availability: provider.availability(),
+                        capabilities: provider.capabilities(),
+                    },
+                    Err(_) => ProviderInfo {
+                        provider: provider_id,
+                        availability: ProviderAvailability {
+                            available: false,
+                            reason: Some("This provider is not available in this build."),
+                        },
+                        capabilities: ProviderCapabilities {
+                            calendar_discovery: false,
+                            incremental_sync: false,
+                            conditional_updates: false,
+                            conditional_deletes: false,
+                            idempotent_creation: false,
+                        },
+                    },
+                }
+            })
+            .collect()
+    }
 }
 
-fn api_error(error: GoogleApiError) -> Error {
-    let category = match (error.status, error.reason.as_deref()) {
-        (_, Some("tokenRefreshUnavailable")) => "token_refresh",
-        (None, _) => "network",
-        (Some(401), _) | (_, Some("authError" | "invalidCredentials")) => "authentication",
-        (Some(403), Some("rateLimitExceeded" | "userRateLimitExceeded")) | (Some(429), _) => {
-            "rate_limit"
-        }
-        (Some(403), _) => "permission",
-        (Some(400), _) => "validation",
-        (Some(404), _) => "missing_resource",
-        (Some(410), _) => "expired_cursor",
-        (Some(412), _) => "conflict",
-        (Some(500..=599), _) => "server",
-        _ => "provider",
-    };
-    eprintln!(
-        "[yellowey] sync provider error http_status={:?} category={category}",
-        error.status
-    );
-    match (error.status, error.reason.as_deref()) {
-        (Some(401), _) | (_, Some("authError" | "invalidCredentials")) => {
-            Error::Invalid("Google authorization expired.")
-        }
-        (_, Some("tokenRefreshUnavailable")) => {
-            Error::Invalid("Google token refresh is temporarily unavailable.")
-        }
-        (Some(403), Some("rateLimitExceeded" | "userRateLimitExceeded")) => {
-            Error::Invalid("Google Calendar is rate limited. Try again later.")
-        }
-        (Some(403), _) => Error::Invalid("Google denied access to this calendar."),
-        (Some(404), _) => Error::Invalid("This Google calendar is no longer available."),
-        (Some(410), _) => Error::Invalid("Google synchronization cursor expired."),
-        (Some(412), _) => Error::Invalid("Google event changed during synchronization."),
-        (Some(429), _) => Error::Invalid("Google Calendar is rate limited. Try again later."),
-        (Some(400), _) => Error::Invalid("Google rejected the calendar request."),
-        _ => Error::Storage,
-    }
+fn provider_error(error: ProviderError) -> Error {
+    Error::Provider(error.kind)
 }
 
 fn is_account_wide(error: &Error) -> bool {
     matches!(
         error,
-        Error::Invalid("Google authorization expired.")
-            | Error::Invalid("Google token refresh is temporarily unavailable.")
-            | Error::Invalid("Google Calendar is rate limited. Try again later.")
+        Error::Provider(
+            ProviderErrorKind::Authentication
+                | ProviderErrorKind::RateLimited
+                | ProviderErrorKind::TemporarilyUnavailable
+        )
     )
 }
 
 fn record_target_error(database: &Database, target: &SyncTarget, error: &Error) {
     let code = match error {
         Error::Invalid(message) => *message,
-        _ => "Google synchronization failed.",
+        Error::Provider(ProviderErrorKind::Authentication) => "provider_authentication",
+        Error::Provider(ProviderErrorKind::Permission) => "provider_permission",
+        Error::Provider(ProviderErrorKind::RateLimited) => "provider_rate_limited",
+        Error::Provider(ProviderErrorKind::CursorExpired) => "provider_cursor_expired",
+        Error::Provider(ProviderErrorKind::MissingResource) => "provider_missing_resource",
+        Error::Provider(ProviderErrorKind::Conflict) => "provider_conflict",
+        Error::Provider(ProviderErrorKind::MalformedResponse) => "provider_invalid_response",
+        Error::Provider(ProviderErrorKind::Network | ProviderErrorKind::TemporarilyUnavailable) => {
+            "provider_unavailable"
+        }
+        Error::Provider(ProviderErrorKind::Account | ProviderErrorKind::Unavailable) => {
+            "provider_unavailable"
+        }
+        _ => "Calendar synchronization failed.",
     };
     let _ = database.with(|connection| repository::record_error(connection, target, code));
 }
 
-fn stable_google_event_id(local_id: &str) -> Result<String> {
-    let id = uuid::Uuid::parse_str(local_id)
-        .map_err(|_| Error::Invalid("Invalid local event identifier."))?
-        .simple()
-        .to_string();
-    Ok(id.to_ascii_lowercase())
-}
-
-pub(super) fn map_event(
-    event: GoogleEvent,
-    free_busy: bool,
-) -> std::result::Result<RemoteEvent, ()> {
-    if event.id.is_empty() || event.id.len() > 1024 {
-        return Err(());
+fn provider_event_to_remote(event: &ProviderEvent) -> RemoteEvent {
+    RemoteEvent {
+        provider_event_id: event.provider_event_id.clone(),
+        etag: event.etag.clone(),
+        payload: event.provider_payload.clone(),
+        recurrence: event.recurrence.clone(),
+        content: event.event.clone(),
+        deleted: event.deleted,
+        created_at: event.created_at.clone(),
+        updated_at: event.updated_at.clone(),
     }
-    let payload = if free_busy {
-        serde_json::json!({
-            "id": &event.id,
-            "status": &event.status,
-            "etag": &event.etag,
-            "start": &event.start,
-            "end": &event.end,
-            "recurringEventId": &event.recurring_event_id,
-            "originalStartTime": &event.original_start_time,
-        })
-    } else {
-        serde_json::to_value(&event).map_err(|_| ())?
-    };
-    let deleted = event.status.as_deref() == Some("cancelled");
-    let content = if deleted {
-        None
-    } else {
-        let start = event.start.as_ref().ok_or(())?;
-        let end = event.end.as_ref().ok_or(())?;
-        let (all_day, starts_at, ends_at) = map_range(start, end).ok_or(())?;
-        let input = EventInput {
-            calendar_id: None,
-            title: if free_busy {
-                "Busy".to_owned()
-            } else {
-                event.summary.unwrap_or_else(|| "(No title)".to_owned())
-            },
-            all_day,
-            starts_at,
-            ends_at,
-            location: if free_busy { None } else { event.location },
-            description: if free_busy { None } else { event.description },
-        };
-        Some(crate::events::validation::validate_event(input).map_err(|_| ())?)
-    };
-    let recurrence = event
-        .recurrence
-        .as_ref()
-        .and_then(|value| serde_json::to_string(value).ok());
-    Ok(RemoteEvent {
-        provider_event_id: event.id,
-        etag: event.etag,
-        payload: serde_json::to_string(&payload).map_err(|_| ())?,
-        recurrence,
-        content,
-        deleted,
-        created_at: event.created,
-        updated_at: event.updated,
-    })
 }
 
 fn remote_matches(record: &ConflictRecord, current: Option<&RemoteEvent>) -> Result<bool> {
-    let expected = record
-        .remote_value
-        .as_deref()
-        .map(|raw| serde_json::from_str::<GoogleEvent>(raw).map_err(|_| Error::Storage))
-        .transpose()?
-        .map(|event| event.status.as_deref() != Some("cancelled"))
-        .unwrap_or(false);
+    let expected = record.remote_value.is_some();
     let current_exists = current.is_some_and(|event| !event.deleted);
     if expected != current_exists {
         return Ok(false);
@@ -941,27 +948,60 @@ fn remote_matches(record: &ConflictRecord, current: Option<&RemoteEvent>) -> Res
         && current.and_then(|event| event.etag.as_ref()) == record.remote_etag.as_ref())
 }
 
-fn map_range(
-    start: &GoogleEventDateTime,
-    end: &GoogleEventDateTime,
-) -> Option<(bool, String, String)> {
-    match (&start.date, &end.date, &start.date_time, &end.date_time) {
-        (Some(start), Some(end), None, None) => Some((true, start.clone(), end.clone())),
-        (None, None, Some(start), Some(end)) => Some((
-            false,
-            normalize_google_timestamp(start)?,
-            normalize_google_timestamp(end)?,
-        )),
-        _ => None,
+#[cfg(not(target_os = "macos"))]
+struct UnavailableProviderResolver;
+
+#[cfg(not(target_os = "macos"))]
+impl ProviderResolver for UnavailableProviderResolver {
+    fn resolve(
+        &self,
+        _identity: &crate::providers::ProviderAccountIdentity,
+    ) -> std::result::Result<&dyn CalendarProvider, ProviderError> {
+        Err(ProviderError {
+            kind: ProviderErrorKind::Unavailable,
+            retry_after: None,
+        })
     }
 }
 
-fn normalize_google_timestamp(value: &str) -> Option<String> {
-    let timestamp =
-        time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
-            .ok()?
-            .to_offset(time::UtcOffset::UTC);
-    Some(crate::events::validation::format_timestamp(timestamp))
+#[cfg(test)]
+fn stable_google_event_id(local_id: &str) -> Result<String> {
+    uuid::Uuid::parse_str(local_id)
+        .map(|id| id.simple().to_string())
+        .map_err(|_| Error::Invalid("Invalid local event identifier."))
+}
+
+#[cfg(test)]
+fn map_event(
+    event: crate::providers::google::GoogleEvent,
+    free_busy: bool,
+) -> std::result::Result<RemoteEvent, ()> {
+    crate::providers::google::map_google_event(event, free_busy)
+        .map(|event| provider_event_to_remote(&event))
+        .map_err(|_| ())
+}
+
+#[cfg(test)]
+fn map_range(
+    start: &crate::providers::google::GoogleEventDateTime,
+    end: &crate::providers::google::GoogleEventDateTime,
+) -> Option<(bool, String, String)> {
+    match (&start.date, &end.date, &start.date_time, &end.date_time) {
+        (Some(start), Some(end), None, None) => Some((true, start.clone(), end.clone())),
+        (None, None, Some(start), Some(end)) => {
+            let normalize = |value: &str| {
+                time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                    .ok()
+                    .map(|value| {
+                        crate::events::validation::format_timestamp(
+                            value.to_offset(time::UtcOffset::UTC),
+                        )
+                    })
+            };
+            Some((false, normalize(start)?, normalize(end)?))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -973,7 +1013,13 @@ mod tests {
 
     use super::SyncEngine;
     use super::{map_event, map_range, stable_google_event_id};
+    use crate::events::model::EventInput;
     use crate::providers::google::{GoogleEvent, GoogleEventDateTime};
+    use crate::providers::{
+        CalendarProvider, ProviderAccountIdentity, ProviderAvailability, ProviderCalendar,
+        ProviderCapabilities, ProviderCredential, ProviderError, ProviderErrorKind, ProviderEvent,
+        ProviderId, ProviderResolver, StoredMutationV1, SyncCursor, SyncPage,
+    };
     use serde_json::json;
 
     struct TempDatabase(PathBuf);
@@ -992,6 +1038,248 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    struct FakeProvider;
+    struct FakeResolver {
+        provider: FakeProvider,
+    }
+
+    impl ProviderResolver for FakeResolver {
+        fn resolve(
+            &self,
+            identity: &ProviderAccountIdentity,
+        ) -> std::result::Result<&dyn CalendarProvider, ProviderError> {
+            if identity.provider == ProviderId::Caldav
+                && identity.authority.as_deref() == Some("https://dav.example")
+            {
+                Ok(&self.provider)
+            } else {
+                Err(ProviderError {
+                    kind: ProviderErrorKind::Unavailable,
+                    retry_after: None,
+                })
+            }
+        }
+    }
+
+    impl CalendarProvider for FakeProvider {
+        fn id(&self) -> ProviderId {
+            ProviderId::Caldav
+        }
+        fn availability(&self) -> ProviderAvailability {
+            ProviderAvailability {
+                available: true,
+                reason: None,
+            }
+        }
+        fn capabilities(&self) -> ProviderCapabilities {
+            ProviderCapabilities {
+                calendar_discovery: true,
+                incremental_sync: true,
+                conditional_updates: true,
+                conditional_deletes: true,
+                idempotent_creation: true,
+            }
+        }
+        fn authenticate(
+            &self,
+            identity: &ProviderAccountIdentity,
+            supplied: Option<&str>,
+        ) -> std::result::Result<ProviderCredential, ProviderError> {
+            Ok(ProviderCredential::new(
+                &identity.account_id,
+                &identity.subject,
+                supplied.unwrap_or("fake-credential").to_owned(),
+            ))
+        }
+        fn discover_calendars(
+            &self,
+            _: &mut ProviderCredential,
+        ) -> std::result::Result<Vec<ProviderCalendar>, ProviderError> {
+            Ok(Vec::new())
+        }
+        fn synchronize_page(
+            &self,
+            _: &mut ProviderCredential,
+            _: &str,
+            _: Option<&SyncCursor>,
+            page: Option<&str>,
+            _: bool,
+        ) -> std::result::Result<SyncPage, ProviderError> {
+            if page.is_some() {
+                return Ok(SyncPage {
+                    events: Vec::new(),
+                    next_page: None,
+                    next_cursor: Some(SyncCursor("fake-cursor".into())),
+                });
+            }
+            Ok(SyncPage {
+                events: vec![ProviderEvent {
+                    provider_event_id: "fake-event-1".into(),
+                    etag: Some("etag-1".into()),
+                    provider_payload: "{\"id\":\"fake-event-1\"}".into(),
+                    event: Some(EventInput {
+                        title: "Fake provider event".into(),
+                        starts_at: "2026-12-11T09:00:00Z".into(),
+                        ends_at: "2026-12-11T10:00:00Z".into(),
+                        ..EventInput::default()
+                    }),
+                    deleted: false,
+                    recurrence: None,
+                    created_at: None,
+                    updated_at: None,
+                }],
+                next_page: None,
+                next_cursor: Some(SyncCursor("fake-cursor".into())),
+            })
+        }
+        fn decode_mutation(
+            &self,
+            raw: &str,
+        ) -> std::result::Result<StoredMutationV1, ProviderError> {
+            crate::providers::StoredMutation::decode(raw)
+                .ok()
+                .and_then(|decoded| match decoded {
+                    crate::providers::DecodedMutation::Versioned(mutation) => Some(mutation),
+                    _ => None,
+                })
+                .ok_or(ProviderError {
+                    kind: ProviderErrorKind::MalformedResponse,
+                    retry_after: None,
+                })
+        }
+        fn create_event(
+            &self,
+            _: &mut ProviderCredential,
+            _: &str,
+            _: &EventInput,
+            _: &str,
+        ) -> std::result::Result<ProviderEvent, ProviderError> {
+            Err(ProviderError {
+                kind: ProviderErrorKind::Unavailable,
+                retry_after: None,
+            })
+        }
+        fn update_event(
+            &self,
+            _: &mut ProviderCredential,
+            _: &str,
+            _: &str,
+            _: &EventInput,
+            _: &str,
+        ) -> std::result::Result<ProviderEvent, ProviderError> {
+            Err(ProviderError {
+                kind: ProviderErrorKind::Unavailable,
+                retry_after: None,
+            })
+        }
+        fn delete_event(
+            &self,
+            _: &mut ProviderCredential,
+            _: &str,
+            _: &str,
+            _: &str,
+        ) -> std::result::Result<(), ProviderError> {
+            Err(ProviderError {
+                kind: ProviderErrorKind::Unavailable,
+                retry_after: None,
+            })
+        }
+        fn inspect_event(
+            &self,
+            _: &mut ProviderCredential,
+            _: &str,
+            _: &str,
+        ) -> std::result::Result<Option<ProviderEvent>, ProviderError> {
+            Ok(None)
+        }
+        fn decode_event_snapshot(
+            &self,
+            _: &str,
+        ) -> std::result::Result<ProviderEvent, ProviderError> {
+            Err(ProviderError {
+                kind: ProviderErrorKind::MalformedResponse,
+                retry_after: None,
+            })
+        }
+        fn invalidate_credentials(&self, _: &ProviderAccountIdentity) {}
+        fn disconnect(
+            &self,
+            _: &ProviderAccountIdentity,
+        ) -> std::result::Result<bool, ProviderError> {
+            Ok(true)
+        }
+    }
+
+    #[test]
+    fn shared_engine_syncs_through_a_non_google_provider_resolved_by_account_authority() {
+        let temp = TempDatabase::new();
+        let database = Arc::new(crate::database::Database::new(temp.path()));
+        let (account_id, calendar_id) = add_caldav_calendar(&database, "https://dav.example");
+        let resolver = Arc::new(FakeResolver {
+            provider: FakeProvider,
+        });
+        let engine = SyncEngine::with_resolver(database.clone(), resolver);
+        let report = engine.sync_account(&account_id).unwrap();
+        assert_eq!(report.outcome, super::SyncOutcome::Successful);
+        assert_eq!(report.inserted, 1);
+        let title: String = database
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT title FROM events WHERE calendar_id = ?1",
+                        [&calendar_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(Into::into)
+            })
+            .unwrap();
+        assert_eq!(title, "Fake provider event");
+    }
+
+    #[test]
+    fn unsupported_provider_authority_is_rejected_before_sync_state_or_authentication() {
+        let temp = TempDatabase::new();
+        let database = Arc::new(crate::database::Database::new(temp.path()));
+        let (account_id, calendar_id) = add_caldav_calendar(&database, "https://other.example");
+        let engine = SyncEngine::with_resolver(
+            database.clone(),
+            Arc::new(FakeResolver {
+                provider: FakeProvider,
+            }),
+        );
+        assert!(matches!(
+            engine.sync_account(&account_id),
+            Err(crate::database::Error::Provider(
+                ProviderErrorKind::Unavailable
+            ))
+        ));
+        let attempts: i64 = database
+            .with(|connection| {
+                connection
+                    .query_row(
+                        "SELECT count(*) FROM calendar_sync_state WHERE calendar_id = ?1",
+                        [&calendar_id],
+                        |row| row.get(0),
+                    )
+                    .map_err(Into::into)
+            })
+            .unwrap();
+        assert_eq!(attempts, 0);
+    }
+
+    fn add_caldav_calendar(
+        database: &crate::database::Database,
+        authority: &str,
+    ) -> (String, String) {
+        database.with(|connection| {
+            let account_id = Uuid::new_v4().to_string();
+            let calendar_id = Uuid::new_v4().to_string();
+            connection.execute("INSERT INTO accounts (id, provider, provider_authority, provider_subject, email, status, created_at, updated_at) VALUES (?1, 'caldav', ?2, 'user-1', 'user@example.test', 'connected', 'now', 'now')", rusqlite::params![account_id, authority])?;
+            connection.execute("INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, is_default, visible, sync_enabled, created_at, updated_at) VALUES (?1, ?2, 'remote-calendar', 'caldav', 'Remote', '#123456', 'writer', 0, 1, 1, 'now', 'now')", rusqlite::params![calendar_id, account_id])?;
+            Ok((account_id, calendar_id))
+        }).unwrap()
     }
 
     fn add_google_calendar(
@@ -1096,7 +1384,7 @@ mod tests {
         let engine = SyncEngine::with_api(database.clone(), api);
 
         let initial_report = engine
-            .sync_account_with_token(&account.id, "test-access-token")
+            .sync_account_with_credential(&account.id, "test-access-token")
             .unwrap();
         assert_eq!(initial_report.inserted, 3);
         assert_eq!(initial_report.outcome, super::SyncOutcome::Successful);
@@ -1110,7 +1398,7 @@ mod tests {
             .clone();
 
         let update_report = engine
-            .sync_account_with_token(&account.id, "test-access-token")
+            .sync_account_with_credential(&account.id, "test-access-token")
             .unwrap();
         assert_eq!(update_report.updated, 1);
         let updated = database.with(crate::events::repository::list).unwrap();
@@ -1132,7 +1420,7 @@ mod tests {
         assert_eq!(links, 3);
 
         let delete_report = engine
-            .sync_account_with_token(&account.id, "test-access-token")
+            .sync_account_with_credential(&account.id, "test-access-token")
             .unwrap();
         assert_eq!(delete_report.deleted, 1);
         assert_eq!(
@@ -1284,7 +1572,7 @@ mod tests {
         .unwrap();
         let engine = SyncEngine::with_api(database.clone(), api);
         engine
-            .sync_account_with_token(&account.id, "test-token")
+            .sync_account_with_credential(&account.id, "test-token")
             .unwrap();
         let state = database
             .with(|connection| {
@@ -1319,7 +1607,7 @@ mod tests {
             })
             .unwrap();
         engine
-            .sync_account_with_token(&account.id, "test-token")
+            .sync_account_with_credential(&account.id, "test-token")
             .unwrap();
         assert_eq!(
             database.with(crate::events::repository::list).unwrap()[0]
@@ -1331,7 +1619,7 @@ mod tests {
             .with(|connection| crate::events::repository::delete(connection, &event.id))
             .unwrap();
         engine
-            .sync_account_with_token(&account.id, "test-token")
+            .sync_account_with_credential(&account.id, "test-token")
             .unwrap();
         assert!(
             database
@@ -1413,7 +1701,7 @@ mod tests {
         .unwrap();
         let engine = SyncEngine::with_api(database.clone(), api);
         engine
-            .sync_account_with_token(&account_id, "test-token")
+            .sync_account_with_credential(&account_id, "test-token")
             .unwrap();
         let last_success: String = database
             .with(|connection| {
@@ -1427,7 +1715,7 @@ mod tests {
             })
             .unwrap();
         let failed = engine
-            .sync_account_with_token(&account_id, "test-token")
+            .sync_account_with_credential(&account_id, "test-token")
             .unwrap();
         assert_eq!(failed.outcome, super::SyncOutcome::Failed);
         let events = database.with(crate::events::repository::list).unwrap();
@@ -1494,7 +1782,7 @@ mod tests {
         .unwrap();
         let engine = SyncEngine::with_api(database.clone(), api);
         engine
-            .sync_account_with_token(&account_id, "test-token")
+            .sync_account_with_credential(&account_id, "test-token")
             .unwrap();
         let event_id = database
             .with(|connection| {
@@ -1505,7 +1793,7 @@ mod tests {
             .unwrap();
 
         let report = engine
-            .sync_account_with_token(&account_id, "test-token")
+            .sync_account_with_credential(&account_id, "test-token")
             .unwrap();
 
         assert_eq!(report.outcome, super::SyncOutcome::Successful);
@@ -1556,7 +1844,7 @@ mod tests {
         .unwrap();
         let engine = SyncEngine::with_api(database.clone(), api);
         let report = engine
-            .sync_account_with_token(&account_id, "test-token")
+            .sync_account_with_credential(&account_id, "test-token")
             .unwrap();
         assert_eq!(report.outcome, super::SyncOutcome::Failed);
         assert!(report.changed);
@@ -1641,7 +1929,7 @@ mod tests {
         .unwrap();
         let engine = SyncEngine::with_api(database.clone(), api);
         let report = engine
-            .sync_account_with_token(&account.id, "test-token")
+            .sync_account_with_credential(&account.id, "test-token")
             .unwrap();
         assert_eq!(
             report.outcome,
@@ -1890,7 +2178,7 @@ mod tests {
         assert!(report.sqlite_committed);
         assert_eq!(
             report.statuses[0].error.as_deref(),
-            Some("Google token refresh is temporarily unavailable.")
+            Some("provider_unavailable")
         );
         let status: String = database
             .with(|connection| {
@@ -1921,6 +2209,7 @@ mod tests {
                 r#"{"id":"remote","etag":"etag-1","status":"confirmed"}"#.to_owned(),
             ),
             provider_calendar_id: "provider-calendar".to_owned(),
+            provider: "google".to_owned(),
             access_level: "writer".to_owned(),
             account_status: "connected".to_owned(),
             provider_event_id: Some("remote".to_owned()),

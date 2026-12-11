@@ -4,12 +4,13 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::database::{Error, Result};
+use crate::providers::ProviderId;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {
     pub id: String,
-    pub provider: String,
+    pub provider: ProviderId,
     pub email: String,
     pub display_name: Option<String>,
     pub status: String,
@@ -32,7 +33,10 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Account>> {
         .query_map([], |row| {
             Ok(Account {
                 id: row.get(0)?,
-                provider: row.get(1)?,
+                provider: row
+                    .get::<_, String>(1)?
+                    .parse()
+                    .map_err(|_| rusqlite::Error::InvalidQuery)?,
                 email: row.get(2)?,
                 display_name: row.get(3)?,
                 status: row.get(4)?,
@@ -59,16 +63,16 @@ pub fn upsert_google(
     let now = format_timestamp(OffsetDateTime::now_utc());
     connection
         .query_row(
-            "INSERT INTO accounts (id, provider, provider_subject, email, display_name, status, created_at, updated_at)
-             VALUES (?1, 'google', ?2, ?3, ?4, 'connected', ?5, ?5)
-             ON CONFLICT(provider, provider_subject) DO UPDATE SET
+            "INSERT INTO accounts (id, provider, provider_authority, provider_subject, email, display_name, status, created_at, updated_at)
+             VALUES (?1, 'google', '', ?2, ?3, ?4, 'connected', ?5, ?5)
+             ON CONFLICT(provider, provider_authority, provider_subject) DO UPDATE SET
                email = excluded.email, display_name = excluded.display_name,
                status = 'connected', updated_at = excluded.updated_at
              RETURNING id, provider, email, display_name, status, NULL, NULL, 0, 0",
             params![id, subject, email, display_name, now],
             |row| {
                 Ok(Account {
-                    id: row.get(0)?, provider: row.get(1)?, email: row.get(2)?,
+                    id: row.get(0)?, provider: row.get::<_, String>(1)?.parse().map_err(|_| rusqlite::Error::InvalidQuery)?, email: row.get(2)?,
                     display_name: row.get(3)?, status: row.get(4)?, last_synced_at: row.get(5)?,
                     sync_error: row.get(6)?, pending_count: row.get(7)?, conflict_count: row.get(8)?,
                 })
@@ -94,7 +98,7 @@ pub fn disconnect(connection: &mut Connection, id: &str) -> Result<()> {
     )?;
     if pending {
         return Err(Error::Invalid(
-            "Resolve or discard pending Google changes before disconnecting.",
+            "Resolve or discard pending calendar changes before disconnecting.",
         ));
     }
     transaction.execute(
@@ -107,12 +111,15 @@ pub fn disconnect(connection: &mut Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn prepare_disconnect(connection: &Connection, id: &str) -> Result<(String, bool)> {
-    let (subject, has_calendars) = connection
+pub fn prepare_disconnect(
+    connection: &Connection,
+    id: &str,
+) -> Result<(crate::providers::ProviderAccountIdentity, bool)> {
+    let (provider, authority, subject, has_calendars) = connection
         .query_row(
-            "SELECT provider_subject, EXISTS(SELECT 1 FROM calendars WHERE account_id = accounts.id) FROM accounts WHERE id = ?1",
+            "SELECT provider, provider_authority, provider_subject, EXISTS(SELECT 1 FROM calendars WHERE account_id = accounts.id) FROM accounts WHERE id = ?1",
             [id],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?)),
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?, row.get::<_, bool>(3)?)),
         )
         .optional()?
         .ok_or(Error::NotFound)?;
@@ -123,10 +130,21 @@ pub fn prepare_disconnect(connection: &Connection, id: &str) -> Result<(String, 
     )?;
     if pending {
         return Err(Error::Invalid(
-            "Resolve or discard pending Google changes before disconnecting.",
+            "Resolve or discard pending calendar changes before disconnecting.",
         ));
     }
-    Ok((subject, has_calendars))
+    let provider = provider
+        .parse()
+        .map_err(|_| Error::Invalid("This account uses an unknown calendar provider."))?;
+    Ok((
+        crate::providers::ProviderAccountIdentity {
+            account_id: id.to_owned(),
+            provider,
+            authority: (!authority.is_empty()).then_some(authority),
+            subject,
+        },
+        has_calendars,
+    ))
 }
 
 pub fn reconnect_subject(connection: &Connection, id: &str) -> Result<String> {

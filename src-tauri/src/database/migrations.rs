@@ -11,14 +11,12 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0006_sync_attempts.sql"),
     include_str!("../../migrations/0007_conflict_resolution.sql"),
     include_str!("../../migrations/0008_conflict_revision.sql"),
+    include_str!("../../migrations/0009_provider_accounts.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
     loop {
-        let transaction = connection
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|error| migration_error("begin transaction", None, error))?;
-        let version: u32 = transaction
+        let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(|error| migration_error("read schema version", None, error))?;
 
@@ -32,19 +30,65 @@ pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
         };
 
         let number = version + 1;
-        if number == 5 {
-            ensure_default_column(&transaction, number)?;
+        let rebuild_foreign_key_parents = number == 9;
+        if rebuild_foreign_key_parents {
+            connection
+                .pragma_update(None, "foreign_keys", false)
+                .map_err(|error| {
+                    migration_error("disable foreign keys for rebuild", Some(number), error)
+                })?;
+            connection
+                .pragma_update(None, "legacy_alter_table", true)
+                .map_err(|error| {
+                    migration_error("preserve foreign key names", Some(number), error)
+                })?;
         }
-        transaction
-            .execute_batch(sql)
-            .map_err(|error| migration_error("execute SQL", Some(number), error))?;
-        transaction
-            .pragma_update(None, "user_version", number)
-            .map_err(|error| migration_error("record schema version", Some(number), error))?;
-        transaction
-            .commit()
-            .map_err(|error| migration_error("commit", Some(number), error))?;
+
+        let result = run_migration(connection, number, sql);
+        if rebuild_foreign_key_parents {
+            let restore = connection
+                .pragma_update(None, "legacy_alter_table", false)
+                .and_then(|()| connection.pragma_update(None, "foreign_keys", true));
+            if let Err(error) = restore {
+                return Err(migration_error(
+                    "restore foreign key enforcement",
+                    Some(number),
+                    error,
+                ));
+            }
+            if result.is_ok() {
+                let violations: bool = connection
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .map_err(|error| migration_error("verify foreign keys", Some(number), error))?;
+                if violations {
+                    return Err(Error::Storage);
+                }
+            }
+        }
+        result?;
     }
+}
+
+fn run_migration(connection: &mut Connection, number: u32, sql: &str) -> Result<()> {
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|error| migration_error("begin transaction", Some(number), error))?;
+    if number == 5 {
+        ensure_default_column(&transaction, number)?;
+    }
+    transaction
+        .execute_batch(sql)
+        .map_err(|error| migration_error("execute SQL", Some(number), error))?;
+    transaction
+        .pragma_update(None, "user_version", number)
+        .map_err(|error| migration_error("record schema version", Some(number), error))?;
+    transaction
+        .commit()
+        .map_err(|error| migration_error("commit", Some(number), error))
 }
 
 fn ensure_default_column(transaction: &Transaction<'_>, number: u32) -> Result<()> {

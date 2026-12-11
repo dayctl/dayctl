@@ -52,16 +52,17 @@ pub(super) fn schema(version: usize) -> TempDatabase {
 }
 
 pub(super) fn seed_v4(connection: &mut Connection) -> (String, String, String, String) {
-    let account = crate::accounts::repository::upsert_google(
-        connection,
-        "migration-subject",
-        "migration@example.com",
-        None,
-    )
-    .unwrap();
+    let account_id = Uuid::new_v4().to_string();
+    connection
+        .execute(
+            "INSERT INTO accounts (id, provider, provider_subject, email, display_name, status, created_at, updated_at)
+             VALUES (?1, 'google', 'migration-subject', 'migration@example.com', NULL, 'connected', 'created', 'updated')",
+            [&account_id],
+        )
+        .unwrap();
     calendars::sync_google(
         connection,
-        &account.id,
+        &account_id,
         vec![ExternalCalendar {
             provider_calendar_id: "work-calendar".to_owned(),
             name: "Work".to_owned(),
@@ -89,26 +90,26 @@ pub(super) fn seed_v4(connection: &mut Connection) -> (String, String, String, S
     connection.execute(
         "INSERT INTO external_event_links (id, event_id, account_id, calendar_id, provider_event_id, etag, provider_payload)
          VALUES (?1, ?2, ?3, ?4, 'provider-event', 'etag-1', '{}')",
-        rusqlite::params![link_id, event.id, account.id, calendar.id],
+        rusqlite::params![link_id, event.id, account_id, calendar.id],
     ).unwrap();
     connection
         .execute(
             "INSERT INTO calendar_sync_state (calendar_id, account_id, sync_token, last_success_at)
          VALUES (?1, ?2, 'opaque-cursor', '2026-12-07T00:00:00Z')",
-            rusqlite::params![calendar.id, account.id],
+            rusqlite::params![calendar.id, account_id],
         )
         .unwrap();
     connection.execute(
         "INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, mutation, status, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, 'update', '{}', 'pending', 'created', 'updated')",
-        rusqlite::params![Uuid::new_v4().to_string(), account.id, calendar.id, event.id],
+        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar.id, event.id],
     ).unwrap();
     connection.execute(
         "INSERT INTO sync_conflicts (id, account_id, calendar_id, event_id, local_value, remote_value, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, '{\"title\":\"local\"}', '{\"title\":\"remote\"}', 'created', 'updated')",
-        rusqlite::params![Uuid::new_v4().to_string(), account.id, calendar.id, event.id],
+        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar.id, event.id],
     ).unwrap();
-    (event.id, account.id, calendar.id, link_id)
+    (event.id, account_id, calendar.id, link_id)
 }
 
 pub(super) fn drop_default_column(connection: &Connection) {

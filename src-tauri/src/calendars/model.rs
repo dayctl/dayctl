@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub enum CalendarSource {
     Local,
     Google,
+    Caldav,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

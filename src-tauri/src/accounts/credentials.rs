@@ -1,9 +1,41 @@
 use super::google::KEYCHAIN_SERVICE;
+use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
 
 pub(crate) trait CredentialStore: Send + Sync {
     fn get(&self, subject: &str) -> Result<String, CredentialError>;
     fn save(&self, subject: &str, token: &str) -> Result<(), CredentialError>;
     fn remove(&self, subject: &str) -> Result<(), CredentialError>;
+    fn get_for(&self, identity: &ProviderCredentialIdentity) -> Result<String, CredentialError> {
+        if legacy_google_identity(identity) {
+            self.get(&identity.subject)
+        } else {
+            Err(CredentialError::Unavailable)
+        }
+    }
+    fn save_for(
+        &self,
+        identity: &ProviderCredentialIdentity,
+        value: &str,
+    ) -> Result<(), CredentialError> {
+        if legacy_google_identity(identity) {
+            self.save(&identity.subject, value)
+        } else {
+            Err(CredentialError::Unavailable)
+        }
+    }
+    fn remove_for(&self, identity: &ProviderCredentialIdentity) -> Result<(), CredentialError> {
+        if legacy_google_identity(identity) {
+            self.remove(&identity.subject)
+        } else {
+            Err(CredentialError::Unavailable)
+        }
+    }
+}
+
+fn legacy_google_identity(identity: &ProviderCredentialIdentity) -> bool {
+    identity.provider == ProviderId::Google
+        && identity.authority.is_none()
+        && identity.purpose == CredentialPurpose::OAuthRefreshToken
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,5 +74,94 @@ impl CredentialStore for MacKeychain {
             Err(error) if error.code() == -25300 => Ok(()),
             Err(_) => Err(CredentialError::Unavailable),
         }
+    }
+
+    fn get_for(&self, identity: &ProviderCredentialIdentity) -> Result<String, CredentialError> {
+        let (service, account) = keychain_key(identity);
+        security_framework::passwords::get_generic_password(&service, &account)
+            .map_err(|error| {
+                if error.code() == -25300 {
+                    CredentialError::Missing
+                } else {
+                    CredentialError::Unavailable
+                }
+            })
+            .and_then(|value| String::from_utf8(value).map_err(|_| CredentialError::Unavailable))
+    }
+
+    fn save_for(
+        &self,
+        identity: &ProviderCredentialIdentity,
+        value: &str,
+    ) -> Result<(), CredentialError> {
+        let (service, account) = keychain_key(identity);
+        security_framework::passwords::set_generic_password(&service, &account, value.as_bytes())
+            .map_err(|_| CredentialError::Unavailable)
+    }
+
+    fn remove_for(&self, identity: &ProviderCredentialIdentity) -> Result<(), CredentialError> {
+        let (service, account) = keychain_key(identity);
+        match security_framework::passwords::delete_generic_password(&service, &account) {
+            Ok(()) => Ok(()),
+            Err(error) if error.code() == -25300 => Ok(()),
+            Err(_) => Err(CredentialError::Unavailable),
+        }
+    }
+}
+
+fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
+    if legacy_google_identity(identity) {
+        return (KEYCHAIN_SERVICE.to_owned(), identity.subject.clone());
+    }
+    let authority = identity.authority.as_deref().unwrap_or_default();
+    let purpose = match identity.purpose {
+        CredentialPurpose::OAuthRefreshToken => "oauth-refresh",
+        CredentialPurpose::AppPassword => "app-password",
+    };
+    (
+        format!(
+            "app.yellowey.calendar:{}:{purpose}",
+            identity.provider.as_str()
+        ),
+        format!("{}\n{authority}\n{}", identity.account_id, identity.subject),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{KEYCHAIN_SERVICE, keychain_key};
+    use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
+
+    #[test]
+    fn existing_google_identity_is_stable_and_provider_authority_scopes_other_credentials() {
+        let google = ProviderCredentialIdentity {
+            account_id: String::new(),
+            provider: ProviderId::Google,
+            authority: None,
+            subject: "same-subject".into(),
+            purpose: CredentialPurpose::OAuthRefreshToken,
+        };
+        assert_eq!(
+            keychain_key(&google),
+            (KEYCHAIN_SERVICE.to_owned(), "same-subject".to_owned())
+        );
+        let server_one = ProviderCredentialIdentity {
+            account_id: "account-one".into(),
+            provider: ProviderId::Caldav,
+            authority: Some("https://one.example".into()),
+            subject: "same-subject".into(),
+            purpose: CredentialPurpose::AppPassword,
+        };
+        let server_two = ProviderCredentialIdentity {
+            authority: Some("https://two.example".into()),
+            ..server_one.clone()
+        };
+        assert_ne!(keychain_key(&server_one), keychain_key(&server_two));
+        assert_ne!(keychain_key(&google), keychain_key(&server_one));
+        let other_account = ProviderCredentialIdentity {
+            account_id: "account-two".into(),
+            ..server_one.clone()
+        };
+        assert_ne!(keychain_key(&server_one), keychain_key(&other_account));
     }
 }

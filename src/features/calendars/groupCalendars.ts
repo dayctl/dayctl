@@ -13,9 +13,10 @@ export function groupCalendars(calendars: readonly Calendar[]): CalendarGroup[] 
   for (const calendar of calendars) {
     const local = calendar.source === "local";
 
-    const id = local ? "local" : `google:${calendar.accountId ?? "unknown"}`;
+    const id = local ? "local" : `${calendar.source}:${calendar.accountId ?? "unknown"}`;
 
-    const label = local ? "On my Mac" : calendar.accountEmail || "Google";
+    const providerName = calendar.source === "google" ? "Google" : "CalDAV";
+    const label = local ? "On my Mac" : calendar.accountEmail || providerName;
 
     const existing = groups.get(id);
 
