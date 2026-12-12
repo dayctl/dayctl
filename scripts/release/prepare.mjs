@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { isStableVersion, parseChangelog, serializeEntry } from "./changelog.mjs";
 import { readVersionMetadata } from "./versionMetadata.mjs";
+import { recordMigrations } from "../ci/migrations.mjs";
 
 const FILES = [
   "package.json",
@@ -135,6 +136,7 @@ if (
       part,
       dryRun: flags.includes("--dry-run"),
     });
+    if (!flags.includes("--dry-run")) await recordMigrations(process.cwd(), `v${result.version}`);
     console.log(`Release ${result.version}`);
     console.log(`Affected files: ${result.files.join(", ")}`);
   } catch (error) {

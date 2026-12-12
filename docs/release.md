@@ -4,7 +4,7 @@
 
 - Root `CHANGELOG.md` is source of truth. `scripts/release/changelog.mjs` strictly parses its supported headings and entry grammar for build generation, release preparation and release validation. Parsing accepts historical version headings with or without an ISO date; serialization writes version-only headings and preserves the release notes.
 - Vite embeds released sections as typed virtual application data. Unreleased entries never enter the runtime bundle; no runtime filesystem or network access is used.
-- `pnpm release:prepare patch|minor|major` validates current version sources, moves completed Unreleased entries, updates the application manifests, Yellowey's Cargo lock entry and the iOS XcodeGen/plist version fields, then runs `pnpm check`. Dry-run reports the proposed version and changed files without writing. Failed checks restore touched files only. CI runs the patch dry-run as a non-publishing candidate check.
+- `pnpm release:prepare patch|minor|major` validates current version sources, moves completed Unreleased entries, updates the application manifests, Yellowey's Cargo lock entry and the iOS XcodeGen/plist version fields, then runs `pnpm check`. It also records unreleased migrations in the [migration manifest](database.md#published-migration-history). Dry-run reports the proposed version and changed files without writing. Failed checks restore touched files only. CI runs the patch dry-run as a non-publishing candidate check.
 - The SHA-pinned Tauri Action accepts `releaseBody` and `uploadUpdaterJson`; release automation supplies only selected version entries, then checks draft release text and `latest.json` version and notes. The draft stays unpublished until reviewed and manually published.
 
 ## Repository workflow

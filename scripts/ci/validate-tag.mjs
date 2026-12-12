@@ -1,4 +1,5 @@
 import { run } from "./process.mjs";
+import { runMigrationHistoryCheck } from "./migrations.mjs";
 
 const { RELEASE_TAG: tag, RELEASE_SHA: sha } = process.env;
 if (!/^v\d+\.\d+\.\d+$/.test(tag ?? "") || !/^[0-9a-f]{40,64}$/.test(sha ?? ""))
@@ -14,3 +15,4 @@ const ancestor = await run("git", ["merge-base", "--is-ancestor", sha, "origin/m
   inherit: false,
 });
 if (ancestor.code !== 0) throw new Error("Release commit is not contained in origin/main history.");
+await runMigrationHistoryCheck(process.cwd());

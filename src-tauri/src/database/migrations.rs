@@ -1,6 +1,8 @@
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
-use super::{Error, Result, diagnostics};
+use super::{Error, Result, diagnostics, schema};
+
+pub(super) const SCHEMA_RECOVERY: u32 = 13;
 
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_create_events.sql"),
@@ -15,9 +17,21 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0010_recurrence.sql"),
     include_str!("../../migrations/0011_recurrence_schedules.sql"),
     include_str!("../../migrations/0012_series_revision.sql"),
+    include_str!("../../migrations/0013_schema_recovery.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
+    migrate_with(connection, migrations, true)
+}
+
+pub(super) fn migrate_without_recovery(
+    connection: &mut Connection,
+    migrations: &[&str],
+) -> Result<()> {
+    migrate_with(connection, migrations, false)
+}
+
+fn migrate_with(connection: &mut Connection, migrations: &[&str], recover: bool) -> Result<()> {
     loop {
         let version: u32 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -33,50 +47,48 @@ pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
         };
 
         let number = version + 1;
-        let rebuild_foreign_key_parents = number == 9;
-        if rebuild_foreign_key_parents {
-            connection
-                .pragma_update(None, "foreign_keys", false)
-                .map_err(|error| {
-                    migration_error("disable foreign keys for rebuild", Some(number), error)
-                })?;
-            connection
-                .pragma_update(None, "legacy_alter_table", true)
-                .map_err(|error| {
-                    migration_error("preserve foreign key names", Some(number), error)
-                })?;
+        if number == 9 || (recover && number == SCHEMA_RECOVERY) {
+            without_foreign_keys(connection, number, |connection| {
+                run_migration(connection, number, sql, recover, true)
+            })?;
+        } else {
+            run_migration(connection, number, sql, recover, false)?;
         }
-
-        let result = run_migration(connection, number, sql);
-        if rebuild_foreign_key_parents {
-            let restore = connection
-                .pragma_update(None, "legacy_alter_table", false)
-                .and_then(|()| connection.pragma_update(None, "foreign_keys", true));
-            if let Err(error) = restore {
-                return Err(migration_error(
-                    "restore foreign key enforcement",
-                    Some(number),
-                    error,
-                ));
-            }
-            if result.is_ok() {
-                let violations: bool = connection
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
-                        [],
-                        |row| row.get(0),
-                    )
-                    .map_err(|error| migration_error("verify foreign keys", Some(number), error))?;
-                if violations {
-                    return Err(Error::Storage);
-                }
-            }
-        }
-        result?;
     }
 }
 
-fn run_migration(connection: &mut Connection, number: u32, sql: &str) -> Result<()> {
+fn without_foreign_keys(
+    connection: &mut Connection,
+    number: u32,
+    operation: impl FnOnce(&mut Connection) -> Result<()>,
+) -> Result<()> {
+    let pragma = |connection: &Connection, name: &str| -> Result<bool> {
+        connection
+            .pragma_query_value(None, name, |row| row.get(0))
+            .map_err(|error| migration_error("read pragma", Some(number), error))
+    };
+    let set = |connection: &Connection, name: &str, value: bool| {
+        connection
+            .pragma_update(None, name, value)
+            .map_err(|error| migration_error("set pragma", Some(number), error))
+    };
+    let foreign_keys = pragma(connection, "foreign_keys")?;
+    let legacy_alter_table = pragma(connection, "legacy_alter_table")?;
+    let result = set(connection, "foreign_keys", false)
+        .and_then(|()| set(connection, "legacy_alter_table", true))
+        .and_then(|()| operation(connection));
+    let restored_alter = set(connection, "legacy_alter_table", legacy_alter_table);
+    let restored_keys = set(connection, "foreign_keys", foreign_keys);
+    result.and(restored_alter).and(restored_keys)
+}
+
+fn run_migration(
+    connection: &mut Connection,
+    number: u32,
+    sql: &str,
+    recover: bool,
+    check_foreign_keys: bool,
+) -> Result<()> {
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|error| migration_error("begin transaction", Some(number), error))?;
@@ -86,6 +98,21 @@ fn run_migration(connection: &mut Connection, number: u32, sql: &str) -> Result<
     transaction
         .execute_batch(sql)
         .map_err(|error| migration_error("execute SQL", Some(number), error))?;
+    if recover && number == SCHEMA_RECOVERY {
+        schema::recover(&transaction)?;
+    }
+    if check_foreign_keys {
+        let violations: bool = transaction
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| migration_error("verify foreign keys", Some(number), error))?;
+        if violations {
+            return Err(Error::Storage);
+        }
+    }
     transaction
         .pragma_update(None, "user_version", number)
         .map_err(|error| migration_error("record schema version", Some(number), error))?;

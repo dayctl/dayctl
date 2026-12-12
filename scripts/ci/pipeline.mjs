@@ -4,6 +4,7 @@ import { expectedNode, expectedPnpm, expectedRust, inspectEnvironment } from "./
 import { repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
 import { verifyNativeArtifacts } from "./artifacts.mjs";
+import { runMigrationHistoryCheck } from "./migrations.mjs";
 import { writeVerification } from "./verification.mjs";
 
 async function stage(name, action) {
@@ -59,6 +60,7 @@ export async function executePipeline(root, profile = "checks", env = process.en
 
   const runPnpm = (script) => command(root, "pnpm", script, { ...env, CI: "true", TZ: "UTC" });
   stages.push(
+    ["Migration history", () => runMigrationHistoryCheck(root)],
     ["Frontend lint", () => runPnpm(["lint"])],
     ["Formatting", () => runPnpm(["format:check"])],
     ["TypeScript", () => runPnpm(["typecheck"])],

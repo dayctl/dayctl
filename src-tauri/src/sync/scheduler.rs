@@ -1,3 +1,4 @@
+use crate::commands::app_info::IpcError;
 use std::sync::{
     Arc, Condvar, Mutex, TryLockError,
     atomic::{AtomicBool, Ordering},
@@ -389,11 +390,12 @@ impl SyncScheduler {
         let result = operation();
         let report = match result {
             Ok(report) => report,
-            Err(_) => {
+            Err(error) => {
                 let status_delivered = self.app.emit("yellowey://sync-status-changed", ()).is_ok();
                 eprintln!(
-                    "[yellowey] sync trigger={} outcome=failed duration_ms={} status_notification_delivered={}",
+                    "[yellowey] sync trigger={} outcome=failed code={} duration_ms={} status_notification_delivered={}",
                     trigger.name(),
+                    IpcError::from(&error).code,
                     started.elapsed().as_millis(),
                     status_delivered
                 );
@@ -420,7 +422,7 @@ impl SyncScheduler {
         };
         let status_delivered = self.app.emit("yellowey://sync-status-changed", ()).is_ok();
         eprintln!(
-            "[yellowey] sync trigger={} outcome={:?} accounts={} calendars={} duration_ms={} inserted={} updated={} deleted={} full={} incremental={} sqlite_committed={} data_notification_delivered={} status_notification_delivered={}",
+            "[yellowey] sync trigger={} outcome={:?} accounts={} calendars={} duration_ms={} inserted={} updated={} deleted={} full={} incremental={} sqlite_committed={} failures=[{}] data_notification_delivered={} status_notification_delivered={}",
             trigger.name(),
             report.outcome,
             report.accounts_processed,
@@ -432,6 +434,12 @@ impl SyncScheduler {
             report.full_syncs,
             report.incremental_syncs,
             report.sqlite_committed,
+            report
+                .failures
+                .iter()
+                .map(|failure| format!("{}:{}", failure.stage, failure.code))
+                .collect::<Vec<_>>()
+                .join(","),
             delivered,
             status_delivered
         );

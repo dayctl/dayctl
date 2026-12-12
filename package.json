@@ -35,6 +35,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "node scripts/ci/cli.mjs pipeline checks",
+    "migrations:check": "node -e \"import('./scripts/ci/migrations.mjs').then((m) => m.runMigrationHistoryCheck(process.cwd()))\"",
     "licenses:check": "node scripts/licenses/check.mjs",
     "licenses:check:node": "node scripts/licenses/check.mjs",
     "licenses:check:rust": "cargo deny --manifest-path src-tauri/Cargo.toml --config src-tauri/deny.toml --locked check licenses",

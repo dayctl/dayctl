@@ -82,12 +82,44 @@ Notes on specific migrations:
 | `0009`         | Rebuilds `accounts` and `calendars` for provider identities. Foreign keys are off only during the rebuild, then restored and verified. IDs and data are kept.                         |
 | `0010`, `0011` | Recurrence tables. `0011` replaces the tables from `0010`, which no application command could write to.                                                                               |
 | `0012`         | Adds `event_series.revision` and the triggers that raise it when a series or one of its exceptions changes.                                                                           |
+| `0013`         | Schema recovery, see below.                                                                                                                                                           |
+
+### Schema recovery and validation
+
+`user_version` counts applied migrations; it does not prove the schema. Some development databases advanced past `0006` and `0009` before those files reached their released form, so they have version 12 and the provider triggers but no `accounts.provider_authority` or `calendar_sync_state.failure_count`. Git shows no edit or renumbering of any committed migration, so the exact sequence cannot be proven from history.
+
+Migrations `0009` and `0013` rebuild tables with foreign keys off. `PRAGMA foreign_key_check` runs inside their transaction, so a violation rolls back schema, rows and version, and the connection pragmas are restored on every path.
+
+`0013` repairs only supported differences, inside its transaction, and otherwise fails the migration, leaving `user_version` unchanged:
+
+- `accounts` without `provider_authority` is rebuilt with the same IDs and an empty authority. The table must match either the version 8 definition or the version 9 definition before the authority column, and every account must be a Google account.
+- Missing `calendar_sync_state.last_attempt_at` and `failure_count` are added with their canonical type, nullability and default.
+- Missing canonical indexes and triggers are recreated.
+- An unknown table, view, index or trigger, or an altered index or trigger, is refused.
+
+The canonical schema is not written out twice: `database/schema.rs` runs the migrations in an in-memory database and reads its tables, columns, foreign keys, indexes and triggers. Recovery always compares with version 13, so later migrations cannot change what it expects. After every startup migration the opened database is compared with the latest version. Definitions are compared token by token: layout, comments, identifier quoting and the case of bare words are ignored, quoted text is exact. Any difference, including an unknown object, refuses the database with `STORAGE_INCOMPATIBLE` before repositories or the scheduler use it, keeps the file unchanged and logs only object and column names. Each reference schema is built once per process.
+
+### Verifying a database copy
+
+```bash
+YELLOWEY_VERIFY_DATABASE=/path/to/copy.sqlite3 cargo test --manifest-path src-tauri/Cargo.toml --release verify_database_copy -- --ignored --nocapture
+```
+
+The test copies the file and its `-wal` into a temporary directory and runs the production migration and validation there. It reads the named file only, starts no scheduler and accesses no credentials. It prints the schema versions and timings, and any refusal reason. Quit Yellowey before copying a database, and copy both files.
+
+### Published migration history
+
+`src-tauri/migrations/published.json` lists migrations in order with their SHA-256 and the release tag that publishes each. Release tags are the authority: every migration contained in any `vX.Y.Z` tag must be listed, unchanged, under the first tag that contains it. The script also pins the commit of `v0.1.8`, the newest published release when protection began, so a missing or moved tag fails.
+
+`pnpm migrations:check`, part of `pnpm check` and CI, fails on a truncated, reordered or duplicated manifest, on a listed or released migration that was modified, removed or renumbered, and on reused or skipped numbers. Editing a released file and the manifest together still fails. Appending a migration passes. A change to the script itself is protected only by code review.
+
+A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
 A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`. Development and installed builds share one data directory.
 
 ## Errors and validation
 
-- Commands return `{ code, message }`: `INVALID_EVENT`, `INVALID_RANGE`, `EVENT_NOT_FOUND`, `UNSUPPORTED_SCHEMA`, `STORAGE_FAILED`, and for recurring mutations `OCCURRENCE_INVALID` (malformed identity), `OCCURRENCE_STALE`, `RECURRENCE_PERMISSION` (calendar not owner or writer), `RECURRENCE_UNSUPPORTED` (non-local calendar or a change that cannot keep the recurrence semantics) and `EXCEPTIONS_ORPHANED` (changed occurrences would fall outside the series; `detail` carries the confirmation token to resend as `discardConfirmation`). Messages carry no SQL, paths or event content. Database initialization logs only its stage, migration number, SQLite category and extended code.
+- Commands return `{ code, message }`: `INVALID_EVENT`, `INVALID_RANGE`, `EVENT_NOT_FOUND`, `UNSUPPORTED_SCHEMA`, `STORAGE_INCOMPATIBLE`, `STORAGE_FAILED`, and for recurring mutations `OCCURRENCE_INVALID` (malformed identity), `OCCURRENCE_STALE`, `RECURRENCE_PERMISSION` (calendar not owner or writer), `RECURRENCE_UNSUPPORTED` (non-local calendar or a change that cannot keep the recurrence semantics) and `EXCEPTIONS_ORPHANED` (changed occurrences would fall outside the series; `detail` carries the confirmation token to resend as `discardConfirmation`). Messages carry no SQL, paths or event content. Database initialization logs only its stage, migration number, SQLite category and extended code.
 - A database that cannot be opened is left untouched. The UI shows the message with Try again.
 - Rust validates all input again. `eventValidation.fixtures.json` is run by both TypeScript and Rust tests; add cases there when rules change.
 - Mutations are queued in request order. The editor stays open with its draft until the write commits.

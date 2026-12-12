@@ -45,6 +45,33 @@ describe("useCalendarEvents", () => {
     await waitFor(() => expect(result.current.events[0]?.title).toBe("Changed in Google"));
   });
 
+  it("refreshes cached ranges with provider instances after a synchronization notice", async () => {
+    const repository = createMemoryEventRepository();
+    const instances: Awaited<ReturnType<typeof repository.listRange>>["events"] = [];
+    repository.listRange = () => Promise.resolve({ events: [...instances], failures: [] });
+    let notify: (() => void) | undefined;
+    repository.subscribe = (onChange) => {
+      notify = onChange;
+      return Promise.resolve(() => {});
+    };
+    const { result } = setup(repository);
+    await waitFor(() => expect(result.current.loadState.status).toBe("ready"));
+    expect(result.current.events).toEqual([]);
+
+    instances.push({
+      id: "remote-instance",
+      calendarId: "google",
+      title: "Standup",
+      startsAt: "2026-12-17T09:00:00.000Z",
+      endsAt: "2026-12-17T09:30:00.000Z",
+    });
+    act(() => notify?.());
+
+    await waitFor(() =>
+      expect(result.current.events.map((event) => event.id)).toEqual(["remote-instance"]),
+    );
+  });
+
   it("exposes live subscription failures instead of suppressing them", async () => {
     const repository = createMemoryEventRepository();
     repository.subscribe = () => Promise.reject(new Error("internal bridge details"));

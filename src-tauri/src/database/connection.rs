@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::{Error, Result, diagnostics, migrations};
+use super::{Error, Result, diagnostics, migrations, schema};
 
 pub struct Database {
     path: PathBuf,
@@ -50,6 +50,7 @@ impl Database {
             connection.pragma_update(None, "foreign_keys", true),
         )?;
         migrations::migrate(&mut connection, migrations::MIGRATIONS)?;
+        schema::validate(&connection)?;
         sqlite(
             "recover interrupted outbox operations",
             connection.execute(

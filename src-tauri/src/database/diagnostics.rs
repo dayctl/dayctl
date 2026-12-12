@@ -18,3 +18,10 @@ pub fn log_io_failure(stage: &str, error: &std::io::Error) {
         error.kind()
     );
 }
+
+pub fn log_schema_differences(differences: &[String]) {
+    eprintln!(
+        "[yellowey] database schema incompatible: {}",
+        differences.join("; ")
+    );
+}

@@ -4,6 +4,7 @@ import path from "node:path";
 import { run } from "./process.mjs";
 import { git, repositoryState } from "./git.mjs";
 import { requireRemoteCi } from "./release.mjs";
+import { runMigrationHistoryCheck } from "./migrations.mjs";
 import { expectedNode, expectedPnpm, expectedRust } from "./environment.mjs";
 import { pipelineIdentity } from "./git.mjs";
 import { verificationDirectory } from "./verification.mjs";
@@ -37,6 +38,7 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
     await (await import("node:fs/promises")).readFile(path.join(root, "package.json"), "utf8"),
   ).version;
   await run("node", ["scripts/release/validate-release.mjs", `v${version}`], { cwd: root });
+  await runMigrationHistoryCheck(root, { release: `v${version}` });
   const [recordFiles, identity] = await Promise.all([
     recordsFor(state.sha),
     pipelineIdentity(root, state.sha),

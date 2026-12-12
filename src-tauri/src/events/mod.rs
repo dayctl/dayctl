@@ -1,7 +1,7 @@
 pub mod commands;
 pub mod model;
 pub mod range;
-mod range_request;
+pub(crate) mod range_request;
 pub mod repository;
 mod requested;
 #[cfg_attr(not(test), allow(dead_code))]

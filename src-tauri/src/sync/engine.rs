@@ -12,6 +12,7 @@ use crate::providers::{
 };
 
 use super::conflicts::{self, ConflictDetails, ConflictRecord, ConflictResolution};
+use super::failure::{AtStage, StageError, SyncFailure};
 use super::repository::{self, EventChanges, RemoteEvent, SyncTarget};
 
 const MAX_PAGES: usize = 1000;
@@ -53,6 +54,8 @@ pub struct SyncReport {
     pub incremental_syncs: usize,
     pub successful_calendars: usize,
     pub deferred_calendars: usize,
+    #[serde(skip)]
+    pub failures: Vec<SyncFailure>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -82,6 +85,7 @@ pub(crate) fn empty_report(outcome: SyncOutcome) -> SyncReport {
         incremental_syncs: 0,
         successful_calendars: 0,
         deferred_calendars: 0,
+        failures: Vec::new(),
     }
 }
 
@@ -111,7 +115,10 @@ impl SyncEngine {
     }
 
     #[cfg(test)]
-    fn with_api(database: Arc<Database>, api: crate::providers::google::GoogleApi) -> Self {
+    pub(super) fn with_api(
+        database: Arc<Database>,
+        api: crate::providers::google::GoogleApi,
+    ) -> Self {
         let provider = crate::providers::google::GoogleProvider::with_api(api, None);
         Self::with_resolver(
             database,
@@ -133,7 +140,8 @@ impl SyncEngine {
     }
 
     pub fn sync_account(&self, account_id: &str) -> Result<SyncReport> {
-        self.sync_account_inner(account_id, None)
+        self.sync_account_staged(account_id, None)
+            .map_err(StageError::report)
     }
 
     pub fn sync_account_with_credential(
@@ -141,7 +149,8 @@ impl SyncEngine {
         account_id: &str,
         access_token: &str,
     ) -> Result<SyncReport> {
-        self.sync_account_inner(account_id, Some(access_token))
+        self.sync_account_staged(account_id, Some(access_token))
+            .map_err(StageError::report)
     }
 
     pub fn discover_calendars_with_credential(
@@ -286,14 +295,15 @@ impl SyncEngine {
         let mut statuses = Vec::new();
         let mut changed = false;
         let mut sqlite_committed = false;
-        let mut failures = 0;
+        let mut failed_accounts = 0;
+        let mut failures = Vec::new();
         let mut totals = EventChanges::default();
         let mut full_syncs = 0;
         let mut incremental_syncs = 0;
         let mut successful_calendars = 0;
         let mut deferred_calendars = 0;
         for account_id in account_ids {
-            match self.sync_account(&account_id) {
+            match self.sync_account_staged(&account_id, None) {
                 Ok(report) => {
                     changed |= report.changed;
                     sqlite_committed |= report.sqlite_committed;
@@ -306,19 +316,20 @@ impl SyncEngine {
                     incremental_syncs += report.incremental_syncs;
                     successful_calendars += report.successful_calendars;
                     deferred_calendars += report.deferred_calendars;
-                    failures += usize::from(matches!(
+                    failed_accounts += usize::from(matches!(
                         report.outcome,
                         SyncOutcome::Failed | SyncOutcome::PartiallySuccessful
                     ));
                     statuses.extend(report.statuses);
+                    failures.extend(report.failures);
                 }
-                Err(_) => {
-                    failures += 1;
-                    sqlite_committed = true;
+                Err(failure) => {
+                    failed_accounts += 1;
+                    failures.push(failure.failure());
                 }
             }
         }
-        let outcome = if failures == 0 && deferred_calendars == 0 {
+        let outcome = if failed_accounts == 0 && deferred_calendars == 0 {
             SyncOutcome::Successful
         } else if successful_calendars > 0 {
             SyncOutcome::PartiallySuccessful
@@ -340,16 +351,17 @@ impl SyncEngine {
             incremental_syncs,
             successful_calendars,
             deferred_calendars,
+            failures,
         })
     }
 
-    fn sync_account_inner(
+    fn sync_account_staged(
         &self,
         account_id: &str,
         supplied_token: Option<&str>,
-    ) -> Result<SyncReport> {
+    ) -> std::result::Result<SyncReport, StageError> {
         if account_id.is_empty() || account_id.len() > 64 {
-            return Err(Error::Invalid("Invalid account identifier."));
+            return Err(Error::Invalid("Invalid account identifier.")).at("validate account");
         }
         let account_lock = {
             let mut locks = self
@@ -361,46 +373,63 @@ impl SyncEngine {
         let _guard = account_lock
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let (identity, targets) = self.database.with(|connection| {
-            let identity = repository::account_identity(connection, account_id)?;
-            let targets = repository::targets(connection, account_id)?;
-            Ok((identity, targets))
-        })?;
+        let (identity, targets) = self
+            .database
+            .with(|connection| {
+                let identity = repository::account_identity(connection, account_id)?;
+                let targets = repository::targets(connection, account_id)?;
+                Ok((identity, targets))
+            })
+            .at("load account")?;
         if targets
             .iter()
             .any(|target| target.provider != identity.provider.as_str())
         {
             return Err(Error::Invalid(
                 "Calendar provider does not match its account.",
-            ));
+            ))
+            .at("load account");
         }
-        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
+        let provider = self
+            .providers
+            .resolve(&identity)
+            .map_err(provider_error)
+            .at("resolve provider")?;
         if provider.id() != identity.provider || !provider.availability().available {
             return Err(Error::Invalid(
                 "Calendar provider is unavailable for this account.",
-            ));
+            ))
+            .at("resolve provider");
         }
         let mut credential = match provider.authenticate(&identity, supplied_token) {
             Ok(credential) => credential,
             Err(error) => {
+                let mut saved = false;
+                let mut failures = Vec::new();
                 if error.kind == ProviderErrorKind::Authentication {
-                    self.database.with(|connection| {
+                    match self.database.with(|connection| {
                         repository::mark_reconnect_required(connection, account_id)
-                    })?;
+                    }) {
+                        Ok(()) => saved = true,
+                        Err(unsaved) => failures.push(StageError::failure_of(
+                            "mark account for reconnection",
+                            &unsaved,
+                        )),
+                    }
                 }
                 let mapped = provider_error(error);
+                failures.insert(0, StageError::failure_of("authenticate", &mapped));
+                let mut statuses = Vec::with_capacity(targets.len());
                 for target in &targets {
-                    record_target_error(&self.database, target, &mapped);
+                    saved |= record_target_error(&self.database, target, &mapped);
+                    self.collect_status(target, &mut statuses, &mut failures);
                 }
                 return Ok(SyncReport {
                     outcome: SyncOutcome::Failed,
                     accounts_processed: 1,
-                    statuses: targets
-                        .iter()
-                        .map(|target| self.status(target))
-                        .collect::<Result<Vec<_>>>()?,
+                    statuses,
                     changed: false,
-                    sqlite_committed: !targets.is_empty(),
+                    sqlite_committed: saved,
                     inserted: 0,
                     updated: 0,
                     deleted: 0,
@@ -408,29 +437,33 @@ impl SyncEngine {
                     incremental_syncs: 0,
                     successful_calendars: 0,
                     deferred_calendars: 0,
+                    failures,
                 });
             }
         };
-        self.database.with(|connection| {
-            for target in &targets {
-                repository::record_attempt(connection, target)?;
-            }
-            Ok(())
-        })?;
+        self.database
+            .with(|connection| {
+                for target in &targets {
+                    repository::record_attempt(connection, target)?;
+                }
+                Ok(())
+            })
+            .at("record attempt")?;
         let sqlite_committed = !targets.is_empty();
         let mut statuses = Vec::with_capacity(targets.len());
         let mut changed = false;
         let mut totals = EventChanges::default();
         let mut full_syncs = 0;
         let mut incremental_syncs = 0;
-        let mut failures = 0;
+        let mut failed_calendars = 0;
+        let mut failures = Vec::new();
         let mut successes = 0;
         let mut deferred = 0;
         let mut account_blocked = false;
         for target in targets {
             if repository::retry_deferred(&target) {
                 deferred += 1;
-                statuses.push(self.status(&target)?);
+                self.collect_status(&target, &mut statuses, &mut failures);
                 continue;
             }
             if target.sync_token.is_some() {
@@ -445,7 +478,8 @@ impl SyncEngine {
                 outbox_changes.inserted + outbox_changes.updated + outbox_changes.deleted > 0;
             totals.add(outbox_changes);
             if let Err(error) = &outbox_result {
-                failures += 1;
+                failed_calendars += 1;
+                failures.push(StageError::failure_of("process outbox", error));
                 record_target_error(&self.database, &target, error);
                 if matches!(error, Error::Provider(ProviderErrorKind::Authentication)) {
                     let _ = self.database.with(|connection| {
@@ -457,7 +491,7 @@ impl SyncEngine {
                 account_blocked = is_account_wide(error);
             }
             if account_blocked {
-                statuses.push(self.status(&target)?);
+                self.collect_status(&target, &mut statuses, &mut failures);
                 break;
             }
             let mut calendar_changes = EventChanges::default();
@@ -478,7 +512,8 @@ impl SyncEngine {
                     });
                 }
                 Err(error) => {
-                    failures += 1;
+                    failed_calendars += 1;
+                    failures.push(StageError::failure_of("synchronize calendar", &error));
                     record_target_error(&self.database, &target, &error);
                     if matches!(error, Error::Provider(ProviderErrorKind::Authentication)) {
                         let _ = self.database.with(|connection| {
@@ -490,12 +525,12 @@ impl SyncEngine {
                     account_blocked = is_account_wide(&error);
                 }
             }
-            statuses.push(self.status(&target)?);
+            self.collect_status(&target, &mut statuses, &mut failures);
             if account_blocked {
                 break;
             }
         }
-        let outcome = if failures == 0 && deferred == 0 {
+        let outcome = if failed_calendars == 0 && deferred == 0 {
             SyncOutcome::Successful
         } else if successes > 0 {
             SyncOutcome::PartiallySuccessful
@@ -517,6 +552,7 @@ impl SyncEngine {
             incremental_syncs,
             successful_calendars: successes,
             deferred_calendars: deferred,
+            failures,
         })
     }
 
@@ -824,6 +860,20 @@ impl SyncEngine {
         ))
     }
 
+    /// Status is read after writes are committed, so a failed read is reported
+    /// without discarding what the synchronization already changed.
+    fn collect_status(
+        &self,
+        target: &SyncTarget,
+        statuses: &mut Vec<SyncStatus>,
+        failures: &mut Vec<SyncFailure>,
+    ) {
+        match self.status(target) {
+            Ok(status) => statuses.push(status),
+            Err(error) => failures.push(StageError::failure_of("read status", &error)),
+        }
+    }
+
     pub fn status(&self, target: &SyncTarget) -> Result<SyncStatus> {
         self.database.with(|connection| {
             let (last_success_at, last_attempt_at, error): (Option<String>, Option<String>, Option<String>) = connection.query_row(
@@ -901,7 +951,7 @@ fn is_account_wide(error: &Error) -> bool {
     )
 }
 
-fn record_target_error(database: &Database, target: &SyncTarget, error: &Error) {
+fn record_target_error(database: &Database, target: &SyncTarget, error: &Error) -> bool {
     let code = match error {
         Error::Invalid(message) => *message,
         Error::Provider(ProviderErrorKind::Authentication) => "provider_authentication",
@@ -919,7 +969,13 @@ fn record_target_error(database: &Database, target: &SyncTarget, error: &Error) 
         }
         _ => "Calendar synchronization failed.",
     };
-    let _ = database.with(|connection| repository::record_error(connection, target, code));
+    let saved = database
+        .with(|connection| repository::record_error(connection, target, code))
+        .is_ok();
+    if !saved {
+        eprintln!("[yellowey] sync status could not be saved");
+    }
+    saved
 }
 
 fn provider_event_to_remote(event: &ProviderEvent) -> RemoteEvent {

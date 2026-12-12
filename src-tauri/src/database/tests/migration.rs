@@ -399,7 +399,7 @@ fn schedule_migration_upgrades_version_ten_and_rolls_back_on_failure() {
         .execute_batch("DROP INDEX event_series_calendar;")
         .unwrap();
     migrations::migrate(&mut connection, migrations::MIGRATIONS).unwrap();
-    assert_eq!(version(&connection), 12);
+    assert_eq!(version(&connection), 13);
     assert!(
         connection
             .prepare("SELECT time_kind FROM event_series")

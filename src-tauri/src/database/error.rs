@@ -20,6 +20,7 @@ pub enum Error {
     Conflict,
     Busy,
     UnsupportedSchema,
+    IncompatibleSchema,
     Storage,
     Provider(ProviderErrorKind),
 }
@@ -49,10 +50,16 @@ impl From<std::io::Error> for Error {
 
 impl From<Error> for IpcError {
     fn from(error: Error) -> Self {
+        Self::from(&error)
+    }
+}
+
+impl From<&Error> for IpcError {
+    fn from(error: &Error) -> Self {
         let mut detail = None;
         let (code, message) = match error {
             Error::Confirmation(token) => {
-                detail = Some(token);
+                detail = Some(token.clone());
                 (
                     "EXCEPTIONS_ORPHANED",
                     "This change would remove changed or cancelled occurrences.",
@@ -66,10 +73,10 @@ impl From<Error> for IpcError {
                     MutationKind::Permission => "RECURRENCE_PERMISSION",
                     MutationKind::Orphaned => "EXCEPTIONS_ORPHANED",
                 },
-                message,
+                *message,
             ),
-            Error::InvalidRange(message) => ("INVALID_RANGE", message),
-            Error::Invalid(message) => ("INVALID_EVENT", message),
+            Error::InvalidRange(message) => ("INVALID_RANGE", *message),
+            Error::Invalid(message) => ("INVALID_EVENT", *message),
             Error::NotFound => ("EVENT_NOT_FOUND", "This event no longer exists."),
             Error::Conflict => (
                 "SYNC_CONFLICT",
@@ -82,6 +89,10 @@ impl From<Error> for IpcError {
             Error::UnsupportedSchema => (
                 "UNSUPPORTED_SCHEMA",
                 "The event database was created by a newer version of Yellowey.",
+            ),
+            Error::IncompatibleSchema => (
+                "STORAGE_INCOMPATIBLE",
+                "The event database does not match this version of Yellowey. It was not changed.",
             ),
             Error::Storage => ("STORAGE_FAILED", "Unable to access the event database."),
             Error::Provider(kind) => match kind {

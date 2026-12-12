@@ -30,6 +30,7 @@ export async function pipelineIdentity(root, sha = null) {
     ".github/workflows/homebrew.yml",
     "scripts/ci/cli.mjs",
     "scripts/ci/pipeline.mjs",
+    "scripts/ci/migrations.mjs",
     "scripts/ci/environment.mjs",
     "scripts/ci/process.mjs",
     "scripts/ci/git.mjs",

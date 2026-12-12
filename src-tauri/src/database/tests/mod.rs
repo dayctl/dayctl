@@ -10,17 +10,20 @@ use crate::calendars::{
 };
 use crate::events::{model::EventInput, repository as events};
 
+mod compare;
 mod defaults;
+pub(crate) mod drift;
 mod migration;
+mod verify;
 
-pub(super) struct TempDatabase(PathBuf);
+pub(crate) struct TempDatabase(PathBuf);
 
 impl TempDatabase {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self(std::env::temp_dir().join(format!("yellowey-migration-{}", Uuid::new_v4())))
     }
 
-    pub(super) fn raw(&self) -> Connection {
+    pub(crate) fn raw(&self) -> Connection {
         let connection = Connection::open(self.path()).unwrap();
         connection
             .pragma_update(None, "foreign_keys", true)
@@ -32,7 +35,7 @@ impl TempDatabase {
         Database::new(self.path())
     }
 
-    fn path(&self) -> PathBuf {
+    pub(crate) fn path(&self) -> PathBuf {
         self.0.join("yellowey.sqlite3")
     }
 }
@@ -43,7 +46,7 @@ impl Drop for TempDatabase {
     }
 }
 
-pub(super) fn schema(version: usize) -> TempDatabase {
+pub(crate) fn schema(version: usize) -> TempDatabase {
     let database = TempDatabase::new();
     std::fs::create_dir_all(&database.0).unwrap();
     let mut connection = database.raw();
@@ -51,7 +54,7 @@ pub(super) fn schema(version: usize) -> TempDatabase {
     database
 }
 
-pub(super) fn seed_v4(connection: &mut Connection) -> (String, String, String, String) {
+pub(crate) fn seed_v4(connection: &mut Connection) -> (String, String, String, String) {
     let account_id = Uuid::new_v4().to_string();
     connection
         .execute(

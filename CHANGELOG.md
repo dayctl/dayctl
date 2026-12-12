@@ -10,6 +10,7 @@
 - **Added:** Sidebar navigation tooltips with keyboard shortcuts and a shortcut to open the Calendar panel.
 - **Improved:** The calendar grid loads events by visible period.
 - **Improved:** Calendar synchronization preserves queued changes across provider schema upgrades.
+- **Fixed:** Calendar synchronization recovers databases with an incomplete provider schema without losing accounts, events or queued changes.
 - **Fixed:** Calendar month headings and keyboard navigation after continuous scrolling.
 
 ## 0.1.10
