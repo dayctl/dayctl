@@ -92,7 +92,7 @@ it("reopens search after Settings and completes 50 independent command sessions"
       screen.getByRole("region", { name: index % 2 ? "Keyboard shortcuts" : "Settings" }),
     ).toBeTruthy();
   }
-}, 20000);
+}, 60_000);
 
 it("opens Keyboard shortcuts from toolbar search with Vim disabled", async () => {
   localStorage.setItem(

@@ -20,7 +20,7 @@ pnpm tauri dev
 pnpm check
 ```
 
-`pnpm check` runs the migration-history check (see [database](database.md#published-migration-history)), lint, formatting, TypeScript, Vitest, frontend build, license policy/resource generation, Rust formatting/Clippy/tests, and Playwright WebKit smoke tests. It uses `CI=true` and `TZ=UTC`. License generation follows frontend build because it inspects the production bundle. Tauri's native `beforeBuildCommand` uses the same order. Generated `src-tauri/resources/licenses/` stays ignored.
+`pnpm check` runs the migration-history check (see [database](database.md#published-migration-history)), lint, formatting, TypeScript, Vitest, frontend build, license policy/resource generation, Rust formatting/Clippy/tests, and Playwright WebKit smoke tests. It uses `CI=true` and `TZ=UTC`. Vitest leaves one core free and uses at most four workers. Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout, and the two 50-session tests allow 60 seconds; other tests keep the 5-second default. License generation follows frontend build because it inspects the production bundle. Tauri's native `beforeBuildCommand` uses the same order. Generated `src-tauri/resources/licenses/` stays ignored.
 
 Install the repository pre-push hook with `./deploy hooks install`. Installation is idempotent and refuses to replace a different `core.hooksPath`. Remove it with `./deploy hooks uninstall`. Hooks can be bypassed; required remote CI remains the enforcement boundary.
 

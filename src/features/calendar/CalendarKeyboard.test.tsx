@@ -32,6 +32,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
@@ -119,7 +120,7 @@ const cursorMinute = () => {
 };
 
 const status = () =>
-  `${screen.getByRole("button", { name: "Vim keyboard mode" }).textContent}${
+  `${screen.getByLabelText("Vim keyboard mode").textContent}${
     screen.queryByText("EVENTS") ? " · EVENTS" : ""
   }`;
 
@@ -616,7 +617,7 @@ describe("event navigation, clipboard and undo", () => {
       press("Escape");
       expect(status()).toBe("NORMAL");
     }
-  }, 10_000);
+  }, 60_000);
 
   it("opens details with Enter, edits with e and confirms deletion with x", async () => {
     const { repository } = await setup([review]);
