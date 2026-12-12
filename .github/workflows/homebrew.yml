@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          repository: marnguye/homebrew-tap
+          repository: yllwey/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: homebrew-tap
 
@@ -57,8 +57,8 @@ jobs:
       - name: Validate cask
         run: |
           ruby -c homebrew-tap/Casks/yellowey.rb
-          brew tap marnguye/tap "$GITHUB_WORKSPACE/homebrew-tap"
-          brew audit --cask --strict marnguye/tap/yellowey
+          brew tap yllwey/tap "$GITHUB_WORKSPACE/homebrew-tap"
+          brew audit --cask --strict yllwey/tap/yellowey
 
       - name: Commit and push cask update
         env:

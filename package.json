@@ -3,15 +3,15 @@
   "private": true,
   "version": "0.2.0",
   "description": "A keyboard-first calendar and personal productivity workspace",
-  "author": "marnguye",
+  "author": "Yellowey",
   "license": "MIT",
-  "homepage": "https://github.com/marnguye/yellowey",
+  "homepage": "https://github.com/yllwey/yellowey",
   "repository": {
     "type": "git",
-    "url": "https://github.com/marnguye/yellowey.git"
+    "url": "https://github.com/yllwey/yellowey.git"
   },
   "bugs": {
-    "url": "https://github.com/marnguye/yellowey/issues"
+    "url": "https://github.com/yllwey/yellowey/issues"
   },
   "type": "module",
   "packageManager": "pnpm@12.25.1",

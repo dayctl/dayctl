@@ -2,10 +2,10 @@
 name = "yellowey"
 version = "0.2.0"
 description = "A keyboard-first calendar and personal productivity workspace"
-authors = ["marnguye"]
+authors = ["Yellowey contributors"]
 license = "MIT"
-repository = "https://github.com/marnguye/yellowey"
-homepage = "https://github.com/marnguye/yellowey"
+repository = "https://github.com/yllwey/yellowey"
+homepage = "https://github.com/yllwey/yellowey"
 publish = false
 edition = "2024"
 

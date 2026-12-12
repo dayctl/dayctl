@@ -24,7 +24,7 @@ it.each([
 });
 
 describe("macOS updater platforms", () => {
-  const repository = "marnguye/yellowey";
+  const repository = "yllwey/yellowey";
   const tag = "v0.1.8";
   const archiveName = "yellowey_0.1.8_universal.app.tar.gz";
   const archiveAssetId = 854999700;

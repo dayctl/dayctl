@@ -35,7 +35,7 @@ describe("Homebrew cask file updates", () => {
     expect(await checksumAsset(asset, "fixture-token")).toBe(
       createHash("sha256").update(bytes).digest("hex"),
     );
-    expect(calls).toEqual(["https://api.github.com/repos/marnguye/yellowey/releases/assets/2"]);
+    expect(calls).toEqual(["https://api.github.com/repos/yllwey/yellowey/releases/assets/2"]);
     await expect(
       checksumAsset({ ...asset, size: bytes.length - 1 }, "fixture-token"),
     ).rejects.toThrow(/exceeds/);

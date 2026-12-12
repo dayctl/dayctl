@@ -8,7 +8,7 @@ import { Transform, Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { requirePublishedRelease, selectUniversalDmg, updateCaskText } from "./cask.mjs";
 
-const repository = "marnguye/yellowey";
+const repository = "yllwey/yellowey";
 async function request(url, token, accept = "application/vnd.github+json") {
   const response = await fetch(url, {
     headers: {

@@ -49,9 +49,9 @@ Never move, delete or overwrite a version tag. If a tag exists and its commit ca
 
 ## Homebrew
 
-Publishing a stable Yellowey GitHub release updates `marnguye/homebrew-tap/Casks/yellowey.rb`. Drafts and prereleases are ignored. Maintainers can recover by running the **Homebrew cask** workflow with the published `vMAJOR.MINOR.PATCH` tag.
+Publishing a stable Yellowey GitHub release updates `yllwey/homebrew-tap/Casks/yellowey.rb`. Drafts and prereleases are ignored. Maintainers can recover by running the **Homebrew cask** workflow with the published `vMAJOR.MINOR.PATCH` tag.
 
-Configure `HOMEBREW_TAP_TOKEN` as a Yellowey repository Actions secret. Use a fine-grained token scoped only to `marnguye/homebrew-tap`, with **Contents: read and write** permission. The workflow uses the repository `GITHUB_TOKEN` only to read Yellowey's public release and uses the dedicated token to check out and push the tap. Do not use the default `GITHUB_TOKEN` for cross-repository writes.
+Configure `HOMEBREW_TAP_TOKEN` as a Yellowey repository Actions secret. Use a fine-grained token with `yllwey` as resource owner, scoped only to `yllwey/homebrew-tap`, with **Contents: read and write** permission. The workflow uses the repository `GITHUB_TOKEN` only to read Yellowey's public release and uses the dedicated token to check out and push the tap. Do not use the default `GITHUB_TOKEN` for cross-repository writes.
 
 The updater verifies the published release and universal DMG, hashes the downloaded asset, rejects stale versions, and changes only the cask version and checksum. Workflow concurrency serializes updates; pushes are fast-forward only. No credentials are needed for local cask fixture tests.
 
@@ -59,4 +59,4 @@ The cask retains its existing `auto_updates true` setting alongside Yellowey's T
 
 ## GitHub security settings
 
-Keep repository default workflow permissions read-only. Grant `contents: write` only to the signed-draft job and scope the Homebrew token to `marnguye/homebrew-tap`. Protect `.github/workflows/**` changes through normal PR review and CI. Dependabot opens weekly npm, Cargo and Actions update PRs; all use the same `checks` CI job. The GitHub secret scanner, dependency review alerts and CodeQL alerts need feature availability and settings in the repository's Security tab; check that each is enabled before claiming coverage.
+Keep repository default workflow permissions read-only. Grant `contents: write` only to the signed-draft job and scope the Homebrew token to `yllwey/homebrew-tap`. Protect `.github/workflows/**` changes through normal PR review and CI. Dependabot opens weekly npm, Cargo and Actions update PRs; all use the same `checks` CI job. The GitHub secret scanner, dependency review alerts and CodeQL alerts need feature availability and settings in the repository's Security tab; check that each is enabled before claiming coverage.

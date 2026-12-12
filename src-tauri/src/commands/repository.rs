@@ -2,7 +2,7 @@ use std::process::Command;
 
 use super::app_info::IpcError;
 
-pub const REPOSITORY_URL: &str = "https://github.com/marnguye/yellowey";
+pub const REPOSITORY_URL: &str = "https://github.com/yllwey/yellowey";
 
 #[cfg(target_os = "macos")]
 fn opener() -> Option<(&'static str, Vec<&'static str>)> {

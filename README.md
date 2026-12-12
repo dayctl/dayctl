@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/marnguye/yellowey/releases/latest">Releases</a> ·
+  <a href="https://github.com/yllwey/yellowey/releases/latest">Releases</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="LICENSE">License</a>
@@ -27,12 +27,12 @@
 ### Homebrew
 
 ```sh
-brew install --cask marnguye/tap/yellowey
+brew install --cask yllwey/tap/yellowey
 ```
 
 ### Manual installation
 
-Download the latest macOS build from [GitHub Releases](https://github.com/marnguye/yellowey/releases/latest).
+Download the latest macOS build from [GitHub Releases](https://github.com/yllwey/yellowey/releases/latest).
 
 ## Documentation
 

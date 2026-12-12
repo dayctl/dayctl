@@ -87,7 +87,7 @@ export function readCaskVersionAndChecksum(source) {
     [...source.matchAll(/^\x20{2}app "yellowey\.app"$/gm)].length !== 1 ||
     [
       ...source.matchAll(
-        /^\x20{2}url "https:\/\/github\.com\/marnguye\/yellowey\/releases\/download\/v#\{version\}\/yellowey_#\{version\}_universal\.dmg"$/gm,
+        /^\x20{2}url "https:\/\/github\.com\/yllwey\/yellowey\/releases\/download\/v#\{version\}\/yellowey_#\{version\}_universal\.dmg"$/gm,
       ),
     ].length !== 1
   ) {

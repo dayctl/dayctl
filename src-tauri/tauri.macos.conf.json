@@ -21,7 +21,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNFMUIwMEI5NERCQUE0Q0YKUldUUHBMcE51UUFiUG9vUkhRRGJ3MHBOQzVXVm5HeU82K1ViWkNRWHBEWmdaRktVbFpDcFZOSW8K",
-      "endpoints": ["https://github.com/marnguye/yellowey/releases/latest/download/latest.json"]
+      "endpoints": ["https://github.com/yllwey/yellowey/releases/latest/download/latest.json"]
     }
   }
 }
