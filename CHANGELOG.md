@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1
+
 - **Improved:** Redesigned settings with integrated keyboard shortcuts.
 - **Added:** Interface font selection.
 - **Added:** Launch at login and optional session and window restoration.
