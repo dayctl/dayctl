@@ -1,11 +1,11 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { Select, Switch } from "../../../../design-system/components";
 import type { SelectItem } from "../../../../design-system/components/Select/Select";
 import { formatClockMinute } from "../../../../shared/formatters";
 import type { TimeFormat } from "../../../../app/preferences/preferences";
 
-import { SettingsField } from "../SettingsField";
-import { SettingsSection } from "../SettingsSection";
+import { SettingsSelect } from "../SettingsSelect";
+import { SettingsSwitch } from "../SettingsSwitch";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 function getHourOptions(min: number, max: number, timeFormat: TimeFormat): SelectItem<string>[] {
   return Array.from({ length: max - min + 1 }, (_, index) => {
@@ -32,59 +32,39 @@ export function SettingsCalendarVisibleHours() {
   const endOptions = getHourOptions(visibleHours.startHour + 1, 24, timeFormat);
 
   return (
-    <SettingsSection title="Visible hours">
-      <SettingsField label="Show full day">
-        <Switch
-          aria-label="Show full day"
-          checked={visibleHours.fullDay}
-          onCheckedChange={(fullDay) =>
-            update({
-              visibleHours: {
-                ...visibleHours,
-                fullDay,
-              },
-            })
-          }
-        />
-      </SettingsField>
+    <>
+      <SettingsSwitch
+        id={SETTINGS_SEARCH_IDS.fullDay}
+        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.fullDay].label}
+        checked={visibleHours.fullDay}
+        onCheckedChange={(fullDay) => update({ visibleHours: { ...visibleHours, fullDay } })}
+      />
 
       {!visibleHours.fullDay && (
         <>
-          <SettingsField label="From">
-            <Select
-              label="Visible hours from"
-              size="compact"
-              value={String(visibleHours.startHour)}
-              options={startOptions}
-              onChange={(value) =>
-                update({
-                  visibleHours: {
-                    ...visibleHours,
-                    startHour: Number(value),
-                  },
-                })
-              }
-            />
-          </SettingsField>
+          <SettingsSelect
+            id={SETTINGS_SEARCH_IDS.visibleFrom}
+            label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.visibleFrom].label}
+            accessibleLabel="Visible hours from"
+            value={String(visibleHours.startHour)}
+            options={startOptions}
+            onChange={(value) =>
+              update({ visibleHours: { ...visibleHours, startHour: Number(value) } })
+            }
+          />
 
-          <SettingsField label="Until">
-            <Select
-              label="Visible hours until"
-              size="compact"
-              value={String(visibleHours.endHour)}
-              options={endOptions}
-              onChange={(value) =>
-                update({
-                  visibleHours: {
-                    ...visibleHours,
-                    endHour: Number(value),
-                  },
-                })
-              }
-            />
-          </SettingsField>
+          <SettingsSelect
+            id={SETTINGS_SEARCH_IDS.visibleUntil}
+            label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.visibleUntil].label}
+            accessibleLabel="Visible hours until"
+            value={String(visibleHours.endHour)}
+            options={endOptions}
+            onChange={(value) =>
+              update({ visibleHours: { ...visibleHours, endHour: Number(value) } })
+            }
+          />
         </>
       )}
-    </SettingsSection>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { Select } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { tauriCalendarRepository } from "../../../../platform/tauri/tauriCalendarRepository";
 import { SettingsField } from "../SettingsField";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 export function SettingsCalendarDefault() {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
@@ -51,7 +52,10 @@ export function SettingsCalendarDefault() {
   }, []);
 
   return (
-    <SettingsField label="Default calendar">
+    <SettingsField
+      id={SETTINGS_SEARCH_IDS.defaultCalendar}
+      label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.defaultCalendar].label}
+    >
       <Select
         label="Default calendar"
         size="compact"

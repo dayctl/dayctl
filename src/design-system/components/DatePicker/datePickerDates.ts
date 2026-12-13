@@ -5,6 +5,7 @@ import {
   isCalendarDate,
   startOfMonth,
 } from "../../../shared/calendarDate";
+import { padDateFields, parseFormattedDate } from "../../../shared/dateFormat";
 import type { DateFormat } from "../../../shared/dateFormat";
 
 export interface DateRange {
@@ -61,21 +62,17 @@ export function getYearOptions(year: number, range: DateRange): number[] {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+function parseShorthand(text: string, format: DateFormat): string | null {
+  return parseFormattedDate(padDateFields(text, format), format);
+}
+
 export function parseDateInput(input: string, format: DateFormat): string | null {
   const text = input.trim();
+  const iso = parseFormattedDate(text, "YYYY-MM-DD");
 
-  if (format === "YYYY-MM-DD") {
-    return isCalendarDate(text) ? text : null;
-  }
+  if (iso) return iso;
 
-  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
-
-  if (!match) {
-    return null;
-  }
-
-  const [, day, month, year] = match;
-  const value = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-
-  return isCalendarDate(value) ? value : null;
+  return format === "YYYY-MM-DD"
+    ? parseShorthand(text, "DD.MM.YYYY")
+    : parseShorthand(text, format);
 }

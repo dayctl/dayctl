@@ -6,6 +6,7 @@ import { Separator } from "../../../../design-system/components";
 import { SettingsAccountsConnect } from "./SettingsAccountsConnect";
 import { SettingsAccountsDisconnectDialog } from "./SettingsAccountsDisconnectDialog";
 import { SettingsAccountsItem } from "./SettingsAccountsItem";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 export function SettingsAccounts({
   onReviewConflicts,
@@ -24,7 +25,7 @@ export function SettingsAccounts({
   }
 
   return (
-    <div className="grid min-w-0">
+    <div id={SETTINGS_SEARCH_IDS.accounts} className="grid min-w-0">
       {controller.loading && controller.accounts.length === 0 && (
         <p className="m-0 py-2 text-xs text-secondary" role="status">
           Loading accounts…

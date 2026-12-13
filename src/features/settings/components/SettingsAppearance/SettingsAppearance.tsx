@@ -1,13 +1,32 @@
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import { APPEARANCE_OPTIONS, FONT_OPTIONS } from "../../utils/settingsOptions";
 import { SettingsSection } from "../SettingsSection";
-import { SettingsField } from "../SettingsField";
-import { SettingsAppearanceSelect } from "./SettingsAppearanceSelect";
+import { SettingsSelect } from "../SettingsSelect";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 export function SettingsAppearance() {
+  const { preferences, update } = usePreferences();
+
   return (
-    <SettingsSection title="Appearance">
-      <SettingsField label="Theme">
-        <SettingsAppearanceSelect size="compact" />
-      </SettingsField>
-    </SettingsSection>
+    <>
+      <SettingsSection title="General">
+        <SettingsSelect
+          id={SETTINGS_SEARCH_IDS.colorMode}
+          label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.colorMode].label}
+          value={preferences.appearance}
+          options={APPEARANCE_OPTIONS}
+          onChange={(appearance) => update({ appearance })}
+        />
+      </SettingsSection>
+      <SettingsSection title="Typography">
+        <SettingsSelect
+          id={SETTINGS_SEARCH_IDS.fontFamily}
+          label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.fontFamily].label}
+          value={preferences.font}
+          options={FONT_OPTIONS}
+          onChange={(font) => update({ font })}
+        />
+      </SettingsSection>
+    </>
   );
 }

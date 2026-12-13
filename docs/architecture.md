@@ -74,7 +74,9 @@ Google Calendar is the only synchronizing provider. OAuth refresh tokens live in
 ## Security boundaries
 
 - The Content Security Policy allows only bundled resources and IPC. The WebView makes no network requests.
+- Interface fonts are bundled assets served from the application origin; they need no capability or filesystem access.
 - Tauri capabilities grant the minimum window, event and updater permissions.
+- Launch at login and window restoration are application commands with a single boolean argument; they add no plugin permissions and accept no paths.
 - Event titles, descriptions and locations are never logged.
 - The database is not encrypted by Yellowey; it relies on operating system protection.
 

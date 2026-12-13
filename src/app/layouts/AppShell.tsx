@@ -13,6 +13,7 @@ interface AppShellProps {
   sidebar?: ReactNode;
   sidebarLayout?: SidebarLayoutController;
   sidebarResizeDisabled?: boolean;
+  sidebarWorkspace?: boolean;
   toolbar?: ReactNode;
   statusbar?: ReactNode;
   statusbarActive?: boolean;
@@ -27,6 +28,7 @@ export function AppShell({
   sidebar,
   sidebarLayout,
   sidebarResizeDisabled,
+  sidebarWorkspace = false,
   toolbar,
   statusbar,
   statusbarActive = false,
@@ -59,6 +61,7 @@ export function AppShell({
       ref={shellRef}
       className="app-shell bg-background text-primary"
       data-sidebar-visible={sidebarVisible}
+      data-sidebar-workspace={sidebarWorkspace}
       style={
         sidebarLayout
           ? ({
@@ -94,7 +97,7 @@ export function AppShell({
 
           <div className="app-shell__sidebar-content">{sidebar}</div>
 
-          {sidebarLayout && (
+          {sidebarLayout && !sidebarWorkspace && (
             <AppShellSidebarResize
               shellRef={shellRef}
               width={sidebarLayout.layout.width}

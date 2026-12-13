@@ -6,7 +6,17 @@ import { CalendarPanelContent } from "./CalendarPanelContent";
 import type { ConflictRepository } from "../../../accounts/conflictRepository";
 
 interface CalendarSidebarPanelsProps {
-  sidebar: Pick<SidebarLayoutController, "panel" | "openPanel" | "closePanel">;
+  sidebar: Pick<
+    SidebarLayoutController,
+    | "panel"
+    | "openPanel"
+    | "closePanel"
+    | "settingsSection"
+    | "setSettingsSection"
+    | "settingsDetailOpen"
+    | "setSettingsDetailOpen"
+    | "settingsNavigationRevision"
+  >;
   calendar: CalendarSidebarProps;
   settingsShortcut: string;
   disabled: boolean;
@@ -20,26 +30,27 @@ export function CalendarSidebarPanels({
   disabled,
   conflictRepository,
 }: CalendarSidebarPanelsProps) {
-  const { panel, openPanel, closePanel } = sidebar;
-
   return (
     <>
-      {panel === "calendar" ? (
+      {sidebar.panel === "calendar" ? (
         <CalendarSidebar {...calendar} />
       ) : (
         <CalendarPanelContent
-          panel={panel}
-          onBack={closePanel}
-          onOpenPanel={openPanel}
+          settingsSection={sidebar.settingsSection}
+          settingsDetailOpen={sidebar.settingsDetailOpen}
+          settingsNavigationRevision={sidebar.settingsNavigationRevision}
+          onSettingsSectionChange={sidebar.setSettingsSection}
+          onSettingsDetailOpenChange={sidebar.setSettingsDetailOpen}
+          onBack={sidebar.closePanel}
           conflictRepository={conflictRepository}
         />
       )}
 
       <CalendarSidebarFooter
-        panel={panel}
+        panel={sidebar.panel}
         settingsShortcut={settingsShortcut}
         disabled={disabled}
-        onChange={openPanel}
+        onChange={sidebar.openPanel}
       />
     </>
   );

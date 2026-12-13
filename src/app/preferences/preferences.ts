@@ -1,6 +1,7 @@
 import type { CalendarView } from "../../features/calendar/calendar.types";
 import { DEFAULT_VISIBLE_HOURS, parseVisibleHours } from "./visibleHours";
-import { DATE_FORMATS } from "../../shared/dateFormat";
+import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts";
+import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
 
@@ -13,13 +14,14 @@ export const TIME_FORMATS = ["24h", "12h"] as const;
 export const EVENT_DURATIONS = [15, 30, 60, 90, 120] as const;
 export const STARTUP_VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month", "last"] as const;
 export const VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month"] as const;
+export const CALENDAR_ZOOM_MODES = ["semantic", "time-grid"] as const;
 
 export type Appearance = (typeof APPEARANCES)[number];
 export type FirstDayOfWeek = (typeof FIRST_DAYS_OF_WEEK)[number];
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 export type EventDuration = (typeof EVENT_DURATIONS)[number];
 export type StartupView = (typeof STARTUP_VIEWS)[number];
-export type CalendarZoomMode = "semantic" | "time-grid";
+export type CalendarZoomMode = (typeof CALENDAR_ZOOM_MODES)[number];
 
 export interface Preferences {
   appearance: Appearance;
@@ -35,6 +37,9 @@ export interface Preferences {
   calendarZoomMode: CalendarZoomMode;
   showWeekNumbers: boolean;
   calendarScrollSnap: boolean;
+  restoreSession: boolean;
+  restoreWindow: boolean;
+  font: string;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -43,7 +48,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lastView: "month",
   firstDayOfWeek: "monday",
   timeFormat: "24h",
-  dateFormat: "DD.MM.YYYY",
+  dateFormat: DEFAULT_DATE_FORMAT,
   eventDuration: 60,
   vimEnabled: true,
   visibleHours: DEFAULT_VISIBLE_HOURS,
@@ -51,10 +56,17 @@ export const DEFAULT_PREFERENCES: Preferences = {
   calendarZoomMode: "time-grid",
   showWeekNumbers: true,
   calendarScrollSnap: false,
+  restoreSession: false,
+  restoreWindow: false,
+  font: DEFAULT_FONT_ID,
 };
 
 function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
   return options.find((option) => option === value) ?? fallback;
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
 }
 
 export function parsePreferences(value: unknown): Preferences {
@@ -80,17 +92,22 @@ export function parsePreferences(value: unknown): Preferences {
     timeFormat: pick(TIME_FORMATS, data.timeFormat, DEFAULT_PREFERENCES.timeFormat),
     dateFormat: pick(DATE_FORMATS, data.dateFormat, DEFAULT_PREFERENCES.dateFormat),
     eventDuration: pick(EVENT_DURATIONS, data.eventDuration, DEFAULT_PREFERENCES.eventDuration),
-    vimEnabled:
-      typeof data.vimEnabled === "boolean" ? data.vimEnabled : DEFAULT_PREFERENCES.vimEnabled,
+    vimEnabled: flag(data.vimEnabled, DEFAULT_PREFERENCES.vimEnabled),
     visibleHours: parseVisibleHours(data.visibleHours),
-    automaticPatchUpdates:
-      typeof data.automaticPatchUpdates === "boolean"
-        ? data.automaticPatchUpdates
-        : DEFAULT_PREFERENCES.automaticPatchUpdates,
-    calendarZoomMode: pick(["semantic", "time-grid"] as const, data.calendarZoomMode, "time-grid"),
-    showWeekNumbers: typeof data.showWeekNumbers === "boolean" ? data.showWeekNumbers : true,
-    calendarScrollSnap:
-      typeof data.calendarScrollSnap === "boolean" ? data.calendarScrollSnap : false,
+    automaticPatchUpdates: flag(
+      data.automaticPatchUpdates,
+      DEFAULT_PREFERENCES.automaticPatchUpdates,
+    ),
+    calendarZoomMode: pick(
+      CALENDAR_ZOOM_MODES,
+      data.calendarZoomMode,
+      DEFAULT_PREFERENCES.calendarZoomMode,
+    ),
+    showWeekNumbers: flag(data.showWeekNumbers, DEFAULT_PREFERENCES.showWeekNumbers),
+    calendarScrollSnap: flag(data.calendarScrollSnap, DEFAULT_PREFERENCES.calendarScrollSnap),
+    restoreSession: flag(data.restoreSession, DEFAULT_PREFERENCES.restoreSession),
+    restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
+    font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
   };
 }
 

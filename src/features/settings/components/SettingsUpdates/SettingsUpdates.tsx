@@ -2,11 +2,11 @@ import { Download, RefreshCw } from "lucide-react";
 
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { useUpdates } from "../../../../app/updates/useUpdates";
-import { Switch } from "../../../../design-system/components";
 
 import { SettingsField } from "../SettingsField";
-import { SettingsSection } from "../SettingsSection";
+import { SettingsSwitch } from "../SettingsSwitch";
 import { getUpdateStatusLabel } from "../../../../app/updates/updatePresentation";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 export function SettingsUpdates() {
   const { preferences, update } = usePreferences();
@@ -23,28 +23,31 @@ export function SettingsUpdates() {
   const canCheck = !busy && state.status !== "ready" && state.status !== "installed";
 
   return (
-    <SettingsSection title="Updates">
-      <SettingsField label="Automatic patches">
-        <Switch
-          aria-label="Automatic patch updates"
-          checked={preferences.automaticPatchUpdates}
-          onCheckedChange={(automaticPatchUpdates) => update({ automaticPatchUpdates })}
-        />
-      </SettingsField>
+    <div className="grid min-w-0 gap-0.5">
+      <SettingsSwitch
+        id={SETTINGS_SEARCH_IDS.automaticPatches}
+        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.automaticPatches].label}
+        accessibleLabel="Automatic patch updates"
+        description={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.automaticPatches].description}
+        checked={preferences.automaticPatchUpdates}
+        onCheckedChange={(automaticPatchUpdates) => update({ automaticPatchUpdates })}
+      />
 
-      <p className="m-0 text-xs text-secondary">Download patch updates automatically.</p>
-
-      <SettingsField label="Release channel">
+      <SettingsField
+        id={SETTINGS_SEARCH_IDS.releaseChannel}
+        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.releaseChannel].label}
+      >
         <span className="text-xs text-secondary">Stable</span>
       </SettingsField>
 
       <button
+        id={SETTINGS_SEARCH_IDS.checkUpdates}
         type="button"
         className="settings-action"
         disabled={!canCheck}
         onClick={() => void updates.check()}
       >
-        <span>Check for updates</span>
+        <span>{SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.checkUpdates].label}</span>
 
         <RefreshCw
           className={`size-icon-sm shrink-0 text-secondary ${
@@ -79,6 +82,6 @@ export function SettingsUpdates() {
           {getUpdateStatusLabel(state)}
         </p>
       )}
-    </SettingsSection>
+    </div>
   );
 }

@@ -3,14 +3,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { clampSidebarWidth, loadSidebarLayout, saveSidebarLayout } from "./sidebarLayout";
 
 import type { SidebarSection } from "./sidebarLayout";
+import type { SettingsSectionId } from "../../features/settings/settingsSections";
 
-export type SidebarPanel =
-  "calendar" | "shortcuts" | "settings" | "changelog" | "accounts" | "conflicts";
+export type SidebarPanel = "calendar" | "settings";
+
+export type OpenSidebarPanel = (panel: SidebarPanel, section?: SettingsSectionId) => void;
 
 export function useSidebarLayout(compact = false) {
   const [layout, setLayout] = useState(loadSidebarLayout);
 
   const [panel, setPanel] = useState<SidebarPanel>("calendar");
+  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>("general");
+  const [settingsDetailOpen, setSettingsDetailOpen] = useState(false);
+  const [settingsNavigationRevision, setSettingsNavigationRevision] = useState(0);
   const [resizing, setResizingState] = useState(false);
   const resizingRef = useRef(false);
 
@@ -19,10 +24,19 @@ export function useSidebarLayout(compact = false) {
     setResizingState(active);
   }, []);
 
-  const openPanel = useCallback(
-    (next: SidebarPanel) => {
+  const openPanel = useCallback<OpenSidebarPanel>(
+    (next, section) => {
       if (resizingRef.current) {
         return;
+      }
+
+      if (next === "settings") {
+        if (section !== undefined) {
+          setSettingsSection(section);
+          setSettingsNavigationRevision((revision) => revision + 1);
+        }
+
+        setSettingsDetailOpen(section !== undefined);
       }
 
       setPanel(next);
@@ -89,6 +103,8 @@ export function useSidebarLayout(compact = false) {
   return {
     layout,
     panel,
+    settingsSection,
+    setSettingsSection,
     resizing,
     setResizing,
     toggle,
@@ -97,6 +113,9 @@ export function useSidebarLayout(compact = false) {
     toggleCalendarGroup,
     openPanel,
     closePanel,
+    settingsDetailOpen,
+    setSettingsDetailOpen,
+    settingsNavigationRevision,
   };
 }
 

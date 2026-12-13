@@ -1,6 +1,7 @@
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { build } from "vite";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { readFontManifest } from "../fonts/generate.mjs";
 
 function isWithin(parent, target) {
   const difference = relative(parent, target);
@@ -103,5 +104,13 @@ export async function inspectFrontendBundle(rootDirectory, report) {
     .filter((item) => item.type === "chunk")
     .flatMap((chunk) => Object.keys(chunk.modules));
 
-  return collectBundledPackageVersions(modules, report, `${rootDirectory}/node_modules`);
+  const fontPackages = readFontManifest(rootDirectory)
+    .fonts.filter((font) => font.package)
+    .map((font) => `${rootDirectory}/node_modules/${font.package}/package.json`);
+
+  return collectBundledPackageVersions(
+    [...modules, ...fontPackages],
+    report,
+    `${rootDirectory}/node_modules`,
+  );
 }

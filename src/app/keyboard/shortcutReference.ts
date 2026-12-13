@@ -1,5 +1,6 @@
 import {
   APPLICATION_SHORTCUTS,
+  SETTINGS_SEARCH_SHORTCUT,
   formatApplicationShortcut,
   isApplePlatform,
 } from "./applicationShortcuts";
@@ -164,11 +165,18 @@ export function getShortcutGroups(
   const applicationGroup: ShortcutReferenceGroup = {
     name: APPLICATION_GROUP,
     context: "application",
-    rows: APPLICATION_SHORTCUTS.map((shortcut) => ({
-      keys: formatApplicationShortcut(shortcut, apple),
-      description: shortcut.description,
-      modes: ["normal", "visual", "visualLine"],
-    })),
+    rows: [
+      ...APPLICATION_SHORTCUTS.map((shortcut): ShortcutReferenceRow => ({
+        keys: formatApplicationShortcut(shortcut, apple),
+        description: shortcut.description,
+        modes: ["normal", "visual", "visualLine"],
+      })),
+      {
+        keys: SETTINGS_SEARCH_SHORTCUT.key,
+        description: SETTINGS_SEARCH_SHORTCUT.description,
+        modes: ["normal", "visual", "visualLine"],
+      },
+    ],
   };
 
   return [

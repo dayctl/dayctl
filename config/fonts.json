@@ -1,0 +1,35 @@
+{
+  "default": "system",
+  "subsets": ["latin", "latin-ext"],
+  "fonts": [
+    { "id": "system", "label": "System Default", "fallback": "sans" },
+    {
+      "id": "inter",
+      "label": "Inter",
+      "fallback": "sans",
+      "family": "Inter Variable",
+      "package": "@fontsource-variable/inter"
+    },
+    {
+      "id": "geist",
+      "label": "Geist",
+      "fallback": "sans",
+      "family": "Geist Variable",
+      "package": "@fontsource-variable/geist"
+    },
+    {
+      "id": "ibm-plex-sans",
+      "label": "IBM Plex Sans",
+      "fallback": "sans",
+      "family": "IBM Plex Sans Variable",
+      "package": "@fontsource-variable/ibm-plex-sans"
+    },
+    {
+      "id": "jetbrains-mono",
+      "label": "JetBrains Mono",
+      "fallback": "mono",
+      "family": "JetBrains Mono Variable",
+      "package": "@fontsource-variable/jetbrains-mono"
+    }
+  ]
+}

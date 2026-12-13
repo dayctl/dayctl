@@ -8,7 +8,7 @@ export function ChangelogPanel({ onBack }: { onBack: () => void }) {
 
   function backToSettings() {
     onBack();
-    requestAnimationFrame(() => document.getElementById("settings-changelog-action")?.focus());
+    requestAnimationFrame(() => document.getElementById("settings-about-changelog")?.focus());
   }
 
   useEffect(() => {

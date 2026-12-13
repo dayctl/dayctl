@@ -1,3 +1,5 @@
+import { FONTS } from "../../design-system/typography/fonts";
+import { DATE_FORMATS } from "../../shared/dateFormat";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import {
@@ -31,6 +33,9 @@ it("uses the current application behavior as defaults", () => {
     calendarZoomMode: "time-grid",
     showWeekNumbers: true,
     calendarScrollSnap: false,
+    restoreSession: false,
+    restoreWindow: false,
+    font: "system",
   });
 });
 
@@ -115,8 +120,18 @@ it("adds date format default to existing preferences and validates stored values
     dateFormat: "DD.MM.YYYY",
   });
   expect(
-    parsePreferences({ version: PREFERENCES_VERSION, dateFormat: "MM/DD/YYYY" }).dateFormat,
-  ).toBe("DD.MM.YYYY");
+    parsePreferences({
+      version: PREFERENCES_VERSION,
+      dateFormat: "MM/DD/YYYY",
+    }).dateFormat,
+  ).toBe("MM/DD/YYYY");
+
+  expect(
+    parsePreferences({
+      version: PREFERENCES_VERSION,
+      dateFormat: "DD-YY-MM",
+    }).dateFormat,
+  ).toBe(DEFAULT_PREFERENCES.dateFormat);
 });
 
 it("preserves disabled automatic patch updates", () => {
@@ -156,3 +171,35 @@ it("defaults calendar navigation preferences for old records and rejects malform
     calendarScrollSnap: false,
   });
 });
+
+it.each(DATE_FORMATS)("keeps the stored %s date format", (dateFormat) => {
+  expect(parsePreferences({ version: PREFERENCES_VERSION, dateFormat }).dateFormat).toBe(
+    dateFormat,
+  );
+});
+
+it("adds disabled restoration to preferences from 0.2.0 without dropping settings", () => {
+  expect(parsePreferences({ version: PREFERENCES_VERSION, timeFormat: "12h" })).toMatchObject({
+    timeFormat: "12h",
+    restoreSession: false,
+    restoreWindow: false,
+  });
+});
+
+it.each(["restoreSession", "restoreWindow"] as const)("validates %s", (key) => {
+  expect(parsePreferences({ version: PREFERENCES_VERSION, [key]: true })[key]).toBe(true);
+  expect(parsePreferences({ version: PREFERENCES_VERSION, [key]: "true" })[key]).toBe(false);
+});
+
+it.each(FONTS.map((font) => font.id))("keeps the stored %s font", (font) => {
+  expect(parsePreferences({ version: PREFERENCES_VERSION, font }).font).toBe(font);
+});
+
+it.each([undefined, "comic", 7, "Inter"])(
+  "replaces the font %s without losing settings",
+  (font) => {
+    expect(
+      parsePreferences({ version: PREFERENCES_VERSION, appearance: "dark", font }),
+    ).toMatchObject({ appearance: "dark", font: "system" });
+  },
+);

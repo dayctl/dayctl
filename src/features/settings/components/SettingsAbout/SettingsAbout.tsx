@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { getAppInfo } from "../../../../platform/tauri/appInfo";
 import type { AppInfo } from "../../../../platform/tauri/appInfo";
 import { REPOSITORY_URL, openRepository } from "../../../../platform/tauri/repository";
-import { SettingsSection } from "../SettingsSection";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 export function SettingsAbout({ onOpenChangelog }: { onOpenChangelog: () => void }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -36,7 +36,7 @@ export function SettingsAbout({ onOpenChangelog }: { onOpenChangelog: () => void
   }
 
   return (
-    <SettingsSection title="About">
+    <div className="grid min-w-0 gap-0.5">
       <div className="grid gap-1">
         <p className="m-0 text-sm font-medium text-primary">Yellowey</p>
 
@@ -46,28 +46,29 @@ export function SettingsAbout({ onOpenChangelog }: { onOpenChangelog: () => void
       </div>
 
       <a
+        id={SETTINGS_SEARCH_IDS.repository}
         className="settings-action no-underline"
         href={REPOSITORY_URL}
         target="_blank"
         rel="noreferrer noopener"
         onClick={(event) => void handleClick(event)}
       >
-        <span>GitHub repository</span>
+        <span>{SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.repository].label}</span>
 
         <ArrowUpRight className="size-icon-sm shrink-0 text-secondary" aria-hidden="true" />
       </a>
 
       <button
-        id="settings-changelog-action"
+        id={SETTINGS_SEARCH_IDS.changelog}
         type="button"
         className="settings-action"
         onClick={onOpenChangelog}
       >
-        <span>Changelog</span>
+        <span>{SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.changelog].label}</span>
         <span className="text-secondary" aria-hidden="true">
           ›
         </span>
       </button>
-    </SettingsSection>
+    </div>
   );
 }

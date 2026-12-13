@@ -10,6 +10,15 @@ export const allowedLicenses = new Set([
   "BlueOak-1.0.0",
 ]);
 
+const fontExceptions = new Map(
+  [
+    ["@fontsource-variable/geist", "5.3.1"],
+    ["@fontsource-variable/ibm-plex-sans", "5.3.1"],
+    ["@fontsource-variable/inter", "5.3.1"],
+    ["@fontsource-variable/jetbrains-mono", "5.3.1"],
+  ].map(([name, version]) => [name, { license: "OFL-1.1", versions: new Set([version]) }]),
+);
+
 const developmentExceptions = new Map(
   [
     ["caniuse-lite", "CC-BY-4.0", ["1.0.30001829"]],
@@ -46,12 +55,10 @@ export function isLicenseAllowed(name, license, production, version) {
     return true;
   }
 
-  const exception = developmentExceptions.get(name);
+  const exception =
+    fontExceptions.get(name) ?? (production ? undefined : developmentExceptions.get(name));
 
   return (
-    !production &&
-    exception?.license === license &&
-    typeof version === "string" &&
-    exception.versions.has(version)
+    exception?.license === license && typeof version === "string" && exception.versions.has(version)
   );
 }

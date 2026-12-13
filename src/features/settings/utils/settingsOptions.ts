@@ -1,8 +1,10 @@
+import { FONTS } from "../../../design-system/typography/fonts";
 import type { SelectItem } from "../../../design-system/components/Select/Select";
 import { EVENT_DURATIONS, STARTUP_VIEWS } from "../../../app/preferences/preferences";
 import { DATE_FORMATS } from "../../../shared/dateFormat";
 import type {
   Appearance,
+  CalendarZoomMode,
   EventDuration,
   FirstDayOfWeek,
   StartupView,
@@ -23,6 +25,16 @@ export const FIRST_DAY_OPTIONS: readonly SelectItem<FirstDayOfWeek>[] = [
 export const TIME_FORMAT_OPTIONS: readonly SelectItem<TimeFormat>[] = [
   { value: "24h", label: "24-hour" },
   { value: "12h", label: "12-hour" },
+];
+
+export const FONT_OPTIONS: readonly SelectItem<string>[] = FONTS.map(({ id, label }) => ({
+  value: id,
+  label,
+}));
+
+export const CALENDAR_ZOOM_OPTIONS: readonly SelectItem<CalendarZoomMode>[] = [
+  { value: "time-grid", label: "Time grid zoom" },
+  { value: "semantic", label: "Switch calendar views" },
 ];
 
 export const DATE_FORMAT_OPTIONS = DATE_FORMATS.map((value) => ({ value, label: value }));

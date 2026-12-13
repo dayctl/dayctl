@@ -24,6 +24,11 @@ export const CALENDAR_SHORTCUT: ApplicationShortcut = {
   description: "Open calendar",
 };
 
+export const SETTINGS_SEARCH_SHORTCUT = {
+  key: "/",
+  description: "Search settings",
+} as const;
+
 export const APPLICATION_SHORTCUTS: readonly ApplicationShortcut[] = [
   SETTINGS_SHORTCUT,
   SEARCH_SHORTCUT,

@@ -96,6 +96,7 @@ function CalendarScreenContent({
       >
         <AppShell
           sidebarLayout={sidebar}
+          sidebarWorkspace={sidebar.panel === "settings"}
           sidebarResizeDisabled={manipulating || Boolean(reschedule.pending)}
           sidebarToggleDisabled={sidebarBusy}
           sidebarToggleHint={vimEnabled ? "b" : undefined}
@@ -136,12 +137,15 @@ function CalendarScreenContent({
             )
           }
           page={
-            compact && sidebar.panel !== "calendar" ? (
+            compact && sidebar.panel === "settings" ? (
               <CalendarPanelContent
-                panel={sidebar.panel}
+                settingsSection={sidebar.settingsSection}
+                settingsDetailOpen={sidebar.settingsDetailOpen}
+                settingsNavigationRevision={sidebar.settingsNavigationRevision}
+                onSettingsSectionChange={sidebar.setSettingsSection}
+                onSettingsDetailOpenChange={sidebar.setSettingsDetailOpen}
                 conflictRepository={conflictRepository}
                 onBack={sidebar.closePanel}
-                onOpenPanel={sidebar.openPanel}
               />
             ) : undefined
           }

@@ -11,9 +11,9 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
 
   return (
     <section className="settings-section" aria-labelledby={id}>
-      <h3 id={id} className="settings-section__heading">
+      <h4 id={id} className="settings-section__heading">
         {title}
-      </h3>
+      </h4>
 
       <div className="settings-section__content">{children}</div>
     </section>

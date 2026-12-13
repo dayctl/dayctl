@@ -9,6 +9,8 @@ pub mod providers;
 #[cfg_attr(not(test), allow(dead_code))]
 mod recurrence;
 mod sync;
+#[cfg(desktop)]
+mod window_state;
 
 use std::sync::Arc;
 
@@ -45,6 +47,9 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             fill_safe_areas(app)?;
 
+            #[cfg(desktop)]
+            restore_window(app)?;
+
             scheduler.start();
 
             Ok(())
@@ -54,6 +59,9 @@ pub fn run() {
                 return;
             }
 
+            #[cfg(desktop)]
+            track_window(window, event);
+
             if let tauri::WindowEvent::Focused(focused) = event
                 && let Some(scheduler) = window.try_state::<Arc<sync::SyncScheduler>>()
             {
@@ -62,6 +70,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info::get_app_info,
+            commands::login_item::login_item_status,
+            commands::login_item::set_login_item,
+            #[cfg(desktop)]
+            window_state::set_window_restore,
             commands::app_info::restart_application,
             commands::app_info::acknowledge_native_quit,
             commands::app_info::quit_application,
@@ -97,12 +109,48 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
     app.run(|app_handle, event| {
-        if matches!(event, tauri::RunEvent::Exit)
-            && let Some(scheduler) = app_handle.try_state::<Arc<sync::SyncScheduler>>()
-        {
-            scheduler.shutdown();
+        if matches!(event, tauri::RunEvent::Exit) {
+            #[cfg(desktop)]
+            if let Some(store) = app_handle.try_state::<window_state::WindowStateStore>() {
+                let _ = store.save();
+            }
+            if let Some(scheduler) = app_handle.try_state::<Arc<sync::SyncScheduler>>() {
+                scheduler.shutdown();
+            }
         }
     });
+}
+
+#[cfg(desktop)]
+fn restore_window(app: &tauri::App) -> tauri::Result<()> {
+    let path = app.path().app_config_dir()?.join(window_state::FILE_NAME);
+    let store = window_state::WindowStateStore::open(path);
+
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window_state::restore(&window, &store);
+    }
+    app.manage(store);
+
+    Ok(())
+}
+
+#[cfg(desktop)]
+fn track_window(window: &tauri::Window, event: &tauri::WindowEvent) {
+    let Some(store) = window.try_state::<window_state::WindowStateStore>() else {
+        return;
+    };
+
+    match event {
+        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
+            if let Some(main) = window.get_webview_window("main") {
+                window_state::observe(&main, &store);
+            }
+        }
+        tauri::WindowEvent::CloseRequested { .. } => {
+            let _ = store.save();
+        }
+        _ => {}
+    }
 }
 
 #[cfg(target_os = "ios")]

@@ -1,0 +1,106 @@
+.settings-shortcuts {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.settings-shortcuts__group {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.settings-shortcuts__heading {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.settings-shortcuts__list {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  margin: 0;
+}
+
+.settings-shortcuts__row {
+  display: grid;
+  min-width: 0;
+  min-height: 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+.settings-shortcuts__description {
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.settings-shortcuts__binding {
+  min-width: 0;
+  margin: 0;
+  text-align: end;
+}
+
+.settings-shortcuts__key {
+  color: var(--text-primary);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.settings-shortcuts__mode {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-shortcuts__row[data-command] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.settings-shortcuts__row[data-command] .settings-shortcuts__binding {
+  text-align: start;
+}
+
+.settings-shortcuts__note {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+}
+
+@container settings (max-width: 205px) {
+  .settings-shortcuts__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .settings-shortcuts__binding {
+    text-align: start;
+  }
+}
+
+@media (pointer: coarse) {
+  .settings-shortcuts__row {
+    min-height: 32px;
+  }
+
+  .settings-shortcuts__description,
+  .settings-shortcuts__key {
+    font-size: var(--font-size-sm);
+  }
+}

@@ -79,3 +79,15 @@ describe("license policy", () => {
     },
   );
 });
+
+describe("bundled font licenses", () => {
+  it("allows the pinned font packages under OFL", () => {
+    expect(isLicenseAllowed("@fontsource-variable/inter", "OFL-1.1", true, "5.3.1")).toBe(true);
+  });
+
+  it("rejects OFL elsewhere and unreviewed versions", () => {
+    expect(isLicenseAllowed("other-font", "OFL-1.1", true, "1.0.0")).toBe(false);
+    expect(isLicenseAllowed("@fontsource-variable/inter", "OFL-1.1", true, "9.9.9")).toBe(false);
+    expect(isLicenseAllowed("@fontsource-variable/inter", "MPL-2.0", true, "5.3.1")).toBe(false);
+  });
+});

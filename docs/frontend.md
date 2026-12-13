@@ -14,7 +14,7 @@ src/
 │   ├── application-info/
 │   ├── calendar/         CalendarScreen, components, hooks, utils, calendar.types.ts
 │   ├── events/           components, hooks, utils, event.types.ts
-│   └── settings/         SettingsPanel and its sections
+│   └── settings/         SettingsPanel, section definitions and section content
 ├── platform/tauri/       Tauri command and event wrappers
 └── shared/               date primitives, formatters, media query hook
 ```
@@ -131,7 +131,7 @@ Three layers, so the engine stays testable and free of calendar logic.
 2. `app/keyboard/keybindings.ts` is the one binding registry (`KEY_BINDINGS`): keys, modes, command, group, description, `countable`, `repeatable`, `hint`. The status bar hints, the shortcut reference (`shortcutReference.ts`) and the view selector shortcuts all derive from it. A test fails on a duplicate sequence in one mode or on a sequence that is the strict prefix of another.
 3. `app/keyboard/useKeyboard.ts` registers one `keydown` listener for the life of the component and reads commands, mode and enabled state from a ref, so React state changes never re-register it or leave a stale closure. Commands are called directly with `execute(count)`; no synthetic events.
 
-The listener ignores events that are `defaultPrevented`, composing (`isComposing`, keyCode 229), carry Ctrl, Meta or Alt, or target editable fields, comboboxes, listboxes, menus, links, `[data-keyboard-ignore]` and dialogs without `data-keyboard-commands`. Window blur and focus changes clear pending input; so does a change of mode. While Vim mode is off only Escape is processed. While a pointer manipulation owns the interaction every binding is off and Escape stays with the gesture owner.
+The listener ignores events that are `defaultPrevented`, composing (`isComposing`, keyCode 229), carry Ctrl, Meta or Alt, or target editable fields, comboboxes, listboxes, menus, links, `[data-keyboard-ignore]`, `[data-keyboard-isolated]` (every key except Escape) and dialogs without `data-keyboard-commands`. Window blur and focus changes clear pending input; so does a change of mode. While Vim mode is off only Escape is processed. While a pointer manipulation owns the interaction every binding is off and Escape stays with the gesture owner.
 
 The event editor uses the same `resolveKey` engine with its own bindings and pending state. In Normal mode `ga` toggles All day; a standalone `a` still appends; `:` opens the editor command line. The sequence clears on timeout, focus change (including portaled controls), window blur, mode changes, save, close, and reopen. Radix owns Escape dispatch for the editor surface: it cancels a pending sequence first, then performs at most one editor transition. Before a timed-to-all-day change can unmount time inputs, the editor validates those inputs; invalid drafts remain visible and block the toggle. When valid, focus moves to the All day switch before time controls disappear.
 
@@ -155,7 +155,7 @@ The cursor is the selected date from `useCalendarNavigation` plus a snapped minu
 - Undo (`u`): `useEventReschedule.undo`, only while the reschedule notice is visible (8 seconds, or until dismissed or replaced). The stale-event and pending-save guards are unchanged. Creation, deletion and edits have no undo.
 - Command line (`:`): `CalendarCommandLine` in the status bar, parsed by `parseCommandLine` against an explicit table (`today`, `goto YYYY-MM-DD`, `day`, `week`, `month`, `view 2–6`, `new`, `sidebar`, `help`). Nothing is evaluated. Tab completes, arrows pick a suggestion, Enter runs, Escape cancels.
 - Sidebar (`b`, `:sidebar`): `sidebar.toggle` calls the persisted layout toggle and is disabled on compact layouts, during a manipulation, during a sidebar resize and while a save is pending.
-- Escape precedence (`event.escape`): active manipulation (gesture owner) → open overlay → command line (the input consumes its own Escape) → Visual selection → event focus scope → selected event → Settings or Shortcuts panel. A sidebar resize session also cancels on Escape (capture listener) and then ignores the panel.
+- Escape precedence (`event.escape`): active manipulation (gesture owner) → open overlay → command line (the input consumes its own Escape) → Visual selection → event focus scope → selected event → Settings panel. Settings Search consumes Escape only when its query is nonempty; an empty query follows the regular Settings behavior. A sidebar resize session also cancels on Escape (capture listener) and then ignores the panel.
 - Future user-defined bindings must resolve to registered `CommandId` values and pass a mode-aware conflict check (no duplicate sequence in one mode, no sequence that is a strict prefix of another) before they reach `resolveKey`. The shipped configuration is static.
 
 ### Application commands and shortcuts
@@ -179,21 +179,49 @@ The toolbar action is available on desktop and compact layouts; Cmd/Ctrl+K uses 
 | Preference       | Values                                  | Default    |
 | ---------------- | --------------------------------------- | ---------- |
 | `appearance`     | system, light, dark                     | system     |
-| `startupView`    | day, 2–6 days, week, month, last        | month      |
+| `startupView`    | day, 2–6 days, week, month, last        | last       |
 | `lastView`       | any view (written on every view change) | month      |
 | `firstDayOfWeek` | monday, sunday                          | monday     |
 | `timeFormat`     | 24h, 12h                                | 24h        |
-| `dateFormat`     | DD.MM.YYYY, YYYY-MM-DD                  | DD.MM.YYYY |
+| `dateFormat`     | nine numeric formats, see Dates         | DD.MM.YYYY |
 | `eventDuration`  | 15, 30, 60, 90, 120 minutes             | 60         |
 | `vimEnabled`     | boolean                                 | true       |
+| `restoreSession` | boolean                                 | false      |
+| `restoreWindow`  | boolean                                 | false      |
+| `font`           | an id in `config/fonts.json`            | system     |
 
 Sidebar width, collapsed state and section expansion keep their own key (`yellowey.sidebar.v1`); the selected sidebar panel is session state only.
 
-Consumers: `useWeekStart` feeds `startOfWeek`, `getMonthDays`, `getMonthGridDays`, `getVisibleDays`, `getPeriodPages` and the date pickers. `useDateFormat` drives user-facing complete dates through `shared/dateFormat.ts`; design-system date controls receive the format as a prop and never read preferences. Existing date-only preferences default missing values without a schema migration. Stored date-only values remain ISO `YYYY-MM-DD`, local date and time values remain wall-clock values, and absolute timestamps retain their timezone semantics. Formatting date-only values uses their numeric components without UTC conversion. `useTimeFormat` feeds `formatClockMinute` and `formatClockTime` for display only; `formatMinute` stays the 24-hour internal form value and `TimePicker` takes a `format` prop with explicit AM and PM conversion. `eventDuration` is the third argument of `createEventDraft`; selections, pasted drafts and all-day ranges are unaffected. `vimEnabled` disables the engine, drops Visual selection, event focus scope and the command line. `appearance` is applied as `data-theme` on the document root by the provider only.
+Consumers: `useWeekStart` feeds `startOfWeek`, `getMonthDays`, `getMonthGridDays`, `getVisibleDays`, `getPeriodPages` and the date pickers. `useDateFormat` drives user-facing complete dates through `shared/dateFormat.ts`; design-system date controls receive the format as a prop and never read preferences. Existing date-only preferences default missing values without a schema migration. Stored date-only values remain ISO `YYYY-MM-DD`, local date and time values remain wall-clock values, and absolute timestamps retain their timezone semantics. Formatting date-only values uses their numeric components without UTC conversion. `useTimeFormat` feeds `formatClockMinute` and `formatClockTime` for display only; `formatMinute` stays the 24-hour internal form value and `TimePicker` takes a `format` prop with explicit AM and PM conversion. `eventDuration` is the third argument of `createEventDraft`; selections, pasted drafts and all-day ranges are unaffected. `vimEnabled` disables the engine, drops Visual selection, event focus scope and the command line. `appearance` is applied as `data-theme` and `font` as `data-font` on the document root by the provider only; see [typography](design-system.md#typography).
+
+## Restoration and system settings
+
+Four kinds of state are kept apart:
+
+| State              | Owner                                          | Storage                         |
+| ------------------ | ---------------------------------------------- | ------------------------------- |
+| Preferences        | `app/preferences`                              | `yellowey.preferences.v1`       |
+| Last selected date | `app/session`                                  | `yellowey.session.v1`           |
+| Window geometry    | `src-tauri/src/window_state`                   | `window-state.json`, config dir |
+| Login item         | macOS, read through `platform/tauri/loginItem` | none in the application         |
+
+With `restoreSession` on, the calendar starts on the stored date in the startup view; otherwise, and for a missing or invalid value, on today. The date is written 500 ms after the last change and when the window loses focus or closes. Nothing else about the session is stored.
+
+Window geometry is captured and applied natively while restoration is on; turning it off deletes it and leaves the open window as it is. On launch the window is moved onto the monitor it overlaps most (the primary one if none) and clamped to its work area; maximized and fullscreen are reapplied. `useWindowRestoreSync` passes the preference to the native layer at startup, so both copies agree.
+
+Launch at login uses `SMAppService.mainApp` (macOS 13 or later). The registration state is read when Settings opens and when the window regains focus, and changes only on the user's action. A registration that awaits approval in System Settings shows as off with an explanation. Both desktop controls are hidden on iOS and in the browser.
 
 ## Sidebar panels
 
-`useSidebarLayout` exposes `panel`: `calendar`, `shortcuts`, `settings`, `changelog`, `accounts` or `conflicts`. `AppShell` stays generic: it renders the `sidebar` slot, a `page` slot and a `statusbarActive` flag. On desktop `CalendarSidebarPanels` swaps the contents of the sidebar and renders the footer navigation; opening a panel expands a collapsed sidebar. Below the compact breakpoint the sidebar is not rendered; the same `CalendarPanelContent` fills the `page` slot (a non-modal layer over the workspace, which stays mounted and `inert`) and `openPanel` leaves the persisted layout alone. The shortcut reference remains reachable from Keyboard shortcuts in Settings and the Vim help command on compact layouts. Conflict review is entered from an account's unresolved-conflict action and returns to Accounts. Changelog Back returns to Settings. Escape returns to the calendar and focus `#main-content` if focus was lost.
+`useSidebarLayout` exposes `panel` (`calendar` or `settings`) and `settingsSection`, both session state only. `AppShell` stays generic: it renders the `sidebar` slot, a `page` slot, and the `sidebarWorkspace` and `statusbarActive` flags. On desktop `CalendarSidebarPanels` swaps the contents of the sidebar and renders the footer navigation; opening a panel expands a collapsed sidebar. Below the compact breakpoint the sidebar is not rendered; the same `CalendarPanelContent` fills the `page` slot (a non-modal layer over the workspace, which stays mounted and `inert`) and `openPanel` leaves the persisted layout alone. Escape returns to the calendar and focuses `#main-content` if focus was lost.
+
+### Settings
+
+`features/settings/settingsSections.ts` is the typed list of sections. `SettingsPanel` owns the layout: section navigation beside the content of the selected section, which scrolls independently. When the panel is narrower than 440px (a container query) it shows the section list and the section as separate pages. While Settings is open the sidebar is widened without changing the persisted sidebar width (see [design system](design-system.md#responsive-thresholds)) and cannot be resized.
+
+The search field spans the Settings workspace and indexes static control metadata and the complete generated shortcut reference without mounting inactive sections or reading account data. Results are filtered by platform and update availability. Selecting a result opens its section, scrolls to the control, focuses it without changing its value and highlights it briefly. The Updates section is listed only where updates are supported. Changelog (from About) and conflict review (from an account's unresolved-conflict action) replace the section content and return to it. Keyboard shortcuts opens Settings → Keyboard.
+
+The panel is marked `data-keyboard-isolated`: calendar bindings, hint sessions and count prefixes ignore keys from inside it, while Escape, native keyboard navigation and application shortcuts keep working. Search and its results also stop application shortcut dispatch while focused, preventing typed or navigated search input from invoking a calendar command.
 
 On macOS, `tauri.macos.conf.json` supplies the overlay title bar and native traffic-light position. `AppShell` reserves their area and provides a noninteractive drag region; the expanded sidebar and collapsed toolbar state each expose one sidebar toggle. The `macos-window-drag` capability grants only `core:window:allow-start-dragging` to the main window on macOS. Base and iOS window configuration keep the normal decorated title bar and safe-area layout.
 
@@ -217,7 +245,7 @@ macOS only (`#[cfg(target_os = "macos")]`, `src-tauri/src/menu.rs`), built with 
 
 ## Dates
 
-- `shared/dateFormat.ts` owns typed display and strict parsing for DD.MM.YYYY and YYYY-MM-DD. UI preferences choose display only; persisted date-only contracts stay ISO.
+- `shared/dateFormat.ts` owns `DATE_FORMATS` (DD, MM and YYYY in day-first, month-first or year-first order, joined by `.`, `/` or `-`), display and strict parsing. Parsing accepts only the selected order and separator and never rolls a date over. The date picker pads single-digit days and months before parsing, except for YYYY-MM-DD. It also always accepts `YYYY-MM-DD`, and under that format a dotted date whose day and month order is not ambiguous. Preferences affect display and typed input only; stored dates, IPC and provider payloads stay ISO, and `:goto` takes `YYYY-MM-DD`.
 - `shared/calendarDate.ts`: local calendar-day arithmetic.
 - `shared/dateKeys.ts`: keyboard movement in date grids.
 - `events/utils/eventDate.ts`: timestamp validation, wall-clock to ISO (rejects DST gaps and overlaps), UTC date-only arithmetic.

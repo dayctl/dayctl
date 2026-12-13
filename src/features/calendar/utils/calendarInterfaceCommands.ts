@@ -1,5 +1,5 @@
 import type { CommandRegistry } from "../../../app/commands/command.types";
-import type { SidebarPanel } from "../../../app/layouts/useSidebarLayout";
+import type { OpenSidebarPanel } from "../../../app/layouts/useSidebarLayout";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 import type { useVisualSelection } from "../hooks/useVisualSelection";
 import { selectionToDraft } from "./calendarSelection";
@@ -16,7 +16,7 @@ interface InterfaceCommandContext {
   sidebarEnabled: boolean;
   toggleSidebar: () => void;
   openCommandLine: () => void;
-  onOpenPanel: (panel: SidebarPanel) => void;
+  onOpenPanel: OpenSidebarPanel;
 }
 
 export function createEscapeCommand({
@@ -113,7 +113,7 @@ export function createInterfaceCommands({
     "help.open": {
       label: "Keyboard shortcuts",
       enabled: panelsAvailable,
-      execute: () => onOpenPanel("shortcuts"),
+      execute: () => onOpenPanel("settings", "keyboard"),
     },
     "calendar.open": {
       label: "Open calendar",

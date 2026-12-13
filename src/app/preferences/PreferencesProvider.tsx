@@ -3,12 +3,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
 import { parseVisibleHours } from "./visibleHours";
+import { applyFont } from "../../design-system/typography/applyFont";
 
 import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from "./preferences";
 import type { Preferences } from "./preferences";
@@ -69,6 +71,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = preferences.appearance;
   }, [preferences.appearance]);
+
+  useLayoutEffect(() => applyFont(preferences.font), [preferences.font]);
 
   const value = useMemo(() => ({ preferences, update }), [preferences, update]);
 

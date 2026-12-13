@@ -61,7 +61,7 @@ export function useKeyboard({
         event.keyCode === 229 ||
         current.mode === "insert" ||
         current.mode === "command" ||
-        isVimIgnoredTarget(event.target, "") ||
+        isVimIgnoredTarget(event.target, token === "Escape" ? token : "") ||
         (!current.enabled && token !== "Escape")
       ) {
         if (state !== INITIAL_KEY_STATE) {

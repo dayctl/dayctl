@@ -3,7 +3,7 @@ import { useId } from "react";
 
 import type { WeekStart } from "../../../shared/calendarDate";
 import type { DateFormat } from "../../../shared/dateFormat";
-import { formatCalendarDate } from "../../../shared/dateFormat";
+import { DEFAULT_DATE_FORMAT, formatCalendarDate } from "../../../shared/dateFormat";
 
 import { DatePickerContent } from "./DatePickerContent";
 import { DatePickerTrigger } from "./DatePickerTrigger";
@@ -48,7 +48,7 @@ export function DatePicker({
   weekStart,
   className,
   displayValue,
-  dateFormat = "DD.MM.YYYY",
+  dateFormat = DEFAULT_DATE_FORMAT,
   inputLocked = false,
   openOnEnter = false,
   preserveDraftOnEscape = false,

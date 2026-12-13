@@ -2,12 +2,13 @@ import { availableParallelism } from "node:os";
 import { configDefaults, defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { fontsPlugin } from "./scripts/fonts/fontsPlugin.mjs";
 import { changelogPlugin } from "./scripts/release/changelogPlugin.mjs";
 
 const calendarIntegrationTests = "src/features/calendar/*.test.tsx";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), changelogPlugin(".")],
+  plugins: [react(), tailwindcss(), changelogPlugin("."), fontsPlugin(".")],
   test: {
     environment: "jsdom",
     setupFiles: "./src/test.setup.ts",

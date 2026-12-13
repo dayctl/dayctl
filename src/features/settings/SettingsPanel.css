@@ -1,3 +1,240 @@
+.settings-panel {
+  container: preferences / inline-size;
+
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.settings-panel__columns {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: 176px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.settings-panel:has(.settings-panel__results) .settings-panel__columns {
+  display: none;
+}
+
+.settings-panel__search-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 16px;
+  margin-bottom: 10px;
+}
+
+.settings-panel__search-icon {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 26px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.settings-panel__search-hint {
+  position: absolute;
+  inset-inline-end: 26px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--ds-radius-control);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.settings-panel__search-wrap:has(.settings-panel__search-hint) input {
+  padding-inline-end: 36px;
+}
+
+.settings-panel__search-wrap:focus-within .settings-panel__search-hint {
+  visibility: hidden;
+}
+
+@media (pointer: coarse) {
+  .settings-panel__search-hint {
+    display: none;
+  }
+}
+
+.settings-panel__search-wrap input {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: 30px;
+}
+
+.settings-panel__search-wrap input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.settings-panel__results {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 16px;
+}
+
+.settings-panel__result-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-panel__result {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  padding: 5px 8px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-panel__result:hover,
+.settings-panel__result[aria-current="true"],
+.settings-panel__result:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.settings-panel__result-main {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.settings-panel__result-label,
+.settings-panel__result-location {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-panel__result-label {
+  font-size: 13px;
+}
+
+.settings-panel__result-location,
+.settings-panel__empty {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-panel__result-binding {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.settings-panel__empty {
+  margin: 8px;
+}
+
+.settings-search-target {
+  border-radius: var(--ds-radius-control);
+  background: var(--accent-subtle);
+  transition: background-color 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-search-target {
+    transition: none;
+  }
+}
+
+.settings-panel__navigation {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--border);
+  padding: 4px 8px 16px;
+}
+
+.settings-panel__navigation-item {
+  display: flex;
+  min-height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  padding: 0 8px;
+
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+}
+
+.settings-panel__navigation-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.settings-panel__navigation-item:focus-visible {
+  background: var(--focus-background);
+  color: var(--text-primary);
+}
+
+.settings-panel__navigation-item[aria-current="page"] {
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.settings-panel__content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.settings-panel__heading {
+  display: flex;
+  min-height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 16px;
+}
+
+.settings-panel__heading .settings-panel__back {
+  display: none;
+}
+
 .settings-panel__body {
   container: settings / inline-size;
 
@@ -8,7 +245,32 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 
-  padding: 4px 12px 16px;
+  padding: 4px 16px 16px;
+}
+
+@container preferences (width < 440px) {
+  .settings-panel__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-panel__navigation {
+    border-inline-end: 0;
+  }
+
+  .settings-panel[data-view="list"] .settings-panel__content,
+  .settings-panel[data-view="detail"] .settings-panel__navigation,
+  .settings-panel[data-view="detail"] .settings-panel__header {
+    display: none;
+  }
+
+  .settings-panel__heading {
+    min-height: var(--toolbar-height);
+    padding-inline: 8px;
+  }
+
+  .settings-panel__heading .settings-panel__back {
+    display: inline-flex;
+  }
 }
 
 .settings-section {
@@ -61,7 +323,7 @@
 .settings-field__control {
   display: flex;
   min-width: 0;
-  max-width: 132px;
+  max-width: clamp(132px, 60cqi, 200px);
   align-items: center;
   justify-content: flex-end;
 }
@@ -94,6 +356,18 @@
 
 .settings-field__control > [role="combobox"] > span:last-child {
   flex-shrink: 0;
+}
+
+.settings-field__description {
+  grid-column: 1 / -1;
+  margin: -6px 0 6px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.settings-field__description.text-danger {
+  color: var(--status-danger);
 }
 
 .settings-action {
@@ -148,7 +422,8 @@
 
 @media (pointer: coarse) {
   .settings-field,
-  .settings-action {
+  .settings-action,
+  .settings-panel__navigation-item {
     min-height: 44px;
   }
 

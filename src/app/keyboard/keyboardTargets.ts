@@ -19,14 +19,27 @@ const VIM_TARGETS = [...TEXT_TARGETS, "a[href]", '[role="combobox"]', ...BLOCKIN
 const APPLICATION_TARGETS = [...TEXT_TARGETS, ...BLOCKING_TARGETS].join(",");
 const ACTIVATABLE_TARGETS = 'button, [role="button"], [role="switch"], [role="checkbox"], summary';
 
+const SETTINGS_SEARCH_TARGETS = [...TEXT_TARGETS, ...BLOCKING_TARGETS, '[role="combobox"]'].join(
+  ",",
+);
+
+export function isSettingsSearchIgnoredTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(SETTINGS_SEARCH_TARGETS) !== null;
+}
+
 export function isVimIgnoredTarget(target: EventTarget | null, token: string): boolean {
   return (
     target instanceof Element &&
     (target.closest(VIM_TARGETS) !== null ||
+      (token !== "Escape" && target.closest("[data-keyboard-isolated]") !== null) ||
       (token === "Enter" && target.closest(ACTIVATABLE_TARGETS) !== null))
   );
 }
 
 export function isApplicationIgnoredTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest(APPLICATION_TARGETS) !== null;
+  return (
+    target instanceof Element &&
+    (target.closest(APPLICATION_TARGETS) !== null ||
+      target.closest("[data-settings-search]") !== null)
+  );
 }

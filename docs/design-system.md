@@ -6,6 +6,16 @@
 
 The system theme follows `prefers-color-scheme`. The `appearance` preference sets `data-theme="light"`, `"dark"`, or `"system"` on the document root; nothing else writes it. System remains the application default, and native form controls use the matching `color-scheme`.
 
+## Typography
+
+`config/fonts.json` is the one list of interface fonts: the default, the bundled subsets, and per font its `id`, `label`, `fallback` (`sans` or `mono`) and, for a bundled font, `family` and npm `package`. `design-system/typography/fonts.ts` exposes it to the application; `scripts/fonts` validates it and generates the `@font-face` rules and `data-font` selectors as the virtual module `virtual:yellowey-fonts.css`, so nothing generated is committed. An invalid manifest or a missing asset fails the build and tests.
+
+`tokens.css` holds the system stacks (`--font-family-system-sans`, `--font-family-system-mono`); `--font-family-sans` and `--font-family-mono` are what components use. A selected font replaces the sans token. JetBrains Mono, a `mono` font, replaces both, so command input and shortcut notation stay monospace under every choice.
+
+Bundled fonts are variable WOFF2 files with Latin and Latin Extended coverage, normal style only; the interface uses no italics. Other glyphs fall back to the system. Faces use `font-display: block`, and `applyFont` switches `data-font` only after the next font has loaded, ignoring a superseded choice. Only the selected font is requested.
+
+Adding a font takes a manifest entry, an exact-version dependency and a reviewed entry in `scripts/licenses/policy.mjs`. Font identifiers are plain strings, so a later source of definitions does not change preferences or settings.
+
 ## Components and interactions
 
 Use the typed components in `src/design-system/components`. Editable fields use the shared `ds-field` convention: no resting border, a distinct neutral background on keyboard focus, semantic invalid and disabled states, and a forced-colors focus fallback. Use `data-field-variant="inline"` for transparent property controls; standalone fields use the muted surface. Keep variants and sizes in shared component classes, and retain Radix for keyboard-managed controls and anchored popovers.
@@ -49,7 +59,9 @@ The `compact:` variant covers narrow (`<= 768px`) and short (`<= 500px` high) vi
 
 ## Responsive thresholds
 
-Compact is `width <= 768px` or `height <= 500px`. It appears in the `compact` variant (`global.css`), `shared/useCompactLayout.ts` and `AppShell.css`; change them together. Calendar density follows the calendar container (`600px`). Compact layouts show a 56px create button at the bottom right and reserve 80px of scroll space under content.
+Compact is `width <= 768px` or `height <= 500px`. It appears in the `compact` variant (`global.css`), `shared/useCompactLayout.ts` and `AppShell.css`; change them together. Calendar density follows the calendar container (`600px`). While Settings is open the sidebar is 520px from 1100px window width. Narrower windows keep the sidebar width, so Settings shows one page at a time and the calendar keeps its room.
+
+Compact layouts show a 56px create button at the bottom right and reserve 80px of scroll space under content.
 
 ## Calendar views and gestures
 
@@ -91,9 +103,9 @@ Ordinary component layout, spacing, type, borders, colors, and states use Tailwi
 - Keyboard selection reuses the dashed draft preview of drag-to-create.
 - Command line: replaces the hints in the status bar, `:` prefix, monospace, errors in `--danger` in a status region, suggestions in a listbox above the bar.
 - Command lines share the typed `CommandLine` control and keep command definitions in their owning feature. Calendar input is rendered in the status bar; event-editor input stays in the overlay footer. Both provide combobox/listbox semantics, keyboard and pointer completion, and context-specific parsing.
-- Shortcut reference: the Shortcuts sidebar panel, generated from calendar/editor bindings, application shortcuts and command definitions. Search uses the shared `Input` and `IconButton`, preserves case for Vim keys and command names, and announces the match count. Escape clears a nonempty query and returns to Calendar from an empty query; clearing by button restores focus to search. The panel remains available through Settings on compact layouts.
-- Sidebar panels: `SidebarPanelHeader` (Back, title) is shared by Settings and Shortcuts. The footer navigation holds Calendar, Keyboard shortcuts and Settings icon buttons with a native tooltip (`title`) and `aria-current="page"` on the active one.
-- Settings: compact vertical sections (Appearance, Calendar, Visible hours, Accounts, Keyboard, Updates and About). Accounts is a flat list separated by subtle rules, with provider identity, connection and sync status, direct synchronization, and secondary account actions in the shared dropdown. Avoid account cards and status badges.
+- Shortcut reference: Settings → Keyboard, generated from calendar/editor bindings, application shortcuts and command definitions. Global Settings Search uses the shared `Input` and `IconButton`, preserves Vim key case and announces the result count. Selecting a result navigates to its section and focuses the matching control or shortcut.
+- Sidebar panels: `SidebarPanelHeader` is shared by Calendar and Settings. The footer navigation holds Calendar and Settings icon buttons with a native tooltip (`title`) and `aria-current="page"` on the active one.
+- Settings: a 176px section navigation (34px rows, 16px icons, `accent-subtle` on the current section) beside the section content, with an 18px section heading, 13px labels and flat groups separated by subtle rules. Accounts is a flat list with provider identity, connection and sync status, direct synchronization, and secondary account actions in the shared dropdown. Avoid account cards and status badges.
 
 ## Updates
 

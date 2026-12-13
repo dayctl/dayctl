@@ -65,6 +65,12 @@ async function choose(label: string, option: string) {
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 }
 
+const section = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Settings sections" })).getByRole("button", {
+      name,
+    }),
+  );
 const shell = () => document.querySelector<HTMLElement>(".app-shell")!;
 const nav = () => screen.getByRole("navigation", { name: "Sidebar navigation" });
 const status = () => screen.getByRole("button", { name: "Vim keyboard mode" }).textContent;
@@ -74,6 +80,7 @@ describe("sidebar panels", () => {
     await setup();
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
 
+    section("Calendar");
     await choose("Pinch gesture", "Switch calendar views");
     fireEvent.click(screen.getByRole("switch", { name: "Snap to period" }));
     fireEvent.click(screen.getByRole("switch", { name: "Show ISO week numbers" }));
@@ -104,13 +111,9 @@ describe("sidebar panels", () => {
       within(nav()).getByRole("button", { name: "Settings" }).getAttribute("aria-current"),
     ).toBe("page");
 
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "Settings" })).getByRole("button", {
-        name: "Keyboard shortcuts",
-      }),
-    );
+    section("Keyboard");
     expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
     expect(screen.getByRole("region", { name: "Mini calendar" })).toBeTruthy();
@@ -140,11 +143,12 @@ describe("sidebar panels", () => {
   it("opens changelog from About and returns to Settings", async () => {
     await setup();
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
+    section("About");
     fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
     expect(screen.getByRole("region", { name: "Changelog" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Back to settings" }));
     expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
-    await waitFor(() => expect(document.activeElement?.id).toBe("settings-changelog-action"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("settings-about-changelog"));
   });
 
   it("expands a collapsed desktop sidebar when a panel opens", async () => {
@@ -194,6 +198,21 @@ describe("sidebar panels", () => {
       expect(screen.getByRole("region", { name: region })).toBeTruthy();
     }
   });
+
+  it("opens Keyboard from a nested Settings page and clears the stale subpage", async () => {
+    await setup();
+    fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
+    section("About");
+    fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+    expect(screen.getByRole("region", { name: "Changelog" })).toBeTruthy();
+
+    press("?");
+
+    expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Changelog" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+  });
 });
 
 describe("escape and focus", () => {
@@ -237,13 +256,164 @@ describe("escape and focus", () => {
   });
 });
 
+describe("preferences workspace", () => {
+  const current = () =>
+    within(screen.getByRole("navigation", { name: "Settings sections" }))
+      .getAllByRole("button")
+      .find((button) => button.getAttribute("aria-current") === "page")?.textContent;
+
+  it("shows each section and remembers it for the session", async () => {
+    await setup();
+    press(",", { ctrlKey: true });
+    expect(current()).toBe("General");
+    expect(screen.queryByRole("button", { name: "Updates" })).toBeNull();
+
+    for (const [name, control] of [
+      ["General", "Date format"],
+      ["Appearance", "Color mode"],
+      ["Calendar", "Default calendar"],
+      ["Keyboard", "Vim mode"],
+      ["About", null],
+    ] as const) {
+      section(name);
+      expect(screen.getByRole("heading", { level: 3, name })).toBeTruthy();
+      if (control) expect(screen.getByLabelText(control)).toBeTruthy();
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
+    expect(current()).toBe("About");
+    expect(localStorage.getItem("yellowey.sidebar.v1")).not.toContain("about");
+  });
+
+  it("keeps calendar keys away from preference controls but lets Escape close", async () => {
+    await setup();
+    press(",", { ctrlKey: true });
+    section("Keyboard");
+    const calendar = screen.getByRole("region", { name: "Month calendar" });
+    const before = calendar.innerHTML;
+    const toggle = screen.getByRole("switch", { name: "Vim mode" });
+
+    for (const key of ["l", "L", "a", ":", "V"]) press(key, {}, toggle);
+
+    expect(calendar.innerHTML).toBe(before);
+    expect(screen.queryByLabelText("Event title")).toBeNull();
+    expect(screen.queryByLabelText("Calendar command")).toBeNull();
+    expect(status()).toBe("NORMAL");
+
+    press("Escape", {}, toggle);
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.getElementById("main-content")),
+    );
+  });
+
+  it("switches between the section list and a section", async () => {
+    await setup();
+    press(",", { ctrlKey: true });
+    const panel = screen.getByRole("region", { name: "Settings" });
+    expect(panel.dataset.view).toBe("list");
+
+    section("Calendar");
+    expect(panel.dataset.view).toBe("detail");
+    fireEvent.click(screen.getByRole("button", { name: "Back to settings" }));
+    expect(panel.dataset.view).toBe("list");
+  });
+
+  it("keeps the selected date, view and calendar node while preferences are open", async () => {
+    await setup();
+    press("w");
+    press("l");
+    const calendar = screen.getByRole("region", { name: "Week calendar" });
+    const selected = () =>
+      document.querySelector('[aria-label="Mini calendar"] [aria-pressed="true"]')?.ariaLabel;
+    const date = selected();
+
+    press(",", { ctrlKey: true });
+    expect(shell().dataset.sidebarWorkspace).toBe("true");
+    expect(screen.queryByRole("separator", { name: "Resize sidebar" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+
+    expect(shell().dataset.sidebarWorkspace).toBe("false");
+    expect(screen.getByRole("region", { name: "Week calendar" })).toBe(calendar);
+    expect(selected()).toBe(date);
+  });
+});
+
+describe("session restoration", () => {
+  const selected = () =>
+    document.querySelector('[aria-label="Mini calendar"] [aria-pressed="true"]')?.ariaLabel;
+  const storeSession = (selectedDate: string) =>
+    localStorage.setItem("yellowey.session.v1", JSON.stringify({ version: 1, selectedDate }));
+  const session = () => localStorage.getItem("yellowey.session.v1");
+
+  it("resumes the last selected date with the startup view", async () => {
+    store({ restoreSession: true, startupView: "week" });
+    storeSession("2026-03-29");
+    await setup();
+
+    expect(selected()).toContain("29.03.2026");
+    expect(screen.getByRole("region", { name: "Week calendar" })).toBeTruthy();
+  });
+
+  it("starts today while restoration is off", async () => {
+    storeSession("2026-03-29");
+    await setup();
+
+    expect(selected()).toContain("07.12.2026");
+    expect(session()).toContain("2026-03-29");
+  });
+
+  it("starts today when the session is malformed", async () => {
+    store({ restoreSession: true });
+    localStorage.setItem("yellowey.session.v1", "{");
+    await setup();
+
+    expect(selected()).toContain("07.12.2026");
+  });
+
+  it("writes the date once after rapid navigation", async () => {
+    store({ restoreSession: true });
+    await setup();
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    const writes = () => write.mock.calls.filter(([key]) => key === "yellowey.session.v1");
+
+    for (let step = 0; step < 5; step += 1) press("l");
+    expect(writes()).toHaveLength(0);
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 600)));
+
+    expect(writes()).toHaveLength(1);
+    expect(session()).toContain("2026-12-12");
+  });
+});
+
+describe("interface font", () => {
+  const stored = () =>
+    JSON.parse(localStorage.getItem("yellowey.preferences.v1") ?? "{}") as object;
+
+  it("applies and persists a font without changing the color mode", async () => {
+    store({ appearance: "dark" });
+    await setup();
+    expect(document.documentElement.dataset.font).toBe("system");
+    press(",", { ctrlKey: true });
+    section("Appearance");
+
+    await choose("Font family", "JetBrains Mono");
+
+    expect(document.documentElement.dataset.font).toBe("jetbrains-mono");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(stored()).toMatchObject({ font: "jetbrains-mono", appearance: "dark" });
+  });
+});
+
 describe("preferences in the interface", () => {
   it("applies and persists the theme immediately", async () => {
     await setup();
     expect(document.documentElement.dataset.theme).toBe("system");
 
     press(",", { ctrlKey: true });
-    await choose("Theme", "Dark");
+    section("Appearance");
+    await choose("Color mode", "Dark");
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(stored().appearance).toBe("dark");
@@ -275,6 +445,7 @@ describe("preferences in the interface", () => {
     expect(headers()).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 
     press(",", { ctrlKey: true });
+    section("Calendar");
     await choose("First day of week", "Sunday");
 
     expect(headers()).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
@@ -308,6 +479,7 @@ describe("preferences in the interface", () => {
   it("does not navigate when the startup preference changes", async () => {
     await setup();
     press(",", { ctrlKey: true });
+    section("Calendar");
     await choose("Startup view", "Day");
 
     expect(stored().startupView).toBe("day");
@@ -317,6 +489,7 @@ describe("preferences in the interface", () => {
   it("keeps the Vim switch and the status bar toggle in sync and persisted", async () => {
     await setup();
     press(",", { ctrlKey: true });
+    section("Keyboard");
     const toggle = screen.getByRole("switch", { name: "Vim mode" });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
 
@@ -376,7 +549,7 @@ describe("compact layout", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(sidebarLayout().collapsed).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    section("Keyboard");
     expect(screen.getAllByRole("region", { name: "Keyboard shortcuts" })).toHaveLength(1);
 
     press("Escape");

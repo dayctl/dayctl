@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Improved:** Redesigned settings with integrated keyboard shortcuts.
+- **Added:** Interface font selection.
+- **Added:** Launch at login and optional session and window restoration.
+- **Added:** Additional date formats.
+- **Fixed:** Keyboard shortcut conflicts in settings.
+
 ## 0.2.0
 
 - **Added:** Recurring event occurrences appear in every calendar view and the Timeline with a repeat icon, and open details.

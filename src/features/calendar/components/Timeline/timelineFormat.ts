@@ -6,7 +6,7 @@ import {
 } from "../../../../shared/calendarDate";
 import { formatClockTime } from "../../../../shared/formatters";
 import type { TimeFormat } from "../../../../shared/formatters";
-import { formatLocalDate } from "../../../../shared/dateFormat";
+import { DEFAULT_DATE_FORMAT, formatLocalDate } from "../../../../shared/dateFormat";
 import type { DateFormat } from "../../../../shared/dateFormat";
 import type { CalendarEvent } from "../../../events/event.types";
 import { addCalendarDays } from "../../../events/utils/eventDate";
@@ -20,7 +20,7 @@ const dayFormatter = new Intl.DateTimeFormat("en", {
 export function formatTimelineDay(
   date: Date,
   today = getToday(),
-  dateFormat: DateFormat = "DD.MM.YYYY",
+  dateFormat: DateFormat = DEFAULT_DATE_FORMAT,
 ): string {
   if (isSameDay(date, today)) {
     return `Today, ${formatLocalDate(date, dateFormat)}`;
@@ -36,7 +36,7 @@ export function formatTimelineDay(
 export function formatEventRange(
   event: CalendarEvent,
   format: TimeFormat,
-  dateFormat: DateFormat = "DD.MM.YYYY",
+  dateFormat: DateFormat = DEFAULT_DATE_FORMAT,
 ): string {
   if (event.allDay) {
     const lastDate = addCalendarDays(event.endsAt, -1);

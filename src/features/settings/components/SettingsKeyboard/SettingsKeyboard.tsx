@@ -1,26 +1,26 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { Switch } from "../../../../design-system/components";
-import { SettingsField } from "../SettingsField";
-import { SettingsNavigationRow } from "../SettingsNavigationRow";
 import { SettingsSection } from "../SettingsSection";
+import { SettingsSwitch } from "../SettingsSwitch";
+import { SettingsKeyboardShortcuts } from "./SettingsKeyboardShortcuts";
+import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
-interface SettingsKeyboardProps {
-  onOpenShortcuts: () => void;
-}
-
-export function SettingsKeyboard({ onOpenShortcuts }: SettingsKeyboardProps) {
+export function SettingsKeyboard() {
   const { preferences, update } = usePreferences();
 
   return (
-    <SettingsSection title="Keyboard">
-      <SettingsField label="Vim mode">
-        <Switch
-          aria-label="Vim mode"
+    <>
+      <SettingsSection title="General">
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.vimMode}
+          label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.vimMode].label}
           checked={preferences.vimEnabled}
           onCheckedChange={(vimEnabled) => update({ vimEnabled })}
         />
-      </SettingsField>
-      <SettingsNavigationRow label="Keyboard shortcuts" onSelect={onOpenShortcuts} />
-    </SettingsSection>
+      </SettingsSection>
+
+      <SettingsSection title="Keyboard shortcuts">
+        <SettingsKeyboardShortcuts />
+      </SettingsSection>
+    </>
   );
 }

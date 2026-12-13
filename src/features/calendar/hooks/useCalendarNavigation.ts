@@ -6,6 +6,7 @@ import type { CalendarView } from "../calendar.types";
 
 import {
   addMonths,
+  calendarDateToLocalDate,
   endOfMonth,
   getDateKey,
   getToday,
@@ -16,12 +17,15 @@ import { CALENDAR_VIEWS, getViewCommand } from "../utils/calendarViews";
 import type { CalendarVisibleRange } from "../utils/calendarViewport";
 import { isSameCalendarVisibleRange } from "../utils/calendarViewport";
 
-export function useCalendarNavigation(initialView: CalendarView = "month") {
+export function useCalendarNavigation(
+  initialView: CalendarView = "month",
+  initialDate: string | null = null,
+) {
   const weekStart = useWeekStart();
   const [{ selectedDate, anchorDate }, setDates] = useState(() => {
-    const today = getToday();
+    const date = initialDate ? calendarDateToLocalDate(initialDate) : getToday();
 
-    return { selectedDate: today, anchorDate: today };
+    return { selectedDate: date, anchorDate: date };
   });
   const [view, setViewState] = useState<CalendarView>(initialView);
   const [visibleRange, setVisibleRangeState] = useState<CalendarVisibleRange | null>(null);

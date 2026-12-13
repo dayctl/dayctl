@@ -1,0 +1,15 @@
+import type { SettingsSectionId } from "../settingsSections";
+
+export interface SettingsSearchEntry {
+  id: string;
+  section: SettingsSectionId;
+  group: string;
+  label: string;
+  description?: string;
+  keywords?: readonly string[];
+  options?: readonly string[];
+}
+
+export interface SettingsSearchResult extends SettingsSearchEntry {
+  shortcut?: string;
+}

@@ -9,7 +9,6 @@ import {
 import { useSidebarLayout } from "../../../app/layouts/useSidebarLayout";
 import { usePanelFocusRestore } from "../../../app/layouts/usePanelFocusRestore";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
-import { getStartupView } from "../../../app/preferences/preferences";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 import { useCompactLayout } from "../../../shared/useCompactLayout";
 import { useEventOverlay } from "../../events/hooks/useEventOverlay";
@@ -22,7 +21,7 @@ import { useVisibleCalendarEvents } from "./useVisibleCalendarEvents";
 import { useCalendarCommands } from "./useCalendarCommands";
 import { useCalendarEventActions } from "./useCalendarEventActions";
 import { useCalendarManipulation } from "./useCalendarManipulation";
-import { useCalendarNavigation } from "./useCalendarNavigation";
+import { useCalendarSessionNavigation } from "./useCalendarSessionNavigation";
 import { useCalendarTouch } from "./useCalendarTouch";
 import { useEventReschedule } from "./useEventReschedule";
 import { useCalendarUpdateSafety } from "./useCalendarUpdateSafety";
@@ -41,7 +40,7 @@ export function useCalendarScreenState(
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const gestureRef = useRef<HTMLDivElement>(null);
-  const navigation = useCalendarNavigation(getStartupView(preferences));
+  const navigation = useCalendarSessionNavigation(preferences);
   const { selectedDate, anchorDate, visibleRange, view, selectVisibleDate } = navigation;
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);

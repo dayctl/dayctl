@@ -776,47 +776,22 @@ describe("command line and help", () => {
     expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
   });
 
-  it("searches shortcuts without running calendar keys and routes Escape by query state", async () => {
+  it("routes the help binding and command to Settings keyboard shortcuts", async () => {
     await setup();
-    const initialDate = selectedDay();
     press("?");
 
-    const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search shortcuts" });
-    input.focus();
-    let value = "";
-
-    for (const key of ["h", "j", "k", "l", "a", "g", "?", ":"]) {
-      fireEvent.keyDown(input, { key });
-      value += key;
-      fireEvent.change(input, { target: { value } });
-    }
-
-    expect(selectedDay()).toBe(initialDate);
-    expect(screen.queryByLabelText("Calendar command")).toBeNull();
-    expect(screen.queryByLabelText("Event title")).toBeNull();
     expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
+    expect(screen.getByText("Keyboard shortcuts", { selector: "h4" })).toBeTruthy();
 
-    fireEvent.change(input, { target: { value: ":today" } });
-    expect(screen.getByText("Go to today")).toBeTruthy();
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(input.value).toBe("");
-    expect(selectedDay()).toBe(initialDate);
+    press("Escape");
+    await flush();
+    press(":");
+    fireEvent.change(screen.getByLabelText("Calendar command"), { target: { value: "help" } });
+    fireEvent.keyDown(screen.getByLabelText("Calendar command"), { key: "Enter" });
+
+    expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
-    expect(document.activeElement).toBe(input);
-
-    fireEvent.change(input, { target: { value: "no-match" } });
-    fireEvent.click(screen.getByRole("button", { name: "Clear shortcut search" }));
-    expect(input.value).toBe("");
-    expect(document.activeElement).toBe(input);
-
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByRole("region", { name: "Keyboard shortcuts" })).toBeNull();
-    expect(selectedDay()).toBe(initialDate);
-
-    press("?");
-    expect(
-      screen.getByRole<HTMLInputElement>("searchbox", { name: "Search shortcuts" }).value,
-    ).toBe("");
   });
 });
 
