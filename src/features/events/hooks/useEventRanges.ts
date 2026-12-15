@@ -16,10 +16,12 @@ export function useEventRanges(
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
   const requiredKey = [...new Set(windows.flatMap(monthsCovering))].sort().join(",");
   const required = useMemo(() => requiredKey.split(","), [requiredKey]);
+  const prefetchKey = (windows[0] ? monthsCovering(windows[0]) : required).join(",");
+  const prefetch = useMemo(() => prefetchKey.split(",").filter(Boolean), [prefetchKey]);
 
   useEffect(() => {
-    if (enabled) store.ensure(repository, required, timeZone);
-  }, [store, repository, required, timeZone, version, enabled]);
+    if (enabled) store.ensure(repository, required, timeZone, prefetch);
+  }, [store, repository, required, prefetch, timeZone, version, enabled]);
 
   const view = useMemo(
     () => store.view(required),

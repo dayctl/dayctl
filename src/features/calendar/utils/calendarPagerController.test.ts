@@ -25,11 +25,24 @@ describe("createCalendarPagerController", () => {
     const onSwipe = vi.fn();
 
     pager.release(-320, -1, onSwipe);
+    expect(track.style.transform).toBe("translate3d(-300px, 0px, 0px)");
     expect(onSwipe).not.toHaveBeenCalled();
     vi.advanceTimersByTime(300);
 
     expect(onSwipe.mock.calls).toEqual([[1, 1]]);
     expect(track.style.transform).toBe("");
+  });
+
+  it("pages at once when motion is off, without waiting for a timer", () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.motion = "off";
+    const { root } = createRoot();
+    const onSwipe = vi.fn();
+
+    createCalendarPagerController(root).release(-320, -1, onSwipe);
+
+    expect(onSwipe.mock.calls).toEqual([[1, 1]]);
+    delete document.documentElement.dataset.motion;
   });
 
   it("retains partial displacement when period snapping is disabled", () => {
@@ -82,5 +95,46 @@ describe("createCalendarPagerController", () => {
       [-1, 2],
     ]);
     expect(track.style.transform).toBe("translate3d(-280px, 0px, 0px)");
+  });
+
+  it("does not recommit crossed pages when a gesture is cancelled", async () => {
+    const { root, track } = createRoot();
+    const pager = createCalendarPagerController(root);
+    const onSwipe = vi.fn();
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+    pager.drag(-330, onSwipe);
+    await frame();
+    pager.cancelDrag();
+
+    expect(onSwipe.mock.calls).toEqual([[1, 1]]);
+    expect(track.style.transform).toBe("translate3d(-30px, 0px, 0px)");
+  });
+
+  it("returns to the committed page when navigation becomes unavailable at a boundary", async () => {
+    const { root, track } = createRoot();
+    const pager = createCalendarPagerController(root);
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const onSwipe = vi.fn(() => false);
+
+    pager.drag(-330, onSwipe);
+    await frame();
+
+    expect(onSwipe).toHaveBeenCalledOnce();
+    expect(track.style.transform).toBe("");
+  });
+
+  it("preserves the one-argument callback contract for explicit slides", () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.motion = "off";
+    const pager = createCalendarPagerController(createRoot().root);
+    const onSwipe = vi.fn();
+    const done = vi.fn();
+
+    pager.slide(1, onSwipe, done);
+
+    expect(onSwipe.mock.calls).toEqual([[1]]);
+    expect(done).toHaveBeenCalledOnce();
+    delete document.documentElement.dataset.motion;
   });
 });

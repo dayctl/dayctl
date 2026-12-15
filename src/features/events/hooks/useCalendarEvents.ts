@@ -111,11 +111,17 @@ export function useCalendarEvents(
     (id: string, input: UpdateEventInput) =>
       enqueue(async () => {
         assertSingleEventId(id);
-        const updated = await repository.update(id, validateEvent(input));
+        const current = ranges.events.find((event) => event.id === id);
+        const checked = validateEvent(input, {
+          untitledAllowed: true,
+          instantAllowed: current !== undefined && current.startsAt === current.endsAt,
+          previous: input,
+        });
+        const updated = await repository.update(id, checked);
         saved(updated);
         return updated;
       }),
-    [enqueue, repository, saved],
+    [enqueue, ranges.events, repository, saved],
   );
 
   const createSeries = useCallback(
@@ -126,6 +132,20 @@ export function useCalendarEvents(
         }
 
         const created = await repository.createSeries(input);
+        refresh();
+        return created;
+      }),
+    [enqueue, repository, refresh],
+  );
+
+  const repeatEvent = useCallback(
+    (id: string, input: CreateSeriesInput) =>
+      enqueue(async () => {
+        if (!repository.repeatEvent) {
+          throw new Error("Repeating events are not available here.");
+        }
+
+        const created = await repository.repeatEvent(id, input);
         refresh();
         return created;
       }),
@@ -187,6 +207,7 @@ export function useCalendarEvents(
     retry,
     createEvent,
     createSeries: repository.createSeries ? createSeries : undefined,
+    repeatEvent: repository.repeatEvent ? repeatEvent : undefined,
     updateOccurrence: repository.updateOccurrence ? updateOccurrence : undefined,
     deleteOccurrence: repository.deleteOccurrence ? deleteOccurrence : undefined,
     updateEvent,

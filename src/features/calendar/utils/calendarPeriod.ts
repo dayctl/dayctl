@@ -3,7 +3,9 @@ import type { CalendarView, TimeGridView } from "../calendar.types";
 import {
   addDays,
   addMonths,
+  calendarDateToLocalDate,
   getDateKey,
+  getMonthDays,
   startOfMonth,
   startOfWeek,
 } from "../../../shared/calendarDate";
@@ -38,6 +40,11 @@ export function getVisibleDays(anchor: Date, view: TimeGridView, weekStart: Week
   const start = view === "week" ? startOfWeek(anchor, weekStart) : anchor;
 
   return Array.from({ length: getDayCount(view) }, (_, index) => addDays(start, index));
+}
+
+export function getPeriodDays(key: string, view: CalendarView, weekStart: WeekStart = 1): Date[] {
+  const date = calendarDateToLocalDate(key);
+  return view === "month" ? getMonthDays(date, weekStart) : getVisibleDays(date, view, weekStart);
 }
 
 export function movePeriod(date: Date, view: CalendarView, direction: -1 | 1): Date {
@@ -80,8 +87,25 @@ export function getPeriodPages(
           ? startOfWeek(anchor, weekStart)
           : anchor;
 
-    return { offset, key: getDateKey(start), anchor, selected };
+    const days =
+      view === "month" ? getMonthDays(anchor, weekStart) : getVisibleDays(anchor, view, weekStart);
+
+    return {
+      offset,
+      key: getDateKey(start),
+      anchor,
+      selected,
+      firstDate: getDateKey(days[0]),
+      dayCount: days.length,
+      columnCount: view === "month" ? 7 : days.length,
+    };
   });
 }
 
 export type CalendarPeriodPage = ReturnType<typeof getPeriodPages>[number];
+
+export function getPageSelectedDate(page: CalendarPeriodPage): Date | null {
+  const key = getDateKey(page.selected);
+  const end = getDateKey(addDays(calendarDateToLocalDate(page.firstDate), page.dayCount - 1));
+  return key >= page.firstDate && key <= end ? page.selected : null;
+}

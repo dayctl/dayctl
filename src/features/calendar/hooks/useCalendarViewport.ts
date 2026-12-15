@@ -27,18 +27,17 @@ export function useCalendarViewport({ rootRef, view, setVisibleRange }: Calendar
         update();
       });
     };
-    root.addEventListener("calendar:viewportchange", update);
+    root.addEventListener("calendar:viewportchange", schedule);
+    root.addEventListener("calendar:pagerstructurechange", schedule);
     window.addEventListener("resize", schedule);
-    const observer = new MutationObserver(schedule);
-    observer.observe(root, { childList: true, subtree: true });
     const resizeObserver =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     resizeObserver?.observe(root);
     update();
     return () => {
-      root.removeEventListener("calendar:viewportchange", update);
+      root.removeEventListener("calendar:viewportchange", schedule);
+      root.removeEventListener("calendar:pagerstructurechange", schedule);
       window.removeEventListener("resize", schedule);
-      observer.disconnect();
       resizeObserver?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };

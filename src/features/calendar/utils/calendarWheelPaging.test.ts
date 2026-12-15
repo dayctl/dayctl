@@ -111,6 +111,29 @@ describe("attachCalendarWheelPaging", () => {
     expect(diagonal.onSwipe).not.toHaveBeenCalled();
   });
 
+  it("leaves nested horizontal scrollers in control until they reach an edge", () => {
+    const { root, onNavigationStart } = setup();
+    const scroller = document.createElement("div");
+    const content = document.createElement("div");
+    scroller.style.overflowX = "auto";
+    Object.defineProperty(scroller, "scrollWidth", { value: 500 });
+    Object.defineProperty(scroller, "clientWidth", { value: 100 });
+    Object.defineProperty(scroller, "scrollLeft", { value: 50, writable: true });
+    scroller.append(content);
+    root.append(scroller);
+
+    const nested = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: 100 });
+    content.dispatchEvent(nested);
+    expect(nested.defaultPrevented).toBe(false);
+    expect(onNavigationStart).not.toHaveBeenCalled();
+
+    Object.defineProperty(scroller, "scrollLeft", { value: 400, writable: true });
+    const atEdge = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: 100 });
+    content.dispatchEvent(atEdge);
+    expect(atEdge.defaultPrevented).toBe(true);
+    expect(onNavigationStart).toHaveBeenCalledOnce();
+  });
+
   it("cancels while disabled or while a pointer gesture owns the surface", () => {
     const disabled = setup(false);
     expect(disabled.wheel({ deltaX: 120 }).defaultPrevented).toBe(false);

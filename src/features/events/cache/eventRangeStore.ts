@@ -21,6 +21,20 @@ export interface EventRangeView {
   error: string | null;
 }
 
+function reconcileEvents(events: CalendarEvent[], previous: CalendarEvent[]) {
+  if (!previous.length) return events;
+  const previousById = new Map(previous.map((event) => [event.id, event]));
+  const reconciled = events.map((event) => {
+    const candidate = previousById.get(event.id);
+    return candidate && JSON.stringify(candidate) === JSON.stringify(event) ? candidate : event;
+  });
+
+  return reconciled.length === previous.length &&
+    reconciled.every((event, index) => event === previous[index])
+    ? previous
+    : reconciled;
+}
+
 export function createEventRangeStore(capacity = CACHE_MONTHS) {
   const cache = createEventRangeCache(capacity);
   const listeners = new Set<() => void>();
@@ -33,6 +47,8 @@ export function createEventRangeStore(capacity = CACHE_MONTHS) {
   let requiredKey = "";
   let error: string | null = null;
   let settled: { events: CalendarEvent[]; failures: RangeFailure[] } | null = null;
+  let settledKey = "";
+  let settledVersion = -1;
 
   function changed() {
     version += 1;
@@ -50,7 +66,12 @@ export function createEventRangeStore(capacity = CACHE_MONTHS) {
       return () => void listeners.delete(listener);
     },
     getVersion: () => version,
-    ensure(repository: EventRepository, required: readonly string[], timeZone: string) {
+    ensure(
+      repository: EventRepository,
+      required: readonly string[],
+      timeZone: string,
+      prefetch = required,
+    ) {
       if (zone !== timeZone) {
         zone = timeZone;
         supersede();
@@ -79,7 +100,10 @@ export function createEventRangeStore(capacity = CACHE_MONTHS) {
         missing.length > 0
           ? missing
           : idle
-            ? [previousMonth(required[0]), nextMonth(required[required.length - 1])].filter(needs)
+            ? [
+                previousMonth(prefetch[0] ?? required[0]),
+                nextMonth(prefetch[prefetch.length - 1] ?? required[required.length - 1]),
+              ].filter(needs)
             : [];
 
       const fetchRun = (run: string[], requested: number) => {
@@ -127,12 +151,22 @@ export function createEventRangeStore(capacity = CACHE_MONTHS) {
     },
     view(required: readonly string[]): EventRangeView {
       const complete = required.every((month) => cache.peek(month));
-      const collected = cache.collect(required);
+      const key = required.join(",");
 
-      if (complete) settled = collected;
+      if (complete && (settledKey !== key || settledVersion !== version)) {
+        const collected = cache.collect(required);
+        settled = {
+          ...collected,
+          events: reconcileEvents(collected.events, settled?.events ?? []),
+        };
+        settledKey = key;
+        settledVersion = version;
+      }
+
+      const events = complete ? settled! : (settled ?? cache.collect(required));
 
       return {
-        ...(complete ? collected : (settled ?? collected)),
+        ...events,
         loading: !complete && settled === null && error === null,
         refreshing:
           error === null &&

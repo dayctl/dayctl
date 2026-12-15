@@ -10,8 +10,14 @@ describe("calendar viewport range", () => {
   it("includes meaningful partial day columns and selects the center reference date", () => {
     const root = document.createElement("div");
     const pager = document.createElement("div");
+    const page = document.createElement("div");
     pager.className = "time-grid__body-pager";
     setBounds(pager, 100, 500);
+    page.dataset.pagerPage = "";
+    page.dataset.pagerFirstDate = "2026-12-07";
+    page.dataset.pagerDayCount = "7";
+    page.dataset.pagerColumns = "7";
+    setBounds(page, 20, 700);
     for (const [date, left] of [
       ["2026-12-07", 20],
       ["2026-12-08", 100],
@@ -25,8 +31,9 @@ describe("calendar viewport range", () => {
       day.className = "time-grid__day";
       day.dataset.date = date;
       setBounds(day, left, 100);
-      pager.append(day);
+      page.append(day);
     }
+    pager.append(page);
     root.append(pager);
 
     expect(getCalendarVisibleRange(root)).toMatchObject({
@@ -60,6 +67,9 @@ describe("calendar viewport range", () => {
     page.dataset.pagerPage = "";
     page.dataset.pagerDate = "2027-01-01";
     page.dataset.pagerCurrent = "true";
+    page.dataset.pagerFirstDate = "2026-12-27";
+    page.dataset.pagerDayCount = "42";
+    page.dataset.pagerColumns = "7";
 
     setBounds(page, 0, 700);
 
@@ -94,6 +104,9 @@ describe("calendar viewport range", () => {
 
       page.dataset.pagerPage = "";
       page.dataset.pagerDate = date;
+      page.dataset.pagerFirstDate = date === "2024-05-01" ? "2024-04-29" : "2024-05-27";
+      page.dataset.pagerDayCount = date === "2024-05-01" ? "35" : "42";
+      page.dataset.pagerColumns = "7";
 
       setBounds(page, left, 700);
 

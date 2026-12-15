@@ -1,4 +1,8 @@
+import { isMotionEnabled } from "../../../shared/motion";
 import { getSettleDuration } from "./calendarPagerMotion";
+import { createCalendarPagerTracks } from "./calendarPagerTracks";
+
+type SwipeHandler = (direction: -1 | 1, count?: number) => void | boolean;
 
 export function createCalendarPagerController(root: HTMLElement) {
   let timer: number | undefined;
@@ -7,33 +11,35 @@ export function createCalendarPagerController(root: HTMLElement) {
   let complete: (() => void) | null = null;
   let offset = 0;
   let dragBase = 0;
+  let crossedDuringDrag = false;
   let consumedPages = 0;
-  let tracks = Array.from(root.querySelectorAll<HTMLElement>("[data-pager-track]"));
-  const observer = new MutationObserver(() => {
-    tracks = Array.from(root.querySelectorAll<HTMLElement>("[data-pager-track]"));
-  });
-  observer.observe(root, { childList: true, subtree: true });
+  const tracks = createCalendarPagerTracks(root);
 
-  function place(x: number, duration: number) {
-    for (const track of tracks) {
-      track.style.transition = duration
-        ? `transform ${duration}ms cubic-bezier(0.2, 0.8, 0.2, 1)`
-        : "";
-      track.style.transform = x ? `translate3d(${x}px, 0, 0)` : "";
-    }
-    root.dispatchEvent(new CustomEvent("calendar:viewportchange", { bubbles: true }));
+  function place(position: number, duration = 0) {
+    tracks.place(position, duration);
   }
 
-  const getPageWidth = () => (tracks[0]?.clientWidth ?? 0) / 3 || root.clientWidth;
+  function getPageWidth() {
+    return tracks.getPageWidth();
+  }
+
+  function clearFrame() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    pendingPosition = null;
+  }
+
+  function flushPosition() {
+    const position = pendingPosition;
+    clearFrame();
+    if (position !== null) place(position);
+  }
 
   function finish() {
     window.clearTimeout(timer);
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    if (pendingPosition !== null) {
-      place(pendingPosition, 0);
-      pendingPosition = null;
-    }
+    timer = undefined;
+    flushPosition();
+
     const pending = complete;
     complete = null;
     pending?.();
@@ -42,109 +48,136 @@ export function createCalendarPagerController(root: HTMLElement) {
   function schedulePlace(x: number) {
     pendingPosition = x;
     if (frame !== undefined) return;
+
     frame = requestAnimationFrame(() => {
       frame = undefined;
       if (pendingPosition === null) return;
-      place(pendingPosition, 0);
+      place(pendingPosition);
       pendingPosition = null;
     });
   }
 
-  function drag(dx: number, onSwipe?: (direction: -1 | 1, count?: number) => void) {
-    if (consumedPages === 0) dragBase = offset;
+  function commitSwipe(onSwipe: SwipeHandler, direction: -1 | 1, count?: number) {
+    return (count === undefined ? onSwipe(direction) : onSwipe(direction, count)) !== false;
+  }
+
+  function settle(from: number, target: number, velocity: number, done: () => void) {
+    flushPosition();
+
+    const duration =
+      from !== target && isMotionEnabled() ? getSettleDuration(target - from, velocity) : 0;
+
+    complete = done;
+
+    if (!duration) {
+      finish();
+      return;
+    }
+
+    place(from);
+
+    const track = root.querySelector<HTMLElement>("[data-pager-track]");
+    if (track) void track.offsetWidth;
+
+    place(target, duration);
+    timer = window.setTimeout(finish, duration);
+  }
+
+  function drag(dx: number, onSwipe?: SwipeHandler) {
+    if (consumedPages === 0 && !crossedDuringDrag) dragBase = offset;
+
     const width = getPageWidth();
     const total = dragBase + dx;
-    const targetPages = width ? Math.trunc(total / width) : 0;
+    const targetPages = width && onSwipe ? Math.trunc(total / width) : 0;
     const crossed = targetPages - consumedPages;
+
     consumedPages = targetPages;
-    if (crossed && onSwipe) onSwipe(crossed < 0 ? 1 : -1, Math.abs(crossed));
+
+    if (crossed && onSwipe) {
+      if (!commitSwipe(onSwipe, crossed < 0 ? 1 : -1, Math.abs(crossed))) {
+        consumedPages = 0;
+        crossedDuringDrag = false;
+        dragBase = offset;
+        schedulePlace(offset);
+        return;
+      }
+
+      clearFrame();
+      offset = total - targetPages * width;
+      crossedDuringDrag = true;
+      place(offset);
+      return;
+    }
+
     schedulePlace(total - targetPages * width);
   }
 
-  function release(
-    dx: number,
-    velocity: number,
-    onSwipe: (direction: -1 | 1, count?: number) => void,
-    snap = true,
-  ) {
+  function release(dx: number, velocity: number, onSwipe: SwipeHandler, snap = true) {
     const width = getPageWidth();
     const total = dragBase + dx - consumedPages * width;
     const count = width && snap ? Math.round(Math.abs(total) / width) : 0;
     const direction = count ? (total < 0 ? 1 : -1) : 0;
+
     consumedPages = 0;
+    crossedDuringDrag = false;
+
     if (!snap) {
+      clearFrame();
       offset = total;
       dragBase = total;
-      place(total, 0);
+      place(total);
       return;
     }
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const duration = reduced ? 0 : getSettleDuration(total, velocity);
+
+    const target = direction ? -direction * width : 0;
     offset = 0;
     dragBase = 0;
-    complete = () => {
-      if (direction) onSwipe(direction, count);
-      place(0, 0);
-    };
-    if (!duration) finish();
-    else {
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = undefined;
-      pendingPosition = null;
-      place(0, duration);
-      timer = window.setTimeout(finish, duration);
-    }
+
+    settle(total, target, velocity, () => {
+      if (direction) commitSwipe(onSwipe, direction, count);
+      place(0);
+    });
   }
 
-  function slide(
-    direction: -1 | 1,
-    onSwipe: (direction: -1 | 1, count?: number) => void,
-    done: () => void,
-  ) {
+  function slide(direction: -1 | 1, onSwipe: SwipeHandler, done: () => void) {
     finish();
+
     const width = getPageWidth();
     const target = offset - direction * width;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const duration = width && !reduced ? getSettleDuration(-direction * width, 0) : 0;
-    complete = () => {
-      onSwipe(direction);
+
+    settle(offset, target, 0, () => {
+      commitSwipe(onSwipe, direction);
       offset = target + direction * width;
       dragBase = offset;
-      place(offset, 0);
+      place(offset);
       done();
-    };
-    if (!duration) finish();
-    else {
-      place(target, duration);
-      timer = window.setTimeout(finish, duration);
-    }
+    });
   }
 
   function reset() {
     window.clearTimeout(timer);
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    pendingPosition = null;
+    timer = undefined;
+    clearFrame();
     complete = null;
     offset = 0;
     dragBase = 0;
     consumedPages = 0;
-    place(0, 0);
+    crossedDuringDrag = false;
+    place(0);
   }
 
-  function cancelDrag(onSwipe: (direction: -1 | 1, count?: number) => void) {
-    if (consumedPages) {
-      onSwipe(consumedPages < 0 ? -1 : 1, Math.abs(consumedPages));
-    }
+  function cancelDrag() {
     consumedPages = 0;
-    offset = dragBase;
+    if (!crossedDuringDrag) offset = dragBase;
     dragBase = offset;
-    schedulePlace(offset);
+    crossedDuringDrag = false;
+    clearFrame();
+    place(offset);
   }
 
   function dispose() {
     reset();
-    observer.disconnect();
+    tracks.dispose();
   }
 
   return { drag, release, slide, finish, reset, cancelDrag, dispose };

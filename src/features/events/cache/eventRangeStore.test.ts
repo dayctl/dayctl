@@ -53,6 +53,59 @@ describe("event range store", () => {
     expect(repository.listRange).toHaveBeenCalledTimes(3);
   });
 
+  it("prefetches around the rendered period when another required range is distant", async () => {
+    const repository = repositoryOf(() => empty);
+    const store = createEventRangeStore();
+    const required = ["2026-01", "2026-06", "2026-07"];
+
+    store.ensure(repository, required, ZONE, ["2026-06", "2026-07"]);
+    await settle();
+    store.ensure(repository, required, ZONE, ["2026-06", "2026-07"]);
+    await settle();
+
+    expect(repository.listRange.mock.calls.map(([range]) => range.startDate)).toEqual([
+      "2026-01-01",
+      "2026-06-01",
+      "2026-05-01",
+      "2026-08-01",
+    ]);
+    expect(repository.listRange.mock.calls[1][0].endDate).toBe("2026-08-01");
+  });
+
+  it("keeps the collected event references stable when unrelated cache work settles", async () => {
+    const repository = repositoryOf(() => ({
+      events: [allDay("june", "2026-06-02", "2026-06-03")],
+      failures: [],
+    }));
+    const store = createEventRangeStore();
+    store.ensure(repository, ["2026-06"], ZONE);
+    await settle();
+
+    const first = store.view(["2026-06"]);
+    store.ensure(repository, ["2026-06"], ZONE);
+    await settle();
+
+    const second = store.view(["2026-06"]);
+    expect(second.events).toBe(first.events);
+    expect(second.failures).toBe(first.failures);
+  });
+
+  it("preserves event references when required windows expand over cached data", async () => {
+    const spanning = allDay("spanning", "2026-06-30", "2026-07-02");
+    const repository = repositoryOf(() => ({ events: [{ ...spanning }], failures: [] }));
+    const store = createEventRangeStore();
+    store.ensure(repository, ["2026-06"], ZONE);
+    await settle();
+    const first = store.view(["2026-06"]);
+
+    store.ensure(repository, ["2026-06", "2026-07"], ZONE);
+    await settle();
+    const expanded = store.view(["2026-06", "2026-07"]);
+
+    expect(expanded.events).toBe(first.events);
+    expect(expanded.events[0]).toBe(first.events[0]);
+  });
+
   it("never fetches a cached month again when navigating back to it", async () => {
     const repository = repositoryOf(() => empty);
     const store = createEventRangeStore();
