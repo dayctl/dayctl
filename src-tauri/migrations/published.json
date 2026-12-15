@@ -64,6 +64,21 @@
       "file": "0013_schema_recovery.sql",
       "sha256": "b28c28015142d10f755431f324fbb59903346ff831baeb60c65ca0c89247a9f7",
       "release": "v0.2.0"
+    },
+    {
+      "file": "0014_untitled_events.sql",
+      "sha256": "b82d3e9b87f83b06c07941250e702e94bd330afc3ad94567d1780f441ddd6a33",
+      "release": "v0.2.2"
+    },
+    {
+      "file": "0015_allow_untitled_events.sql",
+      "sha256": "5c41aa3e904769a9bd69b3ee52b73126c64f2c4248577de38ddee015fa49453b",
+      "release": "v0.2.2"
+    },
+    {
+      "file": "0016_recurring_workflows.sql",
+      "sha256": "ecab3c8ac82dff5659c7a4b7d1f4969a1ad75ab4acd99b5674a42889c77992ad",
+      "release": "v0.2.2"
     }
   ]
 }

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 0.2.2
+
+- **Added:** Global animation controls.
+- **Added:** Event previews on hover and keyboard focus.
+- **Improved:** Overlapping event layout in calendar views.
+- **Improved:** Interactive stacking of overlapping calendar events.
+- **Fixed:** Editing events in writable Google calendars.
+- **Fixed:** Changes to a Google event with an unresolved conflict wait for the resolution instead of overwriting Google.
+- **Fixed:** Google events without a title stay untitled when edited, and titles can be cleared.
+- **Fixed:** An interrupted event creation no longer appears twice or overwrites a newer change made in Google.
+- **Fixed:** Google sign-in problems ask to reconnect or explain the rejected configuration.
+- **Fixed:** Calendars with long, unusual or very many events synchronize, and one unreadable event no longer blocks the rest.
+- **Fixed:** Accounts with failing calendars are no longer shown as fully connected.
+- **Added:** Repeating events in Google calendars can be created, and edited or deleted for one or all events.
+- **Added:** The repeat rule of a Google series can be changed for all events, and existing Google events can be made to repeat.
+- **Added:** Supported Google series changes made offline are shown before they are sent, including in Search and the Timeline, with their synchronization state.
+- **Added:** Single occurrences of a Google series that has not been sent yet can be edited or deleted.
+- **Added:** Accounts report failed and partly applied changes, and Sync now tries them again.
+- **Fixed:** A second copy of the app no longer opens the same data.
+- **Improved:** Edits to Google events change only the edited properties.
+- **Fixed:** Google Calendar conflict resolution preserves queued recurrence changes and refuses unsafe series operations.
+- **Improved:** Changes to this and following Google Calendar events are temporarily unavailable while concurrent exception changes cannot be protected safely.
+
 ## 0.2.1
 
 - **Improved:** Redesigned settings with integrated keyboard shortcuts.
