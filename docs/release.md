@@ -49,13 +49,60 @@ Never move, delete or overwrite a version tag. If a tag exists and its commit ca
 
 ## Homebrew
 
-Publishing a stable Yellowey GitHub release updates `yllwey/homebrew-tap/Casks/yellowey.rb`. Drafts and prereleases are ignored. Maintainers can recover by running the **Homebrew cask** workflow with the published `vMAJOR.MINOR.PATCH` tag.
+Publishing a stable Yellowey GitHub release updates `yllwey/homebrew-tap/Casks/yellowey.rb`. Drafts and prereleases are ignored. Publication runs on a Linux runner (`homebrew.yml`); macOS-only checks run separately (`homebrew-verify.yml`).
 
-Configure `HOMEBREW_TAP_TOKEN` as a Yellowey repository Actions secret. Use a fine-grained token with `yllwey` as resource owner, scoped only to `yllwey/homebrew-tap`, with **Contents: read and write** permission. The workflow uses the repository `GITHUB_TOKEN` only to read Yellowey's public release and uses the dedicated token to check out and push the tap. Do not use the default `GITHUB_TOKEN` for cross-repository writes.
+| Check                                                                                               | Where                             |
+| --------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Stable tag format, published non-draft release, exactly one DMG, canonical download URL             | Linux, `update.mjs`               |
+| DMG download hashed and compared with GitHub's digest and size                                      | Linux, `update.mjs`               |
+| Generated cask differs only in `version` and `sha256`; structure, URL, version and digest validated | Linux, `update.mjs`               |
+| `ruby -c` syntax                                                                                    | Linux                             |
+| Monotonic version (semver), same-version digest match, remote re-check before push, no force push   | Linux, `commit.mjs`               |
+| Remote cask serves release version and digest after push                                            | Linux, `verify.mjs`               |
+| `brew audit --cask --strict`, `brew fetch` checksum, install and `CFBundleShortVersionString`       | macOS only, `homebrew-verify.yml` |
 
-The updater verifies the published release and universal DMG, hashes the downloaded asset, rejects stale versions, and changes only the cask version and checksum. Workflow concurrency serializes updates; pushes are fast-forward only. No credentials are needed for local cask fixture tests.
+Casks cannot be audited or installed on Linux, so those checks stay macOS-only. A macOS capacity failure fails only the verify workflow; it cannot stop publication. Trust is granted only to `yllwey/tap/yellowey`, never globally.
 
-The cask retains its existing `auto_updates true` setting alongside Yellowey's Tauri updater. Both update paths remain available under the current distribution policy.
+Configure `HOMEBREW_TAP_TOKEN` as a Yellowey repository Actions secret: a fine-grained token with `yllwey` as resource owner, scoped only to `yllwey/homebrew-tap`, **Contents: read and write**. The default `GITHUB_TOKEN` only reads Yellowey's public release. Concurrency serializes runs but does not guarantee release order; an older tag, stale manual dispatch or duplicate run is rejected or a no-op because the live tap is re-read before every push.
+
+The cask keeps `auto_updates true` alongside Yellowey's Tauri updater. The cask never removes quarantine attributes.
+
+### Manual recovery without GitHub runners
+
+Clone the tap, then dry-run (the default), which uses the same validation as CI and prints the cask diff:
+
+```sh
+git clone https://github.com/yllwey/homebrew-tap.git /tmp/yellowey-tap
+GITHUB_TOKEN="$(gh auth token)" ./deploy homebrew v0.2.2 /tmp/yellowey-tap
+```
+
+Add `--apply` to edit the local checkout, review `git diff`, then commit and push yourself (or run `TAP_DIRECTORY=/tmp/yellowey-tap node scripts/homebrew/commit.mjs`, which re-checks the remote and never force-pushes; it runs `git reset --hard` in that checkout, so only point it at a throwaway clone).
+
+### Release verification
+
+A GitHub release is not a successful distribution until all of these hold:
+
+1. `gh release view vX.Y.Z --repo yllwey/yellowey --json assets,isDraft,isPrerelease` lists the DMG, `.app.tar.gz`, `.sig` and `latest.json`.
+2. `latest.json` version equals the tag and its platform URLs point at the release.
+3. `node scripts/homebrew/verify.mjs vX.Y.Z` prints the expected version and digest from the remote cask.
+4. After `brew update && brew upgrade --cask yellowey`, `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/yellowey.app/Contents/Info.plist` prints the version.
+
+### Production database check (read-only, manual)
+
+Never run automated tests against the real database. Quit Yellowey first so no write is in flight, then:
+
+```sh
+DB="$HOME/Library/Application Support/app.yellowey.calendar/yellowey.sqlite3"
+mkdir -p ~/yellowey-backups
+sqlite3 "file:$DB?mode=ro" ".backup $HOME/yellowey-backups/yellowey-$(date +%Y%m%d-%H%M%S).sqlite3"
+sqlite3 "file:$DB?mode=ro" "PRAGMA user_version; PRAGMA integrity_check; SELECT COUNT(*) FROM events; SELECT COUNT(*) FROM sync_outbox;"
+```
+
+`user_version` must be at most the schema count in `src-tauri/migrations` (16 for v0.2.2). A higher number means a newer build wrote the file; an older build then reports "created by a newer version" and refuses to open it by design. Do not edit `user_version`. Do not launch Yellowey until you are ready for it to migrate and sync. Production (`app.yellowey.calendar`) and development (`app.yellowey.calendar.test`) identifiers keep separate data directories and Keychain namespaces.
+
+## Signing
+
+Releases are currently not signed with a Developer ID or notarized. `src-tauri/tauri.macos.conf.json` sets `bundle.macOS.signingIdentity` to `-` (ad-hoc), so Tauri signs the `.app` before the updater archive and its signature are produced. Ad-hoc signing makes the bundle structurally valid (`codesign --verify --deep --strict --verbose=2`) but does not satisfy Gatekeeper or notarization. A future Developer ID build overrides it with the `APPLE_SIGNING_IDENTITY` environment variable and adds notarization credentials; neither is required today. Never modify artifacts after signing. Verify natively after every packaging change: `codesign -dv`, `lipo -archs`, bundle identifier, DMG `hdiutil verify`, and that the Keychain-backed Google account still loads.
 
 ## GitHub security settings
 
