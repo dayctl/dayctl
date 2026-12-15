@@ -6,23 +6,42 @@ import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import { Transform, Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { requirePublishedRelease, selectUniversalDmg, updateCaskText } from "./cask.mjs";
+import {
+  assertOnlyVersionAndChecksumChanged,
+  caskDiff,
+  parseAssetDigest,
+  repository,
+  requirePublishedRelease,
+  selectUniversalDmg,
+  updateCaskText,
+  validateGeneratedCask,
+  versionFromTag,
+} from "./cask.mjs";
 
-const repository = "yllwey/yellowey";
-async function request(url, token, accept = "application/vnd.github+json") {
-  const response = await fetch(url, {
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept,
-      "x-github-api-version": "2022-11-28",
-    },
-    signal: AbortSignal.timeout(60_000),
-  });
+const maxMetadataBytes = 5 * 1024 * 1024;
+
+async function request(url, token, accept = "application/vnd.github+json", timeout = 60_000) {
+  const headers = { accept, "x-github-api-version": "2022-11-28" };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) });
   if (!response.ok) throw new Error(`GitHub release request failed (${response.status}).`);
   return response;
 }
 
+async function fetchRelease(tag, token) {
+  const url = `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`;
+  const text = await (await request(url, token)).text();
+  if (text.length > maxMetadataBytes) throw new Error("Release metadata is too large.");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Release metadata is not valid JSON.");
+  }
+}
+
+/** Downloads the asset, hashes it, and enforces GitHub's published size and digest. */
 export async function checksumAsset(asset, token) {
+  const expectedDigest = parseAssetDigest(asset);
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "yellowey-homebrew-"));
   const downloadedFile = join(temporaryDirectory, "release.dmg");
   const digest = createHash("sha256");
@@ -33,6 +52,7 @@ export async function checksumAsset(asset, token) {
       `https://api.github.com/repos/${repository}/releases/assets/${asset.id}`,
       token,
       "application/octet-stream",
+      10 * 60_000,
     );
     if (!response.body) throw new Error("Release asset download had no body.");
 
@@ -52,16 +72,20 @@ export async function checksumAsset(asset, token) {
       meter,
       createWriteStream(downloadedFile, { flags: "wx" }),
     );
-    if (bytes !== asset.size)
+    if (bytes !== asset.size || bytes === 0)
       throw new Error("Downloaded release asset size does not match GitHub metadata.");
     await lstat(downloadedFile);
-    return digest.digest("hex");
+    const checksum = digest.digest("hex");
+    if (expectedDigest && expectedDigest !== checksum)
+      throw new Error("Downloaded release asset does not match GitHub's SHA-256 digest.");
+    return checksum;
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
   }
 }
 
-async function updateCask(tapDirectory, version, checksum) {
+/** Computes the validated cask for a verified release. Writes only when `write` is true. */
+export async function updateCask(tapDirectory, version, checksum, { write = true } = {}) {
   const tapRoot = await realpath(tapDirectory);
   const caskPath = join(tapRoot, "Casks/yellowey.rb");
   const metadata = await lstat(caskPath);
@@ -75,6 +99,10 @@ async function updateCask(tapDirectory, version, checksum) {
     console.log(`Homebrew cask already matches ${version}; no update needed.`);
     return false;
   }
+  assertOnlyVersionAndChecksumChanged(source, result.source);
+  validateGeneratedCask(result.source, version, checksum);
+  console.log(caskDiff(source, result.source));
+  if (!write) return true;
 
   const temporaryPath = `${caskPath}.tmp`;
   try {
@@ -86,18 +114,39 @@ async function updateCask(tapDirectory, version, checksum) {
   return true;
 }
 
-async function main() {
-  const { RELEASE_TAG, GITHUB_TOKEN, TAP_DIRECTORY } = process.env;
-  if (!RELEASE_TAG || !GITHUB_TOKEN || !TAP_DIRECTORY) {
-    throw new Error("Missing release tag, repository token, or Homebrew tap checkout.");
-  }
-
-  const releaseUrl = `https://api.github.com/repos/${repository}/releases/tags/${encodeURIComponent(RELEASE_TAG)}`;
-  const release = await (await request(releaseUrl, GITHUB_TOKEN)).json();
-  const version = requirePublishedRelease(release, RELEASE_TAG);
+export async function updateFromRelease({ tag, token, tapDirectory, dryRun = false }) {
+  versionFromTag(tag);
+  const release = await fetchRelease(tag, token);
+  const version = requirePublishedRelease(release, tag);
   const asset = selectUniversalDmg(release, version);
-  const checksum = await checksumAsset(asset, GITHUB_TOKEN);
-  await updateCask(TAP_DIRECTORY, version, checksum);
+  const checksum = await checksumAsset(asset, token);
+  console.log(`Release ${tag}: ${asset.name} sha256 ${checksum}`);
+  const changed = await updateCask(tapDirectory, version, checksum, { write: !dryRun });
+  return { version, checksum, changed };
+}
+
+function parseArguments(argv) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    if (flag === "--dry-run") options.dryRun = true;
+    else if (flag === "--tag" || flag === "--tap") options[flag.slice(2)] = argv[(index += 1)];
+    else throw new Error(`Unknown argument: ${flag}`);
+  }
+  return options;
+}
+
+async function main() {
+  const options = parseArguments(process.argv.slice(2));
+  const tag = options.tag ?? process.env.RELEASE_TAG;
+  const tapDirectory = options.tap ?? process.env.TAP_DIRECTORY;
+  if (!tag || !tapDirectory) throw new Error("Missing release tag or Homebrew tap checkout.");
+  await updateFromRelease({
+    tag,
+    token: process.env.GITHUB_TOKEN,
+    tapDirectory,
+    dryRun: options.dryRun ?? process.env.DRY_RUN === "1",
+  });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -108,5 +157,3 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 1;
   }
 }
-
-export { updateCask };

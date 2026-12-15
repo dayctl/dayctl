@@ -1,18 +1,23 @@
 name: Homebrew cask
 
+# Publishes the cask from a Linux runner. macOS-only audit and install checks run
+# independently in homebrew-verify.yml and never gate publication.
+
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Published stable Yellowey release tag (for example v0.1.8)
+        description: Published stable Yellowey release tag (for example v0.2.2)
         required: true
         type: string
 
 permissions:
   contents: read
 
+# Serializes runs but does not guarantee release order; update.mjs and commit.mjs
+# enforce monotonic versions against the live tap state.
 concurrency:
   group: homebrew-yellowey-cask
   cancel-in-progress: false
@@ -20,15 +25,17 @@ concurrency:
 jobs:
   update-cask:
     if: github.event_name == 'workflow_dispatch' || (!github.event.release.draft && !github.event.release.prerelease)
-    runs-on: macos-26
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
 
     steps:
       - name: Require tap credential
+        timeout-minutes: 1
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           test -n "$HOMEBREW_TAP_TOKEN" || {
-            echo "Missing HOMEBREW_TAP_TOKEN repository secret"
+            echo "::error::Missing HOMEBREW_TAP_TOKEN repository secret"
             exit 1
           }
 
@@ -47,22 +54,27 @@ jobs:
           node-version: 24.24.0
           package-manager-cache: false
 
-      - name: Update cask from published release
+      - name: Update and validate cask from published release
+        timeout-minutes: 12
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
           TAP_DIRECTORY: homebrew-tap
         run: node scripts/homebrew/update.mjs
 
-      - name: Validate cask
-        run: |
-          ruby -c homebrew-tap/Casks/yellowey.rb
-          brew tap yllwey/tap "$GITHUB_WORKSPACE/homebrew-tap"
-          cp homebrew-tap/Casks/yellowey.rb "$(brew --repository yllwey/tap)/Casks/yellowey.rb"
-          brew trust --cask yllwey/tap/yellowey
-          brew audit --cask --strict yllwey/tap/yellowey
+      - name: Check cask Ruby syntax
+        timeout-minutes: 2
+        run: ruby -c homebrew-tap/Casks/yellowey.rb
 
       - name: Commit and push cask update
+        timeout-minutes: 3
         env:
           TAP_DIRECTORY: homebrew-tap
         run: node scripts/homebrew/commit.mjs
+
+      - name: Verify remote cask serves the release
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+        run: node scripts/homebrew/verify.mjs "$RELEASE_TAG"

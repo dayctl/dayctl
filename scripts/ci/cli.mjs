@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, repositoryState } from "./git.mjs";
@@ -43,10 +44,10 @@ async function deploy() {
 }
 
 function help() {
-  console.log(`Usage: ./deploy [doctor|check|build|status|hooks install|hooks uninstall|release patch|release minor|release major|release tag|help]
+  console.log(`Usage: ./deploy [doctor|check|build|status|hooks install|hooks uninstall|release patch|release minor|release major|release tag|homebrew <tag> <tap-checkout> [--apply]|help]
 
 doctor checks pinned tools and macOS SDK. check validates committed HEAD in a temporary detached worktree. build also creates and verifies unsigned universal .app and DMG under ignored artifacts/<sha>/. No push or publish.
-No arguments run build, then show exact SHA and branch and ask before pushing. Push requires clean tree and interactive approval. release patch|minor|major prepares version files only after confirmation; release tag requires clean main, local release-equivalent validation, successful exact-SHA CI, a new tag, and confirmation. hooks install sets core.hooksPath only when safe; hooks uninstall removes only Yellowey's setting. Git hooks are bypassable; remote CI remains required.
+No arguments run build, then show exact SHA and branch and ask before pushing. Push requires clean tree and interactive approval. release patch|minor|major prepares version files only after confirmation; release tag requires clean main, local release-equivalent validation, successful exact-SHA CI, a new tag, and confirmation. homebrew validates a published release and shows the cask diff for a local tap checkout (dry run by default; --apply edits the local checkout only, never pushes). hooks install sets core.hooksPath only when safe; hooks uninstall removes only Yellowey's setting. Git hooks are bypassable; remote CI remains required.
 Prerequisites: Node 24.24.0, pnpm 12.25.1, Rust 1.97.1, cargo-deny 0.20.2, cargo-about 0.9.3; native commands also require Xcode 27 and universal Rust targets. Validation is read-only except temporary worktrees, caches, validation records, and ignored build artifacts. Failures stop later mutation.`);
 }
 
@@ -69,6 +70,27 @@ export async function main(args = process.argv.slice(2)) {
     return withOperationLock(root, () => prepareRelease(root, subcommand));
   if (command === "release" && subcommand === "tag" && args.length === 2)
     return withOperationLock(root, () => createReleaseTag(root));
+  if (
+    command === "homebrew" &&
+    [3, 4].includes(args.length) &&
+    (args[3] ?? "--apply") === "--apply"
+  ) {
+    const [, tag, tap, apply] = args;
+    const run = spawnSync(
+      process.execPath,
+      [
+        path.join(root, "scripts/homebrew/update.mjs"),
+        "--tag",
+        tag,
+        "--tap",
+        tap,
+        ...(apply ? [] : ["--dry-run"]),
+      ],
+      { stdio: "inherit" },
+    );
+    if (run.status !== 0) process.exitCode = run.status ?? 1;
+    return;
+  }
   if (command === "pipeline" && args.length === 2)
     return executePipeline(process.cwd(), subcommand);
   if (command === "hook-check" && args.length === 1) {

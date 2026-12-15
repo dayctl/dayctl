@@ -1,8 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { readFile, realpath } from "node:fs/promises";
+import { readFile, realpath, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readCaskVersionAndChecksum } from "./cask.mjs";
+import { readCaskVersionAndChecksum, updateCaskText, validateGeneratedCask } from "./cask.mjs";
+
+const attempts = 3;
+const caskFile = "Casks/yellowey.rb";
 
 function git(directory, args, allowFailure = false) {
   try {
@@ -31,30 +34,40 @@ async function main() {
     console.log("Homebrew tap already up to date; no commit needed.");
     return;
   }
-  if (changes.length !== 1 || changes[0].slice(3) !== "Casks/yellowey.rb") {
+  if (changes.length !== 1 || changes[0].slice(3) !== caskFile) {
     throw new Error("Homebrew checkout contains unexpected changes; refusing to commit.");
   }
 
-  const cask = readCaskVersionAndChecksum(
-    await readFile(resolve(root, "Casks/yellowey.rb"), "utf8"),
-  );
+  const path = resolve(root, caskFile);
+  const desired = readCaskVersionAndChecksum(await readFile(path, "utf8"));
+  validateGeneratedCask(await readFile(path, "utf8"), desired.version, desired.sha256);
   git(root, ["config", "user.name", "github-actions[bot]"]);
   git(root, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
-  git(root, ["add", "--", "Casks/yellowey.rb"]);
 
-  if (git(root, ["diff", "--cached", "--quiet", "--", "Casks/yellowey.rb"], true) !== null) {
-    throw new Error("Cask update was not staged.");
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    // Re-evaluate against the current remote state; a newer cask must never be overwritten.
+    git(root, ["fetch", "origin", "main"]);
+    git(root, ["reset", "--hard", "FETCH_HEAD"]);
+    const remote = await readFile(path, "utf8");
+    const result = updateCaskText(remote, desired.version, desired.sha256);
+    if (!result.changed) {
+      console.log(`Homebrew tap already serves ${desired.version}; no commit needed.`);
+      return;
+    }
+    await writeFile(path, result.source);
+    git(root, ["add", "--", caskFile]);
+    git(root, ["commit", "-m", `Update Yellowey cask to ${desired.version}`]);
+    try {
+      git(root, ["push", "origin", "HEAD:main"]);
+      console.log(`Updated Homebrew tap cask to ${desired.version}.`);
+      return;
+    } catch {
+      console.warn(
+        `Homebrew tap push rejected (attempt ${attempt}/${attempts}); rechecking remote.`,
+      );
+    }
   }
-
-  git(root, ["commit", "-m", `Update Yellowey cask to ${cask.version}`]);
-  try {
-    git(root, ["push", "origin", "HEAD:main"]);
-  } catch {
-    throw new Error(
-      "Homebrew tap push failed, likely due to concurrent changes; no force push was attempted.",
-    );
-  }
-  console.log(`Updated Homebrew tap cask to ${cask.version}.`);
+  throw new Error("Homebrew tap push failed after retries; no force push was attempted.");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

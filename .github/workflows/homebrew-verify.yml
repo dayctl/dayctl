@@ -1,0 +1,63 @@
+name: Homebrew verify
+
+# macOS-only checks: brew audit, checksum fetch and install of the published cask.
+# Runs after publication and on demand; a failure here is reported separately and
+# never blocks or cancels the Linux publication job.
+
+on:
+  workflow_run:
+    workflows: [Homebrew cask]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Expected release tag (optional, for example v0.2.2)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cask:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - name: Resolve expected version
+        id: expected
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          tag="${INPUT_TAG:-$RUN_BRANCH}"
+          if [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tap and audit
+        timeout-minutes: 8
+        run: |
+          brew tap yllwey/tap
+          brew trust --cask yllwey/tap/yellowey
+          brew audit --cask --strict yllwey/tap/yellowey
+
+      - name: Fetch artifact and verify checksum
+        timeout-minutes: 8
+        run: brew fetch --cask yllwey/tap/yellowey
+
+      - name: Install and verify bundle version
+        timeout-minutes: 8
+        env:
+          EXPECTED_VERSION: ${{ steps.expected.outputs.version }}
+        run: |
+          brew install --cask yllwey/tap/yellowey
+          installed="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/yellowey.app/Contents/Info.plist)"
+          cask="$(brew info --cask --json=v2 yllwey/tap/yellowey | ruby -rjson -e 'puts JSON.parse(STDIN.read)["casks"][0]["version"]')"
+          echo "installed=$installed cask=$cask expected=${EXPECTED_VERSION:-any}"
+          test "$installed" = "$cask"
+          test -z "$EXPECTED_VERSION" || test "$installed" = "$EXPECTED_VERSION"

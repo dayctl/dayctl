@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
+  assertOnlyVersionAndChecksumChanged,
   compareVersions,
+  parseAssetDigest,
+  validateGeneratedCask,
   readCaskVersionAndChecksum,
   requirePublishedRelease,
   selectUniversalDmg,
@@ -12,6 +15,13 @@ import {
 
 const cask = readFileSync("scripts/homebrew/fixtures/yellowey.rb", "utf8");
 const checksum = readCaskVersionAndChecksum(cask).sha256;
+const dmg = (version) => ({
+  id: 2,
+  name: `yellowey_${version}_universal.dmg`,
+  state: "uploaded",
+  size: 20,
+  browser_download_url: `https://github.com/yllwey/yellowey/releases/download/v${version}/yellowey_${version}_universal.dmg`,
+});
 
 describe("Homebrew release validation", () => {
   it("accepts canonical published releases and exact universal DMG", () => {
@@ -20,7 +30,7 @@ describe("Homebrew release validation", () => {
       tag_name: "v0.1.9",
       draft: false,
       prerelease: false,
-      assets: [{ id: 2, name: "yellowey_0.1.9_universal.dmg", state: "uploaded", size: 20 }],
+      assets: [dmg("0.1.9")],
     };
     expect(requirePublishedRelease(release, "v0.1.9")).toBe("0.1.9");
     expect(selectUniversalDmg(release, "0.1.9")).toEqual(release.assets[0]);
@@ -43,10 +53,44 @@ describe("Homebrew release validation", () => {
   });
 
   it("rejects missing, duplicate, or invalid DMG assets", () => {
-    const valid = { id: 2, name: "yellowey_0.1.9_universal.dmg", state: "uploaded", size: 20 };
+    const valid = dmg("0.1.9");
     expect(() => selectUniversalDmg({ assets: [] }, "0.1.9")).toThrow(/exactly one/);
     expect(() => selectUniversalDmg({ assets: [valid, valid] }, "0.1.9")).toThrow(/exactly one/);
     expect(() => selectUniversalDmg({ assets: [{ ...valid, size: 0 }] }, "0.1.9")).toThrow();
+  });
+
+  it("rejects assets pointing outside the canonical release", () => {
+    const hostile = { ...dmg("0.1.9"), browser_download_url: "https://example.test/x.dmg" };
+    expect(() => selectUniversalDmg({ assets: [hostile] }, "0.1.9")).toThrow(/download location/);
+    const missing = { ...dmg("0.1.9"), browser_download_url: undefined };
+    expect(() => selectUniversalDmg({ assets: [missing] }, "0.1.9")).toThrow(/download location/);
+  });
+
+  it("compares versions semantically, not lexicographically", () => {
+    expect(compareVersions("0.2.2", "0.10.0")).toBe(-1);
+    expect(() => updateCaskText(cask.replace("0.1.8", "0.2.2"), "0.2.0", checksum)).toThrow(
+      /downgrade/,
+    );
+  });
+
+  it("parses GitHub digests and rejects malformed ones", () => {
+    expect(parseAssetDigest({ digest: `sha256:${checksum}` })).toBe(checksum);
+    expect(parseAssetDigest({})).toBeNull();
+    expect(() => parseAssetDigest({ digest: "md5:abc" })).toThrow(/malformed/);
+  });
+
+  it("accepts only version and checksum changes in a generated cask", () => {
+    const next = updateCaskText(cask, "0.2.2", "c".repeat(64)).source;
+    expect(() => assertOnlyVersionAndChecksumChanged(cask, next)).not.toThrow();
+    expect(() => validateGeneratedCask(next, "0.2.2", "c".repeat(64))).not.toThrow();
+    expect(() => validateGeneratedCask(next, "0.2.2", "d".repeat(64))).toThrow();
+    expect(() =>
+      assertOnlyVersionAndChecksumChanged(
+        cask,
+        next.replace("auto_updates true", "auto_updates false"),
+      ),
+    ).toThrow(/unexpectedly/);
+    expect(updateCaskText(cask, "0.2.2", "c".repeat(64)).source).toBe(next);
   });
 
   it("validates checksums, rejects downgrades, and makes same-version runs idempotent", () => {

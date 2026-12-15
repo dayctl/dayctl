@@ -1,5 +1,7 @@
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const checksumPattern = /^[a-f0-9]{64}$/;
+export const repository = "yllwey/yellowey";
+export const tapRepository = "yllwey/homebrew-tap";
 const dmgName = (version) => `yellowey_${version}_universal.dmg`;
 
 export function parseStableVersion(value) {
@@ -63,6 +65,12 @@ export function selectUniversalDmg(release, version) {
   ) {
     throw new Error(`Invalid release asset: ${name}`);
   }
+  {
+    const expected = `https://github.com/${repository}/releases/download/v${version}/${name}`;
+    if (asset.browser_download_url !== expected) {
+      throw new Error(`Unexpected download location for ${name}.`);
+    }
+  }
   return asset;
 }
 
@@ -121,4 +129,41 @@ export function updateCaskText(source, version, checksum) {
     .replace(current.versionLine[0], `  version "${nextVersion}"`)
     .replace(current.checksumLine[0], `  sha256 "${nextChecksum}"`);
   return { source: updated, changed: true };
+}
+
+export function parseAssetDigest(asset) {
+  if (asset.digest === undefined || asset.digest === null) return null;
+  const match = /^sha256:([a-f0-9]{64})$/.exec(asset.digest);
+  if (!match) throw new Error("Release asset has a malformed digest.");
+  return match[1];
+}
+
+const changedLine = /^\x20{2}(version|sha256) "/;
+
+/** The generated cask may differ from its predecessor only by version and sha256. */
+export function assertOnlyVersionAndChecksumChanged(before, after) {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  if (a.length !== b.length) throw new Error("Generated cask changed unexpectedly.");
+  a.forEach((line, index) => {
+    if (line !== b[index] && !(changedLine.test(line) && changedLine.test(b[index]))) {
+      throw new Error("Generated cask changed unexpectedly.");
+    }
+  });
+}
+
+/** Structural and content validation of a generated cask against verified release facts. */
+export function validateGeneratedCask(source, version, checksum) {
+  const cask = readCaskVersionAndChecksum(source);
+  if (cask.version !== parseStableVersion(version) || cask.sha256 !== validateSha256(checksum)) {
+    throw new Error("Generated cask does not match the verified release.");
+  }
+  return cask;
+}
+
+/** Changed lines only; the generator never changes line count. */
+export function caskDiff(before, after) {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  return a.flatMap((line, i) => (line === b[i] ? [] : [`-${line}`, `+${b[i]}`])).join("\n");
 }

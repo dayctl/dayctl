@@ -59,25 +59,58 @@ describe("Homebrew cask commits", () => {
     expect(git(value.remote, ["rev-parse", "refs/heads/main"]).trim()).toBe(first);
   });
 
-  it("rejects concurrent non-fast-forward updates without overwriting remote work", async () => {
-    const value = await fixture();
-    await writeFile(
-      join(value.repository, "Casks/yellowey.rb"),
-      source.replace('version "0.1.8"', 'version "0.1.9"').replace(checksum, "b".repeat(64)),
-    );
-    const competitor = join(value.root, "competitor");
+  async function competitorPush(value, files, message) {
+    const competitor = join(value.root, `competitor-${Math.random().toString(36).slice(2)}`);
     git(value.root, ["clone", value.remote, competitor]);
     git(competitor, ["config", "user.name", "Fixture"]);
     git(competitor, ["config", "user.email", "fixture@example.test"]);
-    await writeFile(join(competitor, "README.md"), "concurrent change\n");
-    git(competitor, ["add", "README.md"]);
-    git(competitor, ["commit", "-m", "concurrent change"]);
+    for (const [name, text] of Object.entries(files)) await writeFile(join(competitor, name), text);
+    git(competitor, ["add", "."]);
+    git(competitor, ["commit", "-m", message]);
     git(competitor, ["push", "origin", "main"]);
+  }
+
+  const updated = (version, digest) =>
+    source.replace('version "0.1.8"', `version "${version}"`).replace(checksum, digest);
+
+  it("rechecks a moved remote and keeps unrelated remote work without forcing", async () => {
+    const value = await fixture();
+    await writeFile(join(value.repository, "Casks/yellowey.rb"), updated("0.1.9", "b".repeat(64)));
+    await competitorPush(value, { "README.md": "concurrent change\n" }, "concurrent change");
     process.env.TAP_DIRECTORY = value.repository;
-    await expect(commitCaskUpdate()).rejects.toThrow(/no force push/);
+    await commitCaskUpdate();
     expect(git(value.remote, ["show", "refs/heads/main:Casks/yellowey.rb"])).toContain(
-      'version "0.1.8"',
+      'version "0.1.9"',
     );
     expect(git(value.remote, ["show", "refs/heads/main:README.md"])).toContain("concurrent change");
+  });
+
+  it("refuses to overwrite a newer cask published while the job was running", async () => {
+    const value = await fixture();
+    await writeFile(join(value.repository, "Casks/yellowey.rb"), updated("0.2.0", "b".repeat(64)));
+    await competitorPush(value, { "Casks/yellowey.rb": updated("0.2.2", "c".repeat(64)) }, "newer");
+    const before = git(value.remote, ["rev-parse", "refs/heads/main"]);
+    process.env.TAP_DIRECTORY = value.repository;
+    await expect(commitCaskUpdate()).rejects.toThrow(/downgrade/);
+    expect(git(value.remote, ["rev-parse", "refs/heads/main"])).toBe(before);
+  });
+
+  it("does not create a duplicate commit when another run already published the same release", async () => {
+    const value = await fixture();
+    const next = updated("0.2.2", "c".repeat(64));
+    await writeFile(join(value.repository, "Casks/yellowey.rb"), next);
+    await competitorPush(value, { "Casks/yellowey.rb": next }, "other run");
+    const before = git(value.remote, ["rev-parse", "refs/heads/main"]);
+    process.env.TAP_DIRECTORY = value.repository;
+    await commitCaskUpdate();
+    expect(git(value.remote, ["rev-parse", "refs/heads/main"])).toBe(before);
+  });
+
+  it("rejects an unexpected artifact change for the same version", async () => {
+    const value = await fixture();
+    await writeFile(join(value.repository, "Casks/yellowey.rb"), updated("0.2.2", "c".repeat(64)));
+    await competitorPush(value, { "Casks/yellowey.rb": updated("0.2.2", "d".repeat(64)) }, "other");
+    process.env.TAP_DIRECTORY = value.repository;
+    await expect(commitCaskUpdate()).rejects.toThrow(/different checksum/);
   });
 });
