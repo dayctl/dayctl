@@ -74,6 +74,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => applyFont(preferences.font), [preferences.font]);
 
+  useLayoutEffect(() => {
+    document.documentElement.dataset.motion = preferences.animationsEnabled ? "on" : "off";
+  }, [preferences.animationsEnabled]);
+
   const value = useMemo(() => ({ preferences, update }), [preferences, update]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

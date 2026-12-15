@@ -31,6 +31,7 @@ export interface SelectProps<T extends string> {
   size?: "compact" | "regular";
   disabled?: boolean;
   invalid?: boolean;
+  describedBy?: string;
   showShortcuts?: boolean;
   className?: string;
 }
@@ -45,6 +46,7 @@ export function Select<T extends string>({
   size = "regular",
   disabled,
   invalid,
+  describedBy,
   showShortcuts = false,
   className,
 }: SelectProps<T>) {
@@ -107,6 +109,7 @@ export function Select<T extends string>({
         shortcut={showShortcuts ? selected?.shortcut : undefined}
         size={size}
         invalid={invalid}
+        describedBy={describedBy}
         className={className}
       />
 

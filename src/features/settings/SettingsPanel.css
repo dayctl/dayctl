@@ -162,13 +162,7 @@
 .settings-search-target {
   border-radius: var(--ds-radius-control);
   background: var(--accent-subtle);
-  transition: background-color 1.2s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-search-target {
-    transition: none;
-  }
+  transition: background-color var(--motion-duration-highlight) ease-out;
 }
 
 .settings-panel__navigation {

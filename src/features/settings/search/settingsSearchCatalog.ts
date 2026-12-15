@@ -19,6 +19,7 @@ export const SETTINGS_SEARCH_IDS = {
   restoreWindow: "settings-general-restore-window",
   colorMode: "settings-appearance-color-mode",
   fontFamily: "settings-appearance-font-family",
+  animations: "settings-appearance-animations",
   defaultCalendar: "settings-calendar-default-calendar",
   startupView: "settings-calendar-startup-view",
   firstDay: "settings-calendar-first-day",
@@ -79,11 +80,15 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
   ),
   definition(SETTINGS_SEARCH_IDS.colorMode, "appearance", "General", "Color mode", {
     options: APPEARANCE_OPTIONS.map(({ label }) => label),
-    keywords: ["theme", "light", "dark", "system default"],
+    keywords: ["light", "dark", "system default"],
   }),
   definition(SETTINGS_SEARCH_IDS.fontFamily, "appearance", "Typography", "Font family", {
     options: FONT_OPTIONS.map(({ label }) => label),
     keywords: ["typeface", "system default", "jetbrains mono"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.animations, "appearance", "Motion", "Animations", {
+    description: "Animate interface transitions and interactions.",
+    keywords: ["motion", "transitions", "animation", "reduce motion"],
   }),
   definition(SETTINGS_SEARCH_IDS.defaultCalendar, "calendar", "Defaults", "Default calendar", {
     keywords: ["events", "new event"],

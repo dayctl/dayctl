@@ -81,7 +81,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --release range_ipc_benchmark --
 
 ## File size exceptions
 
-ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt. Reasons for files over the limit or close to it:
+ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt from that lint warning; the physical-line target still applies. Reasons for production files over the limit or close to it:
 
 - `useCalendarGestures.ts`: one pointer state machine; splitting would share mutable gesture state across files.
 - `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
@@ -92,6 +92,14 @@ ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt. 
 - `events/series.rs`: series writes share validation and ownership checks.
 - `events/series_mutation.rs`: scope validation, exceptions, orphan resolution and series edits share one transaction and one ownership check.
 - `events/series_split.rs`: head truncation and tail creation, with the rule transformation that keeps their union equal to the original, are one invariant.
-- `useEventEditor.ts`: one editor session shared by create, edit and occurrence saves; the saves read and write the same session state.
 - `events/range.rs`: one query contract with its result types.
 - `events/repository.rs`: all SQL for the `events` table.
+- `providers/google.rs`: the Google transport, wire types and error classification with their mocked tests.
+- `providers/google_series.rs`: one series change, whose split, checks and retry safety are one invariant.
+- `providers/google_split.rs`: dividing a series and carrying its exceptions across must agree on what an exception is.
+- `events/projection.rs`: one reading of the queued changes, so the preview and the projected series cannot disagree.
+- `events/provider_series.rs`: one rule set for what may be queued for a synchronized series.
+- `recurrence/config.rs`: writing a rule and reading it back are inverses.
+- `sync/engine.rs`, `sync/repository.rs`: one outbox protocol; orchestration, claims and persistence share its states.
+- `events/validation.rs`: local, edit and imported rules side by side, so their differences stay visible.
+- `accounts/repository.rs`: all SQL for the `accounts` table and the status shown for it.

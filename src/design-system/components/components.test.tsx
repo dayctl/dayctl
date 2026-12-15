@@ -3,7 +3,10 @@ import { MoreHorizontal } from "lucide-react";
 import { afterEach, expect, it } from "vitest";
 import { Button, Checkbox, Dialog, DropdownMenu, Switch } from ".";
 
-afterEach(() => document.documentElement.removeAttribute("data-theme"));
+afterEach(() => {
+  document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-color-mode");
+});
 
 it("keeps disabled buttons unavailable to pointer and keyboard activation", () => {
   render(<Button disabled>Save</Button>);

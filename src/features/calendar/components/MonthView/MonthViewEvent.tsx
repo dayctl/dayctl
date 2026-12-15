@@ -1,12 +1,14 @@
 import { addDays, calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { formatClockTime } from "../../../../shared/formatters";
+import { formatClockTime, formatEventTitle } from "../../../../shared/formatters";
 import type { CalendarEvent } from "../../../events/event.types";
 import { getEventEnd, getEventStart } from "../../../events/utils/eventRange";
 import { addCalendarDays, calendarDaysBetween } from "../../../events/utils/eventDate";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
+import { syncStateSuffix } from "../../../events/utils/syncState";
 import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
 import { EventHint } from "../EventHint/EventHint";
+import { useEventPreview } from "../../context/eventPreviewContext";
 
 interface MonthViewEventProps {
   event: CalendarEvent;
@@ -42,6 +44,7 @@ export function MonthViewEvent({
     end.getMilliseconds() === 0;
   const endKey = getDateKey(event.allDay || endsAtMidnight ? addDays(end, -1) : end);
   const calendarColorStyle = useCalendarColorStyle(event.calendarId);
+  const preview = useEventPreview();
 
   const continues = startKey < key;
   const time = event.allDay ? null : formatClockTime(new Date(event.startsAt), timeFormat);
@@ -68,11 +71,18 @@ export function MonthViewEvent({
       data-event-last-date={endKey}
       data-first={rangeStart === startKey}
       data-last={rangeEnd === endKey || (!event.allDay && endKey < rangeEnd)}
-      data-draggable="true"
+      data-draggable={!event.readOnly}
       data-selected={selected}
+      data-sync-state={event.syncState}
       aria-pressed={selected}
-      title={event.title}
-      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${event.title}${event.occurrence ? ", repeats" : ""}`}
+      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${formatEventTitle(event.title)}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
+      onPointerEnter={(pointer) => preview?.request({ event, anchor: pointer.currentTarget })}
+      onPointerLeave={() => preview?.leave()}
+      onFocus={(focus) => {
+        preview?.request({ event, anchor: focus.currentTarget }, "focus");
+      }}
+      onBlur={() => preview?.dismiss()}
+      onPointerDown={() => preview?.dismiss()}
       onClick={(click) => {
         click.stopPropagation();
         onSelect(event, dateAt(click.clientX, click.currentTarget.getBoundingClientRect()));
@@ -96,7 +106,7 @@ export function MonthViewEvent({
         <span className="month-view__meta shrink-0 tabular-nums">{time}</span>
       )}
       <span className="month-view__title min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium">
-        {event.title}
+        {formatEventTitle(event.title)}
       </span>
       {event.occurrence && <EventRepeatIcon className="shrink-0 compact:hidden" />}
 

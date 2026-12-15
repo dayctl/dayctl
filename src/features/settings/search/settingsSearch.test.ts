@@ -73,7 +73,23 @@ describe("settings search", () => {
     expect(searchSettings(entries, "appearance").map(({ id }) => id)).toEqual([
       SETTINGS_SEARCH_IDS.colorMode,
       SETTINGS_SEARCH_IDS.fontFamily,
+      SETTINGS_SEARCH_IDS.animations,
     ]);
+  });
+
+  it.each(["motion", "transitions", "animation", "reduce motion"])(
+    "finds the animation setting by %s",
+    (query) => {
+      expect(searchSettings(entries, query).map(({ id }) => id)).toContain(
+        SETTINGS_SEARCH_IDS.animations,
+      );
+    },
+  );
+
+  it("keeps setting IDs unique", () => {
+    const ids = entries.map(({ id }) => id);
+
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("gives shortcut targets stable unique selector-safe IDs", () => {

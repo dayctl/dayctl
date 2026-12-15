@@ -85,6 +85,7 @@
   --radius-round: var(--ds-radius-round);
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
+  --default-transition-duration: var(--motion-duration-normal);
 }
 
 @layer base {
@@ -296,12 +297,17 @@
     filter: contrast(1.15);
   }
 
+  .ds-event[data-sync-state] {
+    border-style: dashed;
+    border-color: var(--calendar-color, #64748b);
+  }
+
   .ds-overlay-enter {
-    animation: ds-overlay-enter 120ms ease-out;
+    animation: ds-overlay-enter var(--motion-duration-overlay) ease-out;
   }
 
   .ds-sheet-enter {
-    animation: ds-sheet-enter 160ms ease-out;
+    animation: ds-sheet-enter var(--motion-duration-sheet) ease-out;
   }
 
   @keyframes ds-overlay-enter {
@@ -416,6 +422,16 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-motion="off"],
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 .ds-date-picker__weekdays,
 .ds-date-picker__week {

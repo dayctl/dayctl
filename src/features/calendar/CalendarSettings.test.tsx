@@ -17,7 +17,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  document.documentElement.removeAttribute("data-theme");
 });
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
@@ -402,12 +401,35 @@ describe("interface font", () => {
 
     expect(document.documentElement.dataset.font).toBe("jetbrains-mono");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(stored()).toMatchObject({ font: "jetbrains-mono", appearance: "dark" });
+
+    expect(stored()).toMatchObject({
+      font: "jetbrains-mono",
+      appearance: "dark",
+    });
   });
 });
 
 describe("preferences in the interface", () => {
-  it("applies and persists the theme immediately", async () => {
+  it("applies and persists disabled animations without touching other appearance", async () => {
+    store({ appearance: "dark", font: "jetbrains-mono" });
+    await setup();
+    expect(document.documentElement.dataset.motion).toBe("on");
+
+    press(",", { ctrlKey: true });
+    section("Appearance");
+    fireEvent.click(screen.getByRole("switch", { name: "Animations" }));
+
+    expect(document.documentElement.dataset.motion).toBe("off");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.font).toBe("jetbrains-mono");
+    expect(stored()).toMatchObject({
+      animationsEnabled: false,
+      appearance: "dark",
+      font: "jetbrains-mono",
+    });
+  });
+
+  it("applies and persists the color mode immediately", async () => {
     await setup();
     expect(document.documentElement.dataset.theme).toBe("system");
 

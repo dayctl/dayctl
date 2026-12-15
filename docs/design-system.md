@@ -16,6 +16,12 @@ Bundled fonts are variable WOFF2 files with Latin and Latin Extended coverage, n
 
 Adding a font takes a manifest entry, an exact-version dependency and a reviewed entry in `scripts/licenses/policy.mjs`. Font identifiers are plain strings, so a later source of definitions does not change preferences or settings.
 
+## Motion
+
+`tokens.css` defines `--motion-duration-fast` (100ms), `-normal` (150ms), `-slow` (240ms), the component durations `-overlay` (120ms), `-sheet` (160ms) and `-highlight` (1200ms), and `--motion-easing-standard` and `-enter`. Every duration resolves to 0ms when `data-motion="off"` or under `prefers-reduced-motion`; the system setting wins over the preference. Tailwind `transition-*` utilities default to the normal duration.
+
+The `animationsEnabled` preference sets `data-motion="on"` or `"off"` on the document root. `global.css` also cuts any animation or transition that does not use a token, so loading spinners become static icons beside their status text. JavaScript-driven motion (pager settling, smooth scrolling) asks `shared/motion.ts`. New motion must use a token, and nothing may wait on an animation to finish an action.
+
 ## Components and interactions
 
 Use the typed components in `src/design-system/components`. Editable fields use the shared `ds-field` convention: no resting border, a distinct neutral background on keyboard focus, semantic invalid and disabled states, and a forced-colors focus fallback. Use `data-field-variant="inline"` for transparent property controls; standalone fields use the muted surface. Keep variants and sizes in shared component classes, and retain Radix for keyboard-managed controls and anchored popovers.
@@ -84,7 +90,7 @@ See [frontend.md](frontend.md#calendar-interactions) for ownership and persisten
 - Popover: 22rem (viewport bound), 8px beside the anchor, flips and shifts, no arrow or backdrop. If neither side has room it overlaps a wide anchor.
 - Sheet: bottom aligned above the keyboard inset, safe-area padding, dimmed backdrop, tap outside to dismiss. No swipe-to-dismiss.
 - Editor is one compact column with icon rows. Details show only filled fields.
-- Motion: 120ms fade with 4px rise (popover), 160ms slide (sheet); reduced motion disables both. No exit animation.
+- Motion: 120ms fade with 4px rise (popover), 160ms slide (sheet). No exit animation. See [Motion](#motion).
 
 ## Intentional CSS
 

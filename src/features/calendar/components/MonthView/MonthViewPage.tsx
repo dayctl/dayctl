@@ -1,25 +1,24 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { getDateKey } from "../../../../shared/calendarDate";
+import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
-import { getEventsForDay } from "../../../events/utils/eventRange";
 import { useCalendarDraft } from "../CalendarDraft/calendarDraftContext";
 import { MonthViewDay } from "./MonthViewDay";
 import { MonthViewDraft } from "./MonthViewDraft";
 import { getMonthWeekLayout } from "../../utils/monthWeekLayout";
+import { useCalendarPeriodEvents } from "../../hooks/useCalendarPeriodEvents";
 import { MonthViewWeekEvents } from "./MonthViewWeekEvents";
 import { getIsoWeek } from "../../../../shared/isoWeek";
 import { addDays } from "../../../../shared/calendarDate";
-import { getMonthDays } from "../../../../shared/calendarDate";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 
 interface MonthViewPageProps {
-  selectedDate: Date;
-  anchorDate: Date;
+  periodKey: string;
   events: readonly CalendarEvent[];
+  selectedDate: Date | null;
   selectedEventId: string | null;
   selection: CalendarSelection | null;
   cursorEnabled: boolean;
@@ -30,28 +29,38 @@ interface MonthViewPageProps {
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
 }
 
-export function MonthViewPage({
-  selectedDate,
-  anchorDate,
+function MonthViewPageContent({
+  periodKey,
   events,
+  selectedDate,
   ...dayProps
 }: MonthViewPageProps) {
   const weekStart = useWeekStart();
+  const displayMonth = useMemo(() => calendarDateToLocalDate(periodKey), [periodKey]);
+  const { days, eventIndex } = useCalendarPeriodEvents(periodKey, "month", weekStart, events);
   const { showWeekNumbers } = usePreferences().preferences;
   const active = useCalendarDraft(dayProps.selection);
   const draft = active?.kind === "all-day" ? active : null;
-  const month = getDateKey(anchorDate).slice(0, 7);
 
   const weeks = useMemo(() => {
-    const days = getMonthDays(new Date(`${month}-01T00:00`), weekStart).map((date) => ({
+    const indexedDays = days.map((date) => ({
       date,
-      events: getEventsForDay(events, date),
+      events: eventIndex.byDate.get(getDateKey(date)) ?? [],
     }));
 
-    return Array.from({ length: days.length / 7 }, (_, index) =>
-      days.slice(index * 7, index * 7 + 7),
+    return Array.from({ length: indexedDays.length / 7 }, (_, index) =>
+      indexedDays.slice(index * 7, index * 7 + 7),
     );
-  }, [events, month, weekStart]);
+  }, [days, eventIndex]);
+  const layouts = useMemo(
+    () => weeks.map((week) => getMonthWeekLayout(week, draft)),
+    [weeks, draft],
+  );
+  const weekDays = useMemo(() => weeks.map((week) => week.map((day) => day.date)), [weeks]);
+  const dayStyles = useMemo(
+    () => days.map((_, index) => ({ gridColumn: (index % 7) + 1 })),
+    [days],
+  );
 
   return (
     <div
@@ -60,8 +69,8 @@ export function MonthViewPage({
       role="group"
       aria-label="Calendar days"
     >
-      {weeks.map((week) => {
-        const layout = getMonthWeekLayout(week, draft);
+      {weeks.map((week, weekIndex) => {
+        const layout = layouts[weekIndex];
         const isoWeek = getIsoWeek(addDays(week[0].date, weekStart === 0 ? 1 : 0));
 
         return (
@@ -73,15 +82,17 @@ export function MonthViewPage({
                 date={day.date}
                 events={day.events}
                 hiddenCount={layout.hiddenCounts[index]}
-                selectedDate={selectedDate}
-                displayMonth={anchorDate}
-                style={{ gridColumn: index + 1 }}
+                selected={
+                  selectedDate !== null && getDateKey(day.date) === getDateKey(selectedDate)
+                }
+                displayMonth={displayMonth}
+                style={dayStyles[weekIndex * 7 + index]}
                 weekNumber={showWeekNumbers && index === 0 ? isoWeek.week : undefined}
               />
             ))}
 
             <MonthViewWeekEvents
-              days={week.map((day) => day.date)}
+              days={weekDays[weekIndex]}
               events={layout.events}
               selectedEventId={dayProps.selectedEventId}
               onSelectEvent={dayProps.onSelectEvent}
@@ -103,3 +114,5 @@ export function MonthViewPage({
     </div>
   );
 }
+
+export const MonthViewPage = memo(MonthViewPageContent);

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { getDateForKey } from "../../../../shared/dateKeys";
@@ -6,9 +6,10 @@ import { useWeekStart } from "../../../../app/preferences/useWeekStart";
 import { getWeekdays } from "../../../../shared/weekdays";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
-import { getPeriodPages } from "../../utils/calendarPeriod";
 import { CalendarPager } from "../CalendarPager/CalendarPager";
 import { MonthViewPage } from "./MonthViewPage";
+import { getPeriodPages } from "../../utils/calendarPeriod";
+import { getPageSelectedDate } from "../../utils/calendarPeriod";
 import "./MonthView.css";
 
 interface MonthViewProps {
@@ -35,28 +36,31 @@ export function MonthView({
   const weekStart = useWeekStart();
   const pages = getPeriodPages(selectedDate, anchorDate, "month", weekStart);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: Date) {
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return;
-    }
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>, date: Date) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
 
-    const target = getDateForKey(date, event.key, event.shiftKey, weekStart);
+      const target = getDateForKey(date, event.key, event.shiftKey, weekStart);
 
-    if (!target) {
-      return;
-    }
+      if (!target) {
+        return;
+      }
 
-    event.preventDefault();
-    onSelectDate(target);
+      event.preventDefault();
+      onSelectDate(target);
 
-    requestAnimationFrame(() => {
-      gridRef.current
-        ?.querySelector<HTMLButtonElement>(
-          ':is([data-pager-visible="true"], [data-pager-current]) [data-focus-fallback][aria-pressed="true"]',
-        )
-        ?.focus({ preventScroll: true });
-    });
-  }
+      requestAnimationFrame(() => {
+        gridRef.current
+          ?.querySelector<HTMLButtonElement>(
+            ':is([data-pager-visible="true"], [data-pager-current]) [data-focus-fallback][aria-pressed="true"]',
+          )
+          ?.focus({ preventScroll: true });
+      });
+    },
+    [onSelectDate, weekStart],
+  );
 
   return (
     <section
@@ -78,9 +82,9 @@ export function MonthView({
 
               <MonthViewPage
                 {...dayProps}
+                periodKey={page.key}
                 events={events}
-                anchorDate={page.anchor}
-                selectedDate={page.selected}
+                selectedDate={getPageSelectedDate(page)}
                 onSelectDate={onSelectDate}
                 onKeyDown={handleKeyDown}
               />

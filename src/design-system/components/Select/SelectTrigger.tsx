@@ -9,6 +9,7 @@ interface SelectTriggerProps {
   shortcut?: string;
   size: "compact" | "regular";
   invalid?: boolean;
+  describedBy?: string;
   className?: string;
 }
 
@@ -23,6 +24,7 @@ export function SelectTrigger({
   shortcut,
   size,
   invalid,
+  describedBy,
   className,
 }: SelectTriggerProps) {
   return (
@@ -30,6 +32,7 @@ export function SelectTrigger({
       className={`ds-field inline-flex shrink-0 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-medium whitespace-nowrap ${sizes[size]} ${className ?? ""}`}
       aria-label={label}
       aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
       data-keyboard-ignore
     >
       <SelectPrimitive.Value className="min-w-0 truncate" placeholder={placeholder} />

@@ -5,14 +5,13 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable", "ES2021.Intl"],
     "module": "ESNext",
     "skipLibCheck": true,
-    /* Bundler mode */
     "moduleResolution": "bundler",
+    "types": ["vite/client"],
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    /* Linting */
     "strict": true,
     "allowJs": true,
     "noUnusedLocals": true,

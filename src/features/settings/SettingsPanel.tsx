@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
+import { isMotionEnabled } from "../../shared/motion";
 import { SidebarPanelHeader } from "../../app/layouts/SidebarPanelHeader";
 import { useUpdates } from "../../app/updates/useUpdates";
 import { IconButton } from "../../design-system/components";
@@ -61,9 +62,7 @@ export function SettingsPanel({
     if (typeof target.scrollIntoView === "function") {
       target.scrollIntoView({
         block: "center",
-        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
+        behavior: isMotionEnabled() ? "smooth" : "auto",
       });
     }
     target.classList.add("settings-search-target");

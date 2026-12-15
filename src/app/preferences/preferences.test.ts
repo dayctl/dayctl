@@ -36,6 +36,7 @@ it("uses the current application behavior as defaults", () => {
     restoreSession: false,
     restoreWindow: false,
     font: "system",
+    animationsEnabled: true,
   });
 });
 
@@ -203,3 +204,22 @@ it.each([undefined, "comic", 7, "Inter"])(
     ).toMatchObject({ appearance: "dark", font: "system" });
   },
 );
+
+it("enables animations for records written before the preference existed", () => {
+  expect(parsePreferences({ version: 1, appearance: "dark" })).toMatchObject({
+    appearance: "dark",
+    animationsEnabled: true,
+  });
+});
+
+it("replaces a malformed animation value without resetting other preferences", () => {
+  expect(
+    parsePreferences({ version: 1, appearance: "dark", animationsEnabled: "no" }),
+  ).toMatchObject({ appearance: "dark", animationsEnabled: true });
+});
+
+it("persists disabled animations", () => {
+  savePreferences({ ...DEFAULT_PREFERENCES, animationsEnabled: false });
+
+  expect(loadPreferences().animationsEnabled).toBe(false);
+});

@@ -40,6 +40,7 @@ export interface Preferences {
   restoreSession: boolean;
   restoreWindow: boolean;
   font: string;
+  animationsEnabled: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -59,6 +60,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   restoreSession: false,
   restoreWindow: false,
   font: DEFAULT_FONT_ID,
+  animationsEnabled: true,
 };
 
 function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
@@ -108,6 +110,7 @@ export function parsePreferences(value: unknown): Preferences {
     restoreSession: flag(data.restoreSession, DEFAULT_PREFERENCES.restoreSession),
     restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
     font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
+    animationsEnabled: flag(data.animationsEnabled, DEFAULT_PREFERENCES.animationsEnabled),
   };
 }
 
@@ -131,7 +134,7 @@ export function savePreferences(preferences: Preferences): void {
       }),
     );
   } catch {
-    // Preferences stay active for the session when storage is unavailable.
+    return;
   }
 }
 

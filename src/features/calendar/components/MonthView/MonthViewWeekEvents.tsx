@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { MonthWeekEvent } from "../../utils/monthWeekLayout";
 import { getDateKey } from "../../../../shared/calendarDate";
 import { MonthViewEvent } from "./MonthViewEvent";
@@ -10,7 +11,7 @@ interface MonthViewWeekEventsProps {
   className?: string;
 }
 
-export function MonthViewWeekEvents({
+function MonthViewWeekEventsContent({
   days,
   events,
   selectedEventId,
@@ -36,3 +37,5 @@ export function MonthViewWeekEvents({
     </div>
   );
 }
+
+export const MonthViewWeekEvents = memo(MonthViewWeekEventsContent);

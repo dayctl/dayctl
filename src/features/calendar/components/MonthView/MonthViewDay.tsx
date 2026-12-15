@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
 import {
@@ -14,7 +15,7 @@ import type { CalendarSelection } from "../../utils/calendarSelection";
 
 interface MonthViewDayProps {
   date: Date;
-  selectedDate: Date;
+  selected: boolean;
   displayMonth: Date;
   events: readonly CalendarEvent[];
   hiddenCount: number;
@@ -29,9 +30,9 @@ interface MonthViewDayProps {
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
 }
 
-export function MonthViewDay({
+function MonthViewDayContent({
   date,
-  selectedDate,
+  selected,
   displayMonth,
   events,
   hiddenCount,
@@ -44,7 +45,6 @@ export function MonthViewDay({
   onKeyDown,
 }: MonthViewDayProps) {
   const dateFormat = useDateFormat();
-  const selected = isSameDay(date, selectedDate);
   const today = isSameDay(date, getToday());
   const outside = !isSameMonth(date, displayMonth);
   const key = getDateKey(date);
@@ -112,3 +112,4 @@ export function MonthViewDay({
     </div>
   );
 }
+export const MonthViewDay = memo(MonthViewDayContent);
