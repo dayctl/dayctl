@@ -46,11 +46,11 @@ pub fn authorize(
     cancelled: &AtomicBool,
     expected_subject: Option<&str>,
 ) -> Result<GoogleIdentity, &'static str> {
-    let client_id = option_env!("YELLOWEY_GOOGLE_OAUTH_CLIENT_ID")
+    let client_id = option_env!("GOOGLE_OAUTH_CLIENT_ID")
         .filter(|value| !value.trim().is_empty())
         .ok_or("Google OAuth client is not configured.")?;
     let client_secret =
-        option_env!("YELLOWEY_GOOGLE_OAUTH_CLIENT_SECRET").filter(|value| !value.trim().is_empty());
+        option_env!("GOOGLE_OAUTH_CLIENT_SECRET").filter(|value| !value.trim().is_empty());
 
     let server =
         Server::http("127.0.0.1:0").map_err(|_| "Unable to start local authorization callback.")?;
@@ -105,7 +105,12 @@ pub fn authorize(
         .exchange_code(AuthorizationCode::new(code))
         .set_pkce_verifier(verifier)
         .request(&http)
-        .map_err(|_| "Google authorization failed. Check connection and try again.")?;
+        .map_err(|error| match error {
+            oauth2::RequestTokenError::ServerResponse(response) => {
+                exchange_failure(response.error().as_ref())
+            }
+            _ => "Google authorization failed. Check connection and try again.",
+        })?;
     let scopes = token
         .scopes()
         .ok_or("Google did not confirm the granted Calendar permissions.")?;
@@ -172,6 +177,15 @@ pub fn authorize(
         access_token: token.access_token().clone(),
         refresh_token: token.refresh_token().cloned(),
     })
+}
+
+fn exchange_failure(code: &str) -> &'static str {
+    match code {
+        "invalid_client" | "unauthorized_client" | "invalid_request" => {
+            "Google rejected the OAuth client of this build. Check GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET, then rebuild."
+        }
+        _ => "Google did not accept the authorization. Try again.",
+    }
 }
 
 fn verify_expected_subject(
@@ -321,7 +335,10 @@ pub fn remove_refresh_token(subject: &str) -> Result<(), &'static str> {
 }
 
 pub fn revoke_refresh_token(subject: &str) -> Result<bool, &'static str> {
-    use super::credentials::{CredentialError, CredentialStore, MacKeychain};
+    use super::credentials::{CredentialError, CredentialStore, MacKeychain, may_revoke_grants};
+    if !may_revoke_grants() {
+        return Ok(false);
+    }
     let token = match MacKeychain.get_for(&refresh_credential_identity(subject)) {
         Ok(token) => token,
         Err(CredentialError::Missing) => return Ok(false),

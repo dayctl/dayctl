@@ -41,11 +41,11 @@ pub(crate) struct GoogleTokenManager {
 
 impl GoogleTokenManager {
     pub fn from_keychain() -> Result<Self, TokenFailure> {
-        let client_id = option_env!("YELLOWEY_GOOGLE_OAUTH_CLIENT_ID")
+        let client_id = option_env!("GOOGLE_OAUTH_CLIENT_ID")
             .filter(|value| !value.trim().is_empty())
             .ok_or(TokenFailure::TemporarilyUnavailable)?;
-        let client_secret = option_env!("YELLOWEY_GOOGLE_OAUTH_CLIENT_SECRET")
-            .filter(|value| !value.trim().is_empty());
+        let client_secret =
+            option_env!("GOOGLE_OAUTH_CLIENT_SECRET").filter(|value| !value.trim().is_empty());
         let client = OAuthRefreshClient::new(client_id, client_secret)?;
         Ok(Self::new(Arc::new(MacKeychain), Arc::new(client)))
     }
@@ -168,6 +168,15 @@ impl OAuthRefreshClient {
     }
 }
 
+fn refresh_failure(code: &str) -> TokenFailure {
+    match code {
+        "invalid_grant" | "invalid_client" | "unauthorized_client" | "invalid_request" => {
+            TokenFailure::ReconnectRequired
+        }
+        _ => TokenFailure::TemporarilyUnavailable,
+    }
+}
+
 impl TokenRefresher for OAuthRefreshClient {
     fn refresh(&self, refresh_token: &str) -> Result<TokenGrant, TokenFailure> {
         let mut client = BasicClient::new(ClientId::new(self.client_id.clone()))
@@ -187,10 +196,8 @@ impl TokenRefresher for OAuthRefreshClient {
             .exchange_refresh_token(&RefreshToken::new(refresh_token.to_owned()))
             .request(&self.http)
             .map_err(|error| match error {
-                oauth2::RequestTokenError::ServerResponse(response)
-                    if response.error().as_ref() == "invalid_grant" =>
-                {
-                    TokenFailure::ReconnectRequired
+                oauth2::RequestTokenError::ServerResponse(response) => {
+                    refresh_failure(response.error().as_ref())
                 }
                 _ => TokenFailure::TemporarilyUnavailable,
             })?;
@@ -207,7 +214,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
 
-    use super::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher};
+    use super::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher, refresh_failure};
     use crate::accounts::credentials::{CredentialError, CredentialStore};
     use std::time::Duration;
 
@@ -261,5 +268,28 @@ mod tests {
         );
         assert_eq!(refresher.0.load(Ordering::SeqCst), 1);
         assert_eq!(*credentials.0.lock().unwrap(), "rotated");
+    }
+
+    #[test]
+    fn a_rejected_credential_asks_for_reconnection_but_an_outage_does_not() {
+        for code in [
+            "invalid_grant",
+            "invalid_client",
+            "unauthorized_client",
+            "invalid_request",
+        ] {
+            assert_eq!(
+                refresh_failure(code),
+                TokenFailure::ReconnectRequired,
+                "{code}"
+            );
+        }
+        for code in ["server_error", "temporarily_unavailable"] {
+            assert_eq!(
+                refresh_failure(code),
+                TokenFailure::TemporarilyUnavailable,
+                "{code}"
+            );
+        }
     }
 }

@@ -27,8 +27,7 @@ pub async fn list_accounts(
 #[tauri::command]
 pub fn google_setup_status() -> GoogleSetupStatus {
     #[cfg(target_os = "macos")]
-    if option_env!("YELLOWEY_GOOGLE_OAUTH_CLIENT_ID").is_some_and(|value| !value.trim().is_empty())
-    {
+    if option_env!("GOOGLE_OAUTH_CLIENT_ID").is_some_and(|value| !value.trim().is_empty()) {
         return GoogleSetupStatus {
             configured: true,
             message: "Google Calendar is ready to connect.",

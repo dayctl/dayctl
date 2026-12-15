@@ -16,6 +16,12 @@ pub struct Account {
     pub status: String,
     pub last_synced_at: Option<String>,
     pub sync_error: Option<String>,
+    pub sync_error_code: Option<String>,
+    pub calendar_count: u32,
+    pub failed_calendar_count: u32,
+    pub failed_change_count: u32,
+    pub partial_change_count: u32,
+    pub uncertain_change_count: u32,
     pub pending_count: u32,
     pub conflict_count: u32,
 }
@@ -25,8 +31,13 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Account>> {
         "SELECT a.id, a.provider, a.email, a.display_name, a.status, MAX(s.last_success_at),
          MAX(s.last_error_code),
          (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND o.status IN ('pending', 'retry', 'processing', 'failed')),
-         (SELECT count(*) FROM sync_conflicts f WHERE f.account_id = a.id)
-         FROM accounts a LEFT JOIN calendars c ON c.account_id = a.id
+         (SELECT count(*) FROM sync_conflicts f WHERE f.account_id = a.id),
+         count(c.id), count(s.last_error_code),
+         (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND o.status = 'failed'),
+         (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND json_extract(o.progress, '$.replaced')),
+         (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND o.attempt_count > 0
+            AND o.status IN ('pending', 'retry') AND json_extract(o.progress, '$.replaced') IS NOT 1)
+         FROM accounts a LEFT JOIN calendars c ON c.account_id = a.id AND c.sync_enabled = 1
          LEFT JOIN calendar_sync_state s ON s.calendar_id = c.id GROUP BY a.id ORDER BY a.email",
     )?;
     statement
@@ -41,13 +52,46 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Account>> {
                 display_name: row.get(3)?,
                 status: row.get(4)?,
                 last_synced_at: row.get(5)?,
-                sync_error: row.get(6)?,
+                sync_error: row.get::<_, Option<String>>(6)?.map(|code| describe(&code)),
+                sync_error_code: row.get(6)?,
                 pending_count: row.get(7)?,
                 conflict_count: row.get(8)?,
+                calendar_count: row.get(9)?,
+                failed_calendar_count: row.get(10)?,
+                failed_change_count: row.get(11)?,
+                partial_change_count: row.get(12)?,
+                uncertain_change_count: row.get(13)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()
         .map_err(Into::into)
+}
+
+fn describe(code: &str) -> String {
+    match code {
+        "credential_rejected" => "Reconnect this account to continue.",
+        "permission_denied" => "Google denied access to a calendar.",
+        "rate_limited" => "Google is limiting requests. Yellowey will retry.",
+        "network_error" | "server_error" => {
+            "Google Calendar could not be reached. Yellowey will retry."
+        }
+        "response_too_large" => "A calendar response was too large to read.",
+        "invalid_json"
+        | "missing_event_id"
+        | "missing_start"
+        | "missing_end"
+        | "invalid_timestamp"
+        | "invalid_date_range"
+        | "provider_content_limit" => "Some events could not be imported.",
+        "invalid_page_token" | "pagination_limit" | "missing_sync_cursor" | "cursor_expired" => {
+            "A calendar could not be read completely. Yellowey will retry."
+        }
+        "not_found" => "A calendar or event no longer exists in Google.",
+
+        message if message.contains(' ') => return message.to_owned(),
+        _ => "Synchronization failed. Yellowey will retry.",
+    }
+    .to_owned()
 }
 
 pub fn upsert_google(
@@ -74,6 +118,10 @@ pub fn upsert_google(
                 Ok(Account {
                     id: row.get(0)?, provider: row.get::<_, String>(1)?.parse().map_err(|_| rusqlite::Error::InvalidQuery)?, email: row.get(2)?,
                     display_name: row.get(3)?, status: row.get(4)?, last_synced_at: row.get(5)?,
+                    sync_error_code: None, calendar_count: 0, failed_calendar_count: 0,
+                    failed_change_count: 0,
+                    partial_change_count: 0,
+                    uncertain_change_count: 0,
                     sync_error: row.get(6)?, pending_count: row.get(7)?, conflict_count: row.get(8)?,
                 })
             },

@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use super::google::KEYCHAIN_SERVICE;
 use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
 
@@ -44,24 +46,47 @@ pub(crate) enum CredentialError {
     Unavailable,
 }
 
+const RELEASE_IDENTIFIER: &str = "app.yellowey.calendar";
+
+static IDENTIFIER: OnceLock<String> = OnceLock::new();
+
+pub(crate) fn set_application_identifier(identifier: &str) {
+    let _ = IDENTIFIER.set(identifier.to_owned());
+}
+
+fn identifier() -> &'static str {
+    IDENTIFIER.get().map_or(RELEASE_IDENTIFIER, String::as_str)
+}
+
+pub(crate) fn may_revoke_grants() -> bool {
+    identifier() == RELEASE_IDENTIFIER
+}
+
+fn scoped(identifier: &str, service: &str) -> String {
+    service.replacen(RELEASE_IDENTIFIER, identifier, 1)
+}
+
 pub(super) struct MacKeychain;
 
 impl CredentialStore for MacKeychain {
     fn get(&self, subject: &str) -> Result<String, CredentialError> {
-        security_framework::passwords::get_generic_password(KEYCHAIN_SERVICE, subject)
-            .map_err(|error| {
-                if error.code() == -25300 {
-                    CredentialError::Missing
-                } else {
-                    CredentialError::Unavailable
-                }
-            })
-            .and_then(|value| String::from_utf8(value).map_err(|_| CredentialError::Unavailable))
+        security_framework::passwords::get_generic_password(
+            &scoped(identifier(), KEYCHAIN_SERVICE),
+            subject,
+        )
+        .map_err(|error| {
+            if error.code() == -25300 {
+                CredentialError::Missing
+            } else {
+                CredentialError::Unavailable
+            }
+        })
+        .and_then(|value| String::from_utf8(value).map_err(|_| CredentialError::Unavailable))
     }
 
     fn save(&self, subject: &str, token: &str) -> Result<(), CredentialError> {
         security_framework::passwords::set_generic_password(
-            KEYCHAIN_SERVICE,
+            &scoped(identifier(), KEYCHAIN_SERVICE),
             subject,
             token.as_bytes(),
         )
@@ -69,7 +94,8 @@ impl CredentialStore for MacKeychain {
     }
 
     fn remove(&self, subject: &str) -> Result<(), CredentialError> {
-        match security_framework::passwords::delete_generic_password(KEYCHAIN_SERVICE, subject) {
+        let service = scoped(identifier(), KEYCHAIN_SERVICE);
+        match security_framework::passwords::delete_generic_password(&service, subject) {
             Ok(()) => Ok(()),
             Err(error) if error.code() == -25300 => Ok(()),
             Err(_) => Err(CredentialError::Unavailable),
@@ -78,6 +104,7 @@ impl CredentialStore for MacKeychain {
 
     fn get_for(&self, identity: &ProviderCredentialIdentity) -> Result<String, CredentialError> {
         let (service, account) = keychain_key(identity);
+        let service = scoped(identifier(), &service);
         security_framework::passwords::get_generic_password(&service, &account)
             .map_err(|error| {
                 if error.code() == -25300 {
@@ -95,12 +122,14 @@ impl CredentialStore for MacKeychain {
         value: &str,
     ) -> Result<(), CredentialError> {
         let (service, account) = keychain_key(identity);
+        let service = scoped(identifier(), &service);
         security_framework::passwords::set_generic_password(&service, &account, value.as_bytes())
             .map_err(|_| CredentialError::Unavailable)
     }
 
     fn remove_for(&self, identity: &ProviderCredentialIdentity) -> Result<(), CredentialError> {
         let (service, account) = keychain_key(identity);
+        let service = scoped(identifier(), &service);
         match security_framework::passwords::delete_generic_password(&service, &account) {
             Ok(()) => Ok(()),
             Err(error) if error.code() == -25300 => Ok(()),
@@ -129,8 +158,20 @@ fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
 
 #[cfg(test)]
 mod tests {
-    use super::{KEYCHAIN_SERVICE, keychain_key};
+    use super::{KEYCHAIN_SERVICE, keychain_key, scoped};
     use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
+
+    #[test]
+    fn only_the_released_identifier_uses_the_released_service() {
+        assert_eq!(
+            scoped("app.yellowey.calendar", KEYCHAIN_SERVICE),
+            KEYCHAIN_SERVICE
+        );
+        assert_eq!(
+            scoped("app.yellowey.calendar.test", KEYCHAIN_SERVICE),
+            "app.yellowey.calendar.test:google"
+        );
+    }
 
     #[test]
     fn existing_google_identity_is_stable_and_provider_authority_scopes_other_credentials() {
