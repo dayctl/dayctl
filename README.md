@@ -1,28 +1,30 @@
 <p align="center">
-  <img src="assets/branding/app-banner.png" alt="Yellowey — A keyboard-first calendar for focused planning" width="100%" />
+  <img src="assets/branding/app-banner.png" alt="Yellowey" width="100%" />
 </p>
 
 <p align="center">
   <a href="https://github.com/yllwey/yellowey/releases/latest">Releases</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
+  <a href="https://github.com/orgs/yllwey/projects/1">Roadmap</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="LICENSE">License</a>
 </p>
 
----
+Yellowey is an open-source calendar for macOS with Vim keybindings, two-way Google Calendar synchronization, and local SQLite storage.
 
 ## Features
 
 - Day, week, and month calendar views
-- Vim motions and keyboard-first navigation
-- Two-way Google Calendar synchronization
-- Multiple accounts and calendars
+- Vim motions and modal keyboard navigation
+- Multiple Google accounts and calendars with two-way synchronization
+- Recurring events and series editing
 - Global search and command palette
-- Local SQLite storage
 - Customizable appearance and keyboard settings
-- Automatic macOS updates
+- Offline access and built-in app updates
 
 ## Installation
+
+Yellowey supports Apple Silicon and Intel Macs.
 
 ### Homebrew
 
@@ -30,50 +32,63 @@
 brew install --cask yllwey/tap/yellowey
 ```
 
-`yllwey/tap` is the only supported tap. If you installed from an older tap (`marnguye/tap`), switch without touching your data:
+To update Yellowey:
 
 ```sh
-brew uninstall --cask yellowey
-brew untap marnguye/tap
-brew install --cask yllwey/tap/yellowey
+brew update
+brew upgrade --cask --greedy yllwey/tap/yellowey
 ```
-
-The cask defines no `zap`, so uninstalling never removes your data in `~/Library/Application Support/app.yellowey.calendar` or your Keychain items. Do not delete either.
 
 ### Manual installation
 
-Download the latest macOS build from [GitHub Releases](https://github.com/yllwey/yellowey/releases/latest).
+Download the latest `.dmg` from [GitHub Releases](https://github.com/yllwey/yellowey/releases/latest), open the disk image, and drag Yellowey into your Applications folder.
 
-### Opening an unsigned build
+### First launch
 
-Yellowey releases are not yet signed with an Apple Developer ID or notarized, so macOS Gatekeeper warns on first launch. This is expected; it is not a sign of a corrupt download. Four separate mechanisms are involved:
-
-| Mechanism                         | What it proves                                           | Status today                                                  |
-| --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
-| Homebrew SHA-256                  | The downloaded DMG is the file the cask author published | Enforced by Homebrew                                          |
-| Tauri updater signature           | In-app updates were signed with Yellowey's updater key   | Enforced by the app                                           |
-| macOS code signature              | The app bundle is intact and has a stable identity       | None until ad-hoc signing ships (pending native verification) |
-| Apple notarization and Gatekeeper | Apple scanned a Developer ID-signed app                  | Not provided                                                  |
-
-To open the app: try to launch it, then go to **System Settings, Privacy & Security**, scroll to the Security section and choose **Open Anyway** for yellowey, then confirm. Never disable Gatekeeper globally.
-
-For a development install you trust, you can instead clear the quarantine flag for this one app only:
+Yellowey is not yet notarized by Apple. If macOS prevents you from opening the app, verify that you downloaded it from the official release page or Homebrew tap, then run:
 
 ```sh
-xattr -d com.apple.quarantine /Applications/yellowey.app
+xattr -dr com.apple.quarantine /Applications/yellowey.app
 ```
 
-This removes macOS's download warning for Yellowey and nothing else; only run it on a build whose checksum or source you verified. Yellowey never runs this command for you.
+Launch Yellowey:
+
+```sh
+open /Applications/yellowey.app
+```
+
+This removes the quarantine attribute from Yellowey without changing system-wide Gatekeeper settings.
+
+## Development
+
+Yellowey uses Tauri, Rust, React, TypeScript, and SQLite.
+
+Install the toolchain from the [development guide](docs/development.md), then run:
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+```
+
+Google Calendar integration requires additional [OAuth configuration](docs/google-calendar.md). Local calendars work without it.
+
+Run the project checks before submitting changes:
+
+```sh
+pnpm check
+```
 
 ## Documentation
 
-- [Contributing](CONTRIBUTING.md): setup and pull requests
-- [Architecture](docs/architecture.md): how the application is built
-- [Security](SECURITY.md): data handling and reporting
+- [Development](docs/development.md): requirements and local setup
+- [Architecture](docs/architecture.md): system design and codebase structure
+- [Contributing](CONTRIBUTING.md): development workflow and contribution guidelines
+- [Security](SECURITY.md): security practices and vulnerability reporting
+- [Roadmap](https://github.com/orgs/yllwey/projects/1): planned features and development progress
 
 ## License
 
 Yellowey is licensed under the [MIT License](LICENSE).
 
-Third-party dependencies retain their respective licenses.
-See [Third-party notices](THIRD_PARTY_NOTICES.md).
+Third-party dependencies retain their respective licenses. See [Third-party notices](THIRD_PARTY_NOTICES.md).

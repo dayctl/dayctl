@@ -11,4 +11,4 @@ Do not post vulnerability details in a public issue. Use GitHub's private vulner
 - The application has no analytics. Network access happens in the native layer, for Google Calendar and updates.
 - Updates are verified with Tauri updater signatures, which are separate from Apple code signing and notarization.
 
-The security boundaries are described in [architecture](docs/architecture.md#security-boundaries).
+The security boundaries are described in [architecture](docs/architecture.md#security).

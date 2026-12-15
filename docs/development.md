@@ -1,87 +1,179 @@
-# Development and preflight
+# Development
 
-## Toolchain
+## Requirements
 
-- Node.js 24.24.0, pinned in `.node-version` and CI.
-- pnpm 12.25.1, pinned by `package.json` `packageManager`.
-- Rust 1.97.1 with `clippy` and `rustfmt`, pinned in `rust-toolchain.toml`.
-- cargo-deny 0.20.2 and cargo-about 0.9.3 for license policy and bundled notices.
-- macOS native builds use Xcode 27 and both `aarch64-apple-darwin` and `x86_64-apple-darwin` Rust targets.
+| Tool        | Version |
+| ----------- | ------- |
+| Node.js     | 24.24.0 |
+| pnpm        | 12.25.1 |
+| Rust        | 1.97.1  |
+| Xcode       | 27      |
+| cargo-deny  | 0.20.2  |
+| cargo-about | 0.9.3   |
 
-Install Node with your version manager, then run `corepack enable`. Install Rust through rustup. On macOS, install Xcode 27 and select it with `sudo xcode-select --switch /Applications/Xcode.app`; install universal targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. iOS and Android targets remain opt-in for their platform workflows.
+The repository pins Node.js, pnpm, and Rust versions in `.node-version`, `package.json`, and `rust-toolchain.toml`.
 
-Install license tools with `cargo install cargo-deny --version 0.20.2 --locked` and `cargo install cargo-about --version 0.9.3 --features cli --locked`. `./deploy check` installs these exact versions inside its temporary Cargo home instead of changing global tools.
+Install Node.js through your version manager, Rust through rustup, and Xcode 27 before building the macOS application (`sudo xcode-select --switch /Applications/Xcode.app`). iOS and Android targets are opt-in.
 
-## Daily work
+## Setup
 
 ```sh
+git clone https://github.com/yllwey/yellowey.git
+cd yellowey
+
+corepack enable
 pnpm install --frozen-lockfile
-pnpm tauri dev
+```
+
+Install the license tools:
+
+```sh
+cargo install cargo-deny --version 0.20.2 --locked
+cargo install cargo-about --version 0.9.3 --features cli --locked
+```
+
+For universal macOS builds:
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+```
+
+Check the environment and install the repository's pre-push hook:
+
+```sh
+./deploy doctor
+./deploy hooks install
+```
+
+## Running the application
+
+Start Yellowey with a separate development identifier:
+
+```sh
+pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+```
+
+For frontend development without the native application:
+
+```sh
+pnpm dev
+```
+
+### Development data
+
+Yellowey uses its application identifier to determine the native data directory and Keychain service.
+
+| Environment | Identifier                   |
+| ----------- | ---------------------------- |
+| Production  | `app.yellowey.calendar`      |
+| Development | `app.yellowey.calendar.test` |
+
+Use the development identifier to keep test data separate from your installed application.
+
+For synchronization tests, use a dedicated Google test account and calendars. Separate application identifiers do not isolate changes made to the same remote Google Calendar.
+
+See [Google Calendar configuration](google-calendar.md) for OAuth setup.
+
+## Checks
+
+Run all project checks:
+
+```sh
 pnpm check
 ```
 
-`pnpm check` runs the migration-history check (see [database](database.md#published-migration-history)), lint, formatting, TypeScript, Vitest, frontend build, license policy/resource generation, Rust formatting/Clippy/tests, and Playwright WebKit smoke tests. It uses `CI=true` and `TZ=UTC`. Vitest leaves one core free and uses at most four workers. Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout, and the two 50-session tests allow 60 seconds; other tests keep the 5-second default. License generation follows frontend build because it inspects the production bundle. Tauri's native `beforeBuildCommand` uses the same order. Generated `src-tauri/resources/licenses/` stays ignored.
+The pipeline runs with `CI=true` and `TZ=UTC` and covers:
 
-Install the repository pre-push hook with `./deploy hooks install`. Installation is idempotent and refuses to replace a different `core.hooksPath`. Remove it with `./deploy hooks uninstall`. Hooks can be bypassed; required remote CI remains the enforcement boundary.
+- the [migration history check](database.md#published-migration-history)
+- ESLint, Prettier and TypeScript
+- Vitest (frontend tests, with one core left free and at most four workers)
+- the frontend build, then license policy checks and resource generation (licenses are read from the production bundle, so the build must come first; `src-tauri/resources/licenses/` is ignored)
+- Rust formatting, Clippy and tests
+- Playwright WebKit tests
 
-## Deployment CLI
+Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
-| Command                                | Effect                                                                                                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `./deploy doctor`                      | Check pinned runtimes, license tools, Xcode, SDK, universal targets, Git and disk space.                                                                     |
-| `./deploy check`                       | Validate exact committed `HEAD` in a temporary detached worktree. Dirty main checkout changes are excluded and reported.                                     |
-| `./deploy build`                       | Run checks, make unsigned universal `.app` and DMG, verify metadata/resources/architectures/integrity. Store artifacts in ignored `artifacts/<commit-sha>/`. |
-| `./deploy`                             | Require clean tree, run build, show exact SHA/destination, then require interactive push confirmation.                                                       |
-| `./deploy status`                      | Show local state/record, exact-SHA GitHub CI status, and tag status. Unavailable remote data stays `unknown`.                                                |
-| `./deploy hooks install\|uninstall`    | Manage only Yellowey's repository hook setting.                                                                                                              |
-| `./deploy release patch\|minor\|major` | Confirm and reuse existing release preparation; no commit/tag/push/publish.                                                                                  |
-| `./deploy release tag`                 | Require clean main, exact local release preflight, successful exact-SHA CI, a new immutable version tag, and explicit confirmation.                          |
-| `./deploy help`                        | Print concise usage and side effects.                                                                                                                        |
+Individual checks:
 
-`./deploy check` and `./deploy build` snapshot `HEAD` before creating a detached worktree with `git worktree add`; no files from the current working tree are copied. The temporary checkout, pnpm store, Cargo home/target, browser download and test outputs are removed after the run. Only successful clean-commit validation records persist under `~/.cache/yellowey/validation/`. Local build artifacts persist under `artifacts/<sha>/`; remove that exact ignored directory when no longer needed.
+```sh
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+cargo test --manifest-path src-tauri/Cargo.toml
+```
 
-## Browser checks
+### Browser tests
 
 ```sh
 pnpm exec playwright install webkit
 pnpm test:browser
 ```
 
-Playwright uses WebKit, Vite's development app, fixed date/preferences and existing in-memory development repositories. It never uses the native SQLite repository or a Google account. The smoke suite checks app startup, calendar view keyboard navigation, event creation/details/cancellation, month event placement and header/date-column geometry. It tests committed behavior only; multi-day span assertions can be added after the calendar layout changes merge. Browser tests do not establish native WKWebView, physical trackpad momentum or iOS gesture behavior.
+Browser tests use WebKit, Vite's development app, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they do not cover native WKWebView behavior, trackpad momentum or iOS gestures.
 
-## CI failure diagnosis
+### Native testing
 
-CI stages are named in output. For license failures, confirm the frontend build passed before `pnpm licenses:generate`; inspect `scripts/licenses/` and keep generated reports ignored. For Rust failures, check the exact rust-toolchain file and Cargo lock, then rerun `cargo fetch --locked --manifest-path src-tauri/Cargo.toml` and `pnpm check`. WebKit traces/screenshots are retained for seven days only on failed GitHub Actions runs; they contain deterministic fixture data.
+Use the macOS application to verify behavior that browser tests cannot reproduce:
 
-CI runs on the GitHub-hosted `xcode-27` arm64 image. GitHub updates hosted image patches over time; local SDK patch versions may differ. The image includes Xcode 27 and Apple SDKs, but local developer machines still need the same major version for native equivalence.
+- Keyboard modes, focus, shortcuts, and command completion. After changing editor key handling, check `g`, `ga`, `gg`, invalid continuations, the pending-key timeout and Escape; that the pending-key indicator clears on completion, cancellation, focus change, mode change, save and editor close; Escape with nested pickers and Select menus in the popover and the compact sheet; Vim disabled, IME composition and repeated keys; and dirty `:q` and `:q!`.
+- Trackpad gestures and event manipulation.
+- Nested dialogs, menus, and editor interactions.
+- Window state, application lifecycle, and native integrations.
+- Synchronization, offline changes, and conflict recovery.
 
-## Native keyboard checks
+## Benchmarks
 
-Automated tests do not cover the native WebView. After changing editor keyboard handling:
-
-- Check `g`, `ga`, standalone `a`, `gg`, invalid continuation, timeout, and pending `g` cancellation with Escape.
-- Check the pending-key status indicator clears on completion, cancellation, timeout, focus change, mode change, save, and editor closure.
-- Check Escape in Insert and Normal modes, with nested date/time pickers and Select menus, in both the desktop popover and compact sheet.
-- Check toggling from both time fields restores focus to All day; toggle back and verify the configured times remain valid.
-- Check invalid time drafts block all-day conversion, and valid timed/all-day conversion preserves event dates and calendar identity.
-- Check Vim disabled, IME composition, modifiers, repeated keys, and an in-flight save.
-- Check command input focus, Tab/arrow completion, unknown-command feedback, Escape, repeated saves, dirty `:q`/`:q!`, nested popovers, compact sheets, and software-keyboard insets.
-
-## Recurrence benchmark
+Recurrence expansion:
 
 ```sh
-cargo test --manifest-path src-tauri/Cargo.toml --release range_benchmark -- --ignored --nocapture
+cargo test --manifest-path src-tauri/Cargo.toml \
+  --release range_benchmark -- --ignored --nocapture
 ```
 
-## Range loading benchmark
+Range loading:
 
 ```sh
-cargo test --manifest-path src-tauri/Cargo.toml --release range_ipc_benchmark -- --ignored --nocapture
+cargo test --manifest-path src-tauri/Cargo.toml \
+  --release range_ipc_benchmark -- --ignored --nocapture
 ```
+
+## Deployment tools
+
+| Command                                            | Description                                                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `./deploy doctor`                                  | Check pinned runtimes, license tools, Xcode, SDK, universal targets, Git and disk space.             |
+| `./deploy check`                                   | Validate the committed HEAD in an isolated worktree.                                                 |
+| `./deploy build`                                   | Run checks, then build and verify the universal `.app` and DMG without production signing.           |
+| `./deploy`                                         | Require a clean tree, run `build`, then ask for confirmation before pushing the exact SHA.           |
+| `./deploy status`                                  | Show the local validation record, exact-SHA CI status and tag status. Unavailable data is `unknown`. |
+| `./deploy hooks install` / `uninstall`             | Manage only Yellowey's `core.hooksPath` setting. Installation refuses to replace a different path.   |
+| `./deploy release patch\|minor\|major`             | Prepare version files after confirmation. Does not commit, tag, push or publish.                     |
+| `./deploy release tag`                             | Create and push a new version tag after local validation and exact-SHA CI succeed.                   |
+| `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery).      |
+| `./deploy help`                                    | Show usage and side effects.                                                                         |
+
+`./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, pnpm store, Cargo home, browser download and test output are removed afterwards. The deploy tools install `cargo-deny` and `cargo-about` in that temporary Cargo home instead of changing your global tools.
+
+Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/yellowey/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
+
+See [release](release.md) for publishing and distribution.
+
+## Troubleshooting
+
+CI stages are named in the output. Inspect the failing stage before rerunning.
+
+- **Toolchain error:** run `./deploy doctor` and compare your versions with the pins above.
+- **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check `scripts/licenses/`. Keep generated reports ignored.
+- **Rust failure:** check `rust-toolchain.toml` and `Cargo.lock`, then run `cargo fetch --locked --manifest-path src-tauri/Cargo.toml`.
+- **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
+- **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
+
+CI runs on the GitHub-hosted `xcode-27` arm64 image, which receives patch updates over time. Your SDK patch version may differ, but native builds need the same major Xcode version.
 
 ## File size exceptions
 
-ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt from that lint warning; the physical-line target still applies. Reasons for production files over the limit or close to it:
+ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `tokens.css`. Review files over 150 lines; do not split cohesive code only to meet a number. These production files are large for a reason:
 
 - `useCalendarGestures.ts`: one pointer state machine; splitting would share mutable gesture state across files.
 - `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
@@ -89,17 +181,22 @@ ESLint warns above 200 non-blank lines. Test files and `tokens.css` are exempt f
 - `CalendarScreen.tsx`: composes the controllers and delegates everything else.
 - `calendarSelection.ts`: one range model and its pure helpers.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
+- `recurrence/config.rs`: writing a rule and reading it back are inverses.
 - `events/series.rs`: series writes share validation and ownership checks.
-- `events/series_mutation.rs`: scope validation, exceptions, orphan resolution and series edits share one transaction and one ownership check.
-- `events/series_split.rs`: head truncation and tail creation, with the rule transformation that keeps their union equal to the original, are one invariant.
+- `events/series_mutation.rs`: scope validation, exceptions, orphan resolution and series edits share one transaction and ownership check.
+- `events/series_split.rs`: truncating the head and creating the tail keep their union equal to the original series.
 - `events/range.rs`: one query contract with its result types.
 - `events/repository.rs`: all SQL for the `events` table.
-- `providers/google.rs`: the Google transport, wire types and error classification with their mocked tests.
-- `providers/google_series.rs`: one series change, whose split, checks and retry safety are one invariant.
-- `providers/google_split.rs`: dividing a series and carrying its exceptions across must agree on what an exception is.
-- `events/projection.rs`: one reading of the queued changes, so the preview and the projected series cannot disagree.
+- `events/projection.rs`: one reading of queued changes, so the preview and projected series agree.
 - `events/provider_series.rs`: one rule set for what may be queued for a synchronized series.
-- `recurrence/config.rs`: writing a rule and reading it back are inverses.
-- `sync/engine.rs`, `sync/repository.rs`: one outbox protocol; orchestration, claims and persistence share its states.
 - `events/validation.rs`: local, edit and imported rules side by side, so their differences stay visible.
+- `providers/google_series.rs`: one series change whose split, checks and retry safety are one invariant.
+- `providers/google_split.rs`: dividing a series and carrying its exceptions must agree on what an exception is.
+- `sync/repository.rs`: the outbox protocol's states and persistence.
 - `accounts/repository.rs`: all SQL for the `accounts` table and the status shown for it.
+
+Other Rust files over 200 non-blank lines, such as `sync/scheduler.rs`, `accounts/google.rs` and `calendars/repository.rs`, have no recorded reason here; Rust files are not covered by the ESLint rule.
+
+## Contributing
+
+Read [Contributing](../CONTRIBUTING.md), [Architecture](architecture.md), and the repository's [development rules](../AGENTS.md) before making changes.

@@ -84,7 +84,7 @@ A period is one day, week, month or year multiplied by `INTERVAL`. The `rrule` c
 
 ## Cost
 
-Expansion walks from the series start, so old and sparse series cost more than their output suggests. Series are loaded and expanded on every query, without a cache. See [development](development.md#recurrence-benchmark) for the benchmark.
+Expansion walks from the series start, so old and sparse series cost more than their output suggests. Series are loaded and expanded on every query, without a cache. See [development](development.md#benchmarks) for the benchmark.
 
 ## Libraries
 
@@ -92,7 +92,7 @@ Expansion walks from the series start, so old and sparse series cost more than t
 
 ## Interoperability
 
-Local series are not sent to a provider. Google series stay in Google and are stored as their instances ([calendar providers](calendar-providers.md#recurring-events)); the engine here only previews Google series that have not been sent yet. Google “this and following” writes are temporarily disabled because the API cannot condition a master write on the exception collection revision. For CalDAV the intended correspondence is: series to `UID`; original position to `RECURRENCE-ID`. A CalDAV resource can hold a series and its exceptions under one ETag, so writes there must preserve unrelated components. No iCalendar parser or serializer exists.
+Local series are not sent to a provider. Google series stay in Google and are stored as their instances ([calendar providers](calendar-providers.md#recurring-events)); the engine here only previews Google series that have not been sent yet. Google “this and following” writes are temporarily disabled because the API cannot condition a master write on the exception collection revision. CalDAV is not implemented, and no iCalendar parser or serializer exists. A future adapter would map a series to `UID` and an original position to `RECURRENCE-ID`, and would have to preserve unrelated components, because a CalDAV resource holds a series and its exceptions under one ETag.
 
 ## Changing and deleting
 

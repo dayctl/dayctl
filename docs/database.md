@@ -123,7 +123,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
-A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `yellowey.sqlite3` and `-wal` before upgrading if you may need to go back. Development and installed builds share one data directory.
+A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `yellowey.sqlite3` and `-wal` before upgrading if you may need to go back. Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
 
 ## Errors and validation
 
@@ -144,4 +144,4 @@ A database migrated by a newer build is rejected by older builds with `UNSUPPORT
 - Calendar views read `list_event_range` for the visible window only. The frontend caches whole months per time zone ([frontend](frontend.md)); nothing in the interface expands recurrence.
 - Rust expands series into virtual occurrences for each request, within the limits in [recurrence](recurrence.md). Occurrences are never stored or cached natively.
 - Ordinary mutations update the cached ranges. A recurring mutation, a change notification and account or calendar changes invalidate every cached month, and responses that started before the invalidation are discarded.
-- The Timeline, search and counts read `list_events` (ordinary events, loaded once), and the Timeline adds occurrences from the range cache. A release build on Apple Silicon lists 10,000 ordinary events in about 6 ms. Rendering limits large collections first, because the Timeline renders every upcoming event.
+- The Timeline, search and counts read `list_events` (ordinary events, loaded once), and the Timeline adds occurrences from the range cache. Rendering limits large collections first, because the Timeline renders every upcoming event.

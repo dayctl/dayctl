@@ -12,14 +12,14 @@ Google account connection is optional. Local calendars work without Google crede
 6. Create an OAuth client with application type **Desktop app**.
 7. Keep its client ID separate from user credentials. Desktop clients are public clients. The optional client secret can be distributed and is not a security boundary.
 
-Google requires OAuth verification for public apps using sensitive scopes. Do not describe Yellowey as verified or approved until Google completes required reviews. API quota and account limits remain controlled by the Google Cloud project.
+Google requires OAuth verification for public apps that use sensitive scopes. Yellowey's verification status is not confirmed here, so do not describe the app as verified or approved until Google completes its review. API quota and account limits remain controlled by the Google Cloud project.
 
 ## Development build
 
 Set native compile-time variables before launching Tauri:
 
 ```bash
-GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev
+GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
 ```
 
 `GOOGLE_OAUTH_CLIENT_SECRET` is sent with the code exchange and every refresh when it is set. Google's [desktop app guide](https://developers.google.com/identity/protocols/oauth2/native-app) lists it as optional and also requires PKCE, but does not say that PKCE replaces it. If sign-in reports that Google rejected the OAuth client, set the secret of the Desktop client. Changing the client ID or secret requires every account to reconnect. Do not put either value in `.env`, `VITE_*`, frontend code, or source control. Rebuild the native app after changing configuration. Builds without a client ID show Google connection as unavailable.
@@ -48,7 +48,7 @@ Authorization, synchronization, conflicts and disconnection are described in [ca
 
 Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in Yellowey.
 
-Google does not provide a transaction or collection revision covering a series master and its exception resources. A client can add or change an exception between the final exception read and a conditional master update. Yellowey therefore refuses new and queued “this and following” Google changes in this release. The local change remains in the outbox and is shown as a conflict; the user can keep the current Google version or retain the conflict for later recovery. Single-occurrence edits and conditional whole-series changes remain available.
+Google offers no revision that covers a series master and its exceptions, so Yellowey refuses new and queued “this and following” Google changes ([why](calendar-providers.md#splitting-a-series)). The local change stays in the outbox and is shown as a conflict. The user can keep the current Google version or leave the conflict open. Single-occurrence edits and conditional whole-series changes still work.
 
 Disconnecting does not revoke authorization held by other devices, and when offline the app reports that revocation was not confirmed. SQLite is not encrypted by Yellowey; Keychain protects only the refresh credential.
 
@@ -60,7 +60,7 @@ The application identifier selects both the data directory and the Keychain serv
 pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
 ```
 
-It shares the Google account and, unless configured otherwise, the OAuth client with the released application. Use a separate Google test account and its own calendars for destructive tests, and a separate OAuth client if revoking the test grant in Google must not affect the released application.
+Separate local storage and Keychain namespaces do not isolate changes to the remote account. The test build shares the Google account and, unless configured otherwise, the OAuth client with the released application, and its writes reach the same Google calendars. Use a dedicated Google test account with its own calendars for any test that creates, edits or deletes events, and a separate OAuth client if revoking the test grant must not affect the released application.
 
 ## Diagnostics
 

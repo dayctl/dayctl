@@ -2,17 +2,9 @@
 
 ## Setup
 
-Install the pinned toolchain described in [development](docs/development.md), then:
+Follow the [development guide](docs/development.md) to install the pinned toolchain, check your environment and start the application with a separate development identifier.
 
-```sh
-corepack enable
-pnpm install --frozen-lockfile
-./deploy doctor
-./deploy hooks install
-pnpm tauri dev
-```
-
-Google sign-in needs your own build configuration ([Google configuration](docs/google-calendar.md)). Local calendars work without it.
+Google sign-in needs your own OAuth client ([Google Calendar configuration](docs/google-calendar.md)). Local calendars work without it.
 
 ## Changes
 
