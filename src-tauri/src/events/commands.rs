@@ -19,7 +19,10 @@ type Store<'a> = State<'a, Arc<Database>>;
 
 #[tauri::command]
 pub async fn list_events(database: Store<'_>) -> std::result::Result<Vec<Event>, IpcError> {
-    run(database, repository::list).await
+    run(database, |connection| {
+        range::library(connection, chrono::Utc::now().date_naive())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -92,6 +95,22 @@ pub async fn delete_recurring_event(
         series_edit_request::delete(connection, &request)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn repeat_event(
+    database: Store<'_>,
+    sync: State<'_, Arc<SyncScheduler>>,
+    id: String,
+    request: SeriesRequest,
+) -> std::result::Result<CreatedSeries, IpcError> {
+    let scheduler = Arc::clone(&sync);
+    let series = run_mutation(database, scheduler, move |connection| {
+        series_request::repeat(connection, &id, &request)
+    })
+    .await?;
+    schedule_sync(sync, series.calendar_id.clone());
+    Ok(series)
 }
 
 #[tauri::command]

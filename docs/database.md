@@ -62,10 +62,15 @@ There is no read-by-ID: nothing needs it. `update` replaces the whole event, so 
 `src-tauri/migrations` is the authoritative definition. `events` is a `STRICT` table:
 
 - `id` UUID primary key, `calendar_id`, `title`, `all_day`, `location`, `description`.
-- All-day events use `start_date` / `end_date` (`YYYY-MM-DD`, end exclusive). Timed events use `starts_at` / `ends_at` (UTC, `YYYY-MM-DDTHH:MM:SS.sssZ`). A `CHECK` allows exactly one pair, with end after start.
+- `title` is empty for an event a provider holds without one; only the UI shows a placeholder. The application requires a title for new and local events.
+- All-day events use `start_date` / `end_date` (`YYYY-MM-DD`, end exclusive). Timed events use `starts_at` / `ends_at` (UTC, `YYYY-MM-DDTHH:MM:SS.sssZ`). A `CHECK` allows exactly one pair, with a timed end not before the start and an all-day end after it.
 - `created_at`, `updated_at`: UTC, kept by the backend and not sent to the UI.
 
 Further tables hold accounts, calendars, external event links, sync cursors, the outbox and conflicts ([calendar providers](calendar-providers.md)), and recurring series with their exceptions ([recurrence](recurrence.md)). OAuth credentials are stored in Keychain, never in SQLite.
+
+`sync_outbox.progress` holds the saved state of a change that takes several requests. `series_masters` caches the recurring events behind imported instances; it can be emptied and is filled again by synchronization.
+
+One process owns a data directory. It holds an operating system lock on `yellowey.lock` before the database, migrations, credentials or scheduler are touched, and a second instance exits. The lock is released when the process ends, however it ends. Each application identifier has its own directory and lock.
 
 ## Migrations
 
@@ -83,12 +88,15 @@ Notes on specific migrations:
 | `0010`, `0011` | Recurrence tables. `0011` replaces the tables from `0010`, which no application command could write to.                                                                               |
 | `0012`         | Adds `event_series.revision` and the triggers that raise it when a series or one of its exceptions changes.                                                                           |
 | `0013`         | Schema recovery, see below.                                                                                                                                                           |
+| `0014`         | Data only. Events Google holds without a summary, saved earlier as `(No title)`, become untitled.                                                                                     |
+| `0015`         | Rebuilds `events` to allow empty titles and zero-length timed events, and replaces the U+001F marker of 0014 with an empty title. IDs, rows and indexes are kept.                     |
+| `0016`         | Adds `sync_outbox.progress` and the `series_masters` cache. Existing rows are unchanged.                                                                                              |
 
 ### Schema recovery and validation
 
 `user_version` counts applied migrations; it does not prove the schema. Some development databases advanced past `0006` and `0009` before those files reached their released form, so they have version 12 and the provider triggers but no `accounts.provider_authority` or `calendar_sync_state.failure_count`. Git shows no edit or renumbering of any committed migration, so the exact sequence cannot be proven from history.
 
-Migrations `0009` and `0013` rebuild tables with foreign keys off. `PRAGMA foreign_key_check` runs inside their transaction, so a violation rolls back schema, rows and version, and the connection pragmas are restored on every path.
+Migrations `0009`, `0013` and `0015` rebuild tables with foreign keys off. `PRAGMA foreign_key_check` runs inside their transaction, so a violation rolls back schema, rows and version, and the connection pragmas are restored on every path.
 
 `0013` repairs only supported differences, inside its transaction, and otherwise fails the migration, leaving `user_version` unchanged:
 
@@ -115,7 +123,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
-A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`. Development and installed builds share one data directory.
+A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `yellowey.sqlite3` and `-wal` before upgrading if you may need to go back. Development and installed builds share one data directory.
 
 ## Errors and validation
 

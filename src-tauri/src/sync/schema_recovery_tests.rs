@@ -120,14 +120,12 @@ fn outbox_rows(connection: &rusqlite::Connection) -> Vec<String> {
 }
 
 fn upsert(title: &str) -> String {
-    StoredMutation::encode(StoredMutationV1::Upsert {
-        event: EventInput {
-            title: title.to_owned(),
-            starts_at: "2026-12-08T09:00:00.000Z".to_owned(),
-            ends_at: "2026-12-08T10:00:00.000Z".to_owned(),
-            ..EventInput::default()
-        },
-    })
+    StoredMutation::encode(StoredMutationV1::upsert(EventInput {
+        title: title.to_owned(),
+        starts_at: "2026-12-08T09:00:00.000Z".to_owned(),
+        ends_at: "2026-12-08T10:00:00.000Z".to_owned(),
+        ..EventInput::default()
+    }))
     .unwrap()
 }
 
@@ -137,7 +135,6 @@ fn remote(id: &str, etag: &str) -> String {
     .to_string()
 }
 
-/// Answers the given number of requests in any order and returns the writes.
 fn serve_writes(requests: usize) -> (String, std::thread::JoinHandle<Vec<String>>) {
     let server = Server::http("127.0.0.1:0").unwrap();
     let address = server.server_addr().to_ip().unwrap();
@@ -188,10 +185,8 @@ fn queued_changes_survive_recovery_and_are_then_sent() {
         (
             "delete",
             Some("etag-9"),
-            StoredMutation::encode(StoredMutationV1::Delete {
-                provider_event_id: Some("remote-delete".to_owned()),
-            })
-            .unwrap(),
+            StoredMutation::encode(StoredMutationV1::delete(Some("remote-delete".to_owned())))
+                .unwrap(),
         ),
     ] {
         drifted
@@ -201,6 +196,8 @@ fn queued_changes_survive_recovery_and_are_then_sent() {
             )
             .unwrap();
     }
+
+    drifted.execute("DELETE FROM sync_conflicts", []).unwrap();
     let queued = outbox_rows(&drifted);
     drop(drifted);
     let database = Arc::new(Database::new(fixture.database.path()));

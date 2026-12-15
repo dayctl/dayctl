@@ -3,6 +3,7 @@ mod calendars;
 pub mod commands;
 mod database;
 mod events;
+mod instance;
 #[cfg(target_os = "macos")]
 mod menu;
 pub mod providers;
@@ -32,17 +33,16 @@ pub fn run() {
 
     let app = builder
         .setup(|app| {
-            let path = app.path().app_data_dir()?.join("yellowey.sqlite3");
+            let directory = app.path().app_data_dir()?;
 
-            let database = Arc::new(database::Database::new(path));
-            let sync_engine = Arc::new(sync::SyncEngine::new(Arc::clone(&database)));
-
-            let scheduler = sync::SyncScheduler::new(sync_engine, app.handle().clone());
-
-            app.manage(database);
-            app.manage(Arc::clone(&scheduler));
-            app.manage(Arc::new(accounts::AuthState::default()));
-            app.manage(Arc::new(std::sync::atomic::AtomicBool::new(false)));
+            let lock = instance::run_exclusively(&directory, || {
+                start_services(app, &directory);
+            })?;
+            let Some(lock) = lock else {
+                eprintln!("[yellowey] Another instance already uses this data directory.");
+                std::process::exit(0);
+            };
+            app.manage(lock);
 
             #[cfg(target_os = "ios")]
             fill_safe_areas(app)?;
@@ -50,7 +50,7 @@ pub fn run() {
             #[cfg(desktop)]
             restore_window(app)?;
 
-            scheduler.start();
+            app.state::<Arc<sync::SyncScheduler>>().inner().start();
 
             Ok(())
         })
@@ -85,6 +85,7 @@ pub fn run() {
             events::commands::delete_recurring_event,
             events::commands::create_event,
             events::commands::update_event,
+            events::commands::repeat_event,
             events::commands::delete_event,
             calendars::commands::list_calendars,
             calendars::commands::create_local_calendar,
@@ -119,6 +120,22 @@ pub fn run() {
             }
         }
     });
+}
+
+fn start_services(app: &tauri::App, directory: &std::path::Path) {
+    let path = directory.join("yellowey.sqlite3");
+
+    #[cfg(target_os = "macos")]
+    accounts::credentials::set_application_identifier(&app.config().identifier);
+
+    let database = Arc::new(database::Database::new(path));
+    let sync_engine = Arc::new(sync::SyncEngine::new(Arc::clone(&database)));
+    let scheduler = sync::SyncScheduler::new(sync_engine, app.handle().clone());
+
+    app.manage(database);
+    app.manage(scheduler);
+    app.manage(Arc::new(accounts::AuthState::default()));
+    app.manage(Arc::new(std::sync::atomic::AtomicBool::new(false)));
 }
 
 #[cfg(desktop)]

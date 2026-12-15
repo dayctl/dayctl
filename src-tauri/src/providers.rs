@@ -1,13 +1,22 @@
+mod diagnostics;
 mod domain;
 mod mutation;
 
+pub use diagnostics::{ProviderError, SyncReason, log_failure};
 pub use domain::{
     CalendarProvider, CredentialPurpose, ProviderAccountIdentity, ProviderAvailability,
     ProviderCalendar, ProviderCapabilities, ProviderCredential, ProviderCredentialIdentity,
-    ProviderError, ProviderErrorKind, ProviderEvent, ProviderId, ProviderInfo, ProviderResolver,
-    SyncCursor, SyncPage,
+    ProviderErrorKind, ProviderEvent, ProviderId, ProviderInfo, ProviderResolver, SyncCursor,
+    SyncPage,
 };
-pub use mutation::{DecodedMutation, StoredMutation, StoredMutationV1};
+pub use mutation::{
+    DecodedMutation, EventChange, EventField, NewRecurrence, SeriesChange, SeriesOperation,
+    SeriesScope, StoredMutation, StoredMutationV1,
+};
 
 #[cfg(target_os = "macos")]
 pub mod google;
+#[cfg(target_os = "macos")]
+mod google_series;
+#[cfg(target_os = "macos")]
+mod google_split;

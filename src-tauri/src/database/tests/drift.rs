@@ -133,10 +133,15 @@ fn identities(connection: &Connection, version: usize) -> Vec<Vec<String>> {
         })
         .map(|sql| {
             let mut statement = connection.prepare(sql).unwrap();
-            let columns = statement.column_count();
+
+            let columns: Vec<usize> = (0..statement.column_count())
+                .filter(|index| statement.column_name(*index).unwrap() != "progress")
+                .collect();
             statement
                 .query_map([], |row| {
-                    (0..columns)
+                    columns
+                        .iter()
+                        .copied()
                         .map(|index| row.get_ref(index).map(|value| format!("{value:?}")))
                         .collect::<rusqlite::Result<Vec<_>>>()
                         .map(|values| values.join("|"))
@@ -362,8 +367,6 @@ fn stored_version(connection: &Connection) -> u32 {
         .unwrap()
 }
 
-/// Breaks an affected database with `sql`, then requires recovery to refuse it
-/// and to leave the version, the schema and every row as they were.
 fn assert_recovery_refused(sql: &str) {
     let fixture = legacy(12);
     fixture.database.raw().execute_batch(sql).unwrap();
@@ -447,7 +450,7 @@ fn recovery_stays_on_version_thirteen_when_a_later_migration_changes_the_schema(
 
     migrations::migrate(&mut connection, &list).unwrap();
 
-    assert_eq!(stored_version(&connection), 14);
+    assert_eq!(stored_version(&connection) as usize, list.len());
     assert!(has_column(&connection, "accounts", "provider_authority"));
     let latest = crate::database::schema::reference(&list).unwrap();
     crate::database::schema::validate_against(&connection, &latest).unwrap();

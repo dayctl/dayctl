@@ -166,6 +166,10 @@ impl RecurrenceConfig {
         Ok(())
     }
 
+    pub fn from_provider_rule(rule: &str, schedule: &Schedule) -> Option<Self> {
+        Self::from_rule(&canonical(rule, schedule), schedule)
+    }
+
     pub fn from_rule(rule: &str, schedule: &Schedule) -> Option<Self> {
         let mut interval = 1;
         let (mut frequency, mut by_day, mut by_month_day, mut end) = (None, None, None, None);
@@ -220,6 +224,51 @@ impl RecurrenceConfig {
         };
         (config.rule(schedule).ok()? == rule).then_some(config)
     }
+}
+
+fn canonical(rule: &str, schedule: &Schedule) -> String {
+    const ORDER: [&str; 6] = [
+        "FREQ=",
+        "INTERVAL=",
+        "BYDAY=",
+        "BYMONTHDAY=",
+        "COUNT=",
+        "UNTIL=",
+    ];
+
+    let every_week = !rule.contains("INTERVAL=") || rule.contains("INTERVAL=1;");
+    let mut parts: Vec<String> = rule
+        .split(';')
+        .filter(|part| *part != "INTERVAL=1" && !(every_week && part.starts_with("WKST=")))
+        .map(str::to_owned)
+        .collect();
+    let has = |parts: &[String], name: &str| parts.iter().any(|part| part.starts_with(name));
+    let start = schedule.position().date();
+    if has(&parts, "FREQ=WEEKLY") && !has(&parts, "BYDAY=") {
+        parts.push(format!("BYDAY={}", Weekday::of(start).code()));
+    }
+    if has(&parts, "FREQ=MONTHLY") && !has(&parts, "BYDAY=") && !has(&parts, "BYMONTHDAY=") {
+        parts.push(format!("BYMONTHDAY={}", start.day()));
+    }
+    for part in &mut parts {
+        if let Some(days) = part.strip_prefix("BYDAY=")
+            && let Some(mut days) = days
+                .split(',')
+                .map(Weekday::from_code)
+                .collect::<Option<Vec<_>>>()
+        {
+            days.sort_unstable();
+            let codes: Vec<_> = days.iter().map(|day| day.code()).collect();
+            *part = format!("BYDAY={}", codes.join(","));
+        }
+    }
+    parts.sort_by_key(|part| {
+        ORDER
+            .iter()
+            .position(|name| part.starts_with(name))
+            .unwrap_or(ORDER.len())
+    });
+    parts.join(";")
 }
 
 impl Frequency {

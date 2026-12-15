@@ -1,5 +1,9 @@
 use std::{path::PathBuf, sync::Arc};
 
+use crate::database::Error;
+use crate::events::model::EventInput;
+use crate::providers::{DecodedMutation, NewRecurrence, StoredMutation, StoredMutationV1};
+use crate::sync::repository::{self, RemoteEvent, SyncTarget};
 use rusqlite::params;
 use uuid::Uuid;
 
@@ -181,6 +185,249 @@ impl Drop for Fixture {
     }
 }
 
+fn queue_recurring_conflict(fixture: &Fixture, operation: &str, owned: bool) -> RemoteEvent {
+    let record = fixture.record();
+    let provider_event_id = Uuid::parse_str(&fixture.event_id)
+        .unwrap()
+        .simple()
+        .to_string();
+    let marker = if owned {
+        provider_event_id.as_str()
+    } else {
+        "another-event"
+    };
+    let payload = serde_json::json!({
+        "id": provider_event_id,
+        "etag": "etag-recurrence",
+        "status": "confirmed",
+        "summary": "Google version",
+        "start": {"date": "2026-12-08"},
+        "end": {"date": "2026-12-09"},
+        "recurrence": ["RRULE:FREQ=WEEKLY"],
+        "extendedProperties": {"private": {"yelloweyCreate": marker}}
+    })
+    .to_string();
+    let mutation = StoredMutation::encode(StoredMutationV1::Upsert {
+        event: EventInput {
+            calendar_id: Some(fixture.calendar_id.clone()),
+            title: "Local version".to_owned(),
+            all_day: true,
+            starts_at: "2026-12-07".to_owned(),
+            ends_at: "2026-12-08".to_owned(),
+            location: None,
+            description: None,
+        },
+        changed: None,
+        recurrence: Some(NewRecurrence {
+            rules: vec!["RRULE:FREQ=WEEKLY".to_owned()],
+            time_zone: "Europe/Prague".to_owned(),
+        }),
+        series: None,
+    })
+    .unwrap();
+    fixture
+        .database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE sync_outbox SET operation = ?2, mutation = ?3, status = 'conflict' WHERE id = ?1",
+                rusqlite::params![record.outbox_id, operation, mutation],
+            )?;
+            connection.execute(
+                "UPDATE sync_conflicts SET remote_value = ?2, remote_etag = 'etag-recurrence' WHERE id = ?1",
+                rusqlite::params![record.id, payload],
+            )?;
+            connection.execute(
+                "INSERT INTO external_event_links (id, event_id, account_id, calendar_id, provider_event_id, etag, provider_payload)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'etag-recurrence', ?6)
+                 ON CONFLICT(event_id) DO UPDATE SET provider_event_id = excluded.provider_event_id,
+                 etag = excluded.etag, provider_payload = excluded.provider_payload",
+                rusqlite::params![Uuid::new_v4().to_string(), fixture.event_id, record.account_id,
+                    fixture.calendar_id, provider_event_id, payload],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    RemoteEvent {
+        provider_event_id,
+        etag: Some("etag-recurrence".to_owned()),
+        payload,
+        recurrence: Some("RRULE:FREQ=WEEKLY".to_owned()),
+        content: Some(EventInput {
+            calendar_id: Some(fixture.calendar_id.clone()),
+            title: "Google version".to_owned(),
+            all_day: true,
+            starts_at: "2026-12-08".to_owned(),
+            ends_at: "2026-12-09".to_owned(),
+            location: None,
+            description: None,
+        }),
+        deleted: false,
+        created_at: None,
+        updated_at: None,
+    }
+}
+
+#[test]
+fn ambiguous_recurring_create_requires_owned_remote_with_etag() {
+    for (owned, etag) in [(false, Some("etag-recurrence")), (true, None)] {
+        let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+        let mut remote = queue_recurring_conflict(&fixture, "create", owned);
+        remote.etag = etag.map(str::to_owned);
+        let record = fixture.record();
+        assert!(matches!(
+            fixture.database.with(|connection| apply(
+                connection,
+                &record,
+                &record.revision,
+                ConflictResolution::KeepLocal,
+                Some(&remote),
+            )),
+            Err(Error::Invalid(_))
+        ));
+        assert!(matches!(
+            fixture.database.with(|connection| apply(
+                connection,
+                &record,
+                &record.revision,
+                ConflictResolution::KeepBoth,
+                Some(&remote),
+            )),
+            Err(Error::Invalid(_))
+        ));
+    }
+}
+
+#[test]
+fn owned_recurring_create_keeps_rules_and_imported_series_updates_need_no_marker() {
+    let created = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    let remote = queue_recurring_conflict(&created, "create", true);
+    created
+        .database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE events SET title='Latest local content' WHERE id=?1",
+                [&created.event_id],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let record = created.record();
+    assert_eq!(record.provider, "google");
+    assert_eq!(
+        record.provider_event_id.as_deref(),
+        Some(remote.provider_event_id.as_str())
+    );
+    assert!(super::recurrence::owns_created_event(
+        &record,
+        &remote.payload
+    ));
+    created
+        .database
+        .with(|connection| {
+            apply(
+                connection,
+                &record,
+                &record.revision,
+                ConflictResolution::KeepLocal,
+                Some(&remote),
+            )
+        })
+        .unwrap();
+    created
+        .database
+        .with(|connection| {
+            let raw: String = connection.query_row(
+                "SELECT mutation FROM sync_outbox WHERE event_id = ?1 ORDER BY created_at DESC LIMIT 1",
+                [&created.event_id],
+                |row| row.get(0),
+            )?;
+            let DecodedMutation::Versioned(mutation) = StoredMutation::decode(&raw).unwrap() else {
+                panic!("the queued mutation was not versioned");
+            };
+            let StoredMutationV1::Upsert { event, recurrence: Some(recurrence), .. } = *mutation else {
+                panic!("recurrence was not preserved");
+            };
+            assert_eq!(event.title, "Latest local content");
+            assert_eq!(recurrence.rules, ["RRULE:FREQ=WEEKLY"]);
+            assert_eq!(recurrence.time_zone, "Europe/Prague");
+            Ok(())
+        })
+        .unwrap();
+
+    let imported = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    let remote = queue_recurring_conflict(&imported, "update", false);
+    let record = imported.record();
+    imported
+        .database
+        .with(|connection| {
+            apply(
+                connection,
+                &record,
+                &record.revision,
+                ConflictResolution::KeepLocal,
+                Some(&remote),
+            )
+        })
+        .unwrap();
+}
+
+#[test]
+fn ambiguous_ordinary_create_cannot_overwrite_unowned_remote_event() {
+    let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    let remote = queue_recurring_conflict(&fixture, "create", false);
+    let record = fixture.record();
+    let ordinary = StoredMutation::encode(StoredMutationV1::Upsert {
+        event: EventInput {
+            calendar_id: Some(fixture.calendar_id.clone()),
+            title: "Local version".to_owned(),
+            all_day: true,
+            starts_at: "2026-12-07".to_owned(),
+            ends_at: "2026-12-08".to_owned(),
+            location: None,
+            description: None,
+        },
+        changed: None,
+        recurrence: None,
+        series: None,
+    })
+    .unwrap();
+    fixture
+        .database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE sync_outbox SET mutation = ?2 WHERE id = ?1",
+                rusqlite::params![record.outbox_id, ordinary],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+
+    assert!(matches!(
+        fixture.database.with(|connection| apply(
+            connection,
+            &record,
+            &record.revision,
+            ConflictResolution::KeepLocal,
+            Some(&remote),
+        )),
+        Err(Error::Invalid(_))
+    ));
+    assert!(
+        fixture
+            .database
+            .with(|connection| {
+                let status: String = connection.query_row(
+                    "SELECT resolution_status FROM sync_conflicts WHERE id = ?1",
+                    [&record.id],
+                    |row| row.get(0),
+                )?;
+                Ok(status)
+            })
+            .unwrap()
+            == "open"
+    );
+}
+
 #[test]
 fn inspection_returns_typed_versions_without_provider_payloads() {
     let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
@@ -203,6 +450,16 @@ fn inspection_returns_typed_versions_without_provider_payloads() {
 #[test]
 fn keep_local_queues_conditional_update_with_current_etag() {
     let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    fixture
+        .database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE sync_outbox SET operation='update' WHERE event_id=?1",
+                [&fixture.event_id],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     let record = fixture.record();
     fixture
         .database
@@ -360,16 +617,20 @@ fn keep_both_creates_distinct_local_identity_and_durable_outbox_resolution() {
 }
 
 #[test]
-fn local_update_against_remote_deletion_can_restore_or_accept_deletion() {
+fn remote_deletion_does_not_turn_an_update_into_a_create() {
     let restore = Fixture::new(crate::calendars::model::AccessLevel::Writer);
-    let deleted_remote = restore.record();
+    let conflict_id = restore.conflict_id();
     restore
         .database
         .with(|connection| {
             let transaction = connection.transaction()?;
             transaction.execute(
+                "UPDATE sync_outbox SET operation='update' WHERE event_id=?1",
+                [&restore.event_id],
+            )?;
+            transaction.execute(
                 "UPDATE sync_conflicts SET remote_value=NULL, remote_etag=NULL WHERE id=?1",
-                [&deleted_remote.id],
+                [&conflict_id],
             )?;
             transaction.commit()?;
             Ok(())
@@ -414,18 +675,16 @@ fn local_update_against_remote_deletion_can_restore_or_accept_deletion() {
         })
         .unwrap();
     let deleted_remote = restore.record();
-    restore
-        .database
-        .with(|connection| {
-            apply(
-                connection,
-                &deleted_remote,
-                &restore.revision,
-                ConflictResolution::KeepLocal,
-                None,
-            )
-        })
-        .unwrap();
+    assert!(matches!(
+        restore.database.with(|connection| apply(
+            connection,
+            &deleted_remote,
+            &restore.revision,
+            ConflictResolution::KeepLocal,
+            None,
+        )),
+        Err(Error::Invalid(_))
+    ));
     restore
         .database
         .with(|connection| {
@@ -434,7 +693,7 @@ fn local_update_against_remote_deletion_can_restore_or_accept_deletion() {
                 [&restore.event_id],
                 |row| row.get(0),
             )?;
-            assert_eq!(operation, "create");
+            assert_eq!(operation, "update");
             Ok(())
         })
         .unwrap();
@@ -534,6 +793,16 @@ fn failed_resolution_retry_reuses_existing_outbox_identity() {
 #[test]
 fn local_deletion_against_remote_update_queues_conditional_delete() {
     let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    fixture
+        .database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE sync_outbox SET operation='update' WHERE event_id=?1",
+                [&fixture.event_id],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     let original = fixture.record();
     fixture.database.with(|connection| {
             connection.execute("UPDATE events SET deleted_at='2026-12-07T00:00:00Z' WHERE id=?1", [&fixture.event_id])?;

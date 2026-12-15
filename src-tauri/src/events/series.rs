@@ -245,7 +245,7 @@ fn ensure_local(connection: &Connection, calendar_id: &str) -> Result<()> {
 
 pub(super) fn validate_details(details: Details) -> Result<Details> {
     let (title, location, description) =
-        validate_text(&details.title, details.location, details.description)?;
+        validate_text(&details.title, details.location, details.description, false)?;
     Ok(Details {
         title,
         location,

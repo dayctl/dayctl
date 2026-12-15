@@ -1,10 +1,10 @@
 use std::fmt;
 use std::str::FromStr;
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use super::mutation::StoredMutationV1;
+use super::diagnostics::{ProviderError, SyncReason};
+use super::mutation::{EventChange, SeriesOperation, StoredMutationV1};
 use crate::calendars::model::AccessLevel;
 use crate::events::model::EventInput;
 
@@ -160,6 +160,8 @@ pub struct SyncPage {
     pub events: Vec<ProviderEvent>,
     pub next_page: Option<String>,
     pub next_cursor: Option<SyncCursor>,
+
+    pub rejected: Vec<SyncReason>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -171,16 +173,11 @@ pub enum ProviderErrorKind {
     CursorExpired,
     MissingResource,
     Conflict,
+    Rejected,
     MalformedResponse,
     Network,
     TemporarilyUnavailable,
     Unavailable,
-}
-
-#[derive(Clone, Debug)]
-pub struct ProviderError {
-    pub kind: ProviderErrorKind,
-    pub retry_after: Option<Duration>,
 }
 
 pub trait CalendarProvider: Send + Sync {
@@ -209,7 +206,8 @@ pub trait CalendarProvider: Send + Sync {
         &self,
         credential: &mut ProviderCredential,
         calendar_id: &str,
-        event: &EventInput,
+        change: &EventChange,
+        _sent: Option<&EventChange>,
         idempotency_key: &str,
     ) -> Result<ProviderEvent, ProviderError>;
     fn update_event(
@@ -217,9 +215,33 @@ pub trait CalendarProvider: Send + Sync {
         credential: &mut ProviderCredential,
         calendar_id: &str,
         event_id: &str,
-        event: &EventInput,
+        change: &EventChange,
         if_match: &str,
     ) -> Result<ProviderEvent, ProviderError>;
+
+    fn change_series(
+        &self,
+        _credential: &mut ProviderCredential,
+        _operation: SeriesOperation<'_>,
+        _save: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Option<ProviderEvent>, ProviderError> {
+        Err(ProviderError::new(
+            ProviderErrorKind::Unavailable,
+            SyncReason::Unavailable,
+        ))
+    }
+    fn find_occurrence(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+        _series_id: &str,
+        _original: &str,
+    ) -> Result<Option<ProviderEvent>, ProviderError> {
+        Err(ProviderError::new(
+            ProviderErrorKind::Unavailable,
+            SyncReason::Unavailable,
+        ))
+    }
     fn delete_event(
         &self,
         credential: &mut ProviderCredential,

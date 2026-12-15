@@ -1,16 +1,20 @@
 pub mod commands;
 pub mod model;
+mod occurrence_queue;
+mod projection;
+mod provider_series;
 pub mod range;
 pub(crate) mod range_request;
 pub mod repository;
 mod requested;
 #[cfg_attr(not(test), allow(dead_code))]
 pub mod series;
-mod series_edit_request;
+pub(crate) mod series_edit_request;
 mod series_mutation;
-mod series_request;
+pub(crate) mod series_request;
 mod series_rows;
 mod series_split;
+mod sync_state;
 pub mod validation;
 
 #[cfg(test)]

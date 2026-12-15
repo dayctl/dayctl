@@ -63,10 +63,18 @@ pub(super) fn serve(pages: Vec<(&'static str, String)>) -> (String, thread::Join
     let address = server.server_addr().to_ip().unwrap();
     let worker = thread::spawn(move || {
         for (query, body) in pages {
-            let request = server
-                .recv_timeout(std::time::Duration::from_secs(5))
-                .unwrap()
-                .expect("expected another request");
+            let request = loop {
+                let request = server
+                    .recv_timeout(std::time::Duration::from_secs(5))
+                    .unwrap()
+                    .expect("expected another request");
+
+                let path = request.url().split('?').next().unwrap_or_default();
+                if !path.contains("/events/") {
+                    break request;
+                }
+                request.respond(Response::empty(404)).unwrap();
+            };
             assert_eq!(request.method(), &tiny_http::Method::Get);
             assert!(
                 request.url().contains(query),
@@ -80,6 +88,10 @@ pub(super) fn serve(pages: Vec<(&'static str, String)>) -> (String, thread::Join
                         .with_status_code(status),
                 )
                 .unwrap();
+        }
+
+        while let Ok(Some(request)) = server.recv_timeout(std::time::Duration::from_millis(500)) {
+            request.respond(Response::empty(404)).unwrap();
         }
     });
     (format!("http://{address}/calendar/v3/"), worker)

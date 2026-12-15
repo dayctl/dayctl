@@ -59,14 +59,16 @@ pub struct OutboxItem {
     pub operation: String,
     pub base_etag: Option<String>,
     pub mutation: String,
+
+    pub progress: Option<String>,
     pub attempt_count: u32,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ConflictLocal {
-    content: EventInput,
-    deleted: bool,
+pub(super) struct ConflictLocal {
+    pub(super) content: EventInput,
+    pub(super) deleted: bool,
 }
 
 pub fn account_identity(
@@ -211,6 +213,9 @@ pub fn persist_page(
         };
 
         let Some((event_id, current_etag)) = link else {
+            if has_unconfirmed_create(&transaction, target, &event.provider_event_id)? {
+                continue;
+            }
             let event_id = Uuid::new_v4().to_string();
             insert_event(&transaction, target, generation, &event_id, content, &event)?;
             changes.inserted += 1;
@@ -249,7 +254,8 @@ pub fn finish_sync(
     if full {
         let mut statement = transaction.prepare(
             "SELECT event_id FROM external_event_links
-             WHERE account_id = ?1 AND calendar_id = ?2 AND generation != ?3",
+             WHERE account_id = ?1 AND calendar_id = ?2 AND generation != ?3
+             AND json_extract(provider_payload, '$.recurrence') IS NULL",
         )?;
         let stale = statement
             .query_map(
@@ -286,6 +292,16 @@ pub fn finish_sync(
     )?;
     transaction.commit()?;
     Ok(changes)
+}
+
+pub fn record_unavailable(connection: &Connection, target: &SyncTarget, code: &str) -> Result<()> {
+    connection.execute(
+        "INSERT INTO calendar_sync_state (calendar_id, account_id, last_error_code)
+         VALUES (?1, ?2, ?3)
+         ON CONFLICT(calendar_id) DO UPDATE SET last_error_code = excluded.last_error_code",
+        params![target.calendar_id, target.account_id, code],
+    )?;
+    Ok(())
 }
 
 pub fn record_error(connection: &Connection, target: &SyncTarget, code: &str) -> Result<()> {
@@ -342,15 +358,42 @@ pub fn set_retry_after(
     Ok(())
 }
 
+const HELD_BY_CONFLICT: &str = "EXISTS (SELECT 1 FROM sync_conflicts f
+ WHERE f.account_id = o.account_id AND f.calendar_id = o.calendar_id AND f.event_id = o.event_id
+ AND NOT (f.resolution_status = 'queued' AND f.resolution_event_id IS o.event_id))";
+
+/// A change to an occurrence of a new series waits until the series exists.
+const HELD_BY_CREATION: &str = "(json_extract(o.mutation, '$.mutation.kind') = 'occurrence'
+ AND EXISTS (SELECT 1 FROM sync_outbox series WHERE series.event_id = o.event_id
+ AND json_extract(series.mutation, '$.mutation.kind') = 'upsert'))";
+
+/// An unfinished split also holds changes to the occurrences of its replacement,
+/// whose ID is the outbox record's.
+const HELD_BY_SERIES: &str = "EXISTS (SELECT 1 FROM sync_outbox other
+ JOIN external_event_links theirs ON theirs.event_id = other.event_id
+ JOIN external_event_links mine ON mine.event_id = o.event_id
+ WHERE other.account_id = o.account_id AND other.calendar_id = o.calendar_id
+ AND other.event_id != o.event_id
+ AND (json_extract(theirs.provider_payload, '$.recurringEventId')
+     = json_extract(mine.provider_payload, '$.recurringEventId')
+   OR json_extract(mine.provider_payload, '$.recurringEventId') = replace(other.id, '-', ''))
+ AND (other.status IN ('pending', 'retry', 'processing', 'conflict')
+   OR (other.status = 'failed' AND json_extract(other.progress, '$.replaced')))
+ AND (json_extract(other.mutation, '$.mutation.series') IS NOT NULL
+   OR json_extract(o.mutation, '$.mutation.series') IS NOT NULL)
+ AND (other.status IN ('conflict', 'failed')
+   OR (other.created_at, other.rowid) < (o.created_at, o.rowid)))";
+
 pub fn pending_outbox(connection: &Connection, target: &SyncTarget) -> Result<Vec<OutboxItem>> {
-    let mut statement = connection.prepare(
+    let mut statement = connection.prepare(&format!(
         "SELECT o.id, o.account_id, o.calendar_id, c.provider_calendar_id, c.source, o.event_id,
          l.provider_event_id, o.operation, o.base_etag, o.mutation, o.attempt_count FROM sync_outbox o
          JOIN calendars c ON c.id = o.calendar_id LEFT JOIN external_event_links l ON l.event_id = o.event_id
          WHERE o.account_id = ?1 AND o.calendar_id = ?2 AND o.status IN ('pending', 'retry')
-         AND (o.retry_after IS NULL OR o.retry_after <= ?3)
-         ORDER BY o.created_at, o.id",
-    )?;
+         AND (o.retry_after IS NULL OR o.retry_after <= ?3) AND NOT {HELD_BY_CONFLICT}
+         AND NOT {HELD_BY_CREATION}
+         ORDER BY o.created_at, o.rowid"
+    ))?;
     statement
         .query_map(
             params![target.account_id, target.calendar_id, now()],
@@ -366,6 +409,7 @@ pub fn pending_outbox(connection: &Connection, target: &SyncTarget) -> Result<Ve
                     operation: row.get(7)?,
                     base_etag: row.get(8)?,
                     mutation: row.get(9)?,
+                    progress: None,
                     attempt_count: row.get(10)?,
                 })
             },
@@ -400,20 +444,76 @@ pub fn complete_outbox(
         )?;
     }
     transaction.execute("DELETE FROM sync_outbox WHERE id = ?1", [&item.id])?;
+
+    if let Some(remote) = remote {
+        transaction.execute(
+            "UPDATE sync_outbox SET base_etag = ?3 WHERE event_id = ?1 AND base_etag IS ?2
+             AND status IN ('pending', 'retry')",
+            params![item.event_id, item.base_etag, remote.etag],
+        )?;
+    }
     transaction.execute(
-        "DELETE FROM sync_conflicts WHERE resolution_status = 'queued' AND resolution_event_id = ?1",
-        [&item.event_id],
+        "DELETE FROM sync_conflicts WHERE account_id = ?1 AND calendar_id = ?2
+         AND resolution_status = 'queued' AND resolution_event_id = ?3",
+        params![item.account_id, item.calendar_id, item.event_id],
     )?;
+
+    if remote.is_some_and(|remote| remote.recurrence.is_some()) {
+        // Changes to single occurrences keep the link: it names the series to them.
+        let (queued, occurrences): (i64, i64) = transaction.query_row(
+            "SELECT count(*), count(*) FILTER (WHERE
+             json_extract(mutation, '$.mutation.kind') = 'occurrence')
+             FROM sync_outbox WHERE event_id = ?1",
+            [&item.event_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        if queued == occurrences {
+            if queued == 0 {
+                transaction.execute(
+                    "DELETE FROM external_event_links WHERE event_id = ?1",
+                    [&item.event_id],
+                )?;
+            }
+            transaction.execute(
+                "UPDATE events SET deleted_at = COALESCE(deleted_at, ?2) WHERE id = ?1",
+                params![item.event_id, now()],
+            )?;
+        }
+    }
     transaction.commit()?;
     Ok(())
 }
 
-pub fn claim_outbox(connection: &Connection, item: &OutboxItem) -> Result<bool> {
-    Ok(connection.execute(
-        "UPDATE sync_outbox SET status = 'processing', updated_at = ?2 WHERE id = ?1
-         AND status IN ('pending', 'retry') AND (retry_after IS NULL OR retry_after <= ?2)",
+pub fn claim_outbox(connection: &Connection, item: &OutboxItem) -> Result<Option<OutboxItem>> {
+    let claimed = connection.execute(
+        &format!(
+            "UPDATE sync_outbox AS o SET status = 'processing', updated_at = ?2 WHERE o.id = ?1
+             AND o.status IN ('pending', 'retry') AND (o.retry_after IS NULL OR o.retry_after <= ?2)
+             AND NOT {HELD_BY_CONFLICT}
+             AND NOT EXISTS (SELECT 1 FROM sync_outbox earlier WHERE earlier.account_id = o.account_id
+               AND earlier.calendar_id = o.calendar_id AND earlier.event_id = o.event_id
+               AND earlier.status IN ('pending', 'retry', 'processing')
+               AND (earlier.created_at, earlier.rowid) < (o.created_at, o.rowid))
+             AND NOT {HELD_BY_SERIES} AND NOT {HELD_BY_CREATION}"
+        ),
         params![item.id, now()],
-    )? == 1)
+    )?;
+    if claimed != 1 {
+        return Ok(None);
+    }
+    let mut current = item.clone();
+    (
+        current.provider_event_id,
+        current.base_etag,
+        current.mutation,
+        current.progress,
+    ) = connection.query_row(
+        "SELECT l.provider_event_id, o.base_etag, o.mutation, o.progress FROM sync_outbox o
+         LEFT JOIN external_event_links l ON l.event_id = o.event_id WHERE o.id = ?1",
+        [&item.id],
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+    )?;
+    Ok(Some(current))
 }
 
 pub fn fail_outbox(
@@ -468,6 +568,42 @@ pub fn record_outbox_conflict(
         &item.event_id,
         remote,
         &remote.and_then(|event| event.etag.clone()),
+    )?;
+    transaction.commit()?;
+    Ok(())
+}
+
+pub fn save_progress(connection: &Connection, outbox_id: &str, progress: &str) -> Result<()> {
+    connection.execute(
+        "UPDATE sync_outbox SET progress = ?2 WHERE id = ?1",
+        params![outbox_id, progress],
+    )?;
+    Ok(())
+}
+
+pub fn record_create_conflict(
+    connection: &mut Connection,
+    item: &OutboxItem,
+    remote: &RemoteEvent,
+) -> Result<()> {
+    let transaction = connection.transaction()?;
+    let target = SyncTarget {
+        account_id: item.account_id.clone(),
+        calendar_id: item.calendar_id.clone(),
+        provider_calendar_id: item.provider_calendar_id.clone(),
+        provider: item.provider.clone(),
+        access_level: "writer".to_owned(),
+        sync_token: None,
+        generation: 0,
+        retry_after: None,
+    };
+    insert_link(&transaction, &target, 0, &item.event_id, remote)?;
+    record_conflict(
+        &transaction,
+        &target,
+        &item.event_id,
+        Some(remote),
+        &remote.etag,
     )?;
     transaction.commit()?;
     Ok(())
@@ -601,6 +737,49 @@ fn has_pending(connection: &Connection, target: &SyncTarget, event_id: &str) -> 
         .map_err(Into::into)
 }
 
+pub(super) fn local_version(connection: &Connection, event_id: &str) -> Result<ConflictLocal> {
+    connection
+        .query_row(
+            "SELECT title, all_day, COALESCE(start_date, starts_at), COALESCE(end_date, ends_at),
+         location, description, deleted_at IS NOT NULL FROM events WHERE id = ?1",
+            [event_id],
+            |row| {
+                Ok(ConflictLocal {
+                    content: EventInput {
+                        calendar_id: None,
+                        title: row.get(0)?,
+                        all_day: row.get(1)?,
+                        starts_at: row.get(2)?,
+                        ends_at: row.get(3)?,
+                        location: row.get(4)?,
+                        description: row.get(5)?,
+                    },
+                    deleted: row.get(6)?,
+                })
+            },
+        )
+        .map_err(Into::into)
+}
+
+fn has_unconfirmed_create(
+    connection: &Connection,
+    target: &SyncTarget,
+    provider_event_id: &str,
+) -> Result<bool> {
+    connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sync_outbox WHERE account_id = ?1 AND calendar_id = ?2
+             AND operation = 'create' AND replace(event_id, '-', '') = ?3)",
+            params![
+                target.account_id,
+                target.calendar_id,
+                provider_event_id.split('_').next()
+            ],
+            |row| row.get(0),
+        )
+        .map_err(Into::into)
+}
+
 pub(super) fn record_conflict(
     transaction: &rusqlite::Transaction<'_>,
     target: &SyncTarget,
@@ -608,25 +787,7 @@ pub(super) fn record_conflict(
     remote: Option<&RemoteEvent>,
     etag: &Option<String>,
 ) -> Result<()> {
-    let local = transaction.query_row(
-        "SELECT title, all_day, COALESCE(start_date, starts_at), COALESCE(end_date, ends_at),
-         location, description, deleted_at IS NOT NULL FROM events WHERE id = ?1",
-        [event_id],
-        |row| {
-            Ok(ConflictLocal {
-                content: EventInput {
-                    calendar_id: None,
-                    title: row.get(0)?,
-                    all_day: row.get(1)?,
-                    starts_at: row.get(2)?,
-                    ends_at: row.get(3)?,
-                    location: row.get(4)?,
-                    description: row.get(5)?,
-                },
-                deleted: row.get(6)?,
-            })
-        },
-    )?;
+    let local = local_version(transaction, event_id)?;
     let local = serde_json::to_string(&local).map_err(|_| Error::Storage)?;
     let base: Option<String> = transaction
         .query_row(
@@ -670,4 +831,20 @@ fn format_datetime(value: OffsetDateTime) -> String {
         value.second(),
         value.millisecond()
     )
+}
+
+pub fn retry_failed(connection: &mut Connection, account_id: &str) -> Result<()> {
+    let transaction = connection.transaction()?;
+    transaction.execute(
+        "UPDATE sync_conflicts SET resolution_status = 'queued' WHERE account_id = ?1
+         AND resolution_status = 'failed'",
+        [account_id],
+    )?;
+    transaction.execute(
+        "UPDATE sync_outbox SET status = 'pending', retry_after = NULL WHERE account_id = ?1
+         AND status = 'failed'",
+        [account_id],
+    )?;
+    transaction.commit()?;
+    Ok(())
 }

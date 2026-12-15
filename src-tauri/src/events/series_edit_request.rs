@@ -1,6 +1,7 @@
 use rusqlite::Connection;
 use serde::Deserialize;
 
+use super::provider_series;
 use super::requested::Requested;
 use super::series::Details;
 use super::series_mutation::{self, Edit, Outcome, Scope, Target};
@@ -41,6 +42,9 @@ pub struct DeleteRequest {
 }
 
 pub fn update(connection: &mut Connection, request: &UpdateRequest) -> Result<Outcome> {
+    if provider_series::is_provider_event(connection, &request.series_id)? {
+        return provider_series::update(connection, request);
+    }
     let event = &request.event;
     let edit = Edit {
         details: Details {
@@ -82,6 +86,9 @@ pub fn update(connection: &mut Connection, request: &UpdateRequest) -> Result<Ou
 }
 
 pub fn delete(connection: &mut Connection, request: &DeleteRequest) -> Result<Outcome> {
+    if provider_series::is_provider_event(connection, &request.series_id)? {
+        return provider_series::delete(connection, request);
+    }
     series_mutation::delete(
         connection,
         &Target {

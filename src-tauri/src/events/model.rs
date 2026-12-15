@@ -1,4 +1,7 @@
+use super::sync_state::SyncState;
 use serde::{Deserialize, Serialize};
+
+use crate::recurrence::RecurrenceConfig;
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -23,4 +26,31 @@ pub struct Event {
     pub calendar_id: String,
     #[serde(flatten)]
     pub content: EventInput,
+
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub read_only: bool,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub occurrence: Option<ProviderOccurrence>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sync_state: Option<SyncState>,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderOccurrence {
+    pub series_id: String,
+    pub original_start: String,
+    pub revision: String,
+    pub modified: bool,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recurrence: Option<RecurrenceConfig>,
+
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
+
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub series_only: bool,
 }

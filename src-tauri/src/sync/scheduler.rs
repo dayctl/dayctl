@@ -228,7 +228,10 @@ impl SyncScheduler {
     }
 
     pub fn sync_account(self: &Arc<Self>, account_id: &str) -> Result<SyncReport> {
-        self.run(Trigger::Manual, || self.engine.sync_account(account_id))
+        self.run(Trigger::Manual, || {
+            self.engine.retry_failed(account_id)?;
+            self.engine.sync_account(account_id)
+        })
     }
 
     pub fn sync_account_with_credential(

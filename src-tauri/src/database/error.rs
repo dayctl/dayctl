@@ -1,5 +1,5 @@
 use crate::commands::app_info::IpcError;
-use crate::providers::ProviderErrorKind;
+use crate::providers::{ProviderError, ProviderErrorKind};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MutationKind {
@@ -22,7 +22,7 @@ pub enum Error {
     UnsupportedSchema,
     IncompatibleSchema,
     Storage,
-    Provider(ProviderErrorKind),
+    Provider(ProviderError),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -95,7 +95,11 @@ impl From<&Error> for IpcError {
                 "The event database does not match this version of Yellowey. It was not changed.",
             ),
             Error::Storage => ("STORAGE_FAILED", "Unable to access the event database."),
-            Error::Provider(kind) => match kind {
+            Error::Provider(error) => match error.kind {
+                ProviderErrorKind::Rejected => (
+                    "PROVIDER_REJECTED",
+                    "The calendar provider rejected the request.",
+                ),
                 ProviderErrorKind::Authentication => (
                     "PROVIDER_AUTH",
                     "Reconnect this calendar account to continue.",

@@ -2,7 +2,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use chrono_tz::Tz;
 
 use crate::database::{Error, Result};
-use crate::recurrence::Zone;
+use crate::recurrence::{Schedule, Zone};
 
 const DATE: &str = "%Y-%m-%d";
 const MAX_ZONE_LENGTH: usize = 64;
@@ -21,6 +21,21 @@ pub enum Requested {
 }
 
 impl Requested {
+    pub fn schedule(self) -> Schedule {
+        match self {
+            Self::AllDay { start, days } => Schedule::AllDay { start, days },
+            Self::Timed {
+                start,
+                seconds,
+                viewer,
+            } => Schedule::Timed {
+                start: start.with_timezone(&viewer).naive_local(),
+                zone: Zone::Named(viewer),
+                seconds,
+            },
+        }
+    }
+
     pub fn parse(all_day: bool, starts_at: &str, ends_at: &str, time_zone: &str) -> Result<Self> {
         let invalid = || Error::Invalid("Invalid event date or time.");
         if all_day {

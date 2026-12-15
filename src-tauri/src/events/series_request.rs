@@ -1,10 +1,11 @@
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
+use super::provider_series;
 use super::requested::Requested;
 use super::series::{self, Details, SeriesInput};
 use crate::database::Result;
-use crate::recurrence::{Recurrence, RecurrenceConfig, Schedule, Zone};
+use crate::recurrence::{Recurrence, RecurrenceConfig, Schedule};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -28,12 +29,23 @@ pub struct CreatedSeries {
 }
 
 pub fn create(connection: &mut Connection, request: &SeriesRequest) -> Result<CreatedSeries> {
+    if provider_series::expands_series(connection, &request.calendar_id)? {
+        return provider_series::create(connection, request);
+    }
     let created = series::create(connection, &request.calendar_id, request.series_input()?)?;
 
     Ok(CreatedSeries {
         series_id: created.id,
         calendar_id: created.calendar_id,
     })
+}
+
+pub fn repeat(
+    connection: &mut Connection,
+    event_id: &str,
+    request: &SeriesRequest,
+) -> Result<CreatedSeries> {
+    provider_series::repeat(connection, event_id, request)
 }
 
 impl SeriesRequest {
@@ -56,7 +68,7 @@ impl SeriesRequest {
         })
     }
 
-    fn schedule(&self) -> Result<Schedule> {
+    pub(super) fn schedule(&self) -> Result<Schedule> {
         let requested = Requested::parse(
             self.all_day,
             &self.starts_at,
@@ -64,17 +76,6 @@ impl SeriesRequest {
             &self.time_zone,
         )?;
 
-        Ok(match requested {
-            Requested::AllDay { start, days } => Schedule::AllDay { start, days },
-            Requested::Timed {
-                start,
-                seconds,
-                viewer,
-            } => Schedule::Timed {
-                start: start.with_timezone(&viewer).naive_local(),
-                zone: Zone::Named(viewer),
-                seconds,
-            },
-        })
+        Ok(requested.schedule())
     }
 }

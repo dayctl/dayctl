@@ -4,6 +4,8 @@ use super::{Error, Result, diagnostics, schema};
 
 pub(super) const SCHEMA_RECOVERY: u32 = 13;
 
+const TABLE_REBUILDS: [u32; 2] = [9, 15];
+
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_create_events.sql"),
     include_str!("../../migrations/0002_calendars_and_sync.sql"),
@@ -18,6 +20,9 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0011_recurrence_schedules.sql"),
     include_str!("../../migrations/0012_series_revision.sql"),
     include_str!("../../migrations/0013_schema_recovery.sql"),
+    include_str!("../../migrations/0014_untitled_events.sql"),
+    include_str!("../../migrations/0015_allow_untitled_events.sql"),
+    include_str!("../../migrations/0016_recurring_workflows.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
@@ -47,7 +52,7 @@ fn migrate_with(connection: &mut Connection, migrations: &[&str], recover: bool)
         };
 
         let number = version + 1;
-        if number == 9 || (recover && number == SCHEMA_RECOVERY) {
+        if TABLE_REBUILDS.contains(&number) || (recover && number == SCHEMA_RECOVERY) {
             without_foreign_keys(connection, number, |connection| {
                 run_migration(connection, number, sql, recover, true)
             })?;

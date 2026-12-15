@@ -2,18 +2,45 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::model::{Event, EventInput};
-use super::validation::{format_timestamp, validate_event, validate_id};
+use super::model::{Event, EventInput, ProviderOccurrence};
+use super::projection;
+use super::sync_state;
+use super::validation::{
+    format_timestamp, validate_edit, validate_event, validate_id, validate_untitled_event,
+};
 use crate::database::{Error, Result};
-use crate::providers::{StoredMutation, StoredMutationV1};
+use crate::providers::{
+    DecodedMutation, EventField, NewRecurrence, SeriesChange, SeriesScope, StoredMutation,
+    StoredMutationV1,
+};
 
 macro_rules! columns {
     () => {
-        "id, calendar_id, title, all_day, COALESCE(start_date, starts_at), COALESCE(end_date, ends_at), location, description"
+        concat!(
+        "id, calendar_id, title, all_day, COALESCE(start_date, starts_at), COALESCE(end_date, ends_at), location, description, ",
+
+        "COALESCE((SELECT json_extract(l.provider_payload, '$.locked') = 1 ",
+        "OR json_extract(l.provider_payload, '$.eventType') IN ('birthday', 'fromGmail') ",
+        "OR (json_extract(l.provider_payload, '$.organizer') IS NOT NULL ",
+        "AND json_extract(l.provider_payload, '$.organizer.self') IS NOT 1 ",
+        "AND json_extract(l.provider_payload, '$.guestsCanModify') IS NOT 1) ",
+        "FROM external_event_links l WHERE l.event_id = events.id), 0), ",
+        "(SELECT COALESCE(json_extract(l.provider_payload, '$.originalStartTime.dateTime'), ",
+        "json_extract(l.provider_payload, '$.originalStartTime.date'), events.starts_at, events.start_date) ",
+        "FROM external_event_links l WHERE l.event_id = events.id ",
+        "AND json_extract(l.provider_payload, '$.recurringEventId') IS NOT NULL), ",
+        "(SELECT l.etag FROM external_event_links l WHERE l.event_id = events.id)"
+        )
     };
 }
 
+#[cfg(test)]
 pub fn list(connection: &mut Connection) -> Result<Vec<Event>> {
+    stored(connection, false)
+}
+
+/// Stored events. `drawn` leaves out the ones a queued series takes the place of.
+pub(super) fn stored(connection: &Connection, drawn: bool) -> Result<Vec<Event>> {
     let mut statement = connection.prepare(concat!(
         "SELECT ",
         columns!(),
@@ -21,7 +48,10 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Event>> {
     ))?;
     let events = statement
         .query_map([], read)?
-        .collect::<rusqlite::Result<_>>()?;
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut events = events;
+    projection::apply(connection, &mut events, drawn)?;
+    stamp(connection, &mut events)?;
 
     Ok(events)
 }
@@ -40,11 +70,30 @@ pub(super) fn list_between(
     ))?;
     let events = statement
         .query_map(params![starts.0, starts.1, dates.0, dates.1], read)?
-        .collect::<rusqlite::Result<_>>()?;
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut events = events;
+    projection::apply(connection, &mut events, true)?;
+    stamp(connection, &mut events)?;
     Ok(events)
 }
 
+fn stamp(connection: &Connection, events: &mut [Event]) -> Result<()> {
+    let states = sync_state::all(connection)?;
+    for event in events {
+        event.sync_state = states.get(&event.id).copied();
+    }
+    Ok(())
+}
+
 pub fn create(connection: &mut Connection, input: EventInput) -> Result<Event> {
+    create_recurring(connection, input, None)
+}
+
+pub(super) fn create_recurring(
+    connection: &mut Connection,
+    input: EventInput,
+    recurrence: Option<NewRecurrence>,
+) -> Result<Event> {
     let event = validate_event(input)?;
     let id = Uuid::new_v4().to_string();
     let calendar_id: String = event.calendar_id.clone().unwrap_or(connection
@@ -62,7 +111,8 @@ pub fn create(connection: &mut Connection, input: EventInput) -> Result<Event> {
     let saved = transaction.query_row(
         concat!(
             "INSERT INTO events (id, calendar_id, title, all_day, start_date, end_date, starts_at, ends_at, ",
-            "location, description, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ",
+            "location, description, created_at, updated_at) VALUES (?1, ?2, ",
+            "?3, ?4, ",
             "IIF(?4, ?5, NULL), IIF(?4, ?6, NULL), IIF(?4, NULL, ?5), IIF(?4, NULL, ?6), ",
             "?7, ?8, ?9, ?9) RETURNING ",
             columns!()
@@ -78,7 +128,13 @@ pub fn create(connection: &mut Connection, input: EventInput) -> Result<Event> {
             event.description,
             format_timestamp(OffsetDateTime::now_utc()),
         ], read)?;
-    enqueue_remote(&transaction, &id, &calendar_id, "create", &event, None)?;
+    let mutation = StoredMutationV1::Upsert {
+        event,
+        changed: None,
+        recurrence,
+        series: None,
+    };
+    enqueue_remote(&transaction, &id, &calendar_id, "create", mutation, None)?;
     transaction.commit()?;
     Ok(saved)
 }
@@ -88,14 +144,15 @@ pub(crate) fn create_copy(
     calendar_id: &str,
     input: EventInput,
 ) -> Result<Event> {
-    let mut event = validate_event(input)?;
+    let mut event = validate_untitled_event(input)?;
     ensure_writable_calendar(transaction, calendar_id)?;
     event.calendar_id = Some(calendar_id.to_owned());
     let id = Uuid::new_v4().to_string();
     let saved = transaction.query_row(
         concat!(
             "INSERT INTO events (id, calendar_id, title, all_day, start_date, end_date, starts_at, ends_at, ",
-            "location, description, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ",
+            "location, description, created_at, updated_at) VALUES (?1, ?2, ",
+            "?3, ?4, ",
             "IIF(?4, ?5, NULL), IIF(?4, ?6, NULL), IIF(?4, NULL, ?5), IIF(?4, NULL, ?6), ",
             "?7, ?8, ?9, ?9) RETURNING ", columns!()
         ),
@@ -112,23 +169,52 @@ pub(crate) fn create_copy(
         ],
         read,
     )?;
-    enqueue_remote(transaction, &id, calendar_id, "create", &event, None)?;
+    let mutation = StoredMutationV1::upsert(event);
+    enqueue_remote(transaction, &id, calendar_id, "create", mutation, None)?;
     Ok(saved)
 }
 
 pub fn update(connection: &mut Connection, id: &str, input: EventInput) -> Result<Event> {
+    update_scoped(connection, id, input, SeriesEdit::default())
+}
+
+#[derive(Default)]
+pub(super) struct SeriesEdit {
+    pub(super) scope: Option<SeriesScope>,
+
+    pub(super) rules: Option<Vec<String>>,
+
+    pub(super) recurrence: Option<NewRecurrence>,
+}
+
+pub(super) fn update_scoped(
+    connection: &mut Connection,
+    id: &str,
+    input: EventInput,
+    series: SeriesEdit,
+) -> Result<Event> {
+    let SeriesEdit {
+        scope,
+        rules,
+        recurrence,
+    } = series;
     validate_id(id)?;
-    let event = validate_event(input)?;
-    let old_calendar_id: String = connection
-        .query_row(
-            "SELECT calendar_id FROM events WHERE id = ?1",
-            [id],
-            |row| row.get(0),
-        )
-        .optional()?
-        .ok_or(Error::NotFound)?;
-    let calendar_id = event.calendar_id.as_deref().unwrap_or(&old_calendar_id);
-    if calendar_id != old_calendar_id {
+    let previous = find(connection, id)?;
+    let old_calendar_id = previous.calendar_id;
+    let previous = previous.content;
+    let provider: bool = connection.query_row(
+        "SELECT source = 'google' FROM calendars WHERE id = ?1",
+        [&old_calendar_id],
+        |row| row.get(0),
+    )?;
+    let untitled_allowed = provider || previous.title.is_empty();
+    let event = validate_edit(input, &previous, untitled_allowed)?;
+    let calendar_id = old_calendar_id.as_str();
+    if event
+        .calendar_id
+        .as_deref()
+        .is_some_and(|id| id != calendar_id)
+    {
         return Err(Error::Invalid(
             "Moving events between calendars is not supported.",
         ));
@@ -137,6 +223,7 @@ pub fn update(connection: &mut Connection, id: &str, input: EventInput) -> Resul
 
     let transaction = connection.transaction()?;
     ensure_writable_calendar(&transaction, calendar_id)?;
+    ensure_editable_event(&transaction, id)?;
     let saved = transaction.query_row(
         concat!(
             "UPDATE events SET calendar_id = ?2, title = ?3, all_day = ?4, ",
@@ -166,12 +253,39 @@ pub fn update(connection: &mut Connection, id: &str, input: EventInput) -> Resul
         )
         .optional()?
         .flatten();
+    let changed = [
+        (EventField::Title, event.title != previous.title),
+        (
+            EventField::Description,
+            event.description != previous.description,
+        ),
+        (EventField::Location, event.location != previous.location),
+        (
+            EventField::Time,
+            recurrence.is_some()
+                || (event.all_day, &event.starts_at, &event.ends_at)
+                    != (previous.all_day, &previous.starts_at, &previous.ends_at),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(field, differs)| differs.then_some(field))
+    .collect();
+    let mutation = StoredMutationV1::Upsert {
+        series: scope.map(|scope| SeriesChange {
+            scope,
+            previous_starts_at: previous.starts_at,
+            rules,
+        }),
+        changed: Some(changed),
+        recurrence,
+        event,
+    };
     enqueue_remote(
         &transaction,
         id,
         calendar_id,
         "update",
-        &event,
+        mutation,
         etag.as_deref(),
     )?;
     transaction.commit()?;
@@ -179,6 +293,14 @@ pub fn update(connection: &mut Connection, id: &str, input: EventInput) -> Resul
 }
 
 pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {
+    delete_scoped(connection, id, None)
+}
+
+pub(super) fn delete_scoped(
+    connection: &mut Connection,
+    id: &str,
+    series: Option<SeriesScope>,
+) -> Result<()> {
     validate_id(id)?;
 
     let transaction = connection.transaction()?;
@@ -192,6 +314,12 @@ pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {
         return Err(Error::NotFound);
     };
     ensure_writable_calendar(&transaction, &calendar_id)?;
+
+    transaction.execute(
+        "DELETE FROM sync_outbox WHERE event_id = ?1 AND (operation != 'create' AND status = 'failed'
+         OR json_extract(mutation, '$.mutation.kind') = 'occurrence')",
+        [id],
+    )?;
     if let Some(account_id) = account_id {
         let provider_id = provider_id.unwrap_or_else(|| stable_provider_event_id(id));
         let etag: Option<String> = transaction
@@ -202,8 +330,14 @@ pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {
             )
             .optional()?
             .flatten();
+        let previous_starts_at = find(&transaction, id)?.content.starts_at;
         let mutation = StoredMutation::encode(StoredMutationV1::Delete {
             provider_event_id: Some(provider_id),
+            series: series.map(|scope| SeriesChange {
+                scope,
+                previous_starts_at,
+                rules: None,
+            }),
         })
         .map_err(|_| Error::Storage)?;
         let timestamp = format_timestamp(OffsetDateTime::now_utc());
@@ -211,12 +345,24 @@ pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {
             "UPDATE events SET deleted_at = ?2 WHERE id = ?1",
             params![id, timestamp],
         )?;
+        mark_conflict_outdated(&transaction, id)?;
         transaction.execute("INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, base_etag, mutation, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, 'delete', ?5, ?6, 'pending', ?7, ?7)", params![Uuid::new_v4().to_string(), account_id, calendar_id, id, etag, mutation, timestamp])?;
     } else {
         transaction.execute("DELETE FROM events WHERE id = ?1", [id])?;
     }
     transaction.commit()?;
     Ok(())
+}
+
+pub(super) fn find(connection: &Connection, id: &str) -> Result<Event> {
+    connection
+        .query_row(
+            concat!("SELECT ", columns!(), " FROM events WHERE id = ?1"),
+            [id],
+            read,
+        )
+        .optional()?
+        .ok_or(Error::NotFound)
 }
 
 pub fn calendar_id_for_event(connection: &Connection, id: &str) -> Result<String> {
@@ -244,12 +390,21 @@ fn ensure_writable_calendar(connection: &Connection, calendar_id: &str) -> Resul
     }
 }
 
+fn ensure_editable_event(connection: &Connection, id: &str) -> Result<()> {
+    if find(connection, id)?.read_only {
+        return Err(Error::Invalid(
+            "Google does not allow changes to this event.",
+        ));
+    }
+    Ok(())
+}
+
 fn enqueue_remote(
     transaction: &rusqlite::Transaction<'_>,
     event_id: &str,
     calendar_id: &str,
     operation: &str,
-    event: &EventInput,
+    mut mutation: StoredMutationV1,
     etag: Option<&str>,
 ) -> Result<()> {
     let account_id: Option<String> = transaction.query_row(
@@ -259,31 +414,33 @@ fn enqueue_remote(
     let Some(account_id) = account_id else {
         return Ok(());
     };
-    let mutation = StoredMutation::encode(StoredMutationV1::Upsert {
-        event: event.clone(),
-    })
-    .map_err(|_| Error::Storage)?;
+    mark_conflict_outdated(transaction, event_id)?;
     let timestamp = format_timestamp(OffsetDateTime::now_utc());
-    if operation == "update" {
-        let coalesced = transaction.execute(
-            "UPDATE sync_outbox SET operation = 'create', mutation = ?2, status = 'pending',
-             retry_after = NULL, updated_at = ?3 WHERE event_id = ?1 AND operation = 'create'
-             AND status IN ('pending', 'retry')",
-            params![event_id, mutation, timestamp],
-        )?;
-        if coalesced > 0 {
-            return Ok(());
-        }
-        let coalesced = transaction.execute(
-            "UPDATE sync_outbox SET mutation = ?2, status = 'pending', retry_after = NULL,
-             updated_at = ?3 WHERE event_id = ?1 AND operation = 'update'
-             AND status IN ('pending', 'retry')",
-            params![event_id, mutation, timestamp],
-        )?;
-        if coalesced > 0 {
+
+    if operation == "update" && mutation.series().is_none() {
+        let queued: Option<(String, String, String)> = transaction
+            .query_row(
+                "SELECT id, operation, mutation FROM sync_outbox WHERE event_id = ?1
+                 AND operation IN ('create', 'update') AND status IN ('pending', 'retry', 'failed')
+                 AND json_extract(mutation, '$.mutation.series') IS NULL
+                 AND json_extract(mutation, '$.mutation.kind') = 'upsert'
+                 ORDER BY operation = 'create' DESC LIMIT 1",
+                [event_id],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        if let Some((id, queued_operation, raw)) = queued {
+            merge(&mut mutation, &raw, &queued_operation)?;
+            let mutation = StoredMutation::encode(mutation).map_err(|_| Error::Storage)?;
+            transaction.execute(
+                "UPDATE sync_outbox SET mutation = ?2, status = 'pending', retry_after = NULL,
+                 updated_at = ?3 WHERE id = ?1",
+                params![id, mutation, timestamp],
+            )?;
             return Ok(());
         }
     }
+    let mutation = StoredMutation::encode(mutation).map_err(|_| Error::Storage)?;
     transaction.execute(
         "INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, base_etag,
          mutation, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7,
@@ -298,6 +455,50 @@ fn enqueue_remote(
             mutation,
             timestamp
         ],
+    )?;
+    Ok(())
+}
+
+fn merge(newer: &mut StoredMutationV1, queued: &str, operation: &str) -> Result<()> {
+    let StoredMutationV1::Upsert {
+        changed,
+        recurrence,
+        ..
+    } = newer
+    else {
+        return Ok(());
+    };
+    let decoded = match StoredMutation::decode(queued).map_err(|_| Error::Storage)? {
+        DecodedMutation::Versioned(mutation) => Some(*mutation),
+        DecodedMutation::LegacyGoogle(_) => None,
+    };
+    let Some(StoredMutationV1::Upsert {
+        changed: earlier,
+        recurrence: queued_recurrence,
+        ..
+    }) = decoded
+    else {
+        *changed = None;
+        return Ok(());
+    };
+    *recurrence = recurrence.take().or(queued_recurrence);
+    match (changed.as_mut(), earlier) {
+        (Some(changed), Some(earlier)) if operation == "update" => {
+            for field in earlier {
+                if !changed.contains(&field) {
+                    changed.push(field);
+                }
+            }
+        }
+        _ => *changed = None,
+    }
+    Ok(())
+}
+
+fn mark_conflict_outdated(connection: &Connection, event_id: &str) -> Result<()> {
+    connection.execute(
+        "UPDATE sync_conflicts SET revision = ?2 WHERE event_id = ?1",
+        params![event_id, Uuid::new_v4().to_string()],
     )?;
     Ok(())
 }
@@ -321,5 +522,21 @@ fn read(row: &Row) -> rusqlite::Result<Event> {
             location: row.get(6)?,
             description: row.get(7)?,
         },
+        read_only: row.get(8)?,
+        occurrence: row
+            .get::<_, Option<String>>(9)?
+            .map(|start| -> rusqlite::Result<_> {
+                Ok(ProviderOccurrence {
+                    series_id: row.get(0)?,
+                    original_start: start.replace(['-', ':'], "").chars().take(15).collect(),
+                    revision: row.get::<_, Option<String>>(10)?.unwrap_or_default(),
+                    modified: false,
+                    recurrence: None,
+                    pending: false,
+                    series_only: false,
+                })
+            })
+            .transpose()?,
+        sync_state: None,
     })
 }

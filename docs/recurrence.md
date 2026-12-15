@@ -1,6 +1,6 @@
 # Recurrence
 
-The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range`, creates a series through `create_event_series` and changes or deletes occurrences through `update_recurring_event` and `delete_recurring_event`. See [frontend](frontend.md). Google calendars are unaffected and keep synchronizing expanded instances ([calendar providers](calendar-providers.md)).
+The native layer stores recurring series for local calendars and expands them inside a requested time range. The application reads it through `list_event_range`, creates a series through `create_event_series` and changes or deletes occurrences through `update_recurring_event` and `delete_recurring_event`. See [frontend](frontend.md). Google calendars keep synchronizing expanded instances; their series are changed through the provider ([calendar providers](calendar-providers.md#recurring-events)).
 
 Expansion reads SQLite and computes in memory. It never touches the network.
 
@@ -92,7 +92,7 @@ Expansion walks from the series start, so old and sparse series cost more than t
 
 ## Interoperability
 
-Nothing maps series to a provider yet. The intended correspondence is: series to Google recurring event or CalDAV `UID`; original position to `originalStartTime` or `RECURRENCE-ID`. A CalDAV resource can hold a series and its exceptions under one ETag, so writes there must preserve unrelated components. No iCalendar parser or serializer exists. Verify the model against real provider data before any provider writes series, and extend it with new migrations.
+Local series are not sent to a provider. Google series stay in Google and are stored as their instances ([calendar providers](calendar-providers.md#recurring-events)); the engine here only previews Google series that have not been sent yet. Google “this and following” writes are temporarily disabled because the API cannot condition a master write on the exception collection revision. For CalDAV the intended correspondence is: series to `UID`; original position to `RECURRENCE-ID`. A CalDAV resource can hold a series and its exceptions under one ETag, so writes there must preserve unrelated components. No iCalendar parser or serializer exists.
 
 ## Changing and deleting
 

@@ -19,20 +19,61 @@ Google requires OAuth verification for public apps using sensitive scopes. Do no
 Set native compile-time variables before launching Tauri:
 
 ```bash
-YELLOWEY_GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev
+GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev
 ```
 
-`YELLOWEY_GOOGLE_OAUTH_CLIENT_SECRET` is optional and may be set for token endpoints that require desktop client metadata. Do not put either value in `.env`, `VITE_*`, frontend code, or source control. Rebuild the native app after changing configuration. Builds without a client ID show Google connection as unavailable.
+`GOOGLE_OAUTH_CLIENT_SECRET` is sent with the code exchange and every refresh when it is set. Google's [desktop app guide](https://developers.google.com/identity/protocols/oauth2/native-app) lists it as optional and also requires PKCE, but does not say that PKCE replaces it. If sign-in reports that Google rejected the OAuth client, set the secret of the Desktop client. Changing the client ID or secret requires every account to reconnect. Do not put either value in `.env`, `VITE_*`, frontend code, or source control. Rebuild the native app after changing configuration. Builds without a client ID show Google connection as unavailable.
 
 ## Production distribution
 
-Set GitHub Actions variable `YELLOWEY_GOOGLE_OAUTH_CLIENT_ID` for production builds. If Google requires a client secret, store it as `YELLOWEY_GOOGLE_OAUTH_CLIENT_SECRET` secret; its secrecy does not protect a public desktop client. The release workflow must fail when the client ID is missing.
+Set GitHub Actions variable `GOOGLE_OAUTH_CLIENT_ID` for production builds. If Google requires a client secret, store it as `GOOGLE_OAUTH_CLIENT_SECRET` secret; its secrecy does not protect a public desktop client. The release workflow must fail when the client ID is missing.
 
 Public users use Yellowey's configured client and must not create their own Google Cloud projects. While the consent screen is in Testing, Google documents that test-user authorizations expire after seven days, including refresh tokens. Move to the appropriate production audience and complete verification before public release.
 
-## Behavior
+## Supported operations
 
-Authorization, synchronization, conflicts and disconnection are described in [calendar providers](calendar-providers.md). Each instance of a recurring Google event appears as its own event; editing a whole series is not available. Disconnecting does not revoke authorization held by other devices, and when offline the app reports that revocation was not confirmed. SQLite is not encrypted by Yellowey; Keychain protects only the refresh credential.
+Authorization, synchronization, conflicts and disconnection are described in [calendar providers](calendar-providers.md).
+
+| Operation                         | Support                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| Create, edit, delete events       | In owner and writer calendars, also while offline.                                     |
+| Create a repeating event          | Daily, weekly, monthly, yearly, intervals, weekdays, end date or count.                |
+| Change one instance               | Edit, move, resize, delete.                                                            |
+| Change all events                 | Text, time of day and rule; the date stays. Delete.                                    |
+| Change this and following events  | Temporarily unavailable while concurrent exception changes cannot be protected safely. |
+| Change how a series repeats       | For all events, when the editor can express the rule.                                  |
+| Make an existing event repeat     | Keeps the event and its Google properties.                                             |
+| Remove a repeat rule              | Not available.                                                                         |
+| Move an event to another calendar | Not available.                                                                         |
+
+Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in Yellowey.
+
+Google does not provide a transaction or collection revision covering a series master and its exception resources. A client can add or change an exception between the final exception read and a conditional master update. Yellowey therefore refuses new and queued “this and following” Google changes in this release. The local change remains in the outbox and is shown as a conflict; the user can keep the current Google version or retain the conflict for later recovery. Single-occurrence edits and conditional whole-series changes remain available.
+
+Disconnecting does not revoke authorization held by other devices, and when offline the app reports that revocation was not confirmed. SQLite is not encrypted by Yellowey; Keychain protects only the refresh credential.
+
+## Test instances
+
+The application identifier selects both the data directory and the Keychain service. A build with another identifier has its own database and credentials, and disconnecting in it does not revoke the Google grant.
+
+```bash
+pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+```
+
+It shares the Google account and, unless configured otherwise, the OAuth client with the released application. Use a separate Google test account and its own calendars for destructive tests, and a separate OAuth client if revoking the test grant in Google must not affect the released application.
+
+## Diagnostics
+
+A failed provider operation prints one line, `[yellowey] {…}`, with the provider, operation, stage, reason, HTTP status, retry decision, attempt, scope and a local or hashed reference. It never contains event content, addresses or tokens. The same reason code is stored as the calendar's last error.
+
+| Reason                                                                                                                                  | Meaning                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `invalid_json`, `response_too_large`                                                                                                    | A response could not be read, also at the smallest page.    |
+| `missing_event_id`, `missing_start`, `missing_end`, `invalid_timestamp`, `invalid_date_range`, `provider_content_limit`                 | Some events were not imported. The rest were.               |
+| `invalid_page_token`, `pagination_limit`, `missing_sync_cursor`, `cursor_expired`                                                       | The listing was incomplete; it is read again.               |
+| `credential_rejected`, `permission_denied`, `rate_limited`, `not_found`, `conflict`, `server_error`, `network_error`, `invalid_request` | Google or the connection refused the operation.             |
+| `series_has_exceptions`, `unsupported_recurrence`                                                                                       | A series change was not made; it is reported as a conflict. |
+| `remote_changed`                                                                                                                        | Google holds a newer change; it is reported as a conflict.  |
 
 ## References
 

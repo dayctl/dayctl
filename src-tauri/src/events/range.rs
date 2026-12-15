@@ -1,11 +1,16 @@
-use chrono::{DateTime, NaiveDate, Utc};
+use std::collections::HashMap;
+
+use chrono::{DateTime, Days, NaiveDate, NaiveTime, Utc};
 use rusqlite::Connection;
 use serde::{Serialize, ser::SerializeStruct};
 
-use super::model::{Event, EventInput};
-use super::repository::list_between;
+use super::model::{Event, EventInput, ProviderOccurrence};
+use super::projection;
+use super::provider_series;
+use super::repository::{self, list_between};
 use super::series::Series;
 use super::series_rows::load;
+use super::sync_state::{self, SyncState};
 use crate::database::{Error, Result};
 use crate::recurrence::{self, Exception, Limits, Occurrence, RecurrenceConfig, Schedule, Window};
 
@@ -22,6 +27,11 @@ pub struct OccurrenceRef {
     pub modified: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recurrence: Option<RecurrenceConfig>,
+
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub series_only: bool,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -61,7 +71,6 @@ impl Serialize for FailedSeries {
     }
 }
 
-/// `items` is complete only when `failed` is empty.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RangeResult {
@@ -69,10 +78,13 @@ pub struct RangeResult {
     pub failed: Vec<FailedSeries>,
 }
 
-/// Rows read under the database lock; expanding them needs no connection.
 pub struct Snapshot {
     events: Vec<Event>,
     series: Vec<Stored>,
+
+    pending: Vec<String>,
+    series_only: Vec<String>,
+    states: HashMap<String, SyncState>,
 }
 
 enum Stored {
@@ -80,7 +92,6 @@ enum Stored {
     Failed(FailedSeries),
 }
 
-/// Reads ordinary events overlapping `window` and every series.
 pub fn snapshot(connection: &Connection, window: &Window) -> Result<Snapshot> {
     let (first_date, end_date) = window.dates();
     let events = list_between(
@@ -113,16 +124,82 @@ pub fn snapshot(connection: &Connection, window: &Window) -> Result<Snapshot> {
             Err(error) => return Err(error),
         });
     }
-    Ok(Snapshot { events, series })
+    let mut pending = Vec::new();
+    let mut series_only = Vec::new();
+    for projected in projection::series(connection)? {
+        pending.push(projected.id.clone());
+        if provider_series::is_instance(connection, &projected.id)? {
+            series_only.push(projected.id.clone());
+        }
+        series.push(Stored::Ready(Box::new(projected)));
+    }
+    Ok(Snapshot {
+        events,
+        series,
+        pending,
+        series_only,
+        states: sync_state::all(connection)?,
+    })
 }
 
-/// Events and occurrences intersecting the half-open `window`, from SQLite only.
+const LIBRARY_PAST_DAYS: u64 = 366;
+const LIBRARY_DAYS: u64 = 732;
+
+pub fn library(connection: &Connection, today: NaiveDate) -> Result<Vec<Event>> {
+    let limits = Limits::default();
+    let mut events = repository::stored(connection, true)?;
+    for series in projection::series(connection)? {
+        let first = series.schedule.position().date();
+        let start = today
+            .checked_sub_days(Days::new(LIBRARY_PAST_DAYS))
+            .map_or(first, |past| first.max(past));
+        let midnight = |day: NaiveDate| day.and_time(NaiveTime::MIN).and_utc();
+        let window = Window {
+            start: midnight(start),
+            end: midnight(start + Days::new(LIBRARY_DAYS)),
+            viewer: chrono_tz::UTC,
+        };
+        let snapshot = Snapshot {
+            events: Vec::new(),
+            pending: vec![series.id.clone()],
+            series_only: if provider_series::is_instance(connection, &series.id)? {
+                vec![series.id.clone()]
+            } else {
+                Vec::new()
+            },
+            series: vec![Stored::Ready(Box::new(series))],
+            states: sync_state::all(connection)?,
+        };
+        events.extend(
+            resolve(snapshot, &window, &limits)?
+                .items
+                .into_iter()
+                .filter_map(|RangeItem { event, occurrence }| {
+                    let reference = occurrence?;
+                    Some(Event {
+                        id: reference.id,
+                        occurrence: Some(ProviderOccurrence {
+                            series_id: reference.series_id,
+                            original_start: reference.original_start,
+                            revision: reference.revision,
+                            modified: reference.modified,
+                            recurrence: reference.recurrence,
+                            pending: reference.pending,
+                            series_only: reference.series_only,
+                        }),
+                        ..event
+                    })
+                }),
+        );
+    }
+    Ok(events)
+}
+
 #[cfg(test)]
 pub fn list(connection: &Connection, window: &Window, limits: &Limits) -> Result<RangeResult> {
     resolve(snapshot(connection, window)?, window, limits)
 }
 
-/// Expands a snapshot into ordered items. Holds no database resources.
 pub fn resolve(snapshot: Snapshot, window: &Window, limits: &Limits) -> Result<RangeResult> {
     let limits = limits.clamped();
     window.validate(&limits).map_err(|error| match error {
@@ -170,11 +247,19 @@ pub fn resolve(snapshot: Snapshot, window: &Window, limits: &Limits) -> Result<R
                         series.recurrence.rdates.is_empty() && series.recurrence.exdates.is_empty()
                     })
                     .and_then(|rule| RecurrenceConfig::from_rule(rule, &series.schedule));
+                let pending = snapshot.pending.contains(&series.id);
                 keyed.extend(occurrences.iter().map(|occurrence| {
-                    (
-                        occurrence.schedule.bounds(window.viewer).0,
-                        item(&series, occurrence, window, recurrence.clone()),
-                    )
+                    let mut item = item(&series, occurrence, window, recurrence.clone());
+                    if let Some(reference) = item.occurrence.as_mut() {
+                        reference.pending = pending;
+                        reference.series_only = snapshot.series_only.contains(&series.id);
+                        item.event.sync_state = snapshot
+                            .states
+                            .get(&reference.id)
+                            .max(snapshot.states.get(&series.id))
+                            .copied();
+                    }
+                    (occurrence.schedule.bounds(window.viewer).0, item)
                 }));
             }
             Err(error) => failed.push(FailedSeries {
@@ -251,6 +336,7 @@ fn item(
     let original_start = series.schedule.format_position(occurrence.position);
     RangeItem {
         event: Event {
+            occurrence: None,
             id: series.id.clone(),
             calendar_id: series.calendar_id.clone(),
             content: EventInput {
@@ -262,6 +348,8 @@ fn item(
                 location: details.location.clone(),
                 description: details.description.clone(),
             },
+            read_only: false,
+            sync_state: None,
         },
         occurrence: Some(OccurrenceRef {
             id: format!("{}/{original_start}", series.id),
@@ -270,6 +358,8 @@ fn item(
             revision: series.revision.to_string(),
             modified: occurrence.modified,
             recurrence,
+            pending: false,
+            series_only: false,
         }),
     }
 }
