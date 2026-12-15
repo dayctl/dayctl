@@ -1,22 +1,23 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
-import { useWeekStart } from "../../../../app/preferences/useWeekStart";
 import { getDateKey, isSameDay } from "../../../../shared/calendarDate";
 import type { CalendarEvent } from "../../../events/event.types";
-import type { TimeGridView } from "../../calendar.types";
 import type { CalendarSelection, TimedCalendarSelection } from "../../utils/calendarSelection";
-import { getVisibleDays } from "../../utils/calendarPeriod";
 import { layoutDayEvents } from "../../utils/timeGridLayout";
 import type { TimeGridInteraction } from "./timeGrid.types";
 import { TimeGridDayColumn } from "./TimeGridDayColumn";
 import type { TimeGridRange } from "../../utils/timeGridGeometry";
+import type { TimeGridView } from "../../calendar.types";
+import type { WeekStart } from "../../../../shared/calendarDate";
+import { useCalendarPeriodEvents } from "../../hooks/useCalendarPeriodEvents";
 
 interface TimeGridBodyPageProps extends TimeGridInteraction {
-  anchor: Date;
+  periodKey: string;
   view: TimeGridView;
-  now: Date;
-  selectedDate: Date;
+  weekStart: WeekStart;
   events: readonly CalendarEvent[];
+  now: Date;
+  selectedDate: Date | null;
   slot: TimedCalendarSelection | null;
   selection: CalendarSelection | null;
   cursorMinute: number | null;
@@ -26,23 +27,32 @@ interface TimeGridBodyPageProps extends TimeGridInteraction {
   range: TimeGridRange;
 }
 
-export function TimeGridBodyPage({
-  anchor,
+function TimeGridBodyPageContent({
+  periodKey,
   view,
+  weekStart,
+  events,
   now,
   selectedDate,
-  events,
   ...columnProps
 }: TimeGridBodyPageProps) {
-  const weekStart = useWeekStart();
-  const key = getDateKey(anchor);
-  const days = useMemo(
-    () => getVisibleDays(new Date(`${key}T00:00`), view, weekStart),
-    [key, view, weekStart],
+  const { days, eventIndex } = useCalendarPeriodEvents(periodKey, view, weekStart, events);
+  const { startMinute, endMinute } = columnProps.range;
+
+  const range = useMemo<TimeGridRange>(
+    () => ({
+      startMinute,
+      endMinute,
+    }),
+    [startMinute, endMinute],
   );
+
   const layouts = useMemo(
-    () => days.map((date) => layoutDayEvents(date, events, columnProps.range)),
-    [days, events, columnProps.range],
+    () =>
+      days.map((date) =>
+        layoutDayEvents(date, eventIndex.byDate.get(getDateKey(date)) ?? [], range),
+      ),
+    [days, eventIndex, range],
   );
 
   return (
@@ -51,12 +61,15 @@ export function TimeGridBodyPage({
         <TimeGridDayColumn
           {...columnProps}
           key={getDateKey(date)}
+          range={range}
           date={date}
           now={now}
-          selected={isSameDay(date, selectedDate)}
+          selected={selectedDate !== null && isSameDay(date, selectedDate)}
           items={layouts[index]}
         />
       ))}
     </div>
   );
 }
+
+export const TimeGridBodyPage = memo(TimeGridBodyPageContent);

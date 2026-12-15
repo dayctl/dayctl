@@ -121,3 +121,50 @@ export function getGridIntervalStyle(
     height: getGridPercent(interval.endMinute - interval.startMinute, range),
   };
 }
+
+interface EventColumns {
+  column: number;
+  columnCount: number;
+  columnSpan: number;
+}
+
+export function getEventHorizontalBounds({ column, columnCount, columnSpan }: EventColumns) {
+  const step = 100 / (columnCount + 1);
+
+  return {
+    left: column * step,
+    width: (columnSpan + 1) * step,
+  };
+}
+
+export function getEventHorizontalStyle(item: EventColumns) {
+  const { left, width } = getEventHorizontalBounds(item);
+
+  return {
+    left: `${left}%`,
+    width: `${width}%`,
+  };
+}
+
+export function findStackOwner<T extends EventColumns & { startMinute: number; endMinute: number }>(
+  items: readonly T[],
+  xPercent: number,
+  minute: number,
+): T | null {
+  let owner: T | null = null;
+
+  for (const item of items) {
+    const { left, width } = getEventHorizontalBounds(item);
+    const contains =
+      minute >= item.startMinute &&
+      minute < item.endMinute &&
+      xPercent >= left &&
+      xPercent < left + width;
+
+    if (contains && (!owner || item.column > owner.column)) {
+      owner = item;
+    }
+  }
+
+  return owner;
+}

@@ -4,9 +4,9 @@ import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { WEEKDAYS } from "../../../../shared/weekdays";
 
 interface TimeGridHeaderProps {
-  days: Date[];
+  days: readonly Date[];
   now: Date;
-  selectedDate: Date;
+  selectedDate: Date | null;
   onSelectDate: (date: Date) => void;
 }
 
@@ -21,7 +21,7 @@ export function TimeGridHeader({ days, now, selectedDate, onSelectDate }: TimeGr
           className="time-grid__day-header group flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center border-0 bg-background p-1 text-primary hover:bg-surface-hover compact:min-h-[52px] compact:p-0.5"
           data-focus-fallback
           data-today={isSameDay(date, now)}
-          aria-pressed={isSameDay(date, selectedDate)}
+          aria-pressed={selectedDate !== null && isSameDay(date, selectedDate)}
           aria-label={formatFullCalendarDate(date, dateFormat)}
           onClick={() => onSelectDate(date)}
         >

@@ -1,6 +1,6 @@
 import { addDays } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { formatClockTime } from "../../../../shared/formatters";
+import { formatClockTime, formatEventTitle } from "../../../../shared/formatters";
 import type { TimeFormat } from "../../../../shared/formatters";
 import type { CalendarEvent } from "../../../events/event.types";
 import { layoutDayEvents } from "../../utils/timeGridLayout";
@@ -52,7 +52,9 @@ export function TimeGridDragPreview({ event, date, range }: TimeGridDragPreviewP
       aria-hidden="true"
       style={{ ...style, ...calendarColorStyle }}
     >
-      <span className="time-grid__event-title truncate font-semibold">{event.title}</span>
+      <span className="time-grid__event-title truncate font-semibold">
+        {formatEventTitle(event.title)}
+      </span>
 
       <span className="truncate tabular-nums">{getLabel(event, date, timeFormat)}</span>
     </div>

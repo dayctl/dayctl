@@ -1,7 +1,6 @@
 import { useContext, useMemo } from "react";
 
 import type { CalendarEvent } from "../../../events/event.types";
-import { getEventsForDay } from "../../../events/utils/eventRange";
 import { getDateKey } from "../../../../shared/calendarDate";
 import { formatFullCalendarDate } from "../../../../shared/formatters";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
@@ -15,8 +14,8 @@ import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
 import { CalendarDraftTitle } from "../CalendarDraft/CalendarDraftTitle";
 
 interface TimeGridAllDayRowProps {
-  days: Date[];
-  events: readonly CalendarEvent[];
+  days: readonly Date[];
+  eventsByDate: ReadonlyMap<string, readonly CalendarEvent[]>;
   selection: CalendarSelection | null;
   selectedEventId: string | null;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
@@ -25,7 +24,7 @@ interface TimeGridAllDayRowProps {
 
 export function TimeGridAllDayRow({
   days,
-  events,
+  eventsByDate,
   selection,
   selectedEventId,
   onSelectEvent,
@@ -39,11 +38,12 @@ export function TimeGridAllDayRow({
     () =>
       days.map((date) => ({
         date,
-        events: getEventsForDay(events, date).filter((event) => event.allDay),
+        events: (eventsByDate.get(getDateKey(date)) ?? []).filter((event) => event.allDay),
       })),
-    [days, events],
+    [days, eventsByDate],
   );
-  const layout = getMonthWeekLayout(allDay, active?.kind === "all-day" ? active : null);
+  const activeDraft = active?.kind === "all-day" ? active : null;
+  const layout = useMemo(() => getMonthWeekLayout(allDay, activeDraft), [allDay, activeDraft]);
   const draftSegments =
     active?.kind === "all-day"
       ? days.flatMap((date, index) => {

@@ -129,7 +129,52 @@
 .time-grid__events {
   position: absolute;
   inset: 0 3px;
+  isolation: isolate;
   pointer-events: none;
+}
+
+.time-grid__event-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--time-grid-stack);
+  pointer-events: none;
+}
+
+.time-grid__event-layer[data-raised] {
+  z-index: 1000;
+}
+
+.time-grid__event-layer:has(:focus-visible) {
+  z-index: 1001;
+}
+
+.time-grid__event-layer[data-hovered] {
+  z-index: 1002;
+}
+
+.time-grid__events:has([data-event-hint]) > .time-grid__event-layer {
+  z-index: var(--time-grid-stack);
+}
+
+.time-grid__event[data-overlapping] {
+  transition: box-shadow var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.time-grid__event-layer:is([data-raised], [data-hovered], :has(:focus-visible))
+  > .time-grid__event[data-overlapping] {
+  box-shadow:
+    0 1px 3px color-mix(in srgb, var(--overlay) 45%, transparent),
+    0 4px 14px color-mix(in srgb, var(--overlay) 55%, transparent);
+}
+
+.time-grid__event[data-overlapping] [data-event-hint] {
+  inset-inline: 2px auto;
+}
+
+@media not (forced-colors: active) {
+  .time-grid__event[data-overlapping] {
+    border-color: var(--background);
+  }
 }
 
 .time-grid__day-header,

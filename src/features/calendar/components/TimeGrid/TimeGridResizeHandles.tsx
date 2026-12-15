@@ -1,5 +1,9 @@
 import { addDays, getDateKey } from "../../../../shared/calendarDate";
-import { clipGridInterval, getGridPosition } from "../../utils/timeGridGeometry";
+import {
+  clipGridInterval,
+  getEventHorizontalStyle,
+  getGridPosition,
+} from "../../utils/timeGridGeometry";
 import type { TimeGridRange } from "../../utils/timeGridGeometry";
 import type { PositionedEvent } from "../../utils/timeGridLayout";
 
@@ -11,11 +15,11 @@ interface TimeGridResizeHandlesProps {
 }
 
 export function TimeGridResizeHandles({ item, date, active, range }: TimeGridResizeHandlesProps) {
-  const { event, startMinute, endMinute, column, columnCount } = item;
+  const { event, startMinute, endMinute } = item;
 
   const interval = clipGridInterval(startMinute, endMinute, range);
 
-  if (!interval) {
+  if (!interval || event.readOnly) {
     return null;
   }
 
@@ -46,8 +50,7 @@ export function TimeGridResizeHandles({ item, date, active, range }: TimeGridRes
         data-active={active || undefined}
         style={{
           top: getGridPosition(minute, range),
-          left: `${(column * 100) / columnCount}%`,
-          width: `${100 / columnCount}%`,
+          ...getEventHorizontalStyle(item),
         }}
       />
     ));

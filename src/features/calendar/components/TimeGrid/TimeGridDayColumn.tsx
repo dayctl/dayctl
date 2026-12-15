@@ -19,8 +19,7 @@ import type { TimeGridInteraction } from "./timeGrid.types";
 import { TimeGridCursor } from "./TimeGridCursor";
 import { TimeGridDraft } from "./TimeGridDraft";
 import { TimeGridDragPreview } from "./TimeGridDragPreview";
-import { TimeGridEvent } from "./TimeGridEvent";
-import { TimeGridResizeHandles } from "./TimeGridResizeHandles";
+import { TimeGridEventStack } from "./TimeGridEventStack";
 
 interface TimeGridDayColumnProps extends TimeGridInteraction {
   date: Date;
@@ -95,29 +94,15 @@ export function TimeGridDayColumn({
         </button>
       )}
 
-      <div className="time-grid__events">
-        {items.map((item) => (
-          <TimeGridEvent
-            key={item.event.id}
-            item={item}
-            date={date}
-            range={range}
-            selected={item.event.id === selectedEventId}
-            dragging={item.event.id === draggingEventId}
-            onSelect={onSelectEvent}
-          />
-        ))}
-
-        {items.map((item) => (
-          <TimeGridResizeHandles
-            key={item.event.id}
-            item={item}
-            date={date}
-            range={range}
-            active={item.event.id === resizeEventId}
-          />
-        ))}
-      </div>
+      <TimeGridEventStack
+        items={items}
+        date={date}
+        range={range}
+        selectedEventId={selectedEventId}
+        draggingEventId={draggingEventId}
+        resizeEventId={resizeEventId}
+        onSelect={onSelectEvent}
+      />
 
       <TimeGridDraft date={dateKey} selection={selection} range={range} />
 

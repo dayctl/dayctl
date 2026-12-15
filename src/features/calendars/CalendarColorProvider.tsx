@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 
 import type { Calendar } from "./calendar.types";
 import { normalizeCalendarColor } from "./calendarColor";
-import { CalendarColorContext } from "./calendarColorContext";
+import { CalendarColorContext, CalendarMetadataContext } from "./calendarColorContext";
 
 interface CalendarColorProviderProps {
   calendars: readonly Calendar[];
@@ -16,5 +16,16 @@ export function CalendarColorProvider({ calendars, children }: CalendarColorProv
     [calendars],
   );
 
-  return <CalendarColorContext.Provider value={colors}>{children}</CalendarColorContext.Provider>;
+  const metadata = useMemo(
+    () => new Map(calendars.map((calendar) => [calendar.id, calendar])),
+    [calendars],
+  );
+
+  return (
+    <CalendarColorContext.Provider value={colors}>
+      <CalendarMetadataContext.Provider value={metadata}>
+        {children}
+      </CalendarMetadataContext.Provider>
+    </CalendarColorContext.Provider>
+  );
 }

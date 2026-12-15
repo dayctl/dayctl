@@ -1,20 +1,20 @@
-import { useMemo } from "react";
+import { memo } from "react";
 
-import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { getDateKey } from "../../../../shared/calendarDate";
 import type { CalendarEvent } from "../../../events/event.types";
-import type { TimeGridView } from "../../calendar.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
-import { getVisibleDays } from "../../utils/calendarPeriod";
+import type { TimeGridView } from "../../calendar.types";
+import type { WeekStart } from "../../../../shared/calendarDate";
+import { useCalendarPeriodEvents } from "../../hooks/useCalendarPeriodEvents";
 import { TimeGridAllDayRow } from "./TimeGridAllDayRow";
 import { TimeGridHeader } from "./TimeGridHeader";
 
 interface TimeGridHeaderPageProps {
-  anchor: Date;
+  periodKey: string;
   view: TimeGridView;
-  now: Date;
-  selectedDate: Date;
+  weekStart: WeekStart;
   events: readonly CalendarEvent[];
+  now: Date;
+  selectedDate: Date | null;
   selection: CalendarSelection | null;
   selectedEventId: string | null;
   onSelectDate: (date: Date) => void;
@@ -22,24 +22,20 @@ interface TimeGridHeaderPageProps {
   onShowMore: (date: Date) => void;
 }
 
-export function TimeGridHeaderPage({
-  anchor,
+function TimeGridHeaderPageContent({
+  periodKey,
   view,
+  weekStart,
+  events: sourceEvents,
   now,
   selectedDate,
-  events,
   selection,
   selectedEventId,
   onSelectDate,
   onSelectEvent,
   onShowMore,
 }: TimeGridHeaderPageProps) {
-  const weekStart = useWeekStart();
-  const key = getDateKey(anchor);
-  const days = useMemo(
-    () => getVisibleDays(new Date(`${key}T00:00`), view, weekStart),
-    [key, view, weekStart],
-  );
+  const { days, eventIndex } = useCalendarPeriodEvents(periodKey, view, weekStart, sourceEvents);
 
   return (
     <>
@@ -51,7 +47,7 @@ export function TimeGridHeaderPage({
       />
       <TimeGridAllDayRow
         days={days}
-        events={events}
+        eventsByDate={eventIndex.byDate}
         selection={selection}
         selectedEventId={selectedEventId}
         onSelectEvent={onSelectEvent}
@@ -60,3 +56,5 @@ export function TimeGridHeaderPage({
     </>
   );
 }
+
+export const TimeGridHeaderPage = memo(TimeGridHeaderPageContent);

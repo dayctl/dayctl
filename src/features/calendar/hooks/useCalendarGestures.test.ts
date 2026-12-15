@@ -159,6 +159,20 @@ describe("useCalendarGestures", () => {
     ).toBe("translate3d(-48px, 0px, 0px)");
   });
 
+  it("includes the final pointer-up displacement when it crosses a period", () => {
+    const { touch, onSwipe, container } = setup();
+    const track = container.querySelector<HTMLElement>("[data-pager-track]")!;
+    Object.defineProperty(track, "clientWidth", { value: 900 });
+    Object.defineProperty(container, "clientWidth", { value: 900 });
+
+    touch("pointerDown", 600, 300);
+    touch("pointerMove", 350, 302);
+    touch("pointerUp", 250, 304);
+
+    expect(onSwipe.mock.calls).toEqual([[1, 1]]);
+    expect(track.style.transform).toBe("translate3d(-50px, 0px, 0px)");
+  });
+
   it("leaves vertical wheel scrolling untouched", () => {
     const { container, onSwipe } = setup();
     const event = new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true });

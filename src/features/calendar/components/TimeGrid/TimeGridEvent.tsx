@@ -1,11 +1,16 @@
 import { addDays, getDateKey } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { formatClockTime } from "../../../../shared/formatters";
+import { formatClockTime, formatEventTitle } from "../../../../shared/formatters";
 import type { CalendarEvent } from "../../../events/event.types";
-import { clipGridInterval, getGridIntervalStyle } from "../../utils/timeGridGeometry";
+import {
+  clipGridInterval,
+  getEventHorizontalStyle,
+  getGridIntervalStyle,
+} from "../../utils/timeGridGeometry";
 import type { TimeGridRange } from "../../utils/timeGridGeometry";
 import type { PositionedEvent } from "../../utils/timeGridLayout";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
+import { syncStateSuffix } from "../../../events/utils/syncState";
 import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
 import { EventHint } from "../EventHint/EventHint";
 
@@ -27,7 +32,7 @@ export function TimeGridEvent({
   onSelect,
 }: TimeGridEventProps) {
   const timeFormat = useTimeFormat();
-  const { event, startMinute, endMinute, column, columnCount } = item;
+  const { event, startMinute, endMinute, columnCount } = item;
 
   const calendarColorStyle = useCalendarColorStyle(event.calendarId);
 
@@ -44,8 +49,6 @@ export function TimeGridEvent({
   const startLabel = start < date ? "Continues" : formatClockTime(start, timeFormat);
   const endLabel = end > addDays(date, 1) ? "Continues" : formatClockTime(end, timeFormat);
 
-  const width = 100 / columnCount;
-
   return (
     <button
       type="button"
@@ -54,18 +57,18 @@ export function TimeGridEvent({
       data-gesture="event"
       data-date={getDateKey(date)}
       data-selected={selected}
-      data-draggable="true"
+      data-sync-state={event.syncState}
+      data-overlapping={columnCount > 1 || undefined}
+      data-draggable={!event.readOnly}
       data-dragging={dragging || undefined}
       data-clipped-start={interval.clippedStart || undefined}
       data-clipped-end={interval.clippedEnd || undefined}
       aria-pressed={selected}
-      aria-label={`${event.title}, ${startLabel} to ${endLabel}${event.occurrence ? ", repeats" : ""}`}
-      title={event.title}
+      aria-label={`${formatEventTitle(event.title)}, ${startLabel} to ${endLabel}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
       style={{
         ...style,
         ...calendarColorStyle,
-        left: `${column * width}%`,
-        width: `${width}%`,
+        ...getEventHorizontalStyle(item),
       }}
       onClick={(click) => {
         click.stopPropagation();
@@ -79,7 +82,7 @@ export function TimeGridEvent({
       <span
         className={`time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold${event.occurrence ? " pr-4" : ""}`}
       >
-        {event.title}
+        {formatEventTitle(event.title)}
       </span>
       {event.occurrence && (
         <EventRepeatIcon className="time-grid__event-repeat absolute right-1 top-1" />

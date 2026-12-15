@@ -43,13 +43,16 @@ export function useCalendarGestures(
     const pinching = () => root.dataset.pinchActive === "true";
 
     const onSwipe = (direction: -1 | 1, count?: number) => {
-      if (canNavigate()) handlersRef.current.onSwipe(direction, count);
+      if (!canNavigate()) return false;
+      if (count === undefined) handlersRef.current.onSwipe(direction);
+      else handlersRef.current.onSwipe(direction, count);
+      return true;
     };
 
     const edge = createEdgePager({
       getBounds: () => root.getBoundingClientRect(),
       page: (direction, done) =>
-        pager.slide(direction, handlersRef.current.onSwipe, () => {
+        pager.slide(direction, onSwipe, () => {
           done();
           if (gesture?.phase === "manipulating") emit(gesture, "move");
         }),
@@ -94,7 +97,7 @@ export function useCalendarGestures(
       if (!current) return;
 
       if (current.phase === "swiping") {
-        pager.cancelDrag(handlersRef.current.onSwipe);
+        pager.cancelDrag();
         suppress(current);
       } else if (current.phase === "manipulating") {
         edge.stop();
@@ -168,8 +171,12 @@ export function useCalendarGestures(
 
       if (current.phase === "swiping" && !canNavigate()) {
         suppress(current);
-        pager.cancelDrag(handlersRef.current.onSwipe);
+        pager.cancelDrag();
         return;
+      }
+
+      if (current.phase === "swiping") {
+        pager.drag(current.position.x - current.origin.x, onSwipe);
       }
 
       if (current.pointerType === "pan" && current.phase !== "swiping") {

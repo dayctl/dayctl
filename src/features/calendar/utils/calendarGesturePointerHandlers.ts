@@ -137,7 +137,9 @@ export function createCalendarGesturePointerHandlers(options: PointerHandlerOpti
 
     if (current.phase === "swiping") {
       pager.drag(dx, (direction, count) => {
-        if (canNavigate()) handlers.current.onSwipe(direction, count);
+        if (!canNavigate()) return false;
+        handlers.current.onSwipe(direction, count);
+        return true;
       });
     } else {
       edge.update(current.position.x);

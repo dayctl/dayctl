@@ -19,12 +19,16 @@ function intersect(first: VisibleRect, second: VisibleRect): VisibleRect {
   };
 }
 
-function hasReadableHint(element: DOMRect, visible: VisibleRect): boolean {
+function getHintLeft(element: HTMLElement, rect: DOMRect): number {
+  return element.dataset.overlapping ? rect.left : rect.right - 24;
+}
+
+function hasReadableHint(rect: DOMRect, left: number, visible: VisibleRect): boolean {
   const hint = {
-    left: element.right - 24,
-    right: element.right,
-    top: element.top,
-    bottom: element.top + 14,
+    left,
+    right: left + 24,
+    top: rect.top,
+    bottom: rect.top + 14,
   };
   const clipped = intersect(visible, hint);
 
@@ -36,9 +40,16 @@ function isUnobscured(element: HTMLElement, rect: DOMRect): boolean {
     return true;
   }
 
-  const top = document.elementFromPoint(rect.right - 12, rect.top + 7);
+  const inset = element.dataset.overlapping ? 4 : rect.width - 12;
+  const top = document.elementFromPoint(rect.left + inset, rect.top + 7);
 
-  return top === null || top === element || element.contains(top);
+  return top === null || element.contains(top) || isRaisedNeighbor(element, top);
+}
+
+function isRaisedNeighbor(element: HTMLElement, top: Element): boolean {
+  const stack = element.closest(".time-grid__events");
+
+  return Boolean(element.dataset.overlapping) && stack !== null && stack.contains(top);
 }
 
 function isVisible(element: HTMLElement, root: HTMLElement): boolean {
@@ -97,7 +108,7 @@ function isVisible(element: HTMLElement, root: HTMLElement): boolean {
     current = current.parentElement;
   }
 
-  return hasReadableHint(rect, visible) && isUnobscured(element, rect);
+  return hasReadableHint(rect, getHintLeft(element, rect), visible) && isUnobscured(element, rect);
 }
 
 export function collectEventHintCandidates(root: HTMLElement): EventHintCandidate[] {

@@ -2,7 +2,7 @@ import type { CalendarEvent } from "../../events/event.types";
 
 import { addDays } from "../../../shared/calendarDate";
 
-import { MINUTES_PER_DAY } from "./timeGridConfig";
+import { MINUTES_PER_DAY, SNAP_MINUTES } from "./timeGridConfig";
 import { clipGridInterval, FULL_DAY_RANGE } from "./timeGridGeometry";
 import type { TimeGridRange } from "./timeGridGeometry";
 export { MINUTES_PER_DAY, HOUR_HEIGHT } from "./timeGridConfig";
@@ -16,6 +16,7 @@ interface EventSegment {
 export interface PositionedEvent extends EventSegment {
   column: number;
   columnCount: number;
+  columnSpan: number;
 }
 
 export function getMinuteOfDay(date: Date): number {
@@ -41,8 +42,9 @@ function getEventSegments(date: Date, events: readonly CalendarEvent[]): EventSe
     if (
       !Number.isFinite(start.getTime()) ||
       !Number.isFinite(end.getTime()) ||
-      end <= start ||
-      end <= dayStart ||
+      end < start ||
+      end < dayStart ||
+      (end.getTime() === dayStart.getTime() && start < end) ||
       start >= dayEnd
     ) {
       continue;
@@ -50,7 +52,12 @@ function getEventSegments(date: Date, events: readonly CalendarEvent[]): EventSe
 
     const startMinute = start <= dayStart ? 0 : getMinuteOfDay(start);
 
-    const endMinute = end >= dayEnd ? MINUTES_PER_DAY : getMinuteOfDay(end);
+    const instant = end.getTime() === start.getTime();
+    const endMinute = instant
+      ? Math.min(MINUTES_PER_DAY, startMinute + SNAP_MINUTES)
+      : end >= dayEnd
+        ? MINUTES_PER_DAY
+        : getMinuteOfDay(end);
 
     if (endMinute <= startMinute) {
       continue;
@@ -98,15 +105,29 @@ export function layoutDayEvents(
 
   const result: PositionedEvent[] = [];
 
-  let group: Array<{ segment: EventSegment; column: number }> = [];
+  let group: Array<{
+    segment: EventSegment;
+    visible: { startMinute: number; endMinute: number };
+    column: number;
+  }> = [];
   let columnEnds: number[] = [];
   let groupEnd = -1;
 
   function flushGroup() {
     const columnCount = columnEnds.length;
 
-    for (const item of group) {
-      result.push({ ...item.segment, column: item.column, columnCount });
+    for (const { segment, visible, column } of group) {
+      const blockingColumns = group
+        .filter(
+          (other) =>
+            other.column > column &&
+            other.visible.startMinute < visible.endMinute &&
+            other.visible.endMinute > visible.startMinute,
+        )
+        .map((other) => other.column);
+      const columnSpan = Math.min(columnCount, ...blockingColumns) - column;
+
+      result.push({ ...segment, column, columnCount, columnSpan });
     }
 
     group = [];
@@ -135,10 +156,7 @@ export function layoutDayEvents(
 
     groupEnd = Math.max(groupEnd, visible.endMinute);
 
-    group.push({
-      segment,
-      column,
-    });
+    group.push({ segment, visible, column });
   }
 
   flushGroup();
