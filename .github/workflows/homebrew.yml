@@ -58,6 +58,8 @@ jobs:
         run: |
           ruby -c homebrew-tap/Casks/yellowey.rb
           brew tap yllwey/tap "$GITHUB_WORKSPACE/homebrew-tap"
+          cp homebrew-tap/Casks/yellowey.rb "$(brew --repository yllwey/tap)/Casks/yellowey.rb"
+          brew trust --cask yllwey/tap/yellowey
           brew audit --cask --strict yllwey/tap/yellowey
 
       - name: Commit and push cask update
