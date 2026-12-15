@@ -1,15 +1,18 @@
-import { AlignLeft, CalendarDays, MapPin, Repeat, X } from "lucide-react";
+import { AlignLeft, CalendarDays, MapPin, RefreshCw, Repeat, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { IconButton } from "../../../../design-system/components";
-import type { CalendarEvent, MutationScope, RecurringOccurrence } from "../../event.types";
-import { describeRecurrence } from "../../utils/recurrenceDescription";
+import type { CalendarEvent, MutationScope } from "../../event.types";
+import { SYNC_STATE_LABELS } from "../../utils/syncState";
+import { describeOccurrence } from "../../utils/occurrenceDescription";
+import { scopeRestrictions } from "../../utils/seriesCapabilities";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
+import { formatEventTitle } from "../../../../shared/formatters";
 
 interface EventDetailsProps {
   event: CalendarEvent;
@@ -21,15 +24,6 @@ interface EventDetailsProps {
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onDelete: (scope: MutationScope) => Promise<void>;
-}
-
-function describeOccurrence({ modified, originalStart, recurrence }: RecurringOccurrence): string {
-  const day = originalStart.slice(0, 8).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
-  const description = recurrence && describeRecurrence(recurrence, day);
-
-  if (!description) return modified ? "Repeating event, changed occurrence" : "Repeating event";
-
-  return modified ? `${description}. Changed occurrence` : description;
 }
 
 export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
@@ -52,7 +46,7 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
           />
 
           <h2 className="m-0 min-w-0 flex-1 break-words text-base font-semibold leading-tight">
-            {event.title}
+            {formatEventTitle(event.title)}
           </h2>
 
           <div className="flex shrink-0 items-center gap-1">
@@ -86,6 +80,14 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
           />
         )}
 
+        {event.syncState && (
+          <EventDetailsText
+            icon={RefreshCw}
+            label="Sync"
+            text={SYNC_STATE_LABELS[event.syncState]}
+          />
+        )}
+
         {event.location && (
           <EventDetailsText icon={MapPin} label="Location" text={event.location} />
         )}
@@ -97,9 +99,11 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
 
       <EventDetailsActions
         {...actions}
-        title={event.title}
+        title={formatEventTitle(event.title)}
         repeating={event.occurrence !== undefined}
+        unavailableScopes={scopeRestrictions(event.occurrence, calendar?.source === "google")}
         readOnly={readOnly}
+        editable={!event.readOnly}
       />
     </div>
   );

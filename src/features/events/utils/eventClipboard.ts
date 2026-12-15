@@ -69,7 +69,7 @@ export function pasteEventDraft(
       };
     }
 
-    formToEvent(draftToForm(draft));
+    formToEvent(draftToForm(draft), { untitledAllowed: item.title === "" });
 
     return draft;
   } catch {

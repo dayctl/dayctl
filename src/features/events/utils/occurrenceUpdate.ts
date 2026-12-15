@@ -7,7 +7,7 @@ import type {
 import type { DiscardConfirmation } from "../eventEditor.types";
 import type { EventOverlayState } from "../eventOverlay.types";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
-import { formToEvent } from "./eventForm";
+import { formToEvent, isInstant } from "./eventForm";
 import type { EventFormValues } from "./eventForm";
 import { isRepeatChanged, repeatToConfig } from "./recurrenceForm";
 
@@ -55,7 +55,11 @@ export function occurrenceUpdate(
       revision: occurrence.revision,
     },
     scope,
-    event: formToEvent(values),
+    event: formToEvent(values, {
+      previous: baseline,
+      untitledAllowed: baseline.title === "",
+      instantAllowed: isInstant(baseline),
+    }),
     timeZone: getViewerTimeZone(),
     recurrence: recurrence ?? undefined,
   };

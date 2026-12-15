@@ -9,26 +9,52 @@ export const EVENT_LIMITS = {
   description: 10_000,
 } as const;
 
-export function validateEvent(input: CreateEventInput): CreateEventInput {
+export interface EventTextRules {
+  untitledAllowed?: boolean;
+
+  instantAllowed?: boolean;
+
+  previous?: { title?: string; location?: string; description?: string };
+}
+
+export class EventFieldValidationError extends Error {
+  constructor(
+    message: string,
+    readonly field: "title" | "location" | "description" | "date",
+  ) {
+    super(message);
+  }
+}
+
+export function validateEvent(
+  input: CreateEventInput,
+  { untitledAllowed = false, instantAllowed = false, previous }: EventTextRules = {},
+): CreateEventInput {
   const title = input.title.trim();
 
   const location = input.location?.trim() ?? "";
   const description = input.description?.trim() ?? "";
 
-  if (!title) {
-    throw new Error("Event title is required.");
+  if (!title && !untitledAllowed) {
+    throw new EventFieldValidationError("Event title is required.", "title");
   }
 
-  if (title.length > EVENT_LIMITS.title) {
-    throw new Error("Event title cannot exceed 200 characters.");
+  const exceeds = (field: keyof typeof EVENT_LIMITS, value: string) =>
+    value.length > EVENT_LIMITS[field] && value !== previous?.[field]?.trim();
+
+  if (exceeds("title", title)) {
+    throw new EventFieldValidationError("Event title cannot exceed 200 characters.", "title");
   }
 
-  if (location.length > EVENT_LIMITS.location) {
-    throw new Error("Location cannot exceed 500 characters.");
+  if (exceeds("location", location)) {
+    throw new EventFieldValidationError("Location cannot exceed 500 characters.", "location");
   }
 
-  if (description.length > EVENT_LIMITS.description) {
-    throw new Error("Description cannot exceed 10000 characters.");
+  if (exceeds("description", description)) {
+    throw new EventFieldValidationError(
+      "Description cannot exceed 10000 characters.",
+      "description",
+    );
   }
 
   const content = {
@@ -39,11 +65,11 @@ export function validateEvent(input: CreateEventInput): CreateEventInput {
 
   if (input.allDay) {
     if (!isCalendarDate(input.startsAt) || !isCalendarDate(input.endsAt)) {
-      throw new Error("Invalid calendar date.");
+      throw new EventFieldValidationError("Invalid calendar date.", "date");
     }
 
     if (input.endsAt <= input.startsAt) {
-      throw new Error("End date must be after start date.");
+      throw new EventFieldValidationError("End date must be after start date.", "date");
     }
 
     return {
@@ -56,14 +82,14 @@ export function validateEvent(input: CreateEventInput): CreateEventInput {
   }
 
   if (!isIsoTimestamp(input.startsAt) || !isIsoTimestamp(input.endsAt)) {
-    throw new Error("Invalid event date or time.");
+    throw new EventFieldValidationError("Invalid event date or time.", "date");
   }
 
   const startsAt = Date.parse(input.startsAt);
   const endsAt = Date.parse(input.endsAt);
 
-  if (endsAt <= startsAt) {
-    throw new Error("End time must be after start time.");
+  if (endsAt < startsAt || (endsAt === startsAt && !instantAllowed)) {
+    throw new EventFieldValidationError("End time must be after start time.", "date");
   }
 
   return {

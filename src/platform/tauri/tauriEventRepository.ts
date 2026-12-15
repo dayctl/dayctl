@@ -57,6 +57,8 @@ function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
               revision: occurrence.revision,
               modified: occurrence.modified,
               recurrence: occurrence.recurrence,
+              pending: occurrence.pending,
+              seriesOnly: occurrence.seriesOnly,
             },
           }
         : event,
@@ -83,6 +85,11 @@ export const tauriEventRepository: EventRepository = {
   create: (input) => call<CalendarEvent>("create_event", { input }),
   createSeries: ({ event, timeZone, recurrence }) =>
     call<CreatedSeries>("create_event_series", {
+      request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
+    }),
+  repeatEvent: (id, { event, timeZone, recurrence }) =>
+    call<CreatedSeries>("repeat_event", {
+      id,
       request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
     }),
   updateOccurrence: ({ target, scope, event, timeZone, recurrence, discardConfirmation }) =>

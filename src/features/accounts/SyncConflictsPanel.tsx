@@ -4,6 +4,7 @@ import type { SyncConflict } from "./account.types";
 import type { ConflictRepository } from "./conflictRepository";
 import { SidebarPanelHeader } from "../../app/layouts/SidebarPanelHeader";
 import { SyncConflictInspector } from "./SyncConflictInspector";
+import { formatEventTitle } from "../../shared/formatters";
 
 interface SyncConflictsPanelProps {
   repository: ConflictRepository;
@@ -111,7 +112,9 @@ export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConfli
               className="w-full min-w-0 rounded-control p-2 text-left hover:bg-surface-hover focus-visible:bg-focus-background"
               onClick={() => void inspect(conflict)}
             >
-              <span className="block truncate text-sm font-medium">{conflict.summary.title}</span>
+              <span className="block truncate text-sm font-medium">
+                {formatEventTitle(conflict.summary.title)}
+              </span>
               <span className="block truncate text-xs text-secondary">
                 {conflict.summary.calendarName} · {conflict.summary.accountEmail}
               </span>

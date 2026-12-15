@@ -61,8 +61,14 @@ export function EventOverlay({
   useEffect(() => {
     if (open) {
       restoreRef.current = open;
+      return;
     }
-  }, [open, restoreRef]);
+
+    const shown = restoreRef.current;
+    if (state.mode === "details" && shown?.mode === "details" && shown.eventId === state.eventId) {
+      dismiss();
+    }
+  }, [open, state, dismiss, restoreRef]);
 
   return (
     <Surface state={open} restoreRef={restoreRef} onDismiss={dismiss} onEscape={handleEscape}>

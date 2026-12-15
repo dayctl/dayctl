@@ -12,11 +12,13 @@ import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 import { useCompactLayout } from "../../../shared/useCompactLayout";
 import { useEventOverlay } from "../../events/hooks/useEventOverlay";
+import { getWritableCalendarIds } from "../../events/utils/eventPermissions";
 import type { EventRepository } from "../../events/repositories/eventRepository";
 import type { CalendarRepository } from "../../calendars/calendarRepository";
 import { useCalendars } from "../../calendars/useCalendars";
 import { useCalendarEventData } from "./useCalendarEventData";
 import { useTimelineEvents } from "./useTimelineEvents";
+import { usePermittedEvents } from "./usePermittedEvents";
 import { useVisibleCalendarEvents } from "./useVisibleCalendarEvents";
 import { useCalendarCommands } from "./useCalendarCommands";
 import { useCalendarEventActions } from "./useCalendarEventActions";
@@ -45,13 +47,16 @@ export function useCalendarScreenState(
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);
   const overlay = useEventOverlay();
-  const { store, library, onShowLaterOccurrences } = useCalendarEventData(repository, navigation);
+  const data = useCalendarEventData(repository, navigation);
+  const { library, onShowLaterOccurrences } = data;
   const calendars = useCalendars(calendarRepository);
+  const events = usePermittedEvents(data.store.events, calendars.calendars);
+  const store = { ...data.store, events };
   const { events: visibleEvents, store: visibleStore } = useVisibleCalendarEvents(
     store,
     calendars.visibleCalendarIds,
   );
-  const timelineEvents = useTimelineEvents(library, visibleEvents, calendars.visibleCalendarIds);
+  const timelineEvents = useTimelineEvents(library, visibleEvents, calendars);
   const reschedule = useEventReschedule(visibleEvents, store.updateEvent, store.updateOccurrence);
   const dragEnabled = !reschedule.pending && store.loadState.status === "ready";
   const manipulation = useCalendarManipulation({
@@ -73,11 +78,7 @@ export function useCalendarScreenState(
     navigation,
     overlay,
     events: visibleEvents,
-    writableCalendarIds: new Set(
-      calendars.calendars
-        .filter((calendar) => calendar.accessLevel === "owner" || calendar.accessLevel === "writer")
-        .map((calendar) => calendar.id),
-    ),
+    writableCalendarIds: getWritableCalendarIds(calendars.calendars),
     reschedule,
     toggleSidebar: sidebar.toggle,
     sidebarAvailable: !compact,

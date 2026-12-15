@@ -48,7 +48,11 @@ export function useCalendarEventActions({
 
     selectVisibleDate(date);
     keyboard.selectEvent(event.id);
-    overlay.show(event.id, { source, date: getDateKey(date) }, edit ? "edit" : "details");
+    overlay.show(
+      event.id,
+      { source, date: getDateKey(date) },
+      edit && !event.readOnly ? "edit" : "details",
+    );
   }
 
   function showTimelineEvent(event: CalendarEvent, date: Date, edit?: boolean) {

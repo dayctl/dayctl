@@ -9,6 +9,8 @@ import type {
 
 import { searchCommands } from "./searchCommands";
 import { searchEvents } from "../../features/events/search/searchEvents";
+import { SYNC_STATE_LABELS } from "../../features/events/utils/syncState";
+import { formatEventTitle } from "../../shared/formatters";
 
 export type SearchCalendar = Pick<
   Calendar,
@@ -48,9 +50,10 @@ export function buildSearchResults({
     return {
       kind: "event",
       id: item.id,
-      title: item.title,
+      title: formatEventTitle(item.title),
       subtitle: [
         formatEventDate(item),
+        item.syncState && SYNC_STATE_LABELS[item.syncState],
         calendar?.name,
         calendar && (nameCounts.get(calendar.name) ?? 0) > 1
           ? calendar.source === "local"

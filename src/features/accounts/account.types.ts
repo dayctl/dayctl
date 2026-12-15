@@ -6,6 +6,13 @@ export interface CalendarAccount {
   status: "connected" | "offline" | "attention" | "revoked";
   lastSyncedAt: string | null;
   syncError: string | null;
+
+  syncErrorCode?: string | null;
+  calendarCount?: number;
+  failedCalendarCount?: number;
+  failedChangeCount?: number;
+  partialChangeCount?: number;
+  uncertainChangeCount?: number;
   pendingCount: number;
   conflictCount: number;
 }
@@ -108,6 +115,10 @@ export interface SyncConflict {
   canUseRemote: boolean;
   canUseGoogle?: boolean;
   canKeepBoth: boolean;
+
+  seriesScope?: "following" | "series";
+
+  partlyApplied?: boolean;
 }
 
 export interface ConflictResolutionResult {

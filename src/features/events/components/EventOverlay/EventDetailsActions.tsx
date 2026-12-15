@@ -1,18 +1,22 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { RefObject } from "react";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { isApplePlatform } from "../../../../app/keyboard/applicationShortcuts";
 import { Button } from "../../../../design-system/components";
 import type { MutationScope } from "../../event.types";
 import { errorMessage } from "../../utils/errorMessage";
-import { EventScopeOptions } from "./EventScopeOptions";
+import { EventScopeOptions, firstAvailableScope } from "./EventScopeOptions";
+import type { UnavailableScopes } from "./EventScopeOptions";
+import { EventDetailsEditButton } from "./EventDetailsEditButton";
 
 interface EventDetailsActionsProps {
   title: string;
   readOnly?: boolean;
+  editable?: boolean;
   confirmDelete: boolean;
   repeating?: boolean;
+  unavailableScopes?: UnavailableScopes;
   busyRef: RefObject<boolean>;
   onEdit: () => void;
   onRequestDelete: () => void;
@@ -23,8 +27,10 @@ interface EventDetailsActionsProps {
 export function EventDetailsActions({
   title,
   readOnly = false,
+  editable = true,
   confirmDelete,
   repeating = false,
+  unavailableScopes = {},
   busyRef,
   onEdit,
   onRequestDelete,
@@ -37,7 +43,7 @@ export function EventDetailsActions({
 
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
-  const [scope, setScope] = useState<MutationScope>("occurrence");
+  const [scope, setScope] = useState<MutationScope>(() => firstAvailableScope(unavailableScopes));
 
   const { vimEnabled } = usePreferences().preferences;
   const showVimHints = vimEnabled && !deleting;
@@ -121,7 +127,7 @@ export function EventDetailsActions({
           {repeating && (
             <EventScopeOptions
               value={scope}
-              unavailable={{}}
+              unavailable={unavailableScopes}
               disabled={deleting}
               onChange={setScope}
             />
@@ -193,26 +199,12 @@ export function EventDetailsActions({
             </Button>
           </div>
 
-          <Button
-            variant="neutral"
-            size="compact"
-            aria-label="Edit event"
-            title={showVimHints ? "Edit event (e)" : "Edit event"}
-            aria-keyshortcuts={showVimHints ? "E" : undefined}
+          <EventDetailsEditButton
+            editable={editable}
+            showVimHints={showVimHints}
             disabled={deleting || readOnly}
-            onClick={onEdit}
-          >
-            <Pencil className="size-icon-sm" aria-hidden="true" />
-            Edit
-            {showVimHints && (
-              <kbd
-                className="font-mono text-xs font-normal opacity-60 pointer-coarse:hidden"
-                aria-hidden="true"
-              >
-                e
-              </kbd>
-            )}
-          </Button>
+            onEdit={onEdit}
+          />
         </>
       )}
     </footer>

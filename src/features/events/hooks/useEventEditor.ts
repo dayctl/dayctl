@@ -1,46 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
-
-import type {
-  CalendarEvent,
-  CreatedSeries,
-  CreateEventInput,
-  CreateSeriesInput,
-  SeriesMutationResult,
-  UpdateOccurrenceInput,
-} from "../event.types";
-import type { Calendar } from "../../calendars/calendar.types";
-import type { EventOverlayState } from "../eventOverlay.types";
-import { errorMessage } from "../utils/errorMessage";
-import {
-  persistedFormValues,
-  formToSubmission,
-  moveFormStart,
-  type EventFormValues,
-} from "../utils/eventForm";
-import { createEditorSession } from "../utils/eventEditorValues";
-import { areEventFormValuesEqual } from "../utils/eventFormEquality";
 import type {
   DiscardConfirmation,
+  EventEditorErrorField,
   EventEditorSession,
-  EventSaveDisposition,
+  UseEventEditorOptions,
 } from "../eventEditor.types";
-import { canCreateRecurrence } from "../utils/recurrenceForm";
+import { errorMessage } from "../utils/errorMessage";
+import { moveFormStart, type EventFormValues } from "../utils/eventForm";
+import { createEditorSession } from "../utils/eventEditorValues";
+import { areEventFormValuesEqual } from "../utils/eventFormEquality";
 import { unavailableScopes } from "../utils/occurrenceUpdate";
+import { googleRepeat, scopeRestrictions } from "../utils/seriesCapabilities";
 import { useEventOccurrenceSave } from "./useEventOccurrenceSave";
-import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
-
-interface UseEventEditorOptions {
-  state: EventOverlayState;
-  events: readonly CalendarEvent[];
-  busyRef: RefObject<boolean>;
-  onSubmit: (input: CreateEventInput, eventId: string | null) => Promise<CalendarEvent>;
-  onSaved: (event: CalendarEvent) => void;
-  onCreateSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
-  onSeriesSaved?: (startDate: string) => void;
-  onUpdateOccurrence?: (input: UpdateOccurrenceInput) => Promise<SeriesMutationResult>;
-  calendars: readonly Calendar[];
-}
+import { useEventEditorSubmit } from "./useEventEditorSubmit";
 
 export function useEventEditor({
   state,
@@ -50,6 +22,7 @@ export function useEventEditor({
   calendars,
   onSaved,
   onCreateSeries,
+  onRepeatEvent,
   onSeriesSaved,
   onUpdateOccurrence,
 }: UseEventEditorOptions) {
@@ -75,6 +48,28 @@ export function useEventEditor({
     fail,
   });
 
+  const source = calendars?.find((item) => item.id === session.values?.calendarId)?.source;
+  const titleRequired = !session.eventId || (source !== "google" && session.baseline?.title !== "");
+
+  const google = googleRepeat(source, session.eventId, session.occurrence);
+  const convertible = google.convertible && Boolean(onRepeatEvent);
+
+  const submit = useEventEditorSubmit({
+    session,
+    setSession,
+    busyRef,
+    activeSourceRef,
+    calendars,
+    convertible,
+    titleRequired,
+    onSubmit,
+    onSaved,
+    onCreateSeries,
+    onRepeatEvent,
+    onSeriesSaved,
+    fail,
+  });
+
   const dirty =
     session.values !== null &&
     session.baseline !== null &&
@@ -92,6 +87,7 @@ export function useEventEditor({
     error: unknown,
     source = session.source,
     confirmation?: DiscardConfirmation | null,
+    errorField: EventEditorErrorField = "form",
   ) {
     setSession((current) => ({
       ...current,
@@ -100,108 +96,17 @@ export function useEventEditor({
             saving: false,
             confirmation: confirmation ?? null,
             error: errorMessage(error, "Unable to save event."),
+            errorField,
           }
         : {}),
     }));
-  }
-
-  async function submit(disposition: EventSaveDisposition = "close"): Promise<boolean> {
-    if (
-      !session.values ||
-      session.seriesId ||
-      session.occurrence ||
-      busyRef.current ||
-      session.saving
-    ) {
-      return false;
-    }
-
-    const source = session.source;
-    let submission: ReturnType<typeof formToSubmission>;
-
-    try {
-      const calendar = calendars.find((item) => item.id === session.values?.calendarId);
-      const seriesAllowed =
-        Boolean(onCreateSeries) && !session.eventId && canCreateRecurrence(calendar);
-
-      submission = formToSubmission(session.values, getViewerTimeZone(), seriesAllowed);
-    } catch (error) {
-      fail(error, source);
-      return false;
-    }
-
-    busyRef.current = true;
-
-    setSession((current) => ({
-      ...current,
-      saving: true,
-      error: "",
-    }));
-
-    let saved: CalendarEvent | null = null;
-    let createdSeries: CreatedSeries | null = null;
-
-    try {
-      if (submission.series && onCreateSeries) {
-        createdSeries = await onCreateSeries(submission.series);
-      } else {
-        saved = await onSubmit(submission.input, session.eventId);
-      }
-    } catch (error) {
-      fail(error, source);
-      return false;
-    } finally {
-      busyRef.current = false;
-    }
-
-    if (activeSourceRef.current !== source) {
-      return false;
-    }
-
-    if (createdSeries) {
-      const { seriesId } = createdSeries;
-
-      setSession((current) => ({
-        ...current,
-        seriesId,
-        baseline: current.values,
-        saving: false,
-        error: "",
-      }));
-
-      if (disposition === "close") {
-        onSeriesSaved?.(session.values.date);
-      }
-
-      return true;
-    }
-
-    if (!saved) {
-      return false;
-    }
-
-    const savedValues = persistedFormValues(saved, session.values);
-
-    setSession((current) => ({
-      ...current,
-      eventId: saved.id,
-      values: savedValues,
-      baseline: savedValues,
-      saving: false,
-      error: "",
-    }));
-
-    if (disposition === "close") {
-      onSaved(saved);
-    }
-
-    return true;
   }
 
   function setError(message: string) {
     setSession((current) => ({
       ...current,
       error: message,
+      errorField: "form",
     }));
   }
 
@@ -209,19 +114,24 @@ export function useEventEditor({
     calendars,
     repeatAvailable:
       (Boolean(onCreateSeries) && session.eventId === null) ||
-      (session.occurrence !== null && Boolean(onUpdateOccurrence)),
+      convertible ||
+      (session.occurrence !== null && !google.locked && Boolean(onUpdateOccurrence)),
+    repeatNote: google.note,
     occurrence: session.occurrence,
     scopeChoice: session.scopeChoice,
     orphaned: session.confirmation !== null,
-    unavailableScopes: session.values
-      ? unavailableScopes(session.values.repeat, session.baseline?.repeat)
-      : {},
+    unavailableScopes: {
+      ...(session.values && unavailableScopes(session.values.repeat, session.baseline?.repeat)),
+      ...scopeRestrictions(session.occurrence, source === "google"),
+    },
     ...occurrenceSave,
     seriesSaved: session.seriesId !== null,
     mode: session.eventId ? ("edit" as const) : ("create" as const),
     eventId: session.eventId,
     values: session.values,
+    titleRequired,
     error: session.error,
+    errorField: session.errorField ?? "form",
     saving: session.saving,
     updateField: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) =>
       change((values) => ({ ...values, [field]: value })),

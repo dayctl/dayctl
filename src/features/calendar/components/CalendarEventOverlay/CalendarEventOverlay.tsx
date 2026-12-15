@@ -53,6 +53,7 @@ export function CalendarEventOverlay({
       onSubmit={save}
       onSaved={reveal}
       onCreateSeries={store.createSeries}
+      onRepeatEvent={store.repeatEvent}
       onSeriesSaved={revealSeries}
       onUpdateOccurrence={store.updateOccurrence}
       calendars={calendars}

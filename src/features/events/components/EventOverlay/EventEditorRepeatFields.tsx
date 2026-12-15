@@ -21,8 +21,10 @@ import { EventPropertyRow } from "./EventPropertyRow";
 interface EventEditorRepeatFieldsProps {
   values: EventFormValues;
   calendars?: readonly Calendar[];
+  note?: string;
   inputLocked: boolean;
   repeatRequired?: boolean;
+  error?: string;
   onChange: (field: "repeat", value: RepeatFormValues) => void;
 }
 
@@ -54,8 +56,10 @@ function describe(repeat: RepeatFormValues, startDate: string): string | null {
 export function EventEditorRepeatFields({
   values,
   calendars,
+  note,
   inputLocked,
   repeatRequired = false,
+  error = "",
   onChange: onChangeField,
 }: EventEditorRepeatFieldsProps) {
   const { repeat, date: startDate } = values;
@@ -66,7 +70,9 @@ export function EventEditorRepeatFields({
   const description = describe(repeat, startDate);
   const repeating = repeat.preset !== "none";
 
-  if (!calendars) return null;
+  if (!calendars) {
+    return note ? <p className="m-0 pl-6 text-xs text-secondary">{note}</p> : null;
+  }
 
   return (
     <>
@@ -74,6 +80,8 @@ export function EventEditorRepeatFields({
         <div data-editor-field="repeat" className="min-w-0 flex-1">
           <Select
             label="Repeat"
+            invalid={Boolean(error)}
+            describedBy={error ? "event-repeat-error" : undefined}
             value={repeat.preset}
             options={repeatRequired ? PRESETS.slice(1) : PRESETS}
             disabled={!supported}
@@ -83,9 +91,15 @@ export function EventEditorRepeatFields({
         </div>
       </EventPropertyRow>
 
-      {!supported && (
+      {error && (
+        <p id="event-repeat-error" className="m-0 pl-6 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
+
+      {!supported && !error && (
         <p className="m-0 pl-6 text-xs text-secondary">
-          Repeating events are only available in local calendars.
+          Repeating events are not available for this calendar.
         </p>
       )}
 

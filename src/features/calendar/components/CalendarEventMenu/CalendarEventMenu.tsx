@@ -9,7 +9,7 @@ export interface CalendarEventMenuTarget {
 
 interface CalendarEventMenuProps {
   target: CalendarEventMenuTarget;
-  onEdit: (eventId: string) => void;
+  onEdit?: (eventId: string) => void;
   onDelete: (eventId: string) => void;
   onClose: () => void;
   onResize?: (eventId: string) => void;
@@ -36,9 +36,11 @@ export function CalendarEventMenu({
           collisionPadding={12}
           data-keyboard-ignore
         >
-          <DropdownMenu.Item className="ds-menu-item" onSelect={() => onEdit(target.eventId)}>
-            Edit
-          </DropdownMenu.Item>
+          {onEdit && (
+            <DropdownMenu.Item className="ds-menu-item" onSelect={() => onEdit(target.eventId)}>
+              Edit
+            </DropdownMenu.Item>
+          )}
           {onResize && (
             <DropdownMenu.Item className="ds-menu-item" onSelect={() => onResize(target.eventId)}>
               Resize

@@ -92,8 +92,15 @@ describe("editing a recurring occurrence", () => {
       event: { title: "Planning" },
     });
     expect(overlay()).toBeNull();
-    expect(chips(occurrenceId(seriesId, "20261209"))[0].title).toBe("Planning");
-    expect(chips(occurrenceId(seriesId, "20261210"))[0].title).toBe("Standup");
+    expect(
+      chips(occurrenceId(seriesId, "20261209"))[0].querySelector(".time-grid__event-title")
+        ?.textContent,
+    ).toBe("Planning");
+
+    expect(
+      chips(occurrenceId(seriesId, "20261210"))[0].querySelector(".time-grid__event-title")
+        ?.textContent,
+    ).toBe("Standup");
   });
 
   it("keeps the editor values when the selector is cancelled", async () => {

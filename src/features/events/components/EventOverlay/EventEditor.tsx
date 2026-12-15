@@ -88,8 +88,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
 
   const { values, saving, submit } = editor;
   const choosingScope = editor.scopeChoice !== null;
-  const canSubmit =
-    Boolean(values.title.trim()) && !saving && !editor.seriesSaved && !choosingScope;
+  const titleMissing = editor.titleRequired && !values.title.trim();
+  const canSubmit = !titleMissing && !saving && !editor.seriesSaved && !choosingScope;
   const inputLocked = vimEnabled && keyboard.mode !== "insert";
 
   function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>): boolean {
@@ -135,7 +135,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
       return;
     }
 
-    if (!values.title.trim()) {
+    if (titleMissing) {
       titleRef.current?.focus();
       return;
     }
@@ -166,13 +166,16 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
         <EventEditorFields
           values={values}
           titleRef={titleRef}
+          titleRequired={editor.titleRequired}
           error={editor.error}
+          errorField={editor.errorField}
           disabled={saving || editor.seriesSaved || choosingScope}
           occurrence={editor.occurrence !== null}
           inputLocked={inputLocked}
           calendars={editor.calendars}
           calendarDisabled={editor.mode === "edit"}
           repeatCalendars={editor.repeatAvailable ? editor.calendars : undefined}
+          repeatNote={editor.repeatNote}
           onChange={editor.updateField}
           onToggleAllDay={toggleAllDay}
           onStartChange={editor.updateStart}

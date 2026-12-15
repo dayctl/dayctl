@@ -9,6 +9,10 @@ export function formatFullCalendarDate(date: Date, format: DateFormat, locale = 
   return `${weekday}, ${formatCalendarDate(getDateKey(date), format)}`;
 }
 
+export function formatEventTitle(title: string): string {
+  return title || "(No title)";
+}
+
 export function formatMinute(minute: number): string {
   const hours = String(Math.floor(minute / 60)).padStart(2, "0");
 

@@ -12,6 +12,13 @@ interface SettingsAccountsStatusProps {
   disconnecting: boolean;
 }
 
+function partialNextStep({ status, conflictCount, failedChangeCount }: CalendarAccount) {
+  if (status === "revoked") return "Reconnect to finish.";
+  if (conflictCount > 0) return "Review the conflict to finish.";
+  if (failedChangeCount) return "Sync now to finish.";
+  return "It finishes when Google can be reached.";
+}
+
 export function SettingsAccountsStatus({
   account,
   syncing,
@@ -28,6 +35,15 @@ export function SettingsAccountsStatus({
   const lastSyncTimestamp = account.lastSyncedAt
     ? formatLastSyncTimestamp(account.lastSyncedAt, dateFormat, timeFormat)
     : undefined;
+
+  const failed = account.failedCalendarCount ?? 0;
+  const calendars = account.calendarCount ?? 0;
+  const unreachable =
+    account.syncErrorCode === "network_error" || account.syncErrorCode === "server_error";
+  const unsent = account.failedChangeCount ?? 0;
+  const pending = account.pendingCount - unsent;
+  const partial = account.partialChangeCount ?? 0;
+  const uncertain = account.uncertainChangeCount ?? 0;
 
   const operationLabel = reconnecting
     ? "Reconnecting…"
@@ -50,10 +66,17 @@ export function SettingsAccountsStatus({
             <AlertCircle className="size-icon-sm shrink-0 text-warning" aria-hidden="true" />
             <span className="text-warning">Needs attention</span>
           </>
-        ) : account.status === "offline" ? (
+        ) : account.status === "offline" || (failed > 0 && failed >= calendars && unreachable) ? (
           <>
             <CloudOff className="size-icon-sm shrink-0 text-secondary" aria-hidden="true" />
             <span className="text-secondary">Offline</span>
+          </>
+        ) : failed > 0 ? (
+          <>
+            <AlertCircle className="size-icon-sm shrink-0 text-warning" aria-hidden="true" />
+            <span className="text-warning">
+              {failed < calendars ? "Partially synced" : "Needs attention"}
+            </span>
           </>
         ) : (
           <>
@@ -81,9 +104,24 @@ export function SettingsAccountsStatus({
         </p>
       )}
 
-      {account.pendingCount > 0 && (
+      {pending > 0 && (
         <p className="m-0 text-xs text-secondary">
-          {account.pendingCount} pending {account.pendingCount === 1 ? "change" : "changes"}
+          {pending} pending {pending === 1 ? "change" : "changes"}
+          {uncertain > 0 && `. ${uncertain} may already be in Google`}
+        </p>
+      )}
+
+      {unsent > 0 && (
+        <p className="m-0 text-xs text-danger">
+          {unsent} {unsent === 1 ? "change" : "changes"} could not be sent
+          <span className="block">Sync now tries again.</span>
+        </p>
+      )}
+
+      {partial > 0 && (
+        <p className="m-0 text-xs text-warning">
+          {partial} {partial === 1 ? "change is" : "changes are"} only partly applied in Google.{" "}
+          {partialNextStep(account)}
         </p>
       )}
 
@@ -96,6 +134,7 @@ export function SettingsAccountsStatus({
 
       {account.syncError && (
         <p className="m-0 break-words text-xs leading-normal text-danger" role="alert">
+          {failed > 0 && `${failed} of ${calendars} calendars failing. `}
           {account.syncError}
         </p>
       )}

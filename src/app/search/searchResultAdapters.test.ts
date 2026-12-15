@@ -43,6 +43,19 @@ function results(events: readonly CalendarEvent[], calendars: readonly Calendar[
 }
 
 describe("buildSearchResults", () => {
+  it("lists each pending occurrence separately and says it is not synchronized", () => {
+    const occurrences = ["20270103T100000", "20270110T100000"].map((originalStart) => ({
+      ...event,
+      id: `event-1/${originalStart}`,
+      syncState: "pending" as const,
+    }));
+
+    const found = results(occurrences, [calendar("work")]);
+
+    expect(found.map((result) => result.id)).toEqual(occurrences.map(({ id }) => id));
+    expect(found[0]).toHaveProperty("subtitle", expect.stringContaining("Waiting to sync"));
+  });
+
   it("includes hidden and read-only event calendars with presentation metadata", () => {
     const [result] = results(
       [event],

@@ -1,7 +1,7 @@
 import type { DateFormat } from "../../shared/dateFormat";
 import { formatCalendarDate } from "../../shared/dateFormat";
 import type { TimeFormat } from "../../shared/formatters";
-import { formatClockTime } from "../../shared/formatters";
+import { formatClockTime, formatEventTitle } from "../../shared/formatters";
 import type { ConflictEvent } from "./account.types";
 
 export function ConflictEventVersion({
@@ -33,7 +33,9 @@ export function ConflictEventVersion({
   return (
     <section className="min-w-0 border-t border-border pt-2" aria-label={label}>
       <h3 className="m-0 text-xs font-medium text-secondary">{label}</h3>
-      <p className="m-0 mt-1 break-words">{deleted ? "Deleted" : event?.title || "(No title)"}</p>
+      <p className="m-0 mt-1 break-words">
+        {deleted ? "Deleted" : formatEventTitle(event?.title ?? "")}
+      </p>
       {!deleted && event && (
         <>
           <p className="m-0 mt-1 text-xs text-secondary">{dateText}</p>

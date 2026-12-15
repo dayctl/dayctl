@@ -153,3 +153,25 @@ it("requests conflicts scoped to the selected account", async () => {
   );
   await waitFor(() => expect(list).toHaveBeenCalledWith("account-one"));
 });
+
+it("says when a series change is only partly applied and what each choice does", async () => {
+  const partial: SyncConflict = {
+    ...conflict,
+    canKeepBoth: false,
+    seriesScope: "following",
+    partlyApplied: true,
+  };
+  renderPanel({
+    list: () => Promise.resolve([partial]),
+    get: () => Promise.resolve(partial),
+    resolve: vi.fn(),
+    subscribe: () => Promise.resolve(() => undefined),
+  });
+
+  fireEvent.click(await screen.findByText(partial.summary.title));
+
+  expect(await screen.findByText(/only partly applied/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Keep both" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Use remote version" }));
+  expect(screen.getByText(/not undone/)).toBeTruthy();
+});

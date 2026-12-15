@@ -67,6 +67,7 @@ it("groups calendar names by storage and Google account without repeating email 
       error=""
       disabled={false}
       calendars={calendars}
+      repeatCalendars={calendars}
       calendarDisabled={false}
       onChange={onChange}
       onToggleAllDay={() => undefined}
@@ -106,6 +107,51 @@ it("keeps the calendar selector disabled while editing an event", () => {
   );
 
   expect(screen.getByRole("combobox", { name: "Calendar" }).hasAttribute("disabled")).toBe(true);
+});
+
+it("associates text validation errors with the matching editor field", () => {
+  render(
+    <EventEditorFields
+      values={values}
+      titleRef={createRef<HTMLInputElement>()}
+      error="Event title is required."
+      errorField="title"
+      disabled={false}
+      calendars={calendars}
+      calendarDisabled={false}
+      onChange={() => undefined}
+      onToggleAllDay={() => undefined}
+      onStartChange={() => undefined}
+    />,
+  );
+
+  const title = screen.getByLabelText("Event title");
+  expect(title.getAttribute("aria-invalid")).toBe("true");
+  expect(title.getAttribute("aria-describedby")).toBe("event-title-error");
+  expect(screen.getByRole("alert").textContent).toBe("Event title is required.");
+  expect(screen.getByLabelText("Starts date").getAttribute("aria-invalid")).toBeNull();
+});
+
+it("associates repeat validation with the Repeat control", () => {
+  render(
+    <EventEditorFields
+      values={values}
+      titleRef={createRef<HTMLInputElement>()}
+      error="Choose how the event repeats."
+      errorField="repeat"
+      disabled={false}
+      calendars={calendars}
+      repeatCalendars={calendars}
+      calendarDisabled={false}
+      onChange={() => undefined}
+      onToggleAllDay={() => undefined}
+      onStartChange={() => undefined}
+    />,
+  );
+
+  const repeat = screen.getByRole("combobox", { name: "Repeat" });
+  expect(repeat.getAttribute("aria-invalid")).toBe("true");
+  expect(repeat.getAttribute("aria-describedby")).toBe("event-repeat-error");
 });
 
 it("wires both date fields to their matching values and locks all pickers", () => {

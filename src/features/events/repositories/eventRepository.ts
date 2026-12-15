@@ -17,6 +17,8 @@ export interface EventRepository {
   listRange: (range: EventRange) => Promise<EventRangeResult>;
   create: (input: CreateEventInput) => Promise<CalendarEvent>;
   createSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
+
+  repeatEvent?: (id: string, input: CreateSeriesInput) => Promise<CreatedSeries>;
   updateOccurrence?: (input: UpdateOccurrenceInput) => Promise<SeriesMutationResult>;
   deleteOccurrence?: (input: DeleteOccurrenceInput) => Promise<SeriesMutationResult>;
   update: (id: string, input: UpdateEventInput) => Promise<CalendarEvent>;

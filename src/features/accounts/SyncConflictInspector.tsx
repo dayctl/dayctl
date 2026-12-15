@@ -6,6 +6,7 @@ import { useTimeFormat } from "../../app/preferences/useTimeFormat";
 import type { ConflictResolution, SyncConflict } from "./account.types";
 import type { ConflictRepository } from "./conflictRepository";
 import { ConflictEventVersion } from "./ConflictEventVersion";
+import { formatEventTitle } from "../../shared/formatters";
 
 export function SyncConflictInspector({
   conflict,
@@ -66,7 +67,7 @@ export function SyncConflictInspector({
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
-      title={conflict.summary.title}
+      title={formatEventTitle(conflict.summary.title)}
       description={`${conflict.summary.calendarName} · ${conflict.summary.accountEmail}`}
       showCloseButton={false}
     >
@@ -94,7 +95,12 @@ export function SyncConflictInspector({
                 : "Resolution failed. Retry when the account is available."}
           </p>
         )}
-        {confirm && <p className="m-0 text-xs text-secondary">{confirmationText(confirm)}</p>}
+        {conflict.seriesScope && (
+          <p className="m-0 text-xs text-secondary">{seriesText(conflict)}</p>
+        )}
+        {confirm && (
+          <p className="m-0 text-xs text-secondary">{confirmationText(confirm, conflict)}</p>
+        )}
         {error && (
           <p role="alert" className="m-0 break-words text-xs text-danger">
             {error}
@@ -151,7 +157,30 @@ export function SyncConflictInspector({
   );
 }
 
-function confirmationText(resolution: ConflictResolution): string {
+function seriesText({ seriesScope, partlyApplied }: SyncConflict): string {
+  const affected =
+    seriesScope === "following" ? "this and all following events" : "all events in the series";
+  const copy = "It cannot be kept as a separate copy.";
+
+  return partlyApplied
+    ? `This change is for ${affected} and is only partly applied: the new series already exists in the provider. ${copy}`
+    : `This change is for ${affected}. ${copy}`;
+}
+
+function confirmationText(
+  resolution: ConflictResolution,
+  { seriesScope, partlyApplied }: SyncConflict,
+): string {
+  if (seriesScope && resolution === "keepLocal") {
+    return partlyApplied
+      ? "This finishes the change using the series as it is now. Events already changed in the new series stay as they are."
+      : "This applies your change to the series as it is now.";
+  }
+
+  if (partlyApplied && resolution === "useRemote") {
+    return "This drops the rest of your change. What already reached the provider is not undone, so check for a duplicate series there.";
+  }
+
   switch (resolution) {
     case "keepLocal":
       return "This will send your version to the calendar provider using the latest revision.";

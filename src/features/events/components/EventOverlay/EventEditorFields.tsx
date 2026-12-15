@@ -1,13 +1,12 @@
 import type { Ref } from "react";
 
-import { AlignLeft, CalendarDays, Clock, MapPin } from "lucide-react";
+import { AlignLeft, CalendarDays, MapPin } from "lucide-react";
 
-import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { useDateFormat } from "../../../../app/preferences/useDateFormat";
-import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { DatePicker, Switch, TimePicker } from "../../../../design-system/components";
+import { Switch } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { getInputLockProps } from "../../../../design-system/utils/inputLock";
+import type { EventEditorErrorField } from "../../eventEditor.types";
+import { EventEditorScheduleFields } from "./EventEditorScheduleFields";
 import { EventEditorRepeatFields } from "./EventEditorRepeatFields";
 import { EventEditorCalendarField } from "./EventEditorCalendarField";
 import type { EventFormValues } from "../../utils/eventForm";
@@ -19,11 +18,14 @@ import { EventPropertyRow } from "./EventPropertyRow";
 interface EventEditorFieldsProps {
   values: EventFormValues;
   titleRef: Ref<HTMLInputElement>;
+  titleRequired?: boolean;
   error: string;
+  errorField?: EventEditorErrorField;
   disabled: boolean;
   calendars: readonly Calendar[];
   calendarDisabled: boolean;
   repeatCalendars?: readonly Calendar[];
+  repeatNote?: string;
   occurrence?: boolean;
   onChange: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) => void;
   onToggleAllDay: () => void;
@@ -38,11 +40,14 @@ const TEXT_FIELD_CLASS =
 export function EventEditorFields({
   values,
   titleRef,
+  titleRequired = true,
   error,
+  errorField = "date",
   disabled,
   calendars,
   calendarDisabled,
   repeatCalendars,
+  repeatNote,
   occurrence = false,
   onChange,
   onToggleAllDay,
@@ -50,11 +55,6 @@ export function EventEditorFields({
   inputLocked = false,
   showVimHints = false,
 }: EventEditorFieldsProps) {
-  const timeFormat = useTimeFormat();
-  const dateFormat = useDateFormat();
-  const weekStart = useWeekStart();
-  const pickerLock = { inputLocked, openOnEnter: inputLocked, preserveDraftOnEscape: true };
-
   return (
     <fieldset
       className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0 disabled:opacity-60"
@@ -62,19 +62,27 @@ export function EventEditorFields({
     >
       <input
         data-editor-field="title"
+        id="event-title"
         ref={titleRef}
         className="ds-field mb-1 min-h-control-touch w-full min-w-0 px-2.5 text-lg font-medium placeholder:text-tertiary"
         aria-label="Event title"
+        aria-invalid={errorField === "title" || undefined}
+        aria-describedby={errorField === "title" ? "event-title-error" : undefined}
         value={values.title}
         placeholder="Event title"
         maxLength={EVENT_LIMITS.title}
-        required
+        required={titleRequired}
         onChange={(event) => {
           if (inputLocked) return;
           onChange("title", event.target.value);
         }}
         {...getInputLockProps(inputLocked)}
       />
+      {error && errorField === "title" && (
+        <p id="event-title-error" className="m-0 pl-1 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
 
       <EventPropertyRow icon={CalendarDays}>
         <div data-editor-field="calendar" className="min-w-0 flex-1">
@@ -87,71 +95,13 @@ export function EventEditorFields({
         </div>
       </EventPropertyRow>
 
-      {!values.allDay && (
-        <EventPropertyRow icon={Clock}>
-          <div data-editor-field="startTime" className="min-w-0">
-            <TimePicker
-              label="Starts time"
-              format={timeFormat}
-              value={values.startTime}
-              invalid={Boolean(error)}
-              onChange={(time) => onStartChange(values.date, time)}
-              {...pickerLock}
-            />
-          </div>
-
-          <span className="text-tertiary" aria-hidden="true">
-            →
-          </span>
-          <div data-editor-field="endTime" className="min-w-0">
-            <TimePicker
-              label="Ends time"
-              format={timeFormat}
-              value={values.endTime}
-              invalid={Boolean(error)}
-              onChange={(time) => onChange("endTime", time)}
-              {...pickerLock}
-            />
-          </div>
-        </EventPropertyRow>
-      )}
-
-      <EventPropertyRow icon={CalendarDays}>
-        <div data-editor-field="startDate" className="min-w-0">
-          <DatePicker
-            label="Starts date"
-            dateFormat={dateFormat}
-            weekStart={weekStart}
-            value={values.date}
-            invalid={Boolean(error)}
-            errorMessage={error}
-            onChange={(date) => onStartChange(date, values.startTime)}
-            {...pickerLock}
-          />
-        </div>
-        <span className="text-tertiary" aria-hidden="true">
-          →
-        </span>
-        <div data-editor-field="endDate" className="min-w-0">
-          <DatePicker
-            label="Ends date"
-            dateFormat={dateFormat}
-            weekStart={weekStart}
-            value={values.endDate}
-            minDate={values.date}
-            invalid={Boolean(error)}
-            errorMessage={error}
-            onChange={(date) => onChange("endDate", date)}
-            {...pickerLock}
-          />
-        </div>
-      </EventPropertyRow>
-
-      {error && (
-        <p className="m-0 pl-6 text-sm text-danger" role="alert">
-          {error}
-        </p>
-      )}
+      <EventEditorScheduleFields
+        values={values}
+        error={errorField === "date" ? error : ""}
+        inputLocked={inputLocked}
+        onChange={onChange}
+        onStartChange={onStartChange}
+      />
 
       <div className="flex min-h-control-regular items-center justify-between gap-3 pl-6 text-sm pointer-coarse:min-h-control-touch">
         <div className="flex items-center gap-2">
@@ -180,38 +130,62 @@ export function EventEditorFields({
       <EventEditorRepeatFields
         values={values}
         calendars={repeatCalendars}
+        note={repeatNote}
         repeatRequired={occurrence}
         inputLocked={inputLocked}
         onChange={onChange}
+        error={errorField === "repeat" ? error : ""}
       />
 
       <EventPropertyRow icon={MapPin}>
         <input
           data-editor-field="location"
+          id="event-location"
           className={TEXT_FIELD_CLASS}
           data-field-variant="inline"
           aria-label="Location"
+          aria-invalid={errorField === "location" || undefined}
+          aria-describedby={errorField === "location" ? "event-location-error" : undefined}
           value={values.location}
           placeholder="Add location"
           maxLength={EVENT_LIMITS.location}
           onChange={(event) => !inputLocked && onChange("location", event.target.value)}
           {...getInputLockProps(inputLocked)}
         />
+        {error && errorField === "location" && (
+          <p id="event-location-error" className="m-0 text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
       </EventPropertyRow>
 
       <EventPropertyRow icon={AlignLeft}>
         <textarea
           data-editor-field="description"
+          id="event-description"
           className={`${TEXT_FIELD_CLASS} min-h-12 resize-y py-2`}
           data-field-variant="inline"
           aria-label="Description"
+          aria-invalid={errorField === "description" || undefined}
+          aria-describedby={errorField === "description" ? "event-description-error" : undefined}
           value={values.description}
           placeholder="Add description"
           maxLength={EVENT_LIMITS.description}
           onChange={(event) => !inputLocked && onChange("description", event.target.value)}
           {...getInputLockProps(inputLocked)}
         />
+        {error && errorField === "description" && (
+          <p id="event-description-error" className="m-0 text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
       </EventPropertyRow>
+
+      {error && errorField === "form" && (
+        <p className="m-0 pl-6 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

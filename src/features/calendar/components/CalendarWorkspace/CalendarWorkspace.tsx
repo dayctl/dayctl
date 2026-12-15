@@ -14,6 +14,8 @@ import { MonthView } from "../MonthView/MonthView";
 import { TimeGrid } from "../TimeGrid/TimeGrid";
 import { CalendarWorkspaceFeedback } from "./CalendarWorkspaceFeedback";
 import { EventHintsContext, getEventHintKey } from "../../context/eventHintsContext";
+import { EventPreviewSuppressedContext } from "../../context/eventPreviewContext";
+import { CalendarEventPreviewProvider } from "../CalendarEventPreview/CalendarEventPreviewProvider";
 
 interface CalendarWorkspaceProps {
   navigation: ReturnType<typeof useCalendarNavigation>;
@@ -82,41 +84,49 @@ export function CalendarWorkspace({
         tabIndex={-1}
         className="calendar-gestures flex min-h-0 min-w-0 flex-1 flex-col outline-none"
       >
-        <EventHintsContext.Provider value={hintContext}>
-          {view === "month" ? (
-            <MonthView
-              {...gridProps}
-              anchorDate={anchorDate}
-              selection={selection}
-              cursorEnabled={cursorMinute !== null}
-              onCreateEvent={actions.createAt}
-              onShowMore={() =>
-                compact ? onScheduleOpenChange(true) : keyboard.run("calendar.view.day")
-              }
-            />
-          ) : (
-            <TimeGrid
-              {...gridProps}
-              view={view}
-              anchorDate={anchorDate}
-              slot={
-                editing || selection || keyboard.eventHints.active || keyboard.eventFocusScope
-                  ? null
-                  : touch.slot
-              }
-              selection={selection}
-              cursorMinute={cursorMinute}
-              onCreateEvent={actions.createAt}
-              onShowMore={(date) => {
-                selectVisibleDate(date);
-                onScheduleOpenChange(true);
-              }}
-              dragPreview={manipulation.state?.preview ?? reschedule.pending}
-              draggingEventId={manipulation.state?.eventId ?? reschedule.pending?.id ?? null}
-              resizeEventId={touch.resizeEventId}
-            />
-          )}
-        </EventHintsContext.Provider>
+        <EventPreviewSuppressedContext.Provider value={state.mode !== "closed"}>
+          <EventHintsContext.Provider value={hintContext}>
+            {view === "month" ? (
+              <CalendarEventPreviewProvider
+                events={events}
+                disabled={Boolean(active) || manipulating}
+                resetKey={JSON.stringify([anchorDate, keyboard.selectedEventId])}
+              >
+                <MonthView
+                  {...gridProps}
+                  anchorDate={anchorDate}
+                  selection={selection}
+                  cursorEnabled={cursorMinute !== null}
+                  onCreateEvent={actions.createAt}
+                  onShowMore={() =>
+                    compact ? onScheduleOpenChange(true) : keyboard.run("calendar.view.day")
+                  }
+                />
+              </CalendarEventPreviewProvider>
+            ) : (
+              <TimeGrid
+                {...gridProps}
+                view={view}
+                anchorDate={anchorDate}
+                slot={
+                  editing || selection || keyboard.eventHints.active || keyboard.eventFocusScope
+                    ? null
+                    : touch.slot
+                }
+                selection={selection}
+                cursorMinute={cursorMinute}
+                onCreateEvent={actions.createAt}
+                onShowMore={(date) => {
+                  selectVisibleDate(date);
+                  onScheduleOpenChange(true);
+                }}
+                dragPreview={manipulation.state?.preview ?? reschedule.pending}
+                draggingEventId={manipulation.state?.eventId ?? reschedule.pending?.id ?? null}
+                resizeEventId={touch.resizeEventId}
+              />
+            )}
+          </EventHintsContext.Provider>
+        </EventPreviewSuppressedContext.Provider>
       </div>
 
       {compact && scheduleOpen && (

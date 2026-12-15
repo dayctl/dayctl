@@ -110,7 +110,13 @@ const chips = (id?: string) =>
     `[data-pager-current] [data-gesture="event"]${id ? `[data-event-id="${id}"]` : ""}`,
   );
 
-const titles = () => [...chips()].map((chip) => chip.title);
+function eventTitle(chip: HTMLElement): string {
+  return (
+    chip.querySelector(".time-grid__event-title")?.textContent ?? chip.getAttribute("title") ?? ""
+  );
+}
+
+const titles = () => [...chips()].map(eventTitle);
 
 beforeEach(() => {
   localStorage.clear();
@@ -124,14 +130,14 @@ afterEach(() => {
 });
 
 describe("recurring occurrences in the calendar views", () => {
-  it("renders a timed occurrence beside an overlapping ordinary event in Week", async () => {
+  it("renders a timed occurrence alongside an overlapping ordinary event in Week", async () => {
     await setup();
 
     const repeating = chips(`${SERIES}/20261208T090000`);
     expect(repeating).toHaveLength(1);
     expect(repeating[0].getAttribute("aria-label")).toMatch(/Standup, .* to .*, repeats$/);
     expect(repeating[0].querySelector("svg.lucide-repeat")).not.toBeNull();
-    const ordinary = [...chips()].find((chip) => chip.title === "Review");
+    const ordinary = [...chips()].find((chip) => eventTitle(chip) === "Review");
     expect(ordinary?.querySelector("svg.lucide-repeat")).toBeNull();
     expect(ordinary?.getAttribute("aria-label")).not.toMatch(/repeats/);
   });
@@ -281,7 +287,7 @@ describe("recurring occurrence interaction", () => {
     await setup();
 
     const chip = chips(`${SERIES}/20261208T090000`)[0];
-    const ordinary = [...chips()].find((item) => item.title === "Review");
+    const ordinary = [...chips()].find((item) => eventTitle(item) === "Review");
 
     expect(chip.dataset.draggable).toBe("true");
     expect(ordinary?.dataset.draggable).toBe("true");

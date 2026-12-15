@@ -7,8 +7,11 @@ import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./even
 
 import { formatMinute } from "../../../shared/formatters";
 import { validateEvent } from "./eventValidation";
+import { EventFieldValidationError } from "./eventValidation";
+import type { EventTextRules } from "./eventValidation";
 import { DEFAULT_REPEAT, configToRepeat, normalizeRepeat, repeatToConfig } from "./recurrenceForm";
 import type { RepeatFormValues } from "./recurrenceForm";
+import { errorMessage } from "./errorMessage";
 
 export interface EventFormValues {
   calendarId: string;
@@ -165,7 +168,7 @@ function shiftFormStart(values: EventFormValues, date: string, startTime: string
   return { ...values, date, startTime, endDate: values.endDate < date ? date : values.endDate };
 }
 
-export function formToEvent(form: EventFormValues): CreateEventInput {
+export function formToEvent(form: EventFormValues, rules?: EventTextRules): CreateEventInput {
   const content = {
     calendarId: form.calendarId,
     title: form.title,
@@ -174,45 +177,58 @@ export function formToEvent(form: EventFormValues): CreateEventInput {
   };
 
   if (!isCalendarDate(form.date) || !isCalendarDate(form.endDate)) {
-    throw new Error("Enter a valid date.");
+    throw new EventFieldValidationError("Enter a valid date.", "date");
   }
 
   if (form.endDate < form.date) {
-    throw new Error("End date cannot be before start date.");
+    throw new EventFieldValidationError("End date cannot be before start date.", "date");
   }
 
   if (form.allDay) {
-    return validateEvent({
-      ...content,
-      allDay: true,
-      startsAt: form.date,
-      endsAt: addCalendarDays(form.endDate, 1),
-    });
+    const range = { startsAt: form.date, endsAt: addCalendarDays(form.endDate, 1) };
+
+    return validateEvent({ ...content, allDay: true, ...range }, rules);
   }
 
-  return validateEvent({
-    ...content,
-    startsAt: localDateTimeToIso(form.date, form.startTime),
-    endsAt: localDateTimeToIso(form.endDate, form.endTime),
-  });
+  const startsAt = localDateTimeToIso(form.date, form.startTime);
+  const endsAt = localDateTimeToIso(form.endDate, form.endTime);
+
+  return validateEvent({ ...content, startsAt, endsAt }, rules);
+}
+
+export class RepeatError extends Error {}
+
+function readRepeat(form: EventFormValues) {
+  try {
+    return repeatToConfig(form.repeat, form.date);
+  } catch (error) {
+    throw new RepeatError(errorMessage(error, "Check how the event repeats."));
+  }
 }
 
 export function formToSubmission(
   form: EventFormValues,
   timeZone: string,
   seriesAllowed: boolean,
+  rules?: EventTextRules,
 ): { input: CreateEventInput; series: CreateSeriesInput | null } {
-  const input = formToEvent(form);
-  const recurrence = repeatToConfig(form.repeat, form.date);
+  const input = formToEvent(form, rules);
+  const recurrence = readRepeat(form);
 
   if (!recurrence) return { input, series: null };
 
   if (!seriesAllowed) {
-    throw new Error("Repeating events are only available in local calendars.");
+    throw new RepeatError("Repeating events are not available for this calendar.");
   }
 
   return {
     input,
     series: { event: { ...input, calendarId: form.calendarId }, timeZone, recurrence },
   };
+}
+
+export function isInstant(form: EventFormValues | null): boolean {
+  return (
+    form !== null && !form.allDay && form.date === form.endDate && form.startTime === form.endTime
+  );
 }

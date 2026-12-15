@@ -87,12 +87,18 @@ export interface RecurringOccurrence {
   revision: string;
   modified: boolean;
   recurrence?: RecurrenceConfig;
+  pending?: boolean;
+  seriesOnly?: boolean;
 }
+
+export type EventSyncState = "pending" | "syncing" | "failed" | "conflict";
 
 export type CalendarEvent = CreateEventInput & {
   id: string;
   calendarId?: string;
   occurrence?: RecurringOccurrence;
+  readOnly?: boolean;
+  syncState?: EventSyncState;
 };
 
 export interface EventDateWindow {

@@ -5,6 +5,8 @@ import type { useCalendarManipulation } from "../../hooks/useCalendarManipulatio
 import type { useCalendarNavigation } from "../../hooks/useCalendarNavigation";
 import type { useCalendarTouch } from "../../hooks/useCalendarTouch";
 import type { useEventReschedule } from "../../hooks/useEventReschedule";
+import { useCalendarMetadata } from "../../../calendars/calendarColorContext";
+import { rescheduleRestrictions } from "../../../events/utils/seriesCapabilities";
 import { CalendarRescheduleScope } from "./CalendarRescheduleScope";
 import { CalendarEventMenu } from "../CalendarEventMenu/CalendarEventMenu";
 import { CalendarManipulationFeedback } from "../CalendarManipulationFeedback/CalendarManipulationFeedback";
@@ -28,6 +30,8 @@ export function CalendarWorkspaceFeedback({
   view,
 }: CalendarWorkspaceFeedbackProps) {
   const { menu, closeMenu, resize } = touch;
+  const calendar = useCalendarMetadata(reschedule.scopePrompt?.before.calendarId);
+  const menuEvent = store.events.find((event) => event.id === menu?.eventId);
 
   return (
     <>
@@ -40,6 +44,11 @@ export function CalendarWorkspaceFeedback({
 
       {reschedule.scopePrompt && (
         <CalendarRescheduleScope
+          unavailable={rescheduleRestrictions(
+            reschedule.scopePrompt.before,
+            reschedule.scopePrompt.input,
+            calendar?.source === "google",
+          )}
           onChoose={(scope) => void reschedule.chooseScope(scope)}
           onCancel={reschedule.cancelScope}
         />
@@ -56,16 +65,17 @@ export function CalendarWorkspaceFeedback({
         <CalendarEventMenu
           target={menu}
           onClose={closeMenu}
-          onEdit={(eventId) =>
-            overlay.show(eventId, { source: "calendar", date: getDateKey(menu.date) }, "edit")
+          onEdit={
+            menuEvent?.readOnly
+              ? undefined
+              : (eventId) =>
+                  overlay.show(eventId, { source: "calendar", date: getDateKey(menu.date) }, "edit")
           }
           onDelete={(eventId) =>
             overlay.confirmDelete(eventId, { source: "calendar", date: getDateKey(menu.date) })
           }
           onResize={
-            view !== "month" && !store.events.find((event) => event.id === menu.eventId)?.allDay
-              ? resize
-              : undefined
+            view !== "month" && !menuEvent?.allDay && !menuEvent?.readOnly ? resize : undefined
           }
         />
       )}

@@ -67,7 +67,7 @@ export function createEventCommands({
     },
     "event.edit": {
       label: "Edit selected event",
-      enabled: actionable && selectedEventWritable,
+      enabled: actionable && selectedEventWritable && !selectedEvent.readOnly,
       execute: () =>
         state.mode === "details"
           ? overlay.edit()
