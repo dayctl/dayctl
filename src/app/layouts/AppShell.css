@@ -92,6 +92,20 @@
   -webkit-user-select: none;
 }
 
+.app-shell[data-sidebar-resizing]
+  [data-pager-page][data-pager-visible="false"]:not([data-pager-current])
+  > * {
+  display: none;
+}
+
+.app-shell[data-sidebar-resizing] .time-grid__resize {
+  display: none;
+}
+
+.app-shell[data-sidebar-resizing] .app-shell__workspace {
+  pointer-events: none;
+}
+
 .app-shell__workspace {
   position: relative;
   display: grid;

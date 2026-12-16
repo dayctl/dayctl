@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import "./MiniCalendar.css";
@@ -27,7 +27,7 @@ interface MiniCalendarProps {
   onSelectDate: (date: Date) => void;
 }
 
-export function MiniCalendar({
+export const MiniCalendar = memo(function MiniCalendar({
   selectedDate,
   displayedMonth,
   onDisplayedMonthChange,
@@ -139,4 +139,4 @@ export function MiniCalendar({
       </div>
     </section>
   );
-}
+});

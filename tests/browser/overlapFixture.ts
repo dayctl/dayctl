@@ -14,6 +14,7 @@ interface FixtureOptions {
   appearance?: "light" | "dark";
   font?: "system" | "jetbrains-mono";
   animationsEnabled?: boolean;
+  realTimeProfiling?: boolean;
 }
 
 const event = (id: string, title: string, day: string, start: string, end: string) => ({
@@ -48,9 +49,16 @@ export async function openOverlapCalendar(
     appearance = "light",
     font = "system",
     animationsEnabled = true,
+    realTimeProfiling = false,
   }: FixtureOptions = {},
 ) {
-  await page.clock.install({ time: new Date("2026-01-05T08:00:00") });
+  const fixtureDate = new Date("2026-01-05T08:00:00");
+
+  if (realTimeProfiling) {
+    await page.clock.setFixedTime(fixtureDate);
+  } else {
+    await page.clock.install({ time: fixtureDate });
+  }
   await page.addInitScript(
     (setup) => {
       const calendar = {

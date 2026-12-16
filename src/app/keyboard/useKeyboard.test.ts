@@ -41,6 +41,27 @@ describe("useKeyboard", () => {
     };
   }
 
+  it("ignores keys while blocked and recovers afterwards", () => {
+    const nextDay = vi.fn();
+    let blocked = true;
+
+    renderHook(() =>
+      useKeyboard({
+        commands: { "calendar.nextDay": { label: "Next day", execute: nextDay } },
+        enabled: true,
+        mode: "normal",
+        isBlocked: () => blocked,
+      }),
+    );
+
+    fireEvent.keyDown(window, { key: "l" });
+    expect(nextDay).not.toHaveBeenCalled();
+
+    blocked = false;
+    fireEvent.keyDown(window, { key: "l" });
+    expect(nextDay).toHaveBeenCalledTimes(1);
+  });
+
   it("executes a single-key command", () => {
     const { nextDay } = setup();
 

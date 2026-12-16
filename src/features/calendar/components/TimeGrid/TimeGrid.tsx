@@ -1,5 +1,5 @@
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { useContext, useLayoutEffect, useRef } from "react";
+import { memo, useContext, useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { TimeGridView } from "../../calendar.types";
@@ -33,7 +33,7 @@ interface TimeGridProps extends Partial<TimeGridInteraction> {
   selectedEventId: string | null;
 }
 
-export function TimeGrid({
+export const TimeGrid = memo(function TimeGrid({
   view,
   selectedDate,
   anchorDate = selectedDate,
@@ -160,4 +160,4 @@ export function TimeGrid({
       </section>
     </CalendarEventPreviewProvider>
   );
-}
+});

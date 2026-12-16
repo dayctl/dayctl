@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   formatApplicationShortcut,
@@ -56,6 +56,10 @@ export function useCalendarScreenState(
     store,
     calendars.visibleCalendarIds,
   );
+  const writableCalendarIds = useMemo(
+    () => getWritableCalendarIds(calendars.calendars),
+    [calendars.calendars],
+  );
   const timelineEvents = useTimelineEvents(library, visibleEvents, calendars);
   const reschedule = useEventReschedule(visibleEvents, store.updateEvent, store.updateOccurrence);
   const dragEnabled = !reschedule.pending && store.loadState.status === "ready";
@@ -71,21 +75,23 @@ export function useCalendarScreenState(
   });
   const manipulating = Boolean(manipulation.state);
   useCalendarUpdateSafety({ overlay, store, reschedule, manipulating });
-  const sidebarBusy = manipulating || sidebar.resizing || Boolean(reschedule.pending);
+  const sidebarBusy = manipulating || Boolean(reschedule.pending);
   const panelOpen = sidebar.panel !== "calendar" && (compact || !sidebar.layout.collapsed);
+  const workspaceBlocked = compact && sidebar.panel !== "calendar";
   const keyboard = useCalendarCommands({
     rootRef: gestureRef,
     navigation,
     overlay,
     events: visibleEvents,
-    writableCalendarIds: getWritableCalendarIds(calendars.calendars),
+    writableCalendarIds,
     reschedule,
     toggleSidebar: sidebar.toggle,
     sidebarAvailable: !compact,
     manipulating,
     panelOpen,
-    sidebarResizing: sidebar.resizing,
+    workspaceBlocked,
     searchOpen,
+    isResizing: sidebar.isResizing,
     onOpenPanel: sidebar.openPanel,
     onClosePanel: sidebar.closePanel,
   });
@@ -93,7 +99,6 @@ export function useCalendarScreenState(
   const searchBlocked =
     overlay.state.mode !== "closed" ||
     manipulating ||
-    sidebar.resizing ||
     Boolean(reschedule.pending) ||
     keyboard.commandLine.open ||
     keyboard.installationLocked ||
@@ -103,11 +108,10 @@ export function useCalendarScreenState(
   const navigationEnabled =
     overlay.state.mode === "closed" &&
     !manipulating &&
-    !sidebar.resizing &&
     !reschedule.pending &&
     !keyboard.installationLocked &&
     !searchOpen &&
-    !panelOpen &&
+    !workspaceBlocked &&
     !keyboard.commandLine.open;
   const touch = useCalendarTouch({
     gestureRef,
@@ -140,6 +144,7 @@ export function useCalendarScreenState(
     open: searchOpen,
     setOpen: setSearchOpen,
     blocked: searchBlocked,
+    isResizing: sidebar.isResizing,
     keyboard,
     actions,
     library,
@@ -153,7 +158,6 @@ export function useCalendarScreenState(
 
   return {
     compact,
-    preferences,
     update,
     vimEnabled,
     scheduleOpen,
@@ -169,13 +173,11 @@ export function useCalendarScreenState(
     overlay,
     store,
     calendars,
-    visibleEvents,
     visibleStore,
     reschedule,
     manipulation,
     manipulating,
     sidebarBusy,
-    panelOpen,
     keyboard,
     run,
     actions,
@@ -189,8 +191,6 @@ export function useCalendarScreenState(
         keyboard.pending !== "" ||
         keyboard.eventFocusScope ||
         keyboard.eventHints.active),
-    searchOpen,
-    setSearchOpen,
     searchBlocked,
     search,
     library,

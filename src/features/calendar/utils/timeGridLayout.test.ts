@@ -218,3 +218,45 @@ describe("overlapping event geometry", () => {
     expect(byId(events)).toEqual({ a: [0, 100] });
   });
 });
+
+describe("layoutDayEvents with repeated lists", () => {
+  it("lays out a replaced event object by its new times", () => {
+    const day = new Date(2026, 11, 17);
+    const original: CalendarEvent = {
+      id: "moved",
+      calendarId: "calendar",
+      title: "Moved",
+      startsAt: new Date(2026, 11, 17, 9).toISOString(),
+      endsAt: new Date(2026, 11, 17, 10).toISOString(),
+    };
+    const moved: CalendarEvent = {
+      ...original,
+      startsAt: new Date(2026, 11, 18, 9).toISOString(),
+      endsAt: new Date(2026, 11, 18, 10).toISOString(),
+    };
+
+    expect(layoutDayEvents(day, [original])).toHaveLength(1);
+    expect(layoutDayEvents(day, [original])).toHaveLength(1);
+    expect(layoutDayEvents(day, [moved])).toHaveLength(0);
+  });
+
+  it("skips malformed and inverted intervals on every call", () => {
+    const day = new Date(2026, 11, 17);
+    const broken: CalendarEvent = {
+      id: "broken",
+      calendarId: "calendar",
+      title: "Broken",
+      startsAt: "not a date",
+      endsAt: new Date(2026, 11, 17, 10).toISOString(),
+    };
+    const inverted: CalendarEvent = {
+      ...broken,
+      id: "inverted",
+      startsAt: new Date(2026, 11, 17, 11).toISOString(),
+    };
+
+    for (let pass = 0; pass < 2; pass += 1) {
+      expect(layoutDayEvents(day, [broken, inverted])).toHaveLength(0);
+    }
+  });
+});

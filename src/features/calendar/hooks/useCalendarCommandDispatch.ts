@@ -14,6 +14,7 @@ interface CalendarCommandDispatchOptions {
   manipulating: boolean;
   installationLocked: boolean;
   searchOpen: boolean;
+  isResizing: () => boolean;
   mode: KeyboardMode;
   eventHints: ReturnType<typeof useCalendarEventHints>;
   setCommandLineOpen: Dispatch<SetStateAction<boolean>>;
@@ -27,6 +28,7 @@ export function useCalendarCommandDispatch({
   manipulating,
   installationLocked,
   searchOpen,
+  isResizing,
   mode,
   eventHints,
   setCommandLineOpen,
@@ -36,11 +38,12 @@ export function useCalendarCommandDispatch({
     commands,
     enabled: vimEnabled && !editing && !manipulating && !installationLocked && !searchOpen,
     mode,
+    isBlocked: isResizing,
     interceptKeyDown: eventHints.handleKeyDown,
   });
 
   function run(id: CommandId) {
-    if (installationLocked) return;
+    if (installationLocked || isResizing()) return;
 
     if (eventHints.active) {
       eventHints.cancel();

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { memo, useCallback, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { getDateForKey } from "../../../../shared/dateKeys";
@@ -25,7 +25,7 @@ interface MonthViewProps {
   onShowMore: () => void;
 }
 
-export function MonthView({
+export const MonthView = memo(function MonthView({
   selectedDate,
   anchorDate = selectedDate,
   events,
@@ -94,4 +94,4 @@ export function MonthView({
       </div>
     </section>
   );
-}
+});

@@ -1,5 +1,6 @@
 import type { CalendarEvent } from "../../../events/event.types";
 
+import { memo } from "react";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { SYNC_STATE_LABELS, syncStateSuffix } from "../../../events/utils/syncState";
@@ -15,10 +16,16 @@ interface TimelineEventProps {
   onSelect: (event: CalendarEvent, date: Date, edit?: boolean) => void;
 }
 
-export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: TimelineEventProps) {
+export const TimelineEvent = memo(function TimelineEvent({
+  event,
+  occurrenceDate,
+  selected,
+  onSelect,
+}: TimelineEventProps) {
   const timeFormat = useTimeFormat();
   const dateFormat = useDateFormat();
   const calendarColorStyle = useCalendarColorStyle(event.calendarId);
+  const title = formatEventTitle(event.title);
 
   return (
     <button
@@ -26,11 +33,7 @@ export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: Tim
       className="flex min-h-control-regular w-full min-w-0 cursor-pointer items-start gap-2 rounded-control border-0 bg-transparent px-2 py-1.5 text-left text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[selected=true]:bg-accent-subtle compact:min-h-control-touch pointer-coarse:min-h-control-touch"
       data-selected={selected}
       data-timeline-event={event.id}
-      aria-label={
-        event.occurrence
-          ? `${formatEventTitle(event.title)}, repeats${syncStateSuffix(event)}`
-          : undefined
-      }
+      aria-label={event.occurrence ? `${title}, repeats${syncStateSuffix(event)}` : undefined}
       aria-pressed={selected}
       onClick={() => onSelect(event, occurrenceDate)}
       onDoubleClick={() => onSelect(event, occurrenceDate, true)}
@@ -42,11 +45,8 @@ export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: Tim
       />
 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span
-          className="truncate text-sm font-medium leading-tight"
-          title={formatEventTitle(event.title)}
-        >
-          {formatEventTitle(event.title)}
+        <span className="truncate text-sm font-medium leading-tight" title={title}>
+          {title}
         </span>
 
         <span className="truncate text-xs tabular-nums text-secondary">
@@ -57,4 +57,4 @@ export function TimelineEvent({ event, occurrenceDate, selected, onSelect }: Tim
       </span>
     </button>
   );
-}
+});

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Improved:** Sidebar resizing, panel switching and calendar navigation are smoother with large event collections.
+- **Improved:** The Timeline scrolls smoothly with thousands of events and keeps its scroll position and keyboard focus.
+- **Fixed:** Calendar shortcuts and gestures no longer fire while the sidebar is being resized, and Escape only cancels the resize.
+- **Fixed:** Calendar interactions remain available while Settings is open on desktop.
+
 ## 0.2.2
 
 - **Added:** Global animation controls.

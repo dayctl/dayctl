@@ -16,7 +16,17 @@ interface ResizeSession {
   startX: number;
   startWidth: number;
   currentWidth: number;
+  appliedWidth: number;
+  frame: number | null;
   element: HTMLDivElement;
+}
+
+function applyResizeWidth(session: ResizeSession, shell: HTMLDivElement | null, width: number) {
+  if (session.appliedWidth === width) return;
+
+  shell?.style.setProperty("--sidebar-width", `${width}px`);
+  session.element.setAttribute("aria-valuenow", String(width));
+  session.appliedWidth = width;
 }
 
 export function AppShellSidebarResize({
@@ -32,26 +42,28 @@ export function AppShellSidebarResize({
     (commit: boolean) => {
       const session = sessionRef.current;
 
-      if (!session) {
-        return;
-      }
+      if (!session) return;
 
       sessionRef.current = null;
-      onResizingChange?.(false);
+
+      if (session.frame !== null) {
+        cancelAnimationFrame(session.frame);
+        session.frame = null;
+      }
 
       const nextWidth = commit ? session.currentWidth : session.startWidth;
 
-      shellRef.current?.style.setProperty("--sidebar-width", `${nextWidth}px`);
+      applyResizeWidth(session, shellRef.current, nextWidth);
 
       shellRef.current?.removeAttribute("data-sidebar-resizing");
-
-      session.element.setAttribute("aria-valuenow", String(nextWidth));
 
       if (session.element.hasPointerCapture(session.pointerId)) {
         session.element.releasePointerCapture(session.pointerId);
       }
 
-      if (commit) {
+      onResizingChange?.(false);
+
+      if (commit && nextWidth !== session.startWidth) {
         onResize(nextWidth);
       }
     },
@@ -76,10 +88,11 @@ export function AppShellSidebarResize({
     }
 
     function handleKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape" && sessionRef.current) {
-        event.preventDefault();
-        cancel();
-      }
+      if (event.key !== "Escape" || !sessionRef.current) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      cancel();
     }
 
     window.addEventListener("blur", cancel);
@@ -111,6 +124,8 @@ export function AppShellSidebarResize({
       startX: event.clientX,
       startWidth: width,
       currentWidth: width,
+      appliedWidth: width,
+      frame: null,
       element: event.currentTarget,
     };
 
@@ -129,13 +144,20 @@ export function AppShellSidebarResize({
 
     session.currentWidth = clampSidebarWidth(session.startWidth + event.clientX - session.startX);
 
-    shellRef.current?.style.setProperty("--sidebar-width", `${session.currentWidth}px`);
+    if (session.frame !== null) return;
+    if (session.currentWidth === session.appliedWidth) return;
 
-    event.currentTarget.setAttribute("aria-valuenow", String(session.currentWidth));
+    session.frame = requestAnimationFrame(() => {
+      session.frame = null;
+
+      if (sessionRef.current !== session) return;
+
+      applyResizeWidth(session, shellRef.current, session.currentWidth);
+    });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (disabled) {
+    if (disabled || sessionRef.current) {
       return;
     }
 
@@ -157,10 +179,6 @@ export function AppShellSidebarResize({
       case "End":
         next = SIDEBAR_WIDTH.max;
         break;
-
-      case "Escape":
-        finish(false);
-        return;
 
       default:
         return;
@@ -186,12 +204,28 @@ export function AppShellSidebarResize({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => {
+        const session = sessionRef.current;
+
+        if (!session || session.pointerId !== event.pointerId) {
+          return;
+        }
+
+        session.currentWidth = clampSidebarWidth(
+          session.startWidth + event.clientX - session.startX,
+        );
+
+        finish(true);
+      }}
+      onPointerCancel={(event) => {
         if (sessionRef.current?.pointerId === event.pointerId) {
-          finish(true);
+          finish(false);
         }
       }}
-      onPointerCancel={() => finish(false)}
-      onLostPointerCapture={() => finish(false)}
+      onLostPointerCapture={(event) => {
+        if (sessionRef.current?.pointerId === event.pointerId) {
+          finish(false);
+        }
+      }}
       onDoubleClick={() => {
         if (!disabled) {
           onResize(SIDEBAR_WIDTH.default);

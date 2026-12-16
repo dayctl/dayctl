@@ -85,3 +85,7 @@ export function getTimeGridMinimumZoom(target: TimeGridZoomTarget): number {
 
   return Math.max(TIME_GRID_ZOOM.min, Math.min(TIME_GRID_ZOOM.max, fitScale));
 }
+
+export function getTimeGridVerticalGeometryKey(target: TimeGridZoomTarget): string {
+  return `${target.scroll.clientHeight}|${target.header?.offsetHeight ?? 0}|${target.body.offsetHeight}`;
+}

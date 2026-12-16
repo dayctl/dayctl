@@ -1,5 +1,7 @@
 import { useMemo, type RefObject } from "react";
 
+import { useStableCallback } from "../../../../shared/useStableCallback";
+
 import type { EventOverlayController } from "../../../events/hooks/useEventOverlay";
 import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents";
 import type { CalendarEventActions } from "../../hooks/useCalendarEventActions";
@@ -69,12 +71,22 @@ export function CalendarWorkspace({
     }),
     [active, prefix, targets],
   );
+  const onSelectDate = useStableCallback(selectVisibleDate);
+  const onSelectEvent = useStableCallback(actions.showEvent);
+  const onCreateEvent = useStableCallback(actions.createAt);
+  const onShowMoreDay = useStableCallback((date: Date) => {
+    selectVisibleDate(date);
+    onScheduleOpenChange(true);
+  });
+  const onShowMoreMonth = useStableCallback(() =>
+    compact ? onScheduleOpenChange(true) : keyboard.run("calendar.view.day"),
+  );
   const gridProps = {
     selectedDate,
     events,
     selectedEventId: keyboard.selectedEventId,
-    onSelectDate: selectVisibleDate,
-    onSelectEvent: actions.showEvent,
+    onSelectDate,
+    onSelectEvent,
   };
 
   return (
@@ -97,10 +109,8 @@ export function CalendarWorkspace({
                   anchorDate={anchorDate}
                   selection={selection}
                   cursorEnabled={cursorMinute !== null}
-                  onCreateEvent={actions.createAt}
-                  onShowMore={() =>
-                    compact ? onScheduleOpenChange(true) : keyboard.run("calendar.view.day")
-                  }
+                  onCreateEvent={onCreateEvent}
+                  onShowMore={onShowMoreMonth}
                 />
               </CalendarEventPreviewProvider>
             ) : (
@@ -115,11 +125,8 @@ export function CalendarWorkspace({
                 }
                 selection={selection}
                 cursorMinute={cursorMinute}
-                onCreateEvent={actions.createAt}
-                onShowMore={(date) => {
-                  selectVisibleDate(date);
-                  onScheduleOpenChange(true);
-                }}
+                onCreateEvent={onCreateEvent}
+                onShowMore={onShowMoreDay}
                 dragPreview={manipulation.state?.preview ?? reschedule.pending}
                 draggingEventId={manipulation.state?.eventId ?? reschedule.pending?.id ?? null}
                 resizeEventId={touch.resizeEventId}

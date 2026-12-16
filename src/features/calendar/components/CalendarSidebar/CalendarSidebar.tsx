@@ -1,21 +1,15 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { addMonths, getDateKey } from "../../../../shared/calendarDate";
+import { Plus } from "lucide-react";
 
 import type { SidebarLayoutState, SidebarSection } from "../../../../app/layouts/sidebarLayout";
-
 import { Button, IconButton } from "../../../../design-system/components";
-
 import type { CalendarEvent } from "../../../events/event.types";
-
-import { MiniCalendar } from "../MiniCalendar/MiniCalendar";
 import { Timeline } from "../Timeline/Timeline";
+import { CalendarSidebarMiniCalendar } from "./CalendarSidebarMiniCalendar";
 import { CalendarSidebarSection } from "./CalendarSidebarSection";
-import type { Calendar } from "../../../calendars/calendar.types";
-import type { CalendarUpdate } from "../../../calendars/calendar.types";
+import type { Calendar, CalendarUpdate } from "../../../calendars/calendar.types";
 import { CalendarSidebarCalendars } from "./CalendarSidebarCalendars";
 import { CalendarSidebarCalendarDialog } from "./CalendarSidebarCalendarDialog";
-
 import "./CalendarSidebar.css";
 
 export interface CalendarSidebarProps {
@@ -42,11 +36,6 @@ export interface CalendarSidebarProps {
   collapsedCalendarGroups: readonly string[];
   onToggleCalendarGroup: (id: string) => void;
 }
-
-const monthFormatter = new Intl.DateTimeFormat("en", {
-  month: "long",
-  year: "numeric",
-});
 
 export function CalendarSidebar({
   selectedDate,
@@ -76,11 +65,6 @@ export function CalendarSidebar({
     { mode: "edit" | "delete"; calendar: Calendar } | { mode: "create" } | null
   >(null);
   const selectedCalendar = dialog?.mode === "create" ? null : (dialog?.calendar ?? null);
-  const selectedDateKey = getDateKey(selectedDate);
-  const [monthState, setMonthState] = useState({ selectedDateKey, date: selectedDate });
-  const displayedMonth =
-    monthState.selectedDateKey === selectedDateKey ? monthState.date : selectedDate;
-  const setDisplayedMonth = (date: Date) => setMonthState({ selectedDateKey, date });
 
   return (
     <div className="calendar-sidebar">
@@ -104,35 +88,12 @@ export function CalendarSidebar({
       </div>
 
       <div className="calendar-sidebar__body">
-        <CalendarSidebarSection
-          title={monthFormatter.format(displayedMonth)}
+        <CalendarSidebarMiniCalendar
+          selectedDate={selectedDate}
           expanded={sections.miniCalendar}
           onToggle={() => onToggleSection("miniCalendar")}
-          actions={
-            <>
-              <IconButton
-                icon={ChevronLeft}
-                size="compact"
-                aria-label="Previous month"
-                onClick={() => setDisplayedMonth(addMonths(displayedMonth, -1))}
-              />
-
-              <IconButton
-                icon={ChevronRight}
-                size="compact"
-                aria-label="Next month"
-                onClick={() => setDisplayedMonth(addMonths(displayedMonth, 1))}
-              />
-            </>
-          }
-        >
-          <MiniCalendar
-            selectedDate={selectedDate}
-            displayedMonth={displayedMonth}
-            onDisplayedMonthChange={setDisplayedMonth}
-            onSelectDate={onSelectDate}
-          />
-        </CalendarSidebarSection>
+          onSelectDate={onSelectDate}
+        />
 
         <CalendarSidebarSection
           title="Timeline"
@@ -140,14 +101,16 @@ export function CalendarSidebar({
           onToggle={() => onToggleSection("timeline")}
           flexible
         >
-          <Timeline
-            selectedDate={selectedDate}
-            events={events}
-            onShowLater={onShowLaterOccurrences}
-            selectedEventId={selectedEventId}
-            onSelectEvent={onSelectEvent}
-            showHeading={false}
-          />
+          {sections.timeline && (
+            <Timeline
+              selectedDate={selectedDate}
+              events={events}
+              onShowLater={onShowLaterOccurrences}
+              selectedEventId={selectedEventId}
+              onSelectEvent={onSelectEvent}
+              showHeading={false}
+            />
+          )}
         </CalendarSidebarSection>
 
         <CalendarSidebarSection

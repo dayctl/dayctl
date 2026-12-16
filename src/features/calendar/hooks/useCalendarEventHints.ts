@@ -20,10 +20,9 @@ interface CalendarEventHintsOptions {
   normalMode: boolean;
   overlayClosed: boolean;
   manipulating: boolean;
-  sidebarResizing: boolean;
   installationLocked: boolean;
   searchOpen: boolean;
-  panelOpen: boolean;
+  workspaceBlocked: boolean;
   reschedule: ReturnType<typeof useEventReschedule>;
   onExpandVisibleHours: () => void;
 }
@@ -39,10 +38,9 @@ export function useCalendarEventHints({
   normalMode,
   overlayClosed,
   manipulating,
-  sidebarResizing,
   installationLocked,
   searchOpen,
-  panelOpen,
+  workspaceBlocked,
   reschedule,
   onExpandVisibleHours,
 }: CalendarEventHintsOptions) {
@@ -52,10 +50,9 @@ export function useCalendarEventHints({
     normalMode &&
     overlayClosed &&
     !manipulating &&
-    !sidebarResizing &&
     !installationLocked &&
     !searchOpen &&
-    !panelOpen &&
+    !workspaceBlocked &&
     !reschedule.pending;
   const sessionKey = `${getDateKey(selectedDate)}|${getDateKey(anchorDate)}|${view}|${visibleHours.fullDay}|${visibleHours.startHour}|${visibleHours.endHour}`;
 

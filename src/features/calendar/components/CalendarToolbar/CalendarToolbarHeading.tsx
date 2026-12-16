@@ -17,6 +17,12 @@ interface CalendarToolbarHeadingProps {
   onSelectDate: (date: Date) => void;
 }
 
+const rangeFormatter = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
 export function CalendarToolbarHeading({
   selectedDate,
   periodDate,
@@ -31,11 +37,7 @@ export function CalendarToolbarHeading({
     view === "month" && visibleRange
       ? getCalendarPeriodLabel(visibleRange.referenceDate, "month", weekStart)
       : visibleRange
-        ? new Intl.DateTimeFormat("en", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }).formatRange(
+        ? rangeFormatter.formatRange(
             new Date(`${visibleRange.startDate}T00:00`),
             new Date(`${visibleRange.endDate}T00:00`),
           )

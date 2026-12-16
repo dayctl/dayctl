@@ -487,6 +487,27 @@ describe("event navigation, clipboard and undo", () => {
     expect(localStorage.getItem(PREFERENCES_STORAGE_KEY)).not.toBeNull();
   });
 
+  it("keeps event hints available beside desktop Settings but not behind compact Settings", async () => {
+    await setup([review]);
+    showHintGeometry();
+    fireEvent.keyDown(window, { key: ",", ctrlKey: true });
+    expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
+    press("f");
+    expect(document.querySelectorAll("[data-event-hint]")).toHaveLength(1);
+    cleanup();
+
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await setup([review]);
+    showHintGeometry();
+    fireEvent.keyDown(window, { key: ",", ctrlKey: true });
+    press("f");
+    expect(document.querySelector("[data-event-hint]")).toBeNull();
+  });
+
   it("finds visible events and moves chronologically only inside event focus", async () => {
     await setup([second, review]);
     showHintGeometry();

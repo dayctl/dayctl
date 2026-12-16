@@ -12,6 +12,7 @@ interface UseKeyboardOptions {
   enabled: boolean;
   mode: KeyboardMode;
   bindings?: readonly CalendarKeyBinding[];
+  isBlocked?: () => boolean;
   interceptKeyDown?: (event: KeyboardEvent) => boolean;
 }
 
@@ -20,6 +21,7 @@ export function useKeyboard({
   enabled,
   mode,
   bindings = KEY_BINDINGS,
+  isBlocked,
   interceptKeyDown,
 }: UseKeyboardOptions) {
   const [pending, setPending] = useState({ mode, text: "" });
@@ -28,6 +30,7 @@ export function useKeyboard({
     enabled,
     mode,
     bindings,
+    isBlocked,
     interceptKeyDown,
   });
 
@@ -37,6 +40,7 @@ export function useKeyboard({
       enabled,
       mode,
       bindings,
+      isBlocked,
       interceptKeyDown,
     };
   });
@@ -57,6 +61,7 @@ export function useKeyboard({
 
       if (
         event.defaultPrevented ||
+        current.isBlocked?.() ||
         event.isComposing ||
         event.keyCode === 229 ||
         current.mode === "insert" ||
