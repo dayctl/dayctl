@@ -65,3 +65,13 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 - Keep necessary explanations of non-obvious invariants, security constraints, and compatibility requirements.
 - Never add comments describing implementation history, task numbers, or planned phases.
 - Keep architectural explanations in `docs/`.
+
+## Changelog and releases
+
+- Record completed user-facing changes under `## Unreleased` in `CHANGELOG.md`.
+- Follow the existing Added, Improved, and Fixed entry format.
+- Validate changelog changes using the existing release parser.
+- Never manually modify historical release entries or version metadata.
+- Use `./deploy` and the existing release scripts for release preparation, validation, builds, and tagging.
+- Never introduce parallel release tooling.
+- Do not prepare or publish a release without explicit approval.

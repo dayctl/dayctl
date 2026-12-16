@@ -329,6 +329,14 @@ Desktop layouts use the sidebar for calendar and settings panels. Compact layout
 
 Sidebar width, collapsed state, and section expansion persist independently of the selected panel.
 
+While the sidebar is resized, `AppShellSidebarResize` writes the width at most once per animation frame and does not update React state. It persists the width when the pointer is released. The resize state is a ref: `useSidebarLayout` exposes it through the stable `isResizing()` callback. Keyboard commands, event hints, search, panel switching and sidebar toggling read it at the moment they run and ignore input while a drag is active. The workspace ignores pointer input during a drag, so no new gesture, wheel or touch session starts. Escape cancels the drag and stops there; the calendar never sees it. The separator ignores its own keyboard resizing while a pointer drag is active.
+
+During a drag the shell also hides the content of pager pages that are neither current nor intersecting the viewport (`data-pager-visible="false"`), so only the visible pages are laid out. Partially visible pages are never hidden.
+
+Calendar views and the sidebar mini calendar are memoized. `CalendarWorkspace` passes them callbacks created with `useStableCallback`, so a sidebar or toolbar state change does not re-render the time grid or month view. The mini calendar keeps its browsing month in its own component, so browsing months does not render the Timeline or the workspace.
+
+The Timeline renders every row when it has up to 120 items. A longer list mounts only the rows near the viewport, plus the selected row and the row that has focus. Row heights are measured with one shared `ResizeObserver`; measurements of rows that are no longer mounted are discarded. Viewport reads are batched through `createFrameScheduler`. When a measurement changes the offset of rows above the first visible row, the scroll position is adjusted so the visible content does not move. Appending later occurrences leaves the scroll position unchanged. Tab and Shift+Tab move focus across the boundary of the mounted rows. When the focused event disappears, focus moves to the next event instead of the document body.
+
 Settings sections derive from typed definitions in `settingsSections.ts`. Narrow layouts display navigation and section content as separate pages.
 
 Settings search indexes control metadata and the shortcut reference without mounting inactive sections or reading account data.

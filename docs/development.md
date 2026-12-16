@@ -138,6 +138,14 @@ cargo test --manifest-path src-tauri/Cargo.toml \
   --release range_ipc_benchmark -- --ignored --nocapture
 ```
 
+Sidebar and calendar rendering, in WebKit with sparse and dense fixtures (three views each):
+
+```sh
+PLAYWRIGHT_PORT=1421 TZ=UTC pnpm exec playwright test sidebar-performance --workers=1
+```
+
+The benchmark reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only. It does not fail on timing. Results come from the browser, not from the native macOS web view, and from the development server unless you run it against a production build.
+
 ## Deployment tools
 
 | Command                                            | Description                                                                                          |
