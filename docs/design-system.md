@@ -4,9 +4,19 @@ The design system lives in `src/design-system`: tokens, global styles, shared co
 
 ## Tokens and theme
 
-`tokens.css` is the source of truth for palette, type, spacing, radii, control sizes, status colors and event colors. `global.css` maps them to Tailwind 4 with `@theme inline`. Use semantic utilities (`bg-background`, `text-primary`, `border-border`, `rounded-control`) and keep generated class names static so Tailwind can detect them.
+`tokens.css` is the source of truth for type, spacing, radii, control sizes and motion. Colors come from `config/themes.json`, which holds a light and a dark palette for every theme: surfaces, text, borders, accent, status colors and event colors. `global.css` maps the tokens to Tailwind 4 with `@theme inline`. Use semantic utilities (`bg-background`, `text-primary`, `border-border`, `rounded-control`) and keep generated class names static so Tailwind can detect them.
 
-The `appearance` preference sets `data-theme` to `light`, `dark` or `system` on the document root, and nothing else writes it. `system` follows `prefers-color-scheme` and is the default. Native form controls use the matching `color-scheme`.
+## Themes
+
+The themes are Yellowey (the default), Dracula, Catppuccin, Nord, Gruvbox, Solarized and Tokyo Night. Each pairs a light and a dark variant, so the color mode keeps its meaning: `light` and `dark` choose the variant and `system` follows `prefers-color-scheme`, which is the default.
+
+- `scripts/themes` validates the manifest and generates the CSS as the virtual module `virtual:yellowey-themes.css`; nothing generated is committed. An incomplete palette, unsafe value or missing license fails the build and tests.
+- `PreferencesProvider` sets `data-theme-family` (the theme id) and `data-theme` (`light`, `dark` or `system`) on the document root, and nothing else writes them. Switching only changes CSS variables, so nothing remounts. The generated rules match any element with these attributes, not only the root. Before the first render the Yellowey palette applies and native form controls use the matching `color-scheme`.
+- `design-system/themes/themes.ts` is the typed registry. Theme ids are stable stored values. Do not rename them. An unknown stored id falls back to Yellowey.
+- Settings previews are decorative markup in a container with its own `data-theme-family`, so they use the same variables as the application and never mount calendar components.
+- Every palette must keep body text, status colors, event text and the accent foreground at 4.5:1 and the current-time line at 3:1, and primary text must stay readable on selected calendar events. `themes.test.ts` checks every theme in both variants.
+- Palettes other than Yellowey come from open-source projects. Each manifest entry names its source and license, and the notices in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md#interface-theme-palettes) must carry the attribution. `pnpm licenses:check` fails otherwise.
+- To add a theme, add a manifest entry with both palettes, a `source` and a notices entry. Add a stable id once and never reuse it.
 
 ## Typography
 
@@ -44,7 +54,7 @@ Use the typed components in `src/design-system/components`. Radix provides keybo
 - While Settings is open the sidebar is 520px from 1100px window width. Narrower windows keep the sidebar width and show one Settings page at a time.
 - Compact layouts show a 56px create button at the bottom right and reserve 80px of scroll space under content. Coarse-pointer utilities raise targets to the touch size.
 - On iOS the native shell disables WebView content inset adjustment, so `AppShell` is the only place that applies safe-area insets.
-- Hover must never be the only way to reach an action. Keep keyboard access, reduced-motion behavior and both color themes working. Fonts and assets stay local.
+- Hover must never be the only way to reach an action. Keep keyboard access, reduced-motion behavior and every theme in both variants working. Fonts and assets stay local.
 - Plain Tailwind utilities handle ordinary layout, spacing, type and color. Component CSS files exist only for what utilities cannot express: viewport and safe-area fallbacks (`AppShell.css`), month row sizing (`MonthView.css`), time grid geometry and the draft block (`TimeGrid.css`), and the pager track (`CalendarPager.css`).
 
 ## Calendar surfaces

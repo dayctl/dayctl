@@ -72,9 +72,26 @@ describe("settings search", () => {
   it("keeps setting results in catalog order", () => {
     expect(searchSettings(entries, "appearance").map(({ id }) => id)).toEqual([
       SETTINGS_SEARCH_IDS.colorMode,
+      SETTINGS_SEARCH_IDS.theme,
       SETTINGS_SEARCH_IDS.fontFamily,
       SETTINGS_SEARCH_IDS.animations,
     ]);
+  });
+
+  it.each([
+    "theme",
+    "palette",
+    "dracula",
+    "alucard",
+    "latte",
+    "mocha",
+    "nord dark",
+    "gruvbox light",
+    "solarized",
+    "tokyo night day",
+    "appearance theme",
+  ])("finds the theme setting by %s", (query) => {
+    expect(searchSettings(entries, query).map(({ id }) => id)).toContain(SETTINGS_SEARCH_IDS.theme);
   });
 
   it.each(["motion", "transitions", "animation", "reduce motion"])(

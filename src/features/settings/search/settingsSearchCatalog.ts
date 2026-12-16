@@ -8,6 +8,7 @@ import {
   FIRST_DAY_OPTIONS,
   STARTUP_VIEW_OPTIONS,
 } from "../utils/settingsOptions";
+import { THEMES } from "../../../design-system/themes/themes";
 import type { SettingsSearchEntry } from "./settingsSearch.types";
 import type { SettingsSectionId } from "../settingsSections";
 
@@ -18,6 +19,7 @@ export const SETTINGS_SEARCH_IDS = {
   timeFormat: "settings-general-time-format",
   restoreWindow: "settings-general-restore-window",
   colorMode: "settings-appearance-color-mode",
+  theme: "settings-appearance-theme",
   fontFamily: "settings-appearance-font-family",
   animations: "settings-appearance-animations",
   defaultCalendar: "settings-calendar-default-calendar",
@@ -81,6 +83,11 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
   definition(SETTINGS_SEARCH_IDS.colorMode, "appearance", "General", "Color mode", {
     options: APPEARANCE_OPTIONS.map(({ label }) => label),
     keywords: ["light", "dark", "system default"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.theme, "appearance", "Theme", "Theme", {
+    description: "Choose the color palette for the interface.",
+    options: [...new Set(THEMES.flatMap(({ label, names }) => [label, names.light, names.dark]))],
+    keywords: ["palette", "colors", "color scheme"],
   }),
   definition(SETTINGS_SEARCH_IDS.fontFamily, "appearance", "Typography", "Font family", {
     options: FONT_OPTIONS.map(({ label }) => label),
