@@ -54,4 +54,17 @@ describe("event clipboard", () => {
   it("carries no identity", () => {
     expect(Object.keys(copyEvent(timed))).not.toContain("id");
   });
+
+  it.each([timed, allDay])("preserves the source calendar when pasting $title", (event) => {
+    const source = {
+      ...event,
+      calendarId: "google-work",
+    };
+
+    const clipboard = copyEvent(source);
+    const draft = pasteEventDraft(clipboard, "2027-01-01", 540);
+
+    expect(clipboard.calendarId).toBe("google-work");
+    expect(draft?.calendarId).toBe("google-work");
+  });
 });

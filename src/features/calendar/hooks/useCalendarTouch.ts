@@ -2,11 +2,11 @@ import { useState } from "react";
 import type { RefObject } from "react";
 
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
-import type { CalendarEventMenuTarget } from "../components/CalendarEventMenu/CalendarEventMenu";
 import type { CalendarDragHandler } from "../utils/calendarGesture.types";
 import { getSlotSelection } from "../utils/calendarSelection";
 import type { TimedCalendarSelection } from "../utils/calendarSelection";
 import { getSlotMinute } from "../utils/timeGridGeometry";
+import { useCalendarContextMenu } from "./useCalendarContextMenu";
 import { useCalendarGestures } from "./useCalendarGestures";
 
 interface UseCalendarTouchOptions {
@@ -19,6 +19,7 @@ interface UseCalendarTouchOptions {
   onSelectDay: (date: Date) => void;
   onCreate: (date: Date, startMinute?: number) => void;
   onDrag?: CalendarDragHandler;
+  menu: Parameters<typeof useCalendarContextMenu>[0];
 }
 
 export function useCalendarTouch({
@@ -31,11 +32,11 @@ export function useCalendarTouch({
   onSelectDay,
   onCreate,
   onDrag,
+  menu,
 }: UseCalendarTouchOptions) {
+  const contextMenu = useCalendarContextMenu(menu);
   const [slot, setSlot] = useState<TimedCalendarSelection | null>(null);
   const [resizeEventId, setResizeEventId] = useState<string | null>(null);
-
-  const [menu, setMenu] = useState<CalendarEventMenuTarget | null>(null);
 
   useCalendarGestures(
     gestureRef,
@@ -69,35 +70,29 @@ export function useCalendarTouch({
       },
 
       onLongPress: (target, clientY, clientX) => {
-        const { date, gesture, eventId } = target.dataset;
+        const { date, gesture } = target.dataset;
 
         if (!date) {
           return;
         }
 
-        const day = calendarDateToLocalDate(date);
-
-        if (gesture === "event" && eventId) {
-          setMenu({
-            eventId,
-            date: day,
-            x: clientX,
-            y: clientY,
-          });
-
+        if (gesture === "event") {
+          contextMenu.open(target, clientX, clientY, "touch");
           return;
         }
 
         setSlot(null);
 
-        onCreate(day, gesture === "slot" ? getSlotMinute(target, clientY) : undefined);
+        onCreate(
+          calendarDateToLocalDate(date),
+          gesture === "slot" ? getSlotMinute(target, clientY) : undefined,
+        );
       },
 
       onDrag: onDrag
         ? (phase, session) => {
             if (phase === "start") {
               setSlot(null);
-              setMenu(null);
             }
 
             onDrag(phase, session);
@@ -109,9 +104,8 @@ export function useCalendarTouch({
 
   return {
     slot,
-    menu,
     resizeEventId,
     resize: setResizeEventId,
-    closeMenu: () => setMenu(null),
+    contextMenu,
   };
 }

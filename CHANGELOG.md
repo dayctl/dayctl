@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Added:** Context menus for events and empty calendar space, opened by right-click, Control-click, Shift+F10 or long press.
+- **Fixed:** Copied events are pasted into their original calendar, and saving asks for another calendar when it cannot be written to.
 - **Improved:** Sidebar resizing, panel switching and calendar navigation are smoother with large event collections.
 - **Improved:** The Timeline scrolls smoothly with thousands of events and keeps its scroll position and keyboard focus.
 - **Fixed:** Calendar shortcuts and gestures no longer fire while the sidebar is being resized, and Escape only cancels the resize.

@@ -463,3 +463,15 @@ describe("edge paging during manipulation", () => {
     expect(onSwipe).not.toHaveBeenCalled();
   });
 });
+
+it("does not start a drag from a Control-click on macOS", () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const { event, onDrag } = setup();
+  const init = { pointerType: "mouse", pointerId: 1, button: 0, ctrlKey: true };
+
+  fireEvent.pointerDown(event, { ...init, clientX: 100, clientY: 100 });
+  fireEvent.pointerMove(event, { ...init, clientX: 160, clientY: 160 });
+  fireEvent.pointerUp(event, { ...init, clientX: 160, clientY: 160 });
+
+  expect(onDrag).not.toHaveBeenCalled();
+});

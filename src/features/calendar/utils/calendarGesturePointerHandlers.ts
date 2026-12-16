@@ -1,3 +1,4 @@
+import { isApplePlatform } from "../../../app/keyboard/applicationShortcuts";
 import type { CalendarGestureHandlers, CalendarDragPhase } from "./calendarGesture.types";
 import { LONG_PRESS_MS } from "./calendarGestureConfig";
 import { decideGesture } from "./calendarGestureMachine";
@@ -59,6 +60,7 @@ export function createCalendarGesturePointerHandlers(options: PointerHandlerOpti
 
     if (event.pointerType === "mouse" && event.button !== 0 && !middlePan) return;
     if (middlePan && !canNavigate()) return;
+    if (!touch && event.ctrlKey && isApplePlatform()) return;
 
     if (event.isPrimary) pointers.clear();
     pointers.add(event.pointerId);

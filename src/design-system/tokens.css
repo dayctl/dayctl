@@ -64,6 +64,8 @@
   --motion-duration-overlay: 120ms;
   --motion-duration-sheet: 160ms;
   --motion-duration-highlight: 1200ms;
+  --motion-duration-menu-enter: 130ms;
+  --motion-duration-menu-exit: 90ms;
 
   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -76,6 +78,8 @@
   --motion-duration-overlay: 0ms;
   --motion-duration-sheet: 0ms;
   --motion-duration-highlight: 0ms;
+  --motion-duration-menu-enter: 0ms;
+  --motion-duration-menu-exit: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,5 +90,7 @@
     --motion-duration-overlay: 0ms !important;
     --motion-duration-sheet: 0ms !important;
     --motion-duration-highlight: 0ms !important;
+    --motion-duration-menu-enter: 0ms !important;
+    --motion-duration-menu-exit: 0ms !important;
   }
 }

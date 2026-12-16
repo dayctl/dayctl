@@ -1112,7 +1112,7 @@ it("opens event actions after a long press on an event", async () => {
   });
   vi.useRealTimers();
 
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete event" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Delete “Held”?");
 });
 

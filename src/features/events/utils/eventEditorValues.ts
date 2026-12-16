@@ -11,12 +11,14 @@ export function initialEditorValues(
   calendars: readonly Calendar[],
 ) {
   if (state.mode === "create") {
+    const defaultCalendarId =
+      calendars.find(
+        (calendar) => calendar.isDefault && ["owner", "writer"].includes(calendar.accessLevel),
+      )?.id ?? "local-personal";
+
     return {
       ...draftToForm(state.draft),
-      calendarId:
-        calendars.find(
-          (calendar) => calendar.isDefault && ["owner", "writer"].includes(calendar.accessLevel),
-        )?.id ?? "local-personal",
+      calendarId: state.draft.calendarId ?? defaultCalendarId,
     };
   }
 

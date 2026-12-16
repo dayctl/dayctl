@@ -6,6 +6,7 @@ import type { EventOverlayController } from "../../../events/hooks/useEventOverl
 import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents";
 import type { CalendarEventActions } from "../../hooks/useCalendarEventActions";
 import type { useCalendarCommands } from "../../hooks/useCalendarCommands";
+import { CalendarContextMenu } from "../CalendarContextMenu/CalendarContextMenu";
 import type { useCalendarManipulation } from "../../hooks/useCalendarManipulation";
 import type { useCalendarNavigation } from "../../hooks/useCalendarNavigation";
 import type { useCalendarTouch } from "../../hooks/useCalendarTouch";
@@ -96,7 +97,9 @@ export function CalendarWorkspace({
         tabIndex={-1}
         className="calendar-gestures flex min-h-0 min-w-0 flex-1 flex-col outline-none"
       >
-        <EventPreviewSuppressedContext.Provider value={state.mode !== "closed"}>
+        <EventPreviewSuppressedContext.Provider
+          value={state.mode !== "closed" || Boolean(touch.contextMenu.menu?.open)}
+        >
           <EventHintsContext.Provider value={hintContext}>
             {view === "month" ? (
               <CalendarEventPreviewProvider
@@ -152,11 +155,16 @@ export function CalendarWorkspace({
 
       <CalendarWorkspaceFeedback
         store={store}
-        overlay={overlay}
         reschedule={reschedule}
         manipulation={manipulation}
+      />
+
+      <CalendarContextMenu
+        keyboard={keyboard}
         touch={touch}
+        events={events}
         view={view}
+        vimEnabled={vimEnabled}
       />
     </div>
   );

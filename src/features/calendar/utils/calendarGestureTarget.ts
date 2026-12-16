@@ -28,28 +28,32 @@ export function getGestureTarget(source: Element): HTMLElement | null {
   return source.closest<HTMLElement>("[data-gesture]");
 }
 
+export function getPointedDate(target: HTMLElement, date: string, x: number): string {
+  const { rangeStart, rangeEnd } = target.dataset;
+
+  if (!rangeStart || !rangeEnd) return date;
+
+  const dayCount = calendarDaysBetween(rangeStart, rangeEnd) + 1;
+
+  if (dayCount <= 1) return date;
+
+  const bounds = target.getBoundingClientRect();
+  const column = Math.floor(((x - bounds.left) / bounds.width) * dayCount);
+
+  return addCalendarDays(rangeStart, Math.max(0, Math.min(dayCount - 1, column)));
+}
+
 export function getManipulation(
   target: HTMLElement | null,
   origin: CalendarPointerPosition,
 ): CalendarDragSession | null {
   const { gesture, draggable, eventId = "", date, edge } = target?.dataset ?? {};
 
-  if (!date) {
+  if (!target || !date) {
     return null;
   }
 
-  const rangeStart = target?.dataset.rangeStart;
-  const rangeEnd = target?.dataset.rangeEnd;
-  const bounds = target?.getBoundingClientRect();
-  const dayCount = rangeStart && rangeEnd ? calendarDaysBetween(rangeStart, rangeEnd) + 1 : 0;
-  const column =
-    bounds && dayCount > 1
-      ? Math.max(
-          0,
-          Math.min(dayCount - 1, Math.floor(((origin.x - bounds.left) / bounds.width) * dayCount)),
-        )
-      : 0;
-  const sourceDate = rangeStart && dayCount > 1 ? addCalendarDays(rangeStart, column) : date;
+  const sourceDate = getPointedDate(target, date, origin.x);
   const session = { eventId, sourceDate, origin, position: origin };
 
   if (gesture === "resize") {
