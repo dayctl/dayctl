@@ -8,7 +8,11 @@ import { getCalendarFocalDate } from "../utils/calendarZoomGeometry";
 import { createCalendarPinchSession } from "../utils/calendarPinchSession";
 import { attachCalendarPinchListeners } from "../utils/calendarPinchListeners";
 import { getSemanticZoomView } from "../utils/semanticZoom";
-import { applyTimeGridZoom, getTimeGridZoomTarget } from "../utils/timeGridZoom";
+import {
+  applyTimeGridZoom,
+  getTimeGridVerticalGeometryKey,
+  getTimeGridZoomTarget,
+} from "../utils/timeGridZoom";
 
 export interface CalendarZoomOptions {
   rootRef: RefObject<HTMLElement | null>;
@@ -39,18 +43,25 @@ export function useCalendarZoom(options: CalendarZoomOptions) {
     const target = getTimeGridZoomTarget(root);
 
     if (!target) return;
-    applyTimeGridZoom(
-      target,
-      scaleRef.current,
-      target.scroll.getBoundingClientRect().top + target.scroll.clientHeight / 2,
-    );
 
-    const observer = new ResizeObserver(() => {
+    const apply = () =>
       applyTimeGridZoom(
         target,
         scaleRef.current,
         target.scroll.getBoundingClientRect().top + target.scroll.clientHeight / 2,
       );
+
+    apply();
+
+    let geometry = getTimeGridVerticalGeometryKey(target);
+
+    const observer = new ResizeObserver(() => {
+      const next = getTimeGridVerticalGeometryKey(target);
+
+      if (next === geometry) return;
+
+      geometry = next;
+      apply();
     });
     observer.observe(target.scroll);
     if (target.header) observer.observe(target.header);

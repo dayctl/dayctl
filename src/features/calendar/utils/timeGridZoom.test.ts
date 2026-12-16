@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { applyTimeGridZoom, getTimeGridMinimumZoom } from "./timeGridZoom";
+import {
+  applyTimeGridZoom,
+  getTimeGridMinimumZoom,
+  getTimeGridVerticalGeometryKey,
+} from "./timeGridZoom";
 import type { TimeGridZoomTarget } from "./timeGridZoom";
 
 function makeTarget(hourCount = 10): TimeGridZoomTarget {
@@ -44,5 +48,22 @@ describe("time grid zoom geometry", () => {
     expect(target.scroll.scrollTop).toBe(350);
     expect(target.grid.style.getPropertyValue("--time-grid-zoom")).toBe("2");
     expect(target.scroll.style.getPropertyValue("overflow-anchor")).toBe("none");
+  });
+});
+
+describe("time grid vertical geometry key", () => {
+  it("tracks scroll, header and body height but not zoom or scroll position", () => {
+    const target = makeTarget(10);
+    const key = getTimeGridVerticalGeometryKey(target);
+
+    expect(key).toBe("500|100|0");
+
+    target.grid.style.setProperty("--time-grid-zoom", "2");
+    target.scroll.scrollTop = 40;
+    expect(getTimeGridVerticalGeometryKey(target)).toBe(key);
+
+    const body = makeTarget(10);
+    Object.defineProperty(body.body, "offsetHeight", { value: 900 });
+    expect(getTimeGridVerticalGeometryKey(body)).not.toBe(key);
   });
 });
