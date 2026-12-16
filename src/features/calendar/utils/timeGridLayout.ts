@@ -23,32 +23,58 @@ export function getMinuteOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
+interface TimedInterval {
+  start: Date;
+  end: Date;
+  startTime: number;
+  endTime: number;
+}
+
+const timedIntervals = new WeakMap<CalendarEvent, TimedInterval | null>();
+
+function getTimedInterval(event: CalendarEvent): TimedInterval | null {
+  const cached = timedIntervals.get(event);
+
+  if (cached !== undefined) return cached;
+
+  const start = new Date(event.startsAt);
+  const end = new Date(event.endsAt);
+  const interval =
+    event.allDay ||
+    !Number.isFinite(start.getTime()) ||
+    !Number.isFinite(end.getTime()) ||
+    end < start
+      ? null
+      : { start, end, startTime: start.getTime(), endTime: end.getTime() };
+
+  timedIntervals.set(event, interval);
+
+  return interval;
+}
+
 function getEventSegments(date: Date, events: readonly CalendarEvent[]): EventSegment[] {
   const dayStart = new Date(date);
   dayStart.setHours(0, 0, 0, 0);
 
   const dayEnd = addDays(dayStart, 1);
+  const dayStartTime = dayStart.getTime();
+  const dayEndTime = dayEnd.getTime();
 
   const segments: EventSegment[] = [];
 
   for (const event of events) {
-    if (event.allDay) {
-      continue;
-    }
-
-    const start = new Date(event.startsAt);
-    const end = new Date(event.endsAt);
+    const interval = getTimedInterval(event);
 
     if (
-      !Number.isFinite(start.getTime()) ||
-      !Number.isFinite(end.getTime()) ||
-      end < start ||
-      end < dayStart ||
-      (end.getTime() === dayStart.getTime() && start < end) ||
-      start >= dayEnd
+      !interval ||
+      interval.endTime < dayStartTime ||
+      (interval.endTime === dayStartTime && interval.startTime < interval.endTime) ||
+      interval.startTime >= dayEndTime
     ) {
       continue;
     }
+
+    const { start, end } = interval;
 
     const startMinute = start <= dayStart ? 0 : getMinuteOfDay(start);
 

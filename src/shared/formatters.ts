@@ -4,8 +4,21 @@ import type { DateFormat } from "./dateFormat";
 
 export type TimeFormat = "24h" | "12h";
 
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getWeekdayFormatter(locale: string) {
+  let formatter = weekdayFormatters.get(locale);
+
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { weekday: "long" });
+    weekdayFormatters.set(locale, formatter);
+  }
+
+  return formatter;
+}
+
 export function formatFullCalendarDate(date: Date, format: DateFormat, locale = "en"): string {
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+  const weekday = getWeekdayFormatter(locale).format(date);
   return `${weekday}, ${formatCalendarDate(getDateKey(date), format)}`;
 }
 
