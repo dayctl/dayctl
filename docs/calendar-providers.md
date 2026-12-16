@@ -1,6 +1,6 @@
 # Calendar providers
 
-Synchronization is split between a provider-independent engine and one adapter per provider. Google Calendar is the only adapter. CalDAV accounts can be represented in the database, but no CalDAV connection or synchronization exists.
+Synchronization is split between a provider-independent engine and one adapter per provider. Google Calendar is the only adapter. CalDAV accounts can be represented in the database, but only the [HTTP transport](#caldav-transport) exists: no CalDAV account can be connected or synchronized, and the provider is reported as unavailable.
 
 ## Responsibilities
 
@@ -14,6 +14,28 @@ Synchronization is split between a provider-independent engine and one adapter p
 Transport types stay inside the adapter. `ProviderId` is the persisted and IPC identifier. `provider_authority` scopes subjects to a server (empty for Google), so equal user names on different servers do not collide. A provider catalog command reports availability and capabilities.
 
 The engine resolves the stored provider and authority before it requests credentials. A mismatch between account and calendar source, or a provider without an adapter, is rejected before any authentication or request.
+
+## CalDAV transport
+
+`providers/caldav` sends `OPTIONS`, `PROPFIND`, `REPORT`, `GET`, `PUT` and `DELETE` with HTTP Basic authentication. It parses no XML or iCalendar, stores no credentials and is not called by the application yet.
+
+| Concern       | Contract                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Origin        | HTTPS only. Requests and resolved hrefs must match the scheme, host and port of the configured URL. Private addresses and custom ports work |
+| Endpoint URL  | No user information, query or fragment. Hrefs may carry a query                                                                             |
+| Redirects     | Never followed. The 3xx response and its `Location` header are returned                                                                     |
+| Retries       | None. Every call is one request                                                                                                             |
+| Writes        | `PUT` needs `If-None-Match: *` or `If-Match`; `DELETE` needs `If-Match`                                                                     |
+| ETags         | Only a single, strong, quoted ETag of at most 1 KiB is accepted or reported as usable                                                       |
+| Size and time | 4 MiB per request and response body; 10 seconds to connect, 30 seconds in total                                                             |
+| Responses     | Status, headers and body are returned unchanged, including `207 Multi-Status` and error bodies                                              |
+| `Retry-After` | Seconds or HTTP date, limited to 24 hours                                                                                                   |
+
+Errors carry a category, a reason code, the status and the retry delay, never URLs, credentials or calendar content. The status-based category is a default: an adapter reads the response body first where WebDAV gives a status another meaning, such as an expired sync token. An incomplete or oversized successful response is an error that keeps the status, so a caller knows a write may have been applied.
+
+Server certificates are verified against the bundled public root certificates. A server with a self-signed certificate or a private certificate authority is rejected, even if the operating system trusts it.
+
+Discovery is limited to the configured origin. A server that refers to calendars on another host, for example through `/.well-known/caldav`, is not supported.
 
 ## Google sign-in and credentials
 

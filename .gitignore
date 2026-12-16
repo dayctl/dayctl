@@ -66,3 +66,7 @@ logs/
 
 # Generated dependency license reports
 /src-tauri/resources/licenses/
+
+# CalDAV test-only TLS fixtures
+!src-tauri/src/providers/caldav/fixtures/untrusted-cert.der
+!src-tauri/src/providers/caldav/fixtures/untrusted-key.der

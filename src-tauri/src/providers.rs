@@ -14,6 +14,7 @@ pub use mutation::{
     SeriesScope, StoredMutation, StoredMutationV1,
 };
 
+pub mod caldav;
 #[cfg(target_os = "macos")]
 pub mod google;
 #[cfg(target_os = "macos")]
