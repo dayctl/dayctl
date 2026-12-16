@@ -17,6 +17,7 @@ beforeEach(() => localStorage.clear());
 it("uses the current application behavior as defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
     appearance: "system",
+    theme: "yellowey",
     startupView: "last",
     lastView: "month",
     firstDayOfWeek: "monday",
@@ -79,6 +80,19 @@ it("falls back per field for invalid values", () => {
     appearance: "dark",
     eventDuration: 15,
   });
+});
+
+it("defaults the theme when it is missing and falls back when it is invalid", () => {
+  expect(parsePreferences({ version: 1, appearance: "dark" }).theme).toBe("yellowey");
+
+  for (const theme of ["unknown", 7, null, "", "Nord", { id: "nord" }]) {
+    expect(parsePreferences({ version: 1, appearance: "dark", theme })).toMatchObject({
+      appearance: "dark",
+      theme: "yellowey",
+    });
+  }
+
+  expect(parsePreferences({ version: 1, theme: "tokyo-night" }).theme).toBe("tokyo-night");
 });
 
 it("ignores unknown versions and malformed storage", () => {

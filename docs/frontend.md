@@ -286,6 +286,7 @@ Preferences use the `yellowey.preferences.v1` localStorage key.
 | Preference        | Default    |
 | ----------------- | ---------- |
 | Appearance        | System     |
+| Theme             | Yellowey   |
 | Startup view      | Last used  |
 | Last view         | Month      |
 | First day of week | Monday     |
@@ -301,7 +302,7 @@ Invalid or missing values use their defaults. Unavailable storage does not preve
 
 Preferences affect presentation and input behavior without modifying stored event data.
 
-Appearance and typography apply through document-level attributes. Date and time controls receive formatting preferences through props.
+Appearance, theme and typography apply through document-level attributes. Date and time controls receive formatting preferences through props.
 
 See [Design system](design-system.md).
 

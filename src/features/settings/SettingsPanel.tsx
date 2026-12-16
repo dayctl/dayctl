@@ -68,7 +68,8 @@ export function SettingsPanel({
     target.classList.add("settings-search-target");
     const focusTarget = target.matches("button,a,input,[role='switch'],[role='combobox']")
       ? target
-      : (target.querySelector<HTMLElement>("button,a,input,[role='switch'],[role='combobox']") ??
+      : (target.querySelector<HTMLElement>("input:checked") ??
+        target.querySelector<HTMLElement>("button,a,input,[role='switch'],[role='combobox']") ??
         target);
     const hadTabIndex = focusTarget.hasAttribute("tabindex");
     if (!hadTabIndex) focusTarget.setAttribute("tabindex", "-1");
