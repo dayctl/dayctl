@@ -6,6 +6,7 @@ import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./even
 import { draftToForm, formatTimeInput, formToEvent } from "./eventForm";
 
 export interface EventClipboardItem {
+  calendarId?: string;
   title: string;
   description?: string;
   location?: string;
@@ -15,21 +16,23 @@ export interface EventClipboardItem {
 }
 
 export function copyEvent(event: CalendarEvent): EventClipboardItem {
-  const { title, description, location } = event;
+  const { calendarId, title, description, location } = event;
+  const content = {
+    calendarId: calendarId ?? "local-personal",
+    title,
+    description,
+    location,
+  };
 
   return event.allDay
     ? {
-        title,
-        description,
-        location,
+        ...content,
         allDay: true,
         durationMs: 0,
         spanDays: calendarDaysBetween(event.startsAt, event.endsAt),
       }
     : {
-        title,
-        description,
-        location,
+        ...content,
         allDay: false,
         durationMs: Date.parse(event.endsAt) - Date.parse(event.startsAt),
         spanDays: 0,
@@ -41,7 +44,12 @@ export function pasteEventDraft(
   date: string,
   minute: number,
 ): EventDraft | null {
-  const content = { title: item.title, description: item.description, location: item.location };
+  const content = {
+    calendarId: item.calendarId,
+    title: item.title,
+    description: item.description,
+    location: item.location,
+  };
 
   try {
     let draft: EventDraft;

@@ -13,6 +13,7 @@ import { formToSubmission, isInstant, persistedFormValues, RepeatError } from ".
 import { canCreateRecurrence } from "../utils/recurrenceForm";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 import { EventFieldValidationError } from "../utils/eventValidation";
+import { getWritableCalendarIds } from "../utils/eventPermissions";
 
 type SubmitOptions = Pick<
   UseEventEditorOptions,
@@ -67,6 +68,11 @@ export function useEventEditorSubmit({
     let submission: ReturnType<typeof formToSubmission>;
 
     try {
+      const unwritable =
+        calendars.length > 0 && !getWritableCalendarIds(calendars).has(session.values.calendarId);
+      if (!session.eventId && unwritable) {
+        throw new Error("Choose a calendar you can write to.");
+      }
       const calendar = calendars.find((item) => item.id === session.values?.calendarId);
       const seriesAllowed =
         (session.eventId ? convertible : Boolean(onCreateSeries)) && canCreateRecurrence(calendar);

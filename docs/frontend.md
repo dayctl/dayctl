@@ -185,7 +185,24 @@ Pointer movement updates transforms directly. The controller commits the selecte
 | Vertical touch movement             | Native scrolling                |
 | Second finger, Escape, cancellation | Cancel gesture                  |
 
-Window blur, resize, and document visibility changes also cancel active gestures.
+Window blur, resize, and document visibility changes also cancel active gestures. On macOS a Control-click never starts a drag.
+
+### Context menus
+
+Right-click, Control-click, Shift+F10, the Menu key, and a touch long press on an event open one shared menu. `useCalendarContextMenu` listens once on the document and resolves the target from the element's data attributes. Text fields and other surfaces keep the native menu.
+
+| Target     | Actions                                              |
+| ---------- | ---------------------------------------------------- |
+| Event      | Open, Edit, Copy, Delete (Resize after a long press) |
+| Empty area | New event, Paste event                               |
+
+A time column uses the clicked, snapped time. A month cell uses 09:00, and the all-day row creates an all-day event. A multi-day bar resolves to the clicked date. An empty time column has no keyboard invocation.
+
+In Vim mode the menu shows single-key shortcuts and runs them against its own target while it is open.
+
+A copy keeps the calendar, title, description, location, duration and all-day status, and no identity or synchronization data. The menu and Vim commands share this clipboard. When the calendar is missing or not writable, the editor keeps the draft and refuses to create it until a writable calendar is chosen; the repository still authorizes every write.
+
+Actions run through `getTargetActions` and `runTarget`, which look the event up again and recheck availability before executing. The menu does not open during editing, manipulation, a pending reschedule, installation, search, the command line, sidebar resizing, or with an open event overlay, and it closes when availability, the view, or the period changes.
 
 ### Manipulation
 

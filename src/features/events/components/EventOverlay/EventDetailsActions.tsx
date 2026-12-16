@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { Trash2 } from "lucide-react";
@@ -40,6 +40,7 @@ export function EventDetailsActions({
   const cancelDeleteRef = useRef<HTMLDivElement>(null);
   const deleteButtonRef = useRef<HTMLDivElement>(null);
   const wasConfirmingDelete = useRef(false);
+  const footerRef = useRef<HTMLElement>(null);
 
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -71,13 +72,11 @@ export function EventDetailsActions({
     );
   }
 
-  function handleDeleteShortcut(event: KeyboardEvent<HTMLDivElement>) {
+  function handleDeleteShortcut(event: KeyboardEvent) {
     if (
-      !confirmDelete ||
-      readOnly ||
       event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      event.nativeEvent.keyCode === 229 ||
+      event.isComposing ||
+      event.keyCode === 229 ||
       event.key !== "Enter" ||
       event.metaKey === event.ctrlKey ||
       event.altKey ||
@@ -93,6 +92,15 @@ export function EventDetailsActions({
       handleDelete();
     }
   }
+
+  useEffect(() => {
+    if (!confirmDelete || readOnly) return;
+
+    const dialog = footerRef.current?.closest<HTMLElement>('[role="dialog"]');
+    dialog?.addEventListener("keydown", handleDeleteShortcut);
+
+    return () => dialog?.removeEventListener("keydown", handleDeleteShortcut);
+  });
 
   useLayoutEffect(() => {
     if (confirmDelete) {
@@ -111,7 +119,10 @@ export function EventDetailsActions({
   }
 
   return (
-    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-2">
+    <footer
+      ref={footerRef}
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-2"
+    >
       {error && (
         <p className="m-0 w-full text-sm text-danger" role="alert">
           {error}
@@ -119,7 +130,7 @@ export function EventDetailsActions({
       )}
 
       {confirmDelete ? (
-        <div className="flex w-full flex-col gap-3" onKeyDown={handleDeleteShortcut}>
+        <div className="flex w-full flex-col gap-3">
           <p className="m-0 break-words text-sm" role="alert">
             Delete “{title}”?
           </p>

@@ -15,6 +15,7 @@ interface FixtureOptions {
   font?: "system" | "jetbrains-mono";
   animationsEnabled?: boolean;
   realTimeProfiling?: boolean;
+  vimEnabled?: boolean;
 }
 
 const event = (id: string, title: string, day: string, start: string, end: string) => ({
@@ -50,6 +51,7 @@ export async function openOverlapCalendar(
     font = "system",
     animationsEnabled = true,
     realTimeProfiling = false,
+    vimEnabled = true,
   }: FixtureOptions = {},
 ) {
   const fixtureDate = new Date("2026-01-05T08:00:00");
@@ -88,7 +90,25 @@ export async function openOverlapCalendar(
         list_calendars: () => [calendar],
         list_events: () => stored.map((item) => item.event),
         list_event_range: () => ({ items: stored, failed: [] }),
+        create_event: ({ input }: { input: object }) => {
+          const created = { id: `created-${stored.length}`, ...input };
+          stored.push({
+            event: created as (typeof stored)[number]["event"],
+            occurrence: undefined,
+          });
+          Object.assign(window, { created: input });
+          return created;
+        },
         list_accounts: () => [],
+        delete_event: ({ id }: { id: string }) => {
+          stored.splice(
+            stored.findIndex((candidate) => candidate.event.id === id),
+            1,
+          );
+          Object.assign(window, {
+            deletions: [...((window as { deletions?: string[] }).deletions ?? []), id],
+          });
+        },
         update_event: ({ id, input }: { id: string; input: object }) => {
           const item = stored.find((candidate) => candidate.event.id === id)!;
           item.event = { ...item.event, ...input };
@@ -120,13 +140,13 @@ export async function openOverlapCalendar(
           timeFormat: "24h",
           dateFormat: "DD.MM.YYYY",
           eventDuration: 60,
-          vimEnabled: true,
+          vimEnabled: setup.vimEnabled,
           visibleHours: { start: 8, end: 18 },
           automaticPatchUpdates: false,
         }),
       );
     },
-    { events, view, appearance, font, animationsEnabled },
+    { events, view, appearance, font, animationsEnabled, vimEnabled },
   );
   await page.goto("/");
   await page.locator('[data-pager-current] [data-gesture="event"]').first().waitFor();

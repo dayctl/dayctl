@@ -50,3 +50,43 @@ it("keeps keyboard edit and delete of an occurrence off in a read-only calendar"
   expect(registry["event.edit"]?.enabled).toBe(false);
   expect(registry["event.delete"]?.enabled).toBe(false);
 });
+
+it("uses the explicit event anchor for contextual commands", () => {
+  const show = vi.fn();
+  const confirmDelete = vi.fn();
+
+  const eventAnchor = {
+    source: "timeline" as const,
+    date: "2026-12-10",
+  };
+
+  const registry = createEventCommands({
+    overlay: {
+      state: { mode: "closed" },
+      show,
+      confirmDelete,
+    } as unknown as EventOverlayController,
+    selectedEvent: occurrence,
+    eventAnchor,
+    writableCalendarIds: new Set(["shared"]),
+    selectedDate: new Date(2026, 11, 9),
+    minute: 540,
+    duration: 60,
+    pastedDraft: null,
+    busy: false,
+    copy: vi.fn(),
+    reschedule: {} as Parameters<typeof createEventCommands>[0]["reschedule"],
+    focus: {} as Parameters<typeof createEventCommands>[0]["focus"],
+    openEventHints: () => false,
+    eventHintsEnabled: false,
+  });
+
+  registry["event.open"]?.execute();
+  expect(show).toHaveBeenLastCalledWith(occurrence.id, eventAnchor);
+
+  registry["event.edit"]?.execute();
+  expect(show).toHaveBeenLastCalledWith(occurrence.id, eventAnchor, "edit");
+
+  registry["event.delete"]?.execute();
+  expect(confirmDelete).toHaveBeenCalledWith(occurrence.id, eventAnchor);
+});

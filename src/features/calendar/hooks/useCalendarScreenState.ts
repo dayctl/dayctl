@@ -83,6 +83,7 @@ export function useCalendarScreenState(
     navigation,
     overlay,
     events: visibleEvents,
+    timelineEvents,
     writableCalendarIds,
     reschedule,
     toggleSidebar: sidebar.toggle,
@@ -95,7 +96,6 @@ export function useCalendarScreenState(
     onOpenPanel: sidebar.openPanel,
     onClosePanel: sidebar.closePanel,
   });
-  const { run } = keyboard;
   const searchBlocked =
     overlay.state.mode !== "closed" ||
     manipulating ||
@@ -129,6 +129,7 @@ export function useCalendarScreenState(
     },
     onCreate: actions.createAt,
     onDrag: dragEnabled ? manipulation.onDrag : undefined,
+    menu: { keyboard, navigation },
   });
   useCalendarZoom({
     rootRef: gestureRef,
@@ -151,7 +152,7 @@ export function useCalendarScreenState(
     calendars,
     dateFormat: preferences.dateFormat,
     timeFormat: preferences.timeFormat,
-    run,
+    run: keyboard.run,
   });
   usePanelFocusRestore(sidebar.panel);
   useEffect(() => update({ lastView: view }), [update, view]);
@@ -179,7 +180,7 @@ export function useCalendarScreenState(
     manipulating,
     sidebarBusy,
     keyboard,
-    run,
+    run: keyboard.run,
     actions,
     touch,
     settingsShortcut: formatApplicationShortcut(SETTINGS_SHORTCUT, isApplePlatform()),

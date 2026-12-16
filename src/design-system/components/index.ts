@@ -18,3 +18,5 @@ export type { SwitchProps } from "./Switch";
 export { Tooltip } from "./Tooltip";
 export { TimePicker } from "./TimePicker/TimePicker";
 export type { TimePickerProps } from "./TimePicker/TimePicker";
+export { ContextMenu } from "./ContextMenu";
+export type { ContextMenuItem } from "./ContextMenu";

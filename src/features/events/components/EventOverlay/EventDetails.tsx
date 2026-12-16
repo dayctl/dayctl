@@ -32,7 +32,13 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
   const readOnly = !calendar || !["owner", "writer"].includes(calendar.accessLevel);
 
   useLayoutEffect(() => {
-    ref.current?.focus({ preventScroll: true });
+    const element = ref.current;
+
+    if (!element || element.contains(document.activeElement)) {
+      return;
+    }
+
+    element.focus({ preventScroll: true });
   }, []);
 
   return (

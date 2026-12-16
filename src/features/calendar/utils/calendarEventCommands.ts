@@ -23,6 +23,7 @@ interface EventCommandContext {
   focus: EventFocusController;
   openEventHints: () => boolean;
   eventHintsEnabled: boolean;
+  eventAnchor?: Parameters<EventOverlayController["show"]>[1];
 }
 
 function getAnchor(event: CalendarEvent) {
@@ -46,6 +47,7 @@ export function createEventCommands({
   focus,
   openEventHints,
   eventHintsEnabled,
+  eventAnchor,
 }: EventCommandContext): CommandRegistry {
   const { state } = overlay;
   const actionable =
@@ -56,6 +58,7 @@ export function createEventCommands({
     selectedEvent !== null &&
     writableCalendarIds.has(selectedEvent.calendarId ?? DEFAULT_CALENDAR_ID);
   const createAtCursor = () => overlay.create(createEventDraft(selectedDate, minute, duration));
+  const anchorFor = (event: CalendarEvent) => eventAnchor ?? getAnchor(event);
 
   return {
     "event.create": { label: "New event", enabled: !busy, execute: createAtCursor },
@@ -63,7 +66,7 @@ export function createEventCommands({
       label: "Open the selected event or create at the cursor",
       enabled: !busy,
       execute: () =>
-        selectedEvent ? overlay.show(selectedEvent.id, getAnchor(selectedEvent)) : createAtCursor(),
+        selectedEvent ? overlay.show(selectedEvent.id, anchorFor(selectedEvent)) : createAtCursor(),
     },
     "event.edit": {
       label: "Edit selected event",
@@ -71,7 +74,7 @@ export function createEventCommands({
       execute: () =>
         state.mode === "details"
           ? overlay.edit()
-          : selectedEvent && overlay.show(selectedEvent.id, getAnchor(selectedEvent), "edit"),
+          : selectedEvent && overlay.show(selectedEvent.id, anchorFor(selectedEvent), "edit"),
     },
     "event.delete": {
       label: "Request deletion of selected event",
@@ -79,7 +82,7 @@ export function createEventCommands({
       execute: () =>
         state.mode === "details"
           ? overlay.requestDelete()
-          : selectedEvent && overlay.confirmDelete(selectedEvent.id, getAnchor(selectedEvent)),
+          : selectedEvent && overlay.confirmDelete(selectedEvent.id, anchorFor(selectedEvent)),
     },
     "event.copy": {
       label: "Copy selected event",

@@ -19,12 +19,14 @@ import { useCalendarEventHints } from "./useCalendarEventHints";
 import { useCalendarInteractionState } from "./useCalendarInteractionState";
 import { useCalendarCommandDispatch } from "./useCalendarCommandDispatch";
 import type { useEventReschedule } from "./useEventReschedule";
+import { useCalendarTargetCommands } from "./useCalendarTargetCommands";
 
 interface CalendarCommandsOptions {
   rootRef: RefObject<HTMLDivElement | null>;
   navigation: ReturnType<typeof useCalendarNavigation>;
   overlay: EventOverlayController;
   events: readonly CalendarEvent[];
+  timelineEvents: readonly CalendarEvent[];
   writableCalendarIds: ReadonlySet<string>;
   reschedule: ReturnType<typeof useEventReschedule>;
   toggleSidebar: () => void;
@@ -43,6 +45,7 @@ export function useCalendarCommands({
   navigation,
   overlay,
   events,
+  timelineEvents,
   writableCalendarIds,
   reschedule,
   toggleSidebar,
@@ -113,6 +116,34 @@ export function useCalendarCommands({
     : null;
   const sidebarBusy = manipulating || Boolean(reschedule.pending);
   const sidebarEnabled = sidebarAvailable && !sidebarBusy;
+
+  const targetCommands = useCalendarTargetCommands({
+    blocked: () =>
+      installationLocked ||
+      editing ||
+      manipulating ||
+      Boolean(reschedule.pending || reschedule.scopePrompt) ||
+      workspaceBlocked ||
+      searchOpen ||
+      commandLineOpen ||
+      isResizing() ||
+      state.mode !== "closed",
+    events,
+    timelineEvents,
+    clipboardItem: clipboard.item,
+    context: {
+      overlay,
+      writableCalendarIds,
+      duration: eventDuration,
+      copy: clipboard.copy,
+      reschedule,
+      focus,
+      openEventHints: eventHints.open,
+      eventHintsEnabled: eventHints.enabled,
+    },
+    navigation,
+    cancelEventHints: eventHints.cancel,
+  });
   const commands: CommandRegistry = {
     ...navigation.commands,
     ...cursor.commands,
@@ -173,6 +204,7 @@ export function useCalendarCommands({
   });
   return {
     commands,
+    ...targetCommands,
     installationLocked,
     run,
     context,

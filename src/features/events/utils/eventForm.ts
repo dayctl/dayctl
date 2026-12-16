@@ -26,13 +26,19 @@ export interface EventFormValues {
   repeat: RepeatFormValues;
 }
 
-export function createEventDraft(date: Date, startMinute = 540, durationMinutes = 60): EventDraft {
+export const DEFAULT_START_MINUTE = 540;
+
+export function createEventDraft(
+  date: Date,
+  startMinute = DEFAULT_START_MINUTE,
+  durationMinutes = 60,
+): EventDraft {
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
 
   const normalizedStart = Number.isFinite(startMinute)
     ? Math.max(0, Math.min(1439, Math.floor(startMinute)))
-    : 540;
+    : DEFAULT_START_MINUTE;
   const endMinute = normalizedStart + durationMinutes;
   const dateKey = getDateKey(day);
 
@@ -56,7 +62,7 @@ export function draftToForm(draft: EventDraft): EventFormValues {
 
   return {
     title: draft.title ?? "",
-    calendarId: "local-personal",
+    calendarId: draft.calendarId ?? "local-personal",
     allDay: draft.allDay ?? false,
     date,
     startTime: draft.startTime,

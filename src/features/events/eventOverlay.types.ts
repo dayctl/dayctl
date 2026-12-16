@@ -5,6 +5,7 @@ export interface EventDraft {
   endDate: Date;
   startTime: string;
   endTime: string;
+  calendarId?: string;
   allDay?: boolean;
   title?: string;
   description?: string;

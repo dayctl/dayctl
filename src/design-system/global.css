@@ -229,6 +229,57 @@
     color: var(--interactive-disabled);
   }
 
+  .ds-context-menu {
+    z-index: 50;
+    min-width: 13rem;
+    max-width: min(15rem, calc(100vw - var(--space-4)));
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    padding: var(--space-1);
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+    animation: ds-menu-enter var(--motion-duration-menu-enter) var(--motion-easing-enter);
+  }
+
+  [data-radix-popper-content-wrapper]:has(> .ds-context-menu[data-state="closed"]),
+  .ds-context-menu[data-state="closed"] {
+    pointer-events: none !important;
+    animation: ds-menu-exit var(--motion-duration-menu-exit) ease-in forwards;
+  }
+
+  .ds-context-menu .ds-menu-item {
+    min-height: var(--control-compact);
+    border-radius: var(--ds-radius-sm);
+  }
+
+  .ds-context-menu .ds-menu-item[data-destructive]:not([data-disabled]) {
+    color: var(--status-danger);
+  }
+
+  .ds-context-menu .ds-menu-item[data-destructive][data-highlighted] {
+    background-color: var(--status-danger-subtle);
+  }
+
+  .ds-context-menu__shortcut {
+    color: var(--text-tertiary);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-xs);
+  }
+
+  @keyframes ds-menu-enter {
+    from {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+
+  @keyframes ds-menu-exit {
+    to {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+
   .ds-option {
     min-height: var(--control-regular);
     cursor: pointer;
@@ -325,6 +376,7 @@
 
   @media (pointer: coarse) {
     .ds-menu-item,
+    .ds-context-menu .ds-menu-item,
     .ds-option {
       min-height: var(--control-touch);
     }
@@ -370,6 +422,7 @@
   }
 
   .ds-popover,
+  .ds-context-menu,
   .ds-event,
   [role="menu"],
   [role="dialog"],
