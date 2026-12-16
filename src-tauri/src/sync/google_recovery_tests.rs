@@ -279,7 +279,7 @@ fn following_changes_remain_conflicted_after_restart() {
             fixture.execute("UPDATE sync_outbox SET status = 'processing', retry_after = NULL;");
 
             let api = GoogleApi::with_base_url(&fixture.google.base(), false).unwrap();
-            let database = Arc::new(Database::new(fixture.database_path()));
+            let database = Arc::new(Database::owning_process(fixture.database_path()));
             SyncEngine::with_api(database, api)
                 .sync_account_with_credential(&fixture.account, "token")
                 .unwrap();

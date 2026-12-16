@@ -128,7 +128,7 @@ fn start_services(app: &tauri::App, directory: &std::path::Path) {
     #[cfg(target_os = "macos")]
     accounts::credentials::set_application_identifier(&app.config().identifier);
 
-    let database = Arc::new(database::Database::new(path));
+    let database = Arc::new(database::Database::owning_process(path));
     let sync_engine = Arc::new(sync::SyncEngine::new(Arc::clone(&database)));
     let scheduler = sync::SyncScheduler::new(sync_engine, app.handle().clone());
 
