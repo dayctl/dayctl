@@ -9,6 +9,7 @@ use super::{Error, Result, diagnostics, migrations, schema};
 pub struct Database {
     path: PathBuf,
     connection: Mutex<Option<Connection>>,
+    reclaim_interrupted_outbox: bool,
 }
 
 impl Database {
@@ -16,6 +17,18 @@ impl Database {
         Self {
             path,
             connection: Mutex::new(None),
+            reclaim_interrupted_outbox: false,
+        }
+    }
+
+    /// For the one database an application process owns. Operations left in
+    /// `processing` by a previous process are returned to `pending` on first
+    /// open; any other `Database` on the same file must not do this, because
+    /// it would take back a claim held by a live engine.
+    pub fn owning_process(path: PathBuf) -> Self {
+        Self {
+            reclaim_interrupted_outbox: true,
+            ..Self::new(path)
         }
     }
 
@@ -51,13 +64,15 @@ impl Database {
         )?;
         migrations::migrate(&mut connection, migrations::MIGRATIONS)?;
         schema::validate(&connection)?;
-        sqlite(
-            "recover interrupted outbox operations",
-            connection.execute(
-                "UPDATE sync_outbox SET status = 'pending' WHERE status = 'processing'",
-                [],
-            ),
-        )?;
+        if self.reclaim_interrupted_outbox {
+            sqlite(
+                "recover interrupted outbox operations",
+                connection.execute(
+                    "UPDATE sync_outbox SET status = 'pending' WHERE status = 'processing'",
+                    [],
+                ),
+            )?;
+        }
         sqlite(
             "configure write-ahead logging",
             connection.pragma_update(None, "journal_mode", "WAL"),

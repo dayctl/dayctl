@@ -14,6 +14,7 @@ App → EventRepository (features/events/repositories)
 - Rust (`src-tauri/src/database`, `src-tauri/src/events`) owns the file, SQL, migrations and transactions. No command accepts SQL, table names or paths.
 - Dependency: `rusqlite` with `bundled` SQLite and default features off, so every platform runs the same SQLite and no JavaScript SQL layer exists. `uuid` creates version 4 IDs; `time` parses and normalizes timestamps.
 - One connection behind a mutex, opened on first use, used from `spawn_blocking`. `foreign_keys` on, 5 s busy timeout, WAL journal with `synchronous=FULL`, so each commit syncs the log before it is reported. `fullfsync` is not enabled: on macOS a sync does not flush the drive cache, so a power loss or system crash can still lose the most recent commits. An application crash does not.
+- The database the application process owns (`Database::owning_process`) returns outbox operations left in `processing` by an earlier process to `pending` the first time it opens. A `Database` created with `Database::new` on the same file never does, so a second connection cannot take back an operation a running sync engine has claimed.
 
 ## Repository and commands
 

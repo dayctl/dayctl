@@ -4,6 +4,8 @@ mod conflicts;
 mod engine;
 mod failure;
 #[cfg(test)]
+mod google_claim_tests;
+#[cfg(test)]
 mod google_conflict_tests;
 #[cfg(test)]
 mod google_instance_tests;

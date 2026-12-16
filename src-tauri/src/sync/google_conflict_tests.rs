@@ -188,7 +188,7 @@ fn an_interrupted_send_stays_held_after_a_restart() {
     let (fixture, event) = conflicted();
     fixture.update(&event.id, input(None, "Newer", 10));
     fixture.execute("UPDATE sync_outbox SET status = 'processing'");
-    let reopened = Arc::new(Database::new(fixture.database_path()));
+    let reopened = Arc::new(Database::owning_process(fixture.database_path()));
     let target = targets(&reopened, &fixture.account).remove(0);
 
     let pending = reopened
