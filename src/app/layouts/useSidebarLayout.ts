@@ -16,13 +16,13 @@ export function useSidebarLayout(compact = false) {
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>("general");
   const [settingsDetailOpen, setSettingsDetailOpen] = useState(false);
   const [settingsNavigationRevision, setSettingsNavigationRevision] = useState(0);
-  const [resizing, setResizingState] = useState(false);
   const resizingRef = useRef(false);
 
   const setResizing = useCallback((active: boolean) => {
     resizingRef.current = active;
-    setResizingState(active);
   }, []);
+
+  const isResizing = useCallback(() => resizingRef.current, []);
 
   const openPanel = useCallback<OpenSidebarPanel>(
     (next, section) => {
@@ -105,7 +105,7 @@ export function useSidebarLayout(compact = false) {
     panel,
     settingsSection,
     setSettingsSection,
-    resizing,
+    isResizing,
     setResizing,
     toggle,
     setWidth,

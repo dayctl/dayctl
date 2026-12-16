@@ -31,8 +31,9 @@ interface CalendarCommandsOptions {
   sidebarAvailable: boolean;
   manipulating: boolean;
   panelOpen: boolean;
-  sidebarResizing: boolean;
+  workspaceBlocked: boolean;
   searchOpen: boolean;
+  isResizing: () => boolean;
   onOpenPanel: (panel: SidebarPanel) => void;
   onClosePanel: () => void;
 }
@@ -48,8 +49,9 @@ export function useCalendarCommands({
   sidebarAvailable,
   manipulating,
   panelOpen,
-  sidebarResizing,
+  workspaceBlocked,
   searchOpen,
+  isResizing,
   onOpenPanel,
   onClosePanel,
 }: CalendarCommandsOptions) {
@@ -99,10 +101,9 @@ export function useCalendarCommands({
     normalMode: mode === "normal",
     overlayClosed: state.mode === "closed",
     manipulating,
-    sidebarResizing,
     installationLocked,
     searchOpen,
-    panelOpen,
+    workspaceBlocked,
     reschedule,
     onExpandVisibleHours: expand,
   });
@@ -110,7 +111,7 @@ export function useCalendarCommands({
   const pastedDraft = clipboard.item
     ? pasteEventDraft(clipboard.item, dateKey, cursor.minute)
     : null;
-  const sidebarBusy = manipulating || sidebarResizing || Boolean(reschedule.pending);
+  const sidebarBusy = manipulating || Boolean(reschedule.pending);
   const sidebarEnabled = sidebarAvailable && !sidebarBusy;
   const commands: CommandRegistry = {
     ...navigation.commands,
@@ -164,6 +165,7 @@ export function useCalendarCommands({
     manipulating,
     installationLocked,
     searchOpen,
+    isResizing,
     mode,
     eventHints,
     setCommandLineOpen,

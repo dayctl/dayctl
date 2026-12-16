@@ -16,6 +16,7 @@ interface CalendarScreenSearchOptions {
   open: boolean;
   setOpen: Dispatch<SetStateAction<boolean>>;
   blocked: boolean;
+  isResizing: () => boolean;
   keyboard: ReturnType<typeof useCalendarCommands>;
   actions: CalendarEventActions;
   library: ReturnType<typeof useEventLibrary>;
@@ -26,10 +27,11 @@ interface CalendarScreenSearchOptions {
 }
 
 export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
-  const { open, setOpen, blocked, keyboard, actions, library, calendars, run } = options;
+  const { open, setOpen, blocked, isResizing, keyboard, actions, library, calendars, run } =
+    options;
   const application = useCalendarApplicationCommands((id) => {
     if (id === "search.open") {
-      if (!blocked) setOpen(true);
+      if (!blocked && !isResizing()) setOpen(true);
       return;
     }
     run(id);
