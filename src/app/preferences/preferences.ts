@@ -1,5 +1,6 @@
 import type { CalendarView } from "../../features/calendar/calendar.types";
 import { DEFAULT_VISIBLE_HOURS, parseVisibleHours } from "./visibleHours";
+import { DEFAULT_THEME_ID, findTheme } from "../../design-system/themes/themes";
 import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts";
 import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
@@ -25,6 +26,7 @@ export type CalendarZoomMode = (typeof CALENDAR_ZOOM_MODES)[number];
 
 export interface Preferences {
   appearance: Appearance;
+  theme: string;
   startupView: StartupView;
   lastView: CalendarView;
   firstDayOfWeek: FirstDayOfWeek;
@@ -45,6 +47,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   appearance: "system",
+  theme: DEFAULT_THEME_ID,
   startupView: "last",
   lastView: "month",
   firstDayOfWeek: "monday",
@@ -84,6 +87,7 @@ export function parsePreferences(value: unknown): Preferences {
 
   return {
     appearance: pick(APPEARANCES, data.appearance, DEFAULT_PREFERENCES.appearance),
+    theme: findTheme(data.theme)?.id ?? DEFAULT_PREFERENCES.theme,
     startupView: pick(STARTUP_VIEWS, data.startupView, DEFAULT_PREFERENCES.startupView),
     lastView: pick(VIEWS, data.lastView, DEFAULT_PREFERENCES.lastView),
     firstDayOfWeek: pick(

@@ -1,5 +1,6 @@
 import { isLicenseAllowed } from "./policy.mjs";
 import { readLicenses } from "./report.mjs";
+import { checkThemeAttribution } from "./themes.mjs";
 
 function checkLicenses(production) {
   const report = readLicenses(production);
@@ -40,8 +41,9 @@ function checkLicenses(production) {
 try {
   const productionPassed = checkLicenses(true);
   const allPassed = checkLicenses(false);
+  const themesPassed = checkThemeAttribution(process.cwd());
 
-  if (!productionPassed || !allPassed) {
+  if (!productionPassed || !allPassed || !themesPassed) {
     process.exitCode = 1;
   }
 } catch (error) {

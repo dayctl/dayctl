@@ -2,7 +2,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +9,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { parseVisibleHours } from "./visibleHours";
+import { applyTheme } from "../../design-system/themes/applyTheme";
 import { applyFont } from "../../design-system/typography/applyFont";
 
 import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from "./preferences";
@@ -68,9 +68,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     savePreferences(next);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = preferences.appearance;
   }, [preferences.appearance]);
+
+  useLayoutEffect(() => applyTheme(preferences.theme), [preferences.theme]);
 
   useLayoutEffect(() => applyFont(preferences.font), [preferences.font]);
 

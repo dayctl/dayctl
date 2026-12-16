@@ -1,6 +1,7 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { APPEARANCE_OPTIONS, FONT_OPTIONS } from "../../utils/settingsOptions";
 import { SettingsSection } from "../SettingsSection";
+import { SettingsThemePicker } from "./SettingsThemePicker";
 import { SettingsSelect } from "../SettingsSelect";
 import { SettingsSwitch } from "../SettingsSwitch";
 import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
@@ -18,6 +19,9 @@ export function SettingsAppearance() {
           options={APPEARANCE_OPTIONS}
           onChange={(appearance) => update({ appearance })}
         />
+      </SettingsSection>
+      <SettingsSection title="Theme">
+        <SettingsThemePicker />
       </SettingsSection>
       <SettingsSection title="Typography">
         <SettingsSelect
