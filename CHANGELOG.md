@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.3
+
 - **Added:** Context menus for events and empty calendar space, opened by right-click, Control-click, Shift+F10 or long press.
 - **Fixed:** Copied events are pasted into their original calendar, and saving asks for another calendar when it cannot be written to.
 - **Improved:** Sidebar resizing, panel switching and calendar navigation are smoother with large event collections.
