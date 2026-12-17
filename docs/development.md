@@ -91,6 +91,8 @@ The pipeline runs with `CI=true` and `TZ=UTC` and covers:
 - Rust formatting, Clippy and tests
 - Playwright WebKit tests
 
+A run for a pushed commit can be limited to one group with `pnpm check <group>`: `migrations`, `frontend`, `rust` or `webkit`. A group run never writes a validation record. The browser tests start their own server on a free port, so a running development server does not block them.
+
 Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
 Individual checks:
@@ -161,7 +163,33 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 | `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery).      |
 | `./deploy help`                                    | Show usage and side effects.                                                                         |
 
-`./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, pnpm store, Cargo home, browser download and test output are removed afterwards. The deploy tools install `cargo-deny` and `cargo-about` in that temporary Cargo home instead of changing your global tools.
+`./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, home directory and test output are removed afterwards. `cargo-deny` and `cargo-about` are installed in the run's Cargo home instead of changing your global tools.
+
+### Preflight cache
+
+`./deploy check` keeps the pnpm store and metadata, the Corepack download, Cargo home, compiled dependencies and the browser download in `~/.cache/yellowey/preflight/<toolchain>/` (`YELLOWEY_CACHE_DIR` overrides the root).
+
+- The directory name covers the OS, architecture, Node, Rust, Xcode, SDK, license tool versions and build flags. A change starts an empty cache and deletes the old one. Lockfiles and features are tracked by pnpm and Cargo.
+- The `yellowey` crate is rebuilt from the validated commit on every run.
+- A license tool is reused only if it has the recorded checksum and reports the pinned version.
+- While another run holds the cache, a run uses an empty temporary one.
+- `./deploy build`, and therefore `./deploy` and release tags, never read the cache.
+
+The cache is trusted as far as your user account is: a check of a commit you do not trust can write to it. Delete the directory to start over.
+
+## Continuous integration
+
+`ci.yml` runs the groups as separate jobs. Each job installs from the lockfiles on a fresh runner.
+
+| Job          | Runner | Stages                                                                          |
+| ------------ | ------ | ------------------------------------------------------------------------------- |
+| `migrations` | Linux  | Migration history                                                               |
+| `frontend`   | macOS  | Lint, formatting, types, Vitest, production build                               |
+| `rust`       | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests      |
+| `webkit`     | macOS  | Browser tests, in two shards                                                    |
+| `checks`     | Linux  | Fails unless every job above succeeded. This is the required `CI / checks` name |
+
+CI caches the pnpm store, the Cargo registry, the license tools, the browser and `src-tauri/target`. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request, and the release workflow restores none.
 
 Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/yellowey/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 

@@ -20,6 +20,11 @@ const identityFiles = [
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",
   ".github/workflows/homebrew.yml",
+  ".github/actions/setup/action.yml",
+  "scripts/ci/cache.mjs",
+  "scripts/ci/tools.mjs",
+  "scripts/ci/aggregate.mjs",
+  "vite.config.ts",
   "scripts/ci/cli.mjs",
   "scripts/ci/pipeline.mjs",
   "scripts/ci/migrations.mjs",
@@ -158,6 +163,37 @@ describe("pre-push verification", () => {
         },
       ]),
     ).rejects.toThrow("No current successful preflight record");
+  });
+
+  it("requires release-equivalent validation for release tags", async () => {
+    const { root, sha } = await fixture();
+    const directory = path.join(root, "state");
+    process.env.YELLOWEY_STATE_DIR = directory;
+    await mkdir(directory);
+    const record = {
+      sha,
+      profile: "checks",
+      successful: true,
+      pipelineIdentity: await pipelineIdentity(root, sha),
+      toolchain: [
+        expectedNode,
+        expectedPnpm,
+        expectedRust,
+        "cargo-deny 0.20.2",
+        "cargo-about 0.9.3",
+      ],
+    };
+    await writeFile(path.join(directory, `${sha}-checks-test.json`), JSON.stringify(record));
+    await expect(
+      verifyPushedRefs(root, [
+        {
+          localRef: "refs/tags/v1.0.0",
+          localSha: sha,
+          remoteRef: "refs/tags/v1.0.0",
+          remoteSha: "0".repeat(40),
+        },
+      ]),
+    ).rejects.toThrow("release-equivalent required");
   });
 
   it("allows branch deletion and refuses release tag deletion and replacement", async () => {

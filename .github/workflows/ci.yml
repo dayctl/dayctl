@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CI: "true"
+  TZ: UTC
+
 jobs:
   dependency-review:
     name: dependency-review
@@ -24,10 +28,10 @@ jobs:
         with:
           fail-on-severity: moderate
 
-  checks:
-    name: checks
-    runs-on: xcode-27
-    timeout-minutes: 90
+  migrations:
+    name: migrations
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -39,19 +43,123 @@ jobs:
           node-version: 24.24.0
           package-manager-cache: false
 
-      - name: Enable pinned pnpm
-        run: corepack enable && pnpm --version
+      - run: node scripts/ci/cli.mjs pipeline checks migrations
 
-      - name: Run isolated shared preflight
+  frontend:
+    name: frontend
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - run: node scripts/ci/cli.mjs pipeline checks frontend
+
+  rust:
+    name: rust
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Fingerprint the toolchain
+        id: toolchain
+        run: node scripts/ci/cli.mjs cache-key >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: cargo-registry-${{ runner.os }}-
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-deny
+            ~/.cargo/bin/cargo-about
+            ~/.cargo/yellowey-tools.json
+          key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}
+
+      - name: Restore compiled dependencies
+        id: target
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src-tauri/target
+          key: rust-target-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: rust-target-${{ steps.toolchain.outputs.fingerprint }}-
+
+      - name: Install pinned license tools
+        run: |
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          node scripts/ci/cli.mjs tools
+
+      - run: node scripts/ci/cli.mjs pipeline checks rust
+
+      - name: Save compiled dependencies
+        if: github.ref == 'refs/heads/main' && steps.target.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src-tauri/target
+          key: ${{ steps.target.outputs.cache-primary-key }}
+
+  webkit:
+    name: webkit
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - run: node scripts/ci/cli.mjs pipeline checks webkit
         env:
-          CI: "true"
-          TZ: UTC
-        run: ./deploy check
+          PLAYWRIGHT_SHARD: ${{ matrix.shard }}/2
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: webkit-failure-${{ github.run_id }}
-          path: .ci-artifacts/
+          name: webkit-failure-${{ github.run_id }}-${{ matrix.shard }}
+          path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  checks:
+    name: checks
+    if: always()
+    needs: [migrations, frontend, rust, webkit]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require every validation job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci/cli.mjs aggregate

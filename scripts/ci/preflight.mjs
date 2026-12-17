@@ -1,9 +1,12 @@
+import { existsSync } from "node:fs";
 import { cp, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { cleanEnvironment, inspectEnvironment } from "./environment.mjs";
 import { repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
 import { withWorktree } from "./workspace.mjs";
+import { withPreflightCache } from "./cache.mjs";
+import { ensureCargoTools } from "./tools.mjs";
 import { writeVerification } from "./verification.mjs";
 
 async function stage(name, action) {
@@ -22,28 +25,19 @@ async function prepareDependencies(worktree, env) {
   await stage("Locked dependencies", async () => {
     const result = await run(
       "pnpm",
-      ["install", "--frozen-lockfile", "--store-dir", env.PNPM_STORE_DIR],
+      [
+        "install",
+        "--frozen-lockfile",
+        "--store-dir",
+        env.PNPM_STORE_DIR,
+        "--cache-dir",
+        env.PNPM_CACHE_DIR,
+      ],
       { cwd: worktree, env },
     );
     if (result.code !== 0) throw new Error("Frozen dependency installation failed.");
   });
-  await stage("Pinned license tools", async () => {
-    for (const [name, version] of [
-      ["cargo-deny", "0.20.2"],
-      ["cargo-about", "0.9.3"],
-    ]) {
-      const options = name === "cargo-about" ? ["--features", "cli"] : [];
-      const result = await run(
-        "cargo",
-        ["install", name, "--version", version, ...options, "--locked"],
-        {
-          cwd: worktree,
-          env,
-        },
-      );
-      if (result.code !== 0) throw new Error(`Installing pinned ${name} ${version} failed.`);
-    }
-  });
+  await stage("Pinned license tools", () => ensureCargoTools(env, { cwd: worktree }));
 }
 
 export async function isolated(root, profile) {
@@ -56,9 +50,22 @@ export async function isolated(root, profile) {
     licenseTools: false,
   });
   if (doctor.failures.length) throw new Error(doctor.failures.join("\n"));
+  await withPreflightCache(profile, (cache) => validate(root, profile, target, cache));
+}
+
+async function validate(root, profile, target, cache) {
   await withWorktree(root, target.sha, async ({ temp, worktree }) => {
-    const env = cleanEnvironment(temp);
+    const env = cleanEnvironment(temp, cache);
     await prepareDependencies(worktree, env);
+    if (cache && existsSync(env.CARGO_TARGET_DIR))
+      await stage("Discard cached workspace build", async () => {
+        const result = await run(
+          "cargo",
+          ["clean", "--locked", "--manifest-path", "src-tauri/Cargo.toml", "-p", "yellowey"],
+          { cwd: worktree, env },
+        );
+        if (result.code !== 0) throw new Error("Discarding the cached workspace build failed.");
+      });
     try {
       await stage("Shared validation pipeline", async () => {
         const result = await run("pnpm", ["check"], { cwd: worktree, env });

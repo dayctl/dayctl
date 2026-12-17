@@ -25,6 +25,7 @@ export default defineConfig({
     command: `pnpm dev --host 127.0.0.1 --port ${port}${port === 1420 ? "" : " --bypass-lock"}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
+    env: port === 1420 ? {} : { YELLOWEY_VITE_CACHE_DIR: "node_modules/.vite-browser" },
     timeout: 30_000,
   },
 });
