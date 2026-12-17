@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Added:** Internal CalDAV transport foundation for future calendar synchronization.
+- **Improved:** Calendar events follow the pointer smoothly when dragged between days and time slots.
+
 ## 0.2.3
 
 - **Added:** Context menus for events and empty calendar space, opened by right-click, Control-click, Shift+F10 or long press.
