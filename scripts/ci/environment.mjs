@@ -5,14 +5,23 @@ export const expectedPnpm = "12.25.1";
 export const expectedRust = "rustc 1.97.1";
 export const cargoTools = { "cargo-deny": "0.20.2", "cargo-about": "0.9.3" };
 
-export async function inspectEnvironment({ native = false, licenseTools = true } = {}) {
+export async function inspectEnvironment({
+  native = false,
+  licenseTools = true,
+  pnpm = true,
+  rust = true,
+} = {}) {
   const checks = [
     ["node", ["--version"], expectedNode],
-    ["pnpm", ["--version"], expectedPnpm],
-    ["rustc", ["--version"], expectedRust],
-    ["cargo", ["fmt", "--version"], null],
-    ["cargo", ["clippy", "--version"], null],
-    ...(licenseTools
+    ...(pnpm ? [["pnpm", ["--version"], expectedPnpm]] : []),
+    ...(rust
+      ? [
+          ["rustc", ["--version"], expectedRust],
+          ["cargo", ["fmt", "--version"], null],
+          ["cargo", ["clippy", "--version"], null],
+        ]
+      : []),
+    ...(rust && licenseTools
       ? [
           ["cargo", ["deny", "--version"], cargoTools["cargo-deny"]],
           ["cargo", ["about", "--version"], cargoTools["cargo-about"]],
@@ -59,7 +68,7 @@ export async function inspectEnvironment({ native = false, licenseTools = true }
   if (git.code !== 0) failures.push("Not inside a Git repository.");
   const disk = await run("df", ["-Pk", "."], { inherit: false });
   const availableKb = Number(disk.stdout.trim().split(/\s+/).at(-3));
-  if (Number.isFinite(availableKb) && availableKb < 20_000_000)
+  if (rust && Number.isFinite(availableKb) && availableKb < 20_000_000)
     failures.push("Less than 20 GB free; clear space before validation.");
 
   return {
@@ -69,7 +78,7 @@ export async function inspectEnvironment({ native = false, licenseTools = true }
   };
 }
 
-export function cleanEnvironment(temp) {
+export function cleanEnvironment(temp, cache = null) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
     if (/SECRET|TOKEN|PASSWORD|PRIVATE_KEY|SIGNING|OAUTH|CREDENTIAL/i.test(key)) delete env[key];
@@ -78,11 +87,17 @@ export function cleanEnvironment(temp) {
   env.TZ = "UTC";
   env.GIT_TERMINAL_PROMPT = "0";
   env.HOME = `${temp}/home`;
-  env.CARGO_HOME = `${temp}/cargo`;
+  const reusable = cache ?? temp;
+  env.CARGO_HOME = `${reusable}/cargo`;
   env.PATH = `${env.CARGO_HOME}/bin:${process.env.PATH}`;
-  env.CARGO_TARGET_DIR = `${temp}/cargo-target`;
-  env.PNPM_STORE_DIR = `${temp}/pnpm-store`;
-  env.PLAYWRIGHT_BROWSERS_PATH = `${temp}/browsers`;
+  env.CARGO_TARGET_DIR = `${reusable}/cargo-target`;
+  env.PNPM_STORE_DIR = `${reusable}/pnpm-store`;
+  env.PNPM_CACHE_DIR = `${reusable}/pnpm-cache`;
+  env.COREPACK_HOME = `${reusable}/corepack`;
+  env.PLAYWRIGHT_BROWSERS_PATH = `${reusable}/browsers`;
+  if (cache) env.CARGO_INCREMENTAL = "0";
+  delete env.PLAYWRIGHT_SHARD;
+  delete env.PLAYWRIGHT_PORT;
   env.NPM_CONFIG_USERCONFIG = "/dev/null";
   env.RUSTUP_HOME = process.env.RUSTUP_HOME ?? `${process.env.HOME}/.rustup`;
   env.YELLOWEY_STATE_DIR =

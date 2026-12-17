@@ -11,6 +11,16 @@ export async function withOperationLock(root, action) {
     os.tmpdir(),
     `yellowey-deploy-${createHash("sha256").update(lockIdentity).digest("hex")}.lock`,
   );
+  const release = await tryLock(lock);
+  if (!release) throw new Error("Another Yellowey deploy operation is active.");
+  try {
+    return await action();
+  } finally {
+    await release();
+  }
+}
+
+export async function tryLock(lock) {
   let handle;
   try {
     handle = await open(lock, "wx", 0o600);
@@ -20,18 +30,15 @@ export async function withOperationLock(root, action) {
     const pid = Number(await readFile(lock, "utf8").catch(() => "0"));
     try {
       process.kill(pid, 0);
-      throw new Error("Another Yellowey deploy operation is active.", { cause: error });
+      return null;
     } catch (probe) {
-      if (probe.message.includes("Another Yellowey")) throw probe;
       if (probe.code !== "ESRCH") throw probe;
-      await unlink(lock);
-      return withOperationLock(root, action);
+      await unlink(lock).catch(() => undefined);
+      return tryLock(lock);
     }
   }
-  try {
-    return await action();
-  } finally {
+  return async () => {
     await handle.close();
     await unlink(lock).catch(() => undefined);
-  }
+  };
 }
