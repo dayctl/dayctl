@@ -17,6 +17,7 @@ import {
   getDropTarget,
 } from "../utils/timeGridDrag";
 import { applicationOperationLock } from "../../../shared/applicationOperationLock";
+import { createCalendarDragOverlay } from "../utils/calendarDragOverlay";
 
 export type { CalendarManipulationState } from "../utils/calendarManipulationState";
 
@@ -39,6 +40,7 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
   const frame = useRef(0);
   const target = useRef<HTMLElement | null>(null);
   const releaseActivity = useRef<(() => void) | null>(null);
+  const dragOverlay = useRef<ReturnType<typeof createCalendarDragOverlay>>(null);
   const [state, setState] = useState<CalendarManipulationState | null>(null);
 
   useEffect(() => {
@@ -57,6 +59,10 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
   function stop() {
     cancelAnimationFrame(frame.current);
     active.current = null;
+
+    dragOverlay.current?.dispose();
+    dragOverlay.current = null;
+
     releaseActivity.current?.();
     releaseActivity.current = null;
     mark(null);
@@ -114,6 +120,8 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     if (!active.current) {
       return;
     }
+
+    dragOverlay.current?.move(position.current);
 
     if (container) {
       const bounds = container.getBoundingClientRect();
@@ -183,6 +191,10 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
       };
     }
 
+    if (session.kind === "move") {
+      dragOverlay.current = createCalendarDragOverlay(root, session);
+    }
+
     root.setAttribute("data-manipulating", "true");
     update();
     frame.current = requestAnimationFrame(autoScroll);
@@ -238,6 +250,10 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     () => () => {
       cancelAnimationFrame(frame.current);
       active.current = null;
+
+      dragOverlay.current?.dispose();
+      dragOverlay.current = null;
+
       releaseActivity.current?.();
       releaseActivity.current = null;
     },

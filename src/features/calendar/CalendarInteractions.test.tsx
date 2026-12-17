@@ -308,4 +308,38 @@ describe("event movement", () => {
     expect(screen.getByLabelText<HTMLInputElement>("Ends time").value).toBe("11:30");
     expect(await repository.list()).toEqual([]);
   });
+
+  it("keeps the drag overlay until the gesture ends", async () => {
+    const { update } = await renderDay();
+    const column = current('[data-gesture="slot"]');
+    const source = current('[data-gesture="event"]');
+
+    column.getBoundingClientRect = () => ({ top: 0, height: 1440 }) as DOMRect;
+
+    document.elementFromPoint = (_, y) => (y === 540 ? source : column);
+
+    const pointer = (y: number) => ({
+      pointerType: "mouse",
+      pointerId: 1,
+      button: 0,
+      clientX: 100,
+      clientY: y,
+    });
+
+    fireEvent.pointerDown(source, pointer(540));
+    fireEvent.pointerMove(source, pointer(620));
+
+    const overlay = document.querySelector(".calendar-drag-overlay");
+    expect(overlay).not.toBeNull();
+
+    fireEvent.pointerMove(source, pointer(640));
+
+    expect(document.querySelector(".calendar-drag-overlay")).toBe(overlay);
+    expect(update).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(document.querySelector(".calendar-drag-overlay")).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  });
 });
