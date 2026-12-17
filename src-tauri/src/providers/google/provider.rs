@@ -93,8 +93,9 @@ impl CalendarProvider for GoogleProvider {
         calendar_id: &str,
         event_id: &str,
         if_match: &str,
-    ) -> Result<(), ProviderError> {
+    ) -> Result<Option<String>, ProviderError> {
         GoogleProvider::delete_event(self, credential, calendar_id, event_id, if_match)
+            .map(|()| None)
     }
     fn inspect_event(
         &self,

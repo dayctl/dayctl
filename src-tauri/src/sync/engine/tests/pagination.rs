@@ -44,7 +44,7 @@ fn syncs_pages_updates_deletions_without_duplicates_and_survives_restart() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {

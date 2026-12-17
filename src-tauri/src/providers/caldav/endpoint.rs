@@ -62,7 +62,14 @@ impl CalDavEndpoint {
     pub fn validate_target(&self, target: &Url) -> Result<(), ProviderError> {
         validate_url(target, self.scheme)?;
 
-        if target.origin() != self.base.origin() {
+        let apple = |url: &Url| url.host_str().is_some_and(apple_calendar_host);
+        let trusted = target.origin() == self.base.origin()
+            || (self.scheme == "https"
+                && apple(&self.base)
+                && apple(target)
+                && target.port_or_known_default() == Some(443));
+
+        if !trusted {
             return Err(ProviderError::new(
                 ProviderErrorKind::Rejected,
                 SyncReason::AccountMismatch,
@@ -71,6 +78,17 @@ impl CalDavEndpoint {
 
         Ok(())
     }
+}
+
+/// iCloud serves an account's calendars from numbered hosts beside its entry point.
+fn apple_calendar_host(host: &str) -> bool {
+    host == "caldav.icloud.com"
+        || host
+            .strip_suffix("-caldav.icloud.com")
+            .and_then(|label| label.strip_prefix('p'))
+            .is_some_and(|number| {
+                !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+            })
 }
 
 fn validate_reference(value: &str) -> Result<(), ProviderError> {

@@ -63,7 +63,7 @@ pub(crate) fn seed_v4(connection: &mut Connection) -> (String, String, String, S
             [&account_id],
         )
         .unwrap();
-    calendars::sync_google(
+    calendars::sync_external(
         connection,
         &account_id,
         vec![ExternalCalendar {

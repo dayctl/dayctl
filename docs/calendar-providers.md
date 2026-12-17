@@ -1,6 +1,6 @@
 # Calendar providers
 
-Synchronization is split between a provider-independent engine and one adapter per provider. Google Calendar is the only adapter. CalDAV accounts can be represented in the database, but only the [HTTP transport](#caldav-transport) exists: no CalDAV account can be connected or synchronized, and the provider is reported as unavailable.
+Synchronization is split between a provider-independent engine and one adapter per provider. There are adapters for Google Calendar and [CalDAV](#caldav), both available on macOS. The sections from [Inbound changes](#inbound-changes) onwards describe Google unless they say otherwise; the outbox and conflict rules apply to both.
 
 ## Responsibilities
 
@@ -15,27 +15,69 @@ Transport types stay inside the adapter. `ProviderId` is the persisted and IPC i
 
 The engine resolves the stored provider and authority before it requests credentials. A mismatch between account and calendar source, or a provider without an adapter, is rejected before any authentication or request.
 
-## CalDAV transport
+## CalDAV
 
-`providers/caldav` sends `OPTIONS`, `PROPFIND`, `REPORT`, `GET`, `PUT` and `DELETE` with HTTP Basic authentication. It parses no XML or iCalendar, stores no credentials and is not called by the application yet.
+### Transport
 
-| Concern       | Contract                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Origin        | HTTPS only. Requests and resolved hrefs must match the scheme, host and port of the configured URL. Private addresses and custom ports work |
-| Endpoint URL  | No user information, query or fragment. Hrefs may carry a query                                                                             |
-| Redirects     | Never followed. The 3xx response and its `Location` header are returned                                                                     |
-| Retries       | None. Every call is one request                                                                                                             |
-| Writes        | `PUT` needs `If-None-Match: *` or `If-Match`; `DELETE` needs `If-Match`                                                                     |
-| ETags         | Only a single, strong, quoted ETag of at most 1 KiB is accepted or reported as usable                                                       |
-| Size and time | 4 MiB per request and response body; 10 seconds to connect, 30 seconds in total                                                             |
-| Responses     | Status, headers and body are returned unchanged, including `207 Multi-Status` and error bodies                                              |
-| `Retry-After` | Seconds or HTTP date, limited to 24 hours                                                                                                   |
+`providers/caldav` sends `OPTIONS`, `PROPFIND`, `REPORT`, `GET`, `PUT` and `DELETE` with HTTP Basic authentication. The transport itself parses nothing and stores nothing.
+
+| Concern       | Contract                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Origin        | HTTPS only. Requests and resolved hrefs must match the configured scheme, host and port, except between iCloud calendar hosts |
+| Endpoint URL  | No user information, query or fragment. Hrefs may carry a query                                                               |
+| Redirects     | Never followed. The 3xx response and its `Location` header are returned                                                       |
+| Retries       | None. Every call is one request                                                                                               |
+| Writes        | `PUT` needs `If-None-Match: *` or `If-Match`; `DELETE` needs `If-Match`                                                       |
+| ETags         | Only a single, strong, quoted ETag of at most 1 KiB is accepted or reported as usable                                         |
+| Size and time | 4 MiB per request and response body; 10 seconds to connect, 30 seconds in total                                               |
+| Responses     | Status, headers and body are returned unchanged, including `207 Multi-Status` and error bodies                                |
+| `Retry-After` | Seconds or HTTP date, limited to 24 hours                                                                                     |
 
 Errors carry a category, a reason code, the status and the retry delay, never URLs, credentials or calendar content. The status-based category is a default: an adapter reads the response body first where WebDAV gives a status another meaning, such as an expired sync token. An incomplete or oversized successful response is an error that keeps the status, so a caller knows a write may have been applied.
 
-Server certificates are verified against the bundled public root certificates. A server with a self-signed certificate or a private certificate authority is rejected, even if the operating system trusts it.
+Server certificates are verified by the operating system, so a private certificate authority trusted in the Keychain works. There is no option to skip verification. Google connections are unaffected.
 
-Discovery is limited to the configured origin. A server that refers to calendars on another host, for example through `/.well-known/caldav`, is not supported.
+### Accounts and discovery
+
+An account is a server address, a user name and a password, preferably an app password. The password is kept in the macOS Keychain under `app.yellowey.calendar:caldav:app-password`; the database holds only the address and user name. If the password cannot be saved, the account is marked for reconnection. Disconnecting removes the password and the cached data and changes nothing on the server.
+
+Discovery reads `current-user-principal` from the address, falling back to `/.well-known/caldav`, then `calendar-home-set`, then the collections in it. Only calendar collections that accept `VEVENT` are added. A calendar is writable when the server reports a write privilege and read-only otherwise.
+
+Every synchronization repeats discovery. It adds new calendars and updates names and permissions; a chosen colour is kept, and the calendar list in the app refreshes. A calendar missing from a successful discovery becomes read-only and stops synchronizing, with its events and queued changes kept. A discovery that fails or finds no calendar changes nothing and is reported as a partly failed synchronization. Connecting an address with no calendar is refused.
+
+Credentials are sent to the configured origin only. The one exception is iCloud: an account at `caldav.icloud.com` also uses hosts of the form `p<number>-caldav.icloud.com` over HTTPS on port 443. Any other server that keeps its calendars on another host is refused with the address to connect to, if the user trusts it.
+
+### Synchronization
+
+The collection's `sync-token`, or `getctag`, shows whether anything changed. Changes are requested with `sync-collection` (RFC 6578). A server that refuses the report or the token is listed with `getetag` instead. Either way only resources with a new ETag are fetched, and a resource is removed only when the report names it as deleted or a complete listing omits it. The cursor records the ETag of each imported resource and is saved after the changes are stored. Once a month the collection is read completely again, to move the recurrence window.
+
+Resources are fetched with `calendar-multiget` in batches of 50. A batch whose response exceeds 4 MiB is halved, down to single `GET` requests. A calendar may hold 10,000 resources; one synchronization imports at most 50,000 events, and a listing or change report must also fit in 4 MiB.
+
+A resource Yellowey cannot read, display or fit in the limit is reported on the account, keeps the events previously imported from it, and is fetched again on each synchronization.
+
+Each resource is stored as received, apart from XML line-ending normalization. Changes are made to a freshly fetched copy, so attendees, alarms, attachments, time zone definitions and unknown properties are preserved.
+
+### Recurring events
+
+A series is one resource. Its occurrences from 366 days before to 366 days after today are imported as events; those further away are not shown until the window reaches them. Recurrence is calculated by the local engine in the series' wall-clock time and converted through the series' own `VTIMEZONE`, when it has one. A `DURATION` in days or weeks is applied on the calendar, so it keeps the clock time across time changes. `RRULE`, `RDATE`, `EXDATE`, moved, edited and cancelled occurrences are supported.
+
+Series with sub-daily rules, `EXRULE`, `RDATE` periods, `RANGE=THISANDFUTURE` or two occurrences on one day are not displayed and never written.
+
+A rule change that would leave an edited occurrence outside the new pattern is refused and becomes a conflict, as for Google. Editing one occurrence adds or changes its `RECURRENCE-ID` component; deleting one adds an `EXDATE`. Editing all events changes the master component, shifts exceptions when the time of day moves and keeps their own values. Deleting all events deletes the resource. This and following events is not offered.
+
+A new series is written with `TZID` and a generated `VTIMEZONE`; a zone whose rules are not the same every year is written with the `TZID` alone. An existing event becomes a series by adding the rule to its resource.
+
+The occurrences of a resource share one ETag. A change made by Yellowey moves the changes queued for its other occurrences to the new ETag; a change made elsewhere turns them into [conflicts](#conflicts).
+
+### Changes
+
+Creation uses `If-None-Match: *` and a resource name and `UID` derived from the event, so a retry after a lost response finds the first attempt instead of adding a second event. Updates and deletions use `If-Match` with the stored ETag; a different ETag becomes a conflict. A server must return a strong ETag for changes to work.
+
+Read-only: events with an organizer and events with floating time. Attendee scheduling is not implemented. Events cannot be moved between calendars.
+
+### Compatibility
+
+The account lifecycle, including recurring events, conflicts, incremental synchronization, rediscovery, a read-only calendar and recovery from a server outage, is tested against Radicale 3.5.4 over TLS; see [development](development.md#caldav-server-test). Other behaviour is tested against synthetic responses. iCloud, Nextcloud, ownCloud, Baïkal and Fastmail have not been verified, and neither has the account dialog in a running macOS build against a live server.
 
 ## Google sign-in and credentials
 
@@ -123,7 +165,7 @@ A build without Google sign-in configuration cannot send or receive changes; acc
 
 ## Conflicts
 
-A conflict stores the local and remote versions with their ETags, and holds back every queued change to its event while it is open or failed. Other events keep synchronizing. A queued resolution releases only the event it sends: the original for keeping the local version, the new copy for keeping both.
+Conflicts can be reviewed while an account waits to be reconnected; resolving them needs a connected account. A conflict stores the local and remote versions with their ETags, and holds back every queued change to its event while it is open or failed. Other events keep synchronizing. A queued resolution releases only the event it sends: the original for keeping the local version, the new copy for keeping both.
 
 Later local edits are kept. The local version offered for resolution is the event as it is now, and each edit changes the conflict revision, so a choice made before the edit is refused. Resolution is offered for edit/edit, edit/remote deletion, local deletion/remote edit and deletion on both sides: keep the local version, use the remote version, or, when both exist, keep both. Each choice re-reads the remote event and compares ETags before changing anything.
 
@@ -136,4 +178,4 @@ A conflicting series change keeps its scope. “Keep local” is unavailable for
 - A series Google does not have yet cannot have single occurrences changed.
 - Events cannot be moved between calendars.
 - Creation recovery, conflict resolution and series changes have automated tests only; they have not been verified against a real Google account.
-- Platforms without Google support report the provider as unavailable.
+- Platforms other than macOS report both providers as unavailable.

@@ -1,4 +1,5 @@
 import type {
+  CalDavLogin,
   CalendarAccount,
   CalendarProviderInfo,
   CalendarSyncReport,
@@ -10,6 +11,7 @@ export interface AccountRepository {
   setupStatus(): Promise<GoogleSetupStatus>;
   providerInfo(): Promise<CalendarProviderInfo[]>;
   connectGoogle(): Promise<CalendarAccount>;
+  connectCalDav(login: CalDavLogin): Promise<CalendarAccount>;
   reconnect(id: string): Promise<CalendarAccount>;
   cancelGoogle(): Promise<void>;
   disconnect(id: string): Promise<boolean>;

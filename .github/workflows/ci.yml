@@ -61,6 +61,7 @@ jobs:
 
   rust:
     name: rust
+    needs: frontend
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -118,10 +119,12 @@ jobs:
 
   webkit:
     name: webkit
+    needs: rust
     runs-on: xcode-27
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         shard: [1, 2]
     steps:

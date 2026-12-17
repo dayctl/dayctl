@@ -380,7 +380,7 @@ fn writes_stay_inside_their_local_calendar() {
             [account],
         )
         .unwrap();
-    calendars::sync_google(
+    calendars::sync_external(
         &mut connection,
         account,
         vec![ExternalCalendar {

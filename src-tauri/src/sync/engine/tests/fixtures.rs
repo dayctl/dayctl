@@ -45,7 +45,7 @@ pub(super) fn add_google_calendar(
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {

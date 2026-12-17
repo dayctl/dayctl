@@ -16,7 +16,7 @@ use crate::recurrence::{RecurrenceConfig, Schedule, Zone};
 pub(super) fn expands_series(connection: &Connection, calendar_id: &str) -> Result<bool> {
     connection
         .query_row(
-            "SELECT EXISTS(SELECT 1 FROM calendars WHERE id = ?1 AND source = 'google')",
+            "SELECT EXISTS(SELECT 1 FROM calendars WHERE id = ?1 AND source != 'local')",
             [calendar_id],
             |row| row.get(0),
         )
@@ -177,12 +177,12 @@ fn update_projected(connection: &mut Connection, request: &UpdateRequest) -> Res
     }
     if !matches!(request.scope, Scope::Series) || instance {
         return Err(unsupported(
-            "Wait until Google has this series, or change all events.",
+            "Wait until the server has this series, or change all events.",
         ));
     }
     if occurrence_queue::waiting(connection, &request.series_id)? {
         return Err(unsupported(
-            "Changes to single events are waiting. Change all events once Google has the series.",
+            "Changes to single events are waiting. Change all events once the server has the series.",
         ));
     }
     let stored = repository::find(connection, &request.series_id)?.content;
@@ -272,7 +272,7 @@ fn new_rules(
     let master = projection::master(connection, &calendar_id, &master_id)?
         .filter(|master| master.config.is_some())
         .ok_or_else(|| {
-            unsupported("This repeat pattern can only be changed in Google Calendar.")
+            unsupported("This repeat pattern can only be changed in another calendar app.")
         })?;
     let event = &request.event;
     let edited = Requested::parse(
@@ -349,7 +349,7 @@ pub(super) fn delete(connection: &mut Connection, request: &DeleteRequest) -> Re
         }
         if !matches!(request.scope, Scope::Series) || instance {
             return Err(unsupported(
-                "Wait until Google has this series, or delete all events.",
+                "Wait until the server has this series, or delete all events.",
             ));
         }
         series = None;

@@ -10,7 +10,7 @@ import { moveFormStart, type EventFormValues } from "../utils/eventForm";
 import { createEditorSession } from "../utils/eventEditorValues";
 import { areEventFormValuesEqual } from "../utils/eventFormEquality";
 import { unavailableScopes } from "../utils/occurrenceUpdate";
-import { googleRepeat, scopeRestrictions } from "../utils/seriesCapabilities";
+import { isProviderSource, providerRepeat, scopeRestrictions } from "../utils/seriesCapabilities";
 import { useEventOccurrenceSave } from "./useEventOccurrenceSave";
 import { useEventEditorSubmit } from "./useEventEditorSubmit";
 
@@ -49,10 +49,11 @@ export function useEventEditor({
   });
 
   const source = calendars?.find((item) => item.id === session.values?.calendarId)?.source;
-  const titleRequired = !session.eventId || (source !== "google" && session.baseline?.title !== "");
+  const titleRequired =
+    !session.eventId || (!isProviderSource(source) && session.baseline?.title !== "");
 
-  const google = googleRepeat(source, session.eventId, session.occurrence);
-  const convertible = google.convertible && Boolean(onRepeatEvent);
+  const repeat = providerRepeat(source, session.eventId, session.occurrence);
+  const convertible = repeat.convertible && Boolean(onRepeatEvent);
 
   const submit = useEventEditorSubmit({
     session,
@@ -115,14 +116,14 @@ export function useEventEditor({
     repeatAvailable:
       (Boolean(onCreateSeries) && session.eventId === null) ||
       convertible ||
-      (session.occurrence !== null && !google.locked && Boolean(onUpdateOccurrence)),
-    repeatNote: google.note,
+      (session.occurrence !== null && !repeat.locked && Boolean(onUpdateOccurrence)),
+    repeatNote: repeat.note,
     occurrence: session.occurrence,
     scopeChoice: session.scopeChoice,
     orphaned: session.confirmation !== null,
     unavailableScopes: {
       ...(session.values && unavailableScopes(session.values.repeat, session.baseline?.repeat)),
-      ...scopeRestrictions(session.occurrence, source === "google"),
+      ...scopeRestrictions(session.occurrence, isProviderSource(source)),
     },
     ...occurrenceSave,
     seriesSaved: session.seriesId !== null,

@@ -46,7 +46,7 @@ impl Fixture {
             .unwrap();
         database
             .with(|connection| {
-                crate::calendars::repository::sync_google(
+                crate::calendars::repository::sync_external(
                     connection,
                     &account.id,
                     vec![crate::calendars::model::ExternalCalendar {
@@ -881,4 +881,45 @@ fn provider_write_failure_rolls_back_event_outbox_and_conflict_state() {
             Ok(())
         })
         .unwrap();
+}
+
+#[test]
+fn a_revoked_account_keeps_conflicts_inspectable_but_not_resolvable() {
+    let fixture = Fixture::new(crate::calendars::model::AccessLevel::Writer);
+    let id = fixture.conflict_id();
+    let adapter = crate::providers::google::GoogleProvider::with_api(
+        crate::providers::google::GoogleApi::new().unwrap(),
+        None,
+    );
+    let providers = crate::providers::google::GoogleProviderResolver::with_provider(adapter);
+    let inspect = |status: &str| {
+        fixture
+            .database
+            .with(|connection| {
+                connection.execute("UPDATE accounts SET status = ?1", [status])?;
+                get(connection, &id, &providers)
+            })
+            .unwrap()
+    };
+
+    let before = inspect("connected");
+    let revoked = inspect("revoked");
+    assert_eq!(revoked.local.as_ref().unwrap().title, "Local version");
+    assert_eq!(revoked.remote.as_ref().unwrap().title, "Google version");
+    assert!(!revoked.can_keep_local);
+    assert!(!revoked.can_use_remote);
+    assert!(!revoked.can_keep_both);
+    let account_id = fixture.record().account_id;
+    assert!(
+        fixture
+            .database
+            .with(|connection| repository::account_identity(connection, &account_id))
+            .is_err()
+    );
+
+    let reconnected = inspect("connected");
+    assert_eq!(reconnected.can_keep_local, before.can_keep_local);
+    assert_eq!(reconnected.can_keep_both, before.can_keep_both);
+    assert!(reconnected.can_keep_both);
+    assert!(reconnected.can_use_remote);
 }

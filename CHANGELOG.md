@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- **Added:** Internal CalDAV transport foundation for future calendar synchronization.
+- **Added:** CalDAV accounts on macOS with calendar synchronization and support for creating, editing, rescheduling and deleting one-time and repeating events. Invitations are shown read-only.
 - **Improved:** Calendar events follow the pointer smoothly when dragged between days and time slots.
+- **Fixed:** Synchronization conflicts can be reviewed while an account is waiting to be reconnected.
+- **Fixed:** The event editor shows one calendar icon beside the calendar selector.
 
 ## 0.2.3
 

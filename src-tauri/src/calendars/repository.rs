@@ -107,27 +107,42 @@ pub fn update_local(connection: &mut Connection, update: CalendarUpdate) -> Resu
     Ok(calendar)
 }
 
-pub fn sync_google(
+pub fn discovered(calendar: crate::providers::ProviderCalendar) -> ExternalCalendar {
+    ExternalCalendar {
+        provider_calendar_id: calendar.provider_calendar_id,
+        name: calendar.name,
+        access_level: calendar.access_level,
+        color: calendar.color,
+    }
+}
+
+pub fn sync_external(
     connection: &mut Connection,
     account_id: &str,
     calendars: Vec<ExternalCalendar>,
 ) -> Result<()> {
-    let account_exists: bool = connection.query_row(
-        "SELECT EXISTS(SELECT 1 FROM accounts WHERE id = ?1 AND provider = 'google')",
-        [account_id],
-        |row| row.get(0),
-    )?;
-    if !account_exists {
-        return Err(Error::NotFound);
-    }
+    let provider: String = connection
+        .query_row(
+            "SELECT provider FROM accounts WHERE id = ?1",
+            [account_id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or(Error::NotFound)?;
     for calendar in &calendars {
         if calendar.provider_calendar_id.is_empty() || calendar.provider_calendar_id.len() > 1024 {
-            return Err(Error::Invalid("Google calendar identifier is invalid."));
+            return Err(Error::Invalid("Calendar identifier is invalid."));
         }
         validate_name(&calendar.name)?;
     }
     let transaction = connection.transaction()?;
     let now = format_timestamp(OffsetDateTime::now_utc());
+    if provider == "caldav" && !calendars.is_empty() {
+        transaction.execute(
+            "UPDATE calendars SET access_level = 'reader', sync_enabled = 0 WHERE account_id = ?1",
+            [account_id],
+        )?;
+    }
     for calendar in calendars {
         let color = calendar
             .color
@@ -136,11 +151,12 @@ pub fn sync_google(
             .unwrap_or_else(|| "#64748b".to_owned());
         transaction.execute(
             "INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, created_at, updated_at)
-             VALUES (?1, ?2, ?3, 'google', ?4, ?5, ?6, ?7, ?7)
+             VALUES (?1, ?2, ?3, ?8, ?4, ?5, ?6, ?7, ?7)
              ON CONFLICT(account_id, provider_calendar_id) DO UPDATE SET
-               name = excluded.name, access_level = excluded.access_level, updated_at = excluded.updated_at",
+               name = excluded.name, access_level = excluded.access_level, sync_enabled = 1,
+               updated_at = excluded.updated_at",
             params![Uuid::new_v4().to_string(), account_id, calendar.provider_calendar_id,
-                validate_name(&calendar.name)?, color, calendar.access_level.as_db(), now],
+                validate_name(&calendar.name)?, color, calendar.access_level.as_db(), now, provider],
         )?;
     }
     ensure_default_calendar(&transaction)?;
@@ -204,7 +220,7 @@ pub(crate) fn ensure_default_calendar(connection: &Connection) -> Result<()> {
         .query_row(
             "SELECT id FROM calendars WHERE access_level IN ('owner', 'writer')
              ORDER BY is_default DESC,
-             CASE WHEN is_default = 1 AND source = 'google' THEN 0
+             CASE WHEN is_default = 1 AND source != 'local' THEN 0
                   WHEN is_default = 1 THEN 1
                   WHEN id = 'local-personal' THEN 0
                   WHEN source = 'local' THEN 1 ELSE 2 END,

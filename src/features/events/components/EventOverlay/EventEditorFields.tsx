@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 
-import { AlignLeft, CalendarDays, MapPin } from "lucide-react";
+import { AlignLeft, MapPin } from "lucide-react";
 
 import { Switch } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
@@ -84,16 +84,12 @@ export function EventEditorFields({
         </p>
       )}
 
-      <EventPropertyRow icon={CalendarDays}>
-        <div data-editor-field="calendar" className="min-w-0 flex-1">
-          <EventEditorCalendarField
-            calendars={calendars}
-            value={values.calendarId}
-            disabled={disabled || calendarDisabled}
-            onChange={(calendarId) => onChange("calendarId", calendarId)}
-          />
-        </div>
-      </EventPropertyRow>
+      <EventEditorCalendarField
+        calendars={calendars}
+        value={values.calendarId}
+        disabled={disabled || calendarDisabled}
+        onChange={(calendarId) => onChange("calendarId", calendarId)}
+      />
 
       <EventEditorScheduleFields
         values={values}

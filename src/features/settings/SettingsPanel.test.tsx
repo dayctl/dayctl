@@ -35,6 +35,7 @@ const accounts: AccountRepository = {
   setupStatus: () => Promise.resolve({ configured: true, message: "" }),
   providerInfo: () => Promise.resolve([]),
   connectGoogle: () => Promise.resolve(account),
+  connectCalDav: () => Promise.resolve(account),
   reconnect: () => Promise.resolve(account),
   cancelGoogle: () => Promise.resolve(),
   disconnect: () => Promise.resolve(true),

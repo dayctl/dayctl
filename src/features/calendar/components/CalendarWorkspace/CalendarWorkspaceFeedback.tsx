@@ -2,7 +2,7 @@ import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents"
 import type { useCalendarManipulation } from "../../hooks/useCalendarManipulation";
 import type { useEventReschedule } from "../../hooks/useEventReschedule";
 import { useCalendarMetadata } from "../../../calendars/calendarColorContext";
-import { rescheduleRestrictions } from "../../../events/utils/seriesCapabilities";
+import { isProviderSource, rescheduleRestrictions } from "../../../events/utils/seriesCapabilities";
 import { CalendarRescheduleScope } from "./CalendarRescheduleScope";
 import { CalendarManipulationFeedback } from "../CalendarManipulationFeedback/CalendarManipulationFeedback";
 import { CalendarStorageNotice } from "../CalendarStorageNotice/CalendarStorageNotice";
@@ -34,7 +34,7 @@ export function CalendarWorkspaceFeedback({
           unavailable={rescheduleRestrictions(
             reschedule.scopePrompt.before,
             reschedule.scopePrompt.input,
-            calendar?.source === "google",
+            isProviderSource(calendar?.source),
           )}
           onChoose={(scope) => void reschedule.chooseScope(scope)}
           onCancel={reschedule.cancelScope}

@@ -36,7 +36,7 @@ fn forbidden_calendar_does_not_block_healthy_calendars() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 ["calendar-bad", "calendar-good"]

@@ -1,4 +1,4 @@
-import { LogIn, MoreHorizontal, RefreshCw } from "lucide-react";
+import { LogIn, MoreHorizontal, RefreshCw, Server } from "lucide-react";
 
 import type { AccountOperation, CalendarAccount } from "../../../accounts/account.types";
 import { Button, DropdownMenu } from "../../../../design-system/components";
@@ -29,21 +29,28 @@ export function SettingsAccountsItem({
   const disconnecting = operation?.kind === "disconnect" && operation.accountId === account.id;
 
   const busy = operation !== null;
+  const calDav = account.provider === "caldav";
   const requiresReconnect = account.status === "revoked";
   const canReconnect = requiresReconnect || account.status === "attention";
 
   return (
     <article
       className="grid min-w-0 grid-cols-[24px_minmax(0,1fr)] items-start gap-x-2 gap-y-2 py-3"
-      aria-label={`${account.email} Google account`}
+      aria-label={`${account.email} ${calDav ? "CalDAV" : "Google"} account`}
     >
       <div className="flex items-center justify-center pt-0.5">
-        <SettingsAccountsGoogleIcon />
+        {calDav ? (
+          <Server className="size-icon-md text-secondary" aria-hidden="true" />
+        ) : (
+          <SettingsAccountsGoogleIcon />
+        )}
       </div>
 
       <div className="flex min-w-0 items-center gap-1">
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-sm font-medium leading-tight text-primary">Google Calendar</p>
+          <p className="m-0 text-sm font-medium leading-tight text-primary">
+            {calDav ? "CalDAV" : "Google Calendar"}
+          </p>
 
           <p className="m-0 mt-0.5 truncate text-xs text-secondary" title={account.email}>
             {account.email}

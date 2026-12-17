@@ -48,10 +48,7 @@ const MAX_COUNT = 999;
 const DEFAULT_END_OFFSET_DAYS = 30;
 
 export function canCreateRecurrence(calendar: Calendar | undefined): boolean {
-  return (
-    (calendar?.source === "local" || calendar?.source === "google") &&
-    ["owner", "writer"].includes(calendar.accessLevel)
-  );
+  return calendar !== undefined && ["owner", "writer"].includes(calendar.accessLevel);
 }
 
 export function weekdayOf(date: string): RecurrenceWeekday {

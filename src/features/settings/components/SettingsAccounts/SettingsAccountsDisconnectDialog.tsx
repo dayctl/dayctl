@@ -1,6 +1,8 @@
+import type { CalendarAccount } from "../../../accounts/account.types";
 import { Button, Dialog } from "../../../../design-system/components";
 
 interface SettingsAccountsDisconnectDialogProps {
+  provider?: CalendarAccount["provider"];
   open: boolean;
   busy: boolean;
   onOpenChange: (open: boolean) => void;
@@ -8,6 +10,7 @@ interface SettingsAccountsDisconnectDialogProps {
 }
 
 export function SettingsAccountsDisconnectDialog({
+  provider,
   open,
   busy,
   onOpenChange,
@@ -19,8 +22,12 @@ export function SettingsAccountsDisconnectDialog({
       onOpenChange={(nextOpen) => {
         if (!busy) onOpenChange(nextOpen);
       }}
-      title="Disconnect Google account?"
-      description="Yellowey will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other Yellowey installations."
+      title={provider === "caldav" ? "Disconnect CalDAV account?" : "Disconnect Google account?"}
+      description={
+        provider === "caldav"
+          ? "Yellowey will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
+          : "Yellowey will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other Yellowey installations."
+      }
       showCloseButton={false}
     >
       <div className="flex justify-end gap-2">

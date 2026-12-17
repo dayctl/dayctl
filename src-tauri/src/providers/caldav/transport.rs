@@ -1,9 +1,12 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use oauth2::url::Url;
 use reqwest::Method;
 use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::header::{CONTENT_TYPE, HeaderValue, IF_MATCH, IF_NONE_MATCH};
+use rustls::pki_types::CertificateDer;
+use rustls_platform_verifier::Verifier;
 
 use crate::providers::ProviderError;
 
@@ -78,7 +81,18 @@ impl CalDavTransport {
     pub fn new(base_url: &str) -> Result<Self, ProviderError> {
         let endpoint = CalDavEndpoint::new(base_url)?;
 
-        Self::with_client(endpoint, Client::builder(), TOTAL_TIMEOUT)
+        Self::with_client(endpoint, platform_trust(Vec::new())?, TOTAL_TIMEOUT)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn trusting(base_url: &str, root: Vec<u8>) -> Result<Self, ProviderError> {
+        let endpoint = CalDavEndpoint::new(base_url)?;
+
+        Self::with_client(
+            endpoint,
+            platform_trust(vec![root.into()])?.no_proxy(),
+            TOTAL_TIMEOUT,
+        )
     }
 
     fn with_client(
@@ -96,6 +110,13 @@ impl CalDavTransport {
             .map_err(|_| network_error())?;
 
         Ok(Self { endpoint, client })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn loopback(port: u16) -> Self {
+        let endpoint = CalDavEndpoint::loopback(port).unwrap();
+
+        Self::with_client(endpoint, Client::builder().no_proxy(), TOTAL_TIMEOUT).unwrap()
     }
 
     pub fn endpoint(&self) -> &CalDavEndpoint {
@@ -150,6 +171,23 @@ impl CalDavTransport {
 
         decode(response)
     }
+}
+
+/// Certificates are checked by the operating system, so a private authority the
+/// user has trusted there works here and nothing else is relaxed.
+fn platform_trust(roots: Vec<CertificateDer<'static>>) -> Result<ClientBuilder, ProviderError> {
+    #[expect(deprecated)]
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let verifier = Verifier::new_with_extra_roots(roots, Arc::clone(&provider))
+        .map_err(|_| network_error())?;
+    let config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|_| network_error())?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth();
+
+    Ok(Client::builder().use_preconfigured_tls(config))
 }
 
 fn validate_credentials(username: &str, password: &str) -> Result<(), ProviderError> {

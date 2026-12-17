@@ -13,6 +13,7 @@ pub struct Account {
     pub provider: ProviderId,
     pub email: String,
     pub display_name: Option<String>,
+    pub server_url: Option<String>,
     pub status: String,
     pub last_synced_at: Option<String>,
     pub sync_error: Option<String>,
@@ -36,7 +37,8 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Account>> {
          (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND o.status = 'failed'),
          (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND json_extract(o.progress, '$.replaced')),
          (SELECT count(*) FROM sync_outbox o WHERE o.account_id = a.id AND o.attempt_count > 0
-            AND o.status IN ('pending', 'retry') AND json_extract(o.progress, '$.replaced') IS NOT 1)
+            AND o.status IN ('pending', 'retry') AND json_extract(o.progress, '$.replaced') IS NOT 1),
+         a.provider_authority
          FROM accounts a LEFT JOIN calendars c ON c.account_id = a.id AND c.sync_enabled = 1
          LEFT JOIN calendar_sync_state s ON s.calendar_id = c.id GROUP BY a.id ORDER BY a.email",
     )?;
@@ -50,9 +52,22 @@ pub fn list(connection: &mut Connection) -> Result<Vec<Account>> {
                     .map_err(|_| rusqlite::Error::InvalidQuery)?,
                 email: row.get(2)?,
                 display_name: row.get(3)?,
+                server_url: Some(row.get::<_, String>(14)?).filter(|url| !url.is_empty()),
                 status: row.get(4)?,
                 last_synced_at: row.get(5)?,
-                sync_error: row.get::<_, Option<String>>(6)?.map(|code| describe(&code)),
+                sync_error: row.get::<_, Option<String>>(6)?.map(|code| {
+                    let message = describe(&code);
+                    if row
+                        .get_ref(1)
+                        .is_ok_and(|value| value.as_str() == Ok("caldav"))
+                    {
+                        message
+                            .replace("Google Calendar", "The calendar server")
+                            .replace("Google", "the calendar server")
+                    } else {
+                        message
+                    }
+                }),
                 sync_error_code: row.get(6)?,
                 pending_count: row.get(7)?,
                 conflict_count: row.get(8)?,
@@ -75,6 +90,8 @@ fn describe(code: &str) -> String {
         "network_error" | "server_error" => {
             "Google Calendar could not be reached. Yellowey will retry."
         }
+        "unsupported_resource" => "Some events use features Yellowey cannot display yet.",
+        "invalid_xml" => "A calendar could not be read completely. Yellowey will retry.",
         "response_too_large" => "A calendar response was too large to read.",
         "invalid_json"
         | "missing_event_id"
@@ -100,24 +117,43 @@ pub fn upsert_google(
     email: &str,
     display_name: Option<&str>,
 ) -> Result<Account> {
+    upsert(
+        connection,
+        ProviderId::Google,
+        "",
+        subject,
+        email,
+        display_name,
+    )
+}
+
+pub fn upsert(
+    connection: &mut Connection,
+    provider: ProviderId,
+    authority: &str,
+    subject: &str,
+    email: &str,
+    display_name: Option<&str>,
+) -> Result<Account> {
     if subject.is_empty() || subject.len() > 255 || email.is_empty() || email.len() > 320 {
-        return Err(Error::Invalid("Google account identity is invalid."));
+        return Err(Error::Invalid("Account identity is invalid."));
     }
     let id = Uuid::new_v4().to_string();
     let now = format_timestamp(OffsetDateTime::now_utc());
     connection
         .query_row(
             "INSERT INTO accounts (id, provider, provider_authority, provider_subject, email, display_name, status, created_at, updated_at)
-             VALUES (?1, 'google', '', ?2, ?3, ?4, 'connected', ?5, ?5)
+             VALUES (?1, ?6, ?7, ?2, ?3, ?4, 'connected', ?5, ?5)
              ON CONFLICT(provider, provider_authority, provider_subject) DO UPDATE SET
                email = excluded.email, display_name = excluded.display_name,
                status = 'connected', updated_at = excluded.updated_at
              RETURNING id, provider, email, display_name, status, NULL, NULL, 0, 0",
-            params![id, subject, email, display_name, now],
+            params![id, subject, email, display_name, now, provider.as_str(), authority],
             |row| {
                 Ok(Account {
                     id: row.get(0)?, provider: row.get::<_, String>(1)?.parse().map_err(|_| rusqlite::Error::InvalidQuery)?, email: row.get(2)?,
                     display_name: row.get(3)?, status: row.get(4)?, last_synced_at: row.get(5)?,
+                    server_url: (!authority.is_empty()).then(|| authority.to_owned()),
                     sync_error_code: None, calendar_count: 0, failed_calendar_count: 0,
                     failed_change_count: 0,
                     partial_change_count: 0,

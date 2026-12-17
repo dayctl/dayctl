@@ -2,9 +2,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::database::Database;
-use crate::providers::ProviderResolver;
-#[cfg(not(target_os = "macos"))]
-use crate::providers::{CalendarProvider, ProviderError, ProviderErrorKind};
+use crate::providers::caldav::CalDavProvider;
+use crate::providers::{
+    CalendarProvider, ProviderAccountIdentity, ProviderError, ProviderId, ProviderResolver,
+};
 
 mod accounts;
 mod conflict_actions;
@@ -38,13 +39,12 @@ pub struct SyncEngine {
 
 impl SyncEngine {
     pub fn new(database: Arc<Database>) -> Self {
-        #[cfg(target_os = "macos")]
-        let providers = Arc::new(
-            crate::providers::google::GoogleProviderResolver::production()
+        let providers = Arc::new(Providers {
+            #[cfg(target_os = "macos")]
+            google: crate::providers::google::GoogleProviderResolver::production()
                 .expect("fixed Google API URL is valid"),
-        );
-        #[cfg(not(target_os = "macos"))]
-        let providers = Arc::new(UnavailableProviderResolver);
+            caldav: CalDavProvider::default(),
+        });
         Self {
             database,
             providers,
@@ -87,19 +87,34 @@ impl SyncEngine {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
-struct UnavailableProviderResolver;
+struct Providers {
+    #[cfg(target_os = "macos")]
+    google: crate::providers::google::GoogleProviderResolver,
+    caldav: CalDavProvider,
+}
 
-#[cfg(not(target_os = "macos"))]
-impl ProviderResolver for UnavailableProviderResolver {
+impl ProviderResolver for Providers {
     fn resolve(
         &self,
-        _identity: &crate::providers::ProviderAccountIdentity,
+        identity: &ProviderAccountIdentity,
     ) -> std::result::Result<&dyn CalendarProvider, ProviderError> {
-        Err(ProviderError {
-            kind: ProviderErrorKind::Unavailable,
-            retry_after: None,
-        })
+        if identity.provider == ProviderId::Caldav {
+            return Ok(&self.caldav);
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            self.google.resolve(identity)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            Err(ProviderError {
+                kind: crate::providers::ProviderErrorKind::Unavailable,
+                reason: crate::providers::SyncReason::Unavailable,
+                status: None,
+                retry_after: None,
+            })
+        }
     }
 }
 
