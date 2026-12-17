@@ -2,13 +2,17 @@ import type { Calendar } from "../../calendars/calendar.types";
 import { getDateKey } from "../../../shared/calendarDate";
 import type { CalendarEvent, CreateEventInput, RecurringOccurrence } from "../event.types";
 
-const SERIES_ONLY = "Wait until Google has this series. Only all events can be changed now.";
-const UNSENT = "Wait until Google has this series to split it.";
-const GOOGLE_FOLLOWING = "Changing this and following events is temporarily unavailable.";
+const SERIES_ONLY = "Wait until the server has this series. Only all events can be changed now.";
+const UNSENT = "Wait until the server has this series to split it.";
+const PROVIDER_FOLLOWING = "Changing this and following events is temporarily unavailable.";
+
+export function isProviderSource(source: Calendar["source"] | undefined) {
+  return source === "google" || source === "caldav";
+}
 
 export function scopeRestrictions(
   occurrence: RecurringOccurrence | null | undefined,
-  google = false,
+  provider = false,
 ) {
   if (!occurrence) return {};
   const pending = !occurrence.pending
@@ -16,16 +20,16 @@ export function scopeRestrictions(
     : occurrence.seriesOnly
       ? { occurrence: SERIES_ONLY, following: SERIES_ONLY }
       : { following: UNSENT };
-  return google ? { ...pending, following: GOOGLE_FOLLOWING } : pending;
+  return provider ? { ...pending, following: PROVIDER_FOLLOWING } : pending;
 }
 
 export function rescheduleRestrictions(
   before: CalendarEvent,
   input: CreateEventInput,
-  google: boolean,
+  provider: boolean,
 ) {
-  const unavailable = scopeRestrictions(before.occurrence, google);
-  if (!google) return unavailable;
+  const unavailable = scopeRestrictions(before.occurrence, provider);
+  if (!provider) return unavailable;
 
   if (Boolean(input.allDay) !== Boolean(before.allDay)) {
     const kind = "A series stays all-day or timed. Change this event only.";
@@ -38,17 +42,18 @@ export function rescheduleRestrictions(
     : { series: "A series keeps its days. Change the date for this event only.", ...unavailable };
 }
 
-export function googleRepeat(
+export function providerRepeat(
   source: Calendar["source"] | undefined,
   eventId: string | null,
   occurrence: RecurringOccurrence | null,
 ) {
-  const google = source === "google";
-  const locked = google && occurrence !== null && !occurrence.recurrence;
+  const provider = isProviderSource(source);
+  const locked = provider && occurrence !== null && !occurrence.recurrence;
+  const elsewhere = source === "google" ? "Google Calendar" : "another calendar app";
 
   return {
-    convertible: google && eventId !== null && occurrence === null,
+    convertible: provider && eventId !== null && occurrence === null,
     locked,
-    note: locked ? "This repeat pattern can only be changed in Google Calendar." : undefined,
+    note: locked ? `This repeat pattern can only be changed in ${elsewhere}.` : undefined,
   };
 }

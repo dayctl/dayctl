@@ -115,3 +115,27 @@ fn supports_private_https_servers() {
         assert!(CalDavEndpoint::new(value).is_ok());
     }
 }
+
+#[test]
+fn only_apple_calendar_hosts_are_trusted_beyond_the_server_origin() {
+    let apple = CalDavEndpoint::new("https://caldav.icloud.com/").unwrap();
+    assert!(
+        apple
+            .resolve("https://p42-caldav.icloud.com/1/calendars/")
+            .is_ok()
+    );
+
+    for target in [
+        "https://p42-caldav.icloud.com:8443/",
+        "http://p42-caldav.icloud.com/",
+        "https://p-caldav.icloud.com/",
+        "https://p4x-caldav.icloud.com/",
+        "https://p42-caldav.icloud.com.evil.example/",
+        "https://evil.example/",
+        "https://user@p42-caldav.icloud.com/",
+    ] {
+        assert!(apple.resolve(target).is_err(), "{target}");
+    }
+    let other = CalDavEndpoint::new(BASE).unwrap();
+    assert!(other.resolve("https://p42-caldav.icloud.com/").is_err());
+}

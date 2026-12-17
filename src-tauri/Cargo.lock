@@ -1499,6 +1499,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ical-rs"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "87c99e9e61b28da43ab66a0c676ba4678b3060cd4ba6690e6295f5e0085b6496"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ico"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3006,6 +3015,15 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
@@ -5154,14 +5172,19 @@ version = "0.2.3"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "iana-time-zone",
+ "ical-rs",
  "oauth2",
  "objc2",
  "objc2-foundation",
  "objc2-service-management",
+ "percent-encoding",
  "reqwest 0.12.28",
+ "roxmltree",
  "rrule",
  "rusqlite",
  "rustls",
+ "rustls-platform-verifier",
  "security-framework",
  "serde",
  "serde_json",

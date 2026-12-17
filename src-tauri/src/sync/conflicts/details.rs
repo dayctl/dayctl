@@ -20,7 +20,7 @@ pub(super) fn details(
         [&record.id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
     )?;
     let local = repository::local_version(connection, &record.event_id)?;
-    let identity = repository::account_identity(connection, &record.account_id)?;
+    let identity = repository::stored_account_identity(connection, &record.account_id)?;
     let provider = providers
         .resolve(&identity)
         .map_err(|_| Error::Invalid("Calendar provider is unavailable for this account."))?;

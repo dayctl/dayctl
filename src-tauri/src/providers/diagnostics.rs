@@ -26,6 +26,8 @@ pub enum SyncReason {
     NetworkError,
     SeriesHasExceptions,
     UnsupportedRecurrence,
+    UnsupportedResource,
+    InvalidXml,
     AccountMismatch,
 
     RemoteChanged,
@@ -57,6 +59,8 @@ impl SyncReason {
             Self::NetworkError => "network_error",
             Self::SeriesHasExceptions => "series_has_exceptions",
             Self::UnsupportedRecurrence => "unsupported_recurrence",
+            Self::UnsupportedResource => "unsupported_resource",
+            Self::InvalidXml => "invalid_xml",
             Self::AccountMismatch => "account_mismatch",
             Self::RemoteChanged => "remote_changed",
             Self::Unavailable => "unavailable",
@@ -65,7 +69,7 @@ impl SyncReason {
 
     const fn stage(self) -> &'static str {
         match self {
-            Self::ResponseTooLarge | Self::InvalidJson => "decode_response",
+            Self::ResponseTooLarge | Self::InvalidJson | Self::InvalidXml => "decode_response",
             Self::MissingEventId | Self::MissingStart | Self::MissingEnd => "normalize_event",
             Self::InvalidTimestamp | Self::InvalidDateRange | Self::ProviderContentLimit => {
                 "validate_event"

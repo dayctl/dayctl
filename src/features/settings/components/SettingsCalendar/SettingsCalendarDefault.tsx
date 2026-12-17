@@ -67,7 +67,7 @@ export function SettingsCalendarDefault() {
           .map((calendar) => ({
             value: calendar.id,
             label:
-              calendar.source === "google" && calendar.accountEmail
+              calendar.source !== "local" && calendar.accountEmail
                 ? `${calendar.accountEmail} · ${calendar.name}`
                 : calendar.name,
           }))}

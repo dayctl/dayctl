@@ -22,7 +22,7 @@ fn outbox_creates_one_stable_remote_event_and_clears_after_reconciliation() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {

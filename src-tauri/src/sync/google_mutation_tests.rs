@@ -348,7 +348,7 @@ impl Fixture {
             .id;
         let calendar = database
             .with(|connection| {
-                crate::calendars::repository::sync_google(
+                crate::calendars::repository::sync_external(
                     connection,
                     &account,
                     vec![crate::calendars::model::ExternalCalendar {

@@ -3,20 +3,20 @@ import { Pencil } from "lucide-react";
 import { Button } from "../../../../design-system/components";
 
 interface EventDetailsEditButtonProps {
-  editable: boolean;
+  lockedNotice: string | undefined;
   showVimHints: boolean;
   disabled: boolean;
   onEdit: () => void;
 }
 
 export function EventDetailsEditButton({
-  editable,
+  lockedNotice,
   showVimHints,
   disabled,
   onEdit,
 }: EventDetailsEditButtonProps) {
-  if (!editable) {
-    return <p className="m-0 text-sm text-secondary">Google doesn’t allow editing this event.</p>;
+  if (lockedNotice) {
+    return <p className="m-0 text-sm text-secondary">{lockedNotice}</p>;
   }
 
   return (

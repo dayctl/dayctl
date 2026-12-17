@@ -192,3 +192,50 @@ it("wires both date fields to their matching values and locks all pickers", () =
     document.querySelector('[data-editor-field="calendar"] [aria-label="Calendar"]'),
   ).toBeTruthy();
 });
+
+it("offers CalDAV calendars under their account with one calendar icon", async () => {
+  const caldav = (id: string, name: string, accessLevel: Calendar["accessLevel"]): Calendar => ({
+    id,
+    name,
+    color: "#64748b",
+    source: "caldav",
+    accessLevel,
+    visible: true,
+    isDefault: false,
+    accountId: "account-three",
+    accountEmail: "user",
+  });
+  const view = render(
+    <EventEditorFields
+      values={values}
+      titleRef={createRef<HTMLInputElement>()}
+      error=""
+      disabled={false}
+      calendars={[
+        ...calendars,
+        caldav("dav-write", "TEST CALDAV", "writer"),
+        caldav("dav-read", "Shared", "reader"),
+      ]}
+      calendarDisabled={false}
+      onChange={() => undefined}
+      onToggleAllDay={() => undefined}
+      onStartChange={() => undefined}
+    />,
+  );
+
+  const trigger = screen.getByRole("combobox", { name: "Calendar" });
+  const row = trigger.closest("[data-editor-field]")!.parentElement!.parentElement!;
+  const icons = (element: Element) =>
+    element.querySelectorAll(':scope > svg[class*="calendar"]').length;
+  expect(icons(row)).toBe(1);
+  expect(row.parentElement!.tagName).toBe("FIELDSET");
+  expect(view.container.querySelectorAll('[data-editor-field="calendar"]')).toHaveLength(1);
+
+  fireEvent.keyDown(trigger, { key: "Enter" });
+
+  expect(await screen.findByRole("group", { name: "user" })).toBeTruthy();
+  expect(
+    screen.getByRole("option", { name: "TEST CALDAV" }).getAttribute("aria-disabled"),
+  ).not.toBe("true");
+  expect(screen.getByRole("option", { name: "Shared" }).getAttribute("aria-disabled")).toBe("true");
+});

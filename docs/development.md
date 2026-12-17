@@ -227,6 +227,13 @@ ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `token
 - `events/provider_series.rs`: one rule set for what may be queued for a synchronized series.
 - `events/validation.rs`: local, edit and imported rules side by side, so their differences stay visible.
 - `providers/google_series.rs`: one series change whose split, checks and retry safety are one invariant.
+- `providers/caldav/collection.rs`: one mapping between a resource and its events, read and written the same way.
+- `providers/caldav/inventory.rs`: cursor, change detection and fetching together decide what may be treated as deleted.
+- `providers/caldav/provider.rs`: every conditional write shares the revision and editability checks.
+- `providers/icalendar/series.rs`: occurrence and series edits keep one set of recurrence identities.
+- `providers/icalendar/writer.rs`: creation and selective editing must treat properties alike.
+- `providers/icalendar/recurrence.rs`: converting positions between time zones is one invariant.
+- `providers/icalendar/datetime.rs`: date, time and duration parsing share one value type.
 - `providers/google_split.rs`: dividing a series and carrying its exceptions must agree on what an exception is.
 - `sync/repository.rs`: the outbox protocol's states and persistence.
 - `accounts/repository.rs`: all SQL for the `accounts` table and the status shown for it.
@@ -236,3 +243,15 @@ Other Rust files over 200 non-blank lines, such as `sync/scheduler.rs`, `account
 ## Contributing
 
 Read [Contributing](../CONTRIBUTING.md), [Architecture](architecture.md), and the repository's [development rules](../AGENTS.md) before making changes.
+
+## CalDAV server test
+
+`a_real_server_supports_the_whole_account_lifecycle` is skipped by default. It needs a disposable server over TLS with the user `user`, the password `pass`, an empty calendar named `Live` at `/user/live/`, a calendar named `Locked` in the same home that the user can only read, and the certificate of the authority that signed the server certificate. It creates and deletes events and a calendar there, and pauses the server process to simulate an outage.
+
+```bash
+YELLOWEY_CALDAV_URL=https://localhost:5232/ YELLOWEY_CALDAV_CA=/path/to/ca.der \
+  YELLOWEY_CALDAV_CA_PEM=/path/to/ca.pem YELLOWEY_CALDAV_SERVER_PID=12345 \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored a_real_server
+```
+
+The test trusts that authority for its own connection only.

@@ -1,13 +1,17 @@
 use std::sync::Arc;
 
 use super::super::super::failure::{AtStage, StageError};
-use super::super::super::repository;
+use super::super::super::repository::{self, SyncTarget};
 use super::super::SyncEngine;
 use super::super::UNAVAILABLE_BUILD;
 use super::super::errors::provider_error;
-use super::super::model::SyncReport;
+use super::super::model::{SyncOutcome, SyncReport};
 use super::{authentication, calendars};
+use crate::calendars::repository::{discovered, list, sync_external};
 use crate::database::{Error, Result};
+use crate::providers::{
+    CalendarProvider, ProviderAccountIdentity, ProviderCredential, ProviderError, ProviderId,
+};
 
 impl SyncEngine {
     pub fn sync_account(&self, account_id: &str) -> Result<SyncReport> {
@@ -80,7 +84,7 @@ impl SyncEngine {
             ))
             .at("resolve provider");
         }
-        let credential = match authentication::authenticate(
+        let mut credential = match authentication::authenticate(
             self,
             provider,
             &identity,
@@ -91,6 +95,9 @@ impl SyncEngine {
             authentication::AuthenticationResult::Ready(credential) => credential,
             authentication::AuthenticationResult::Failed(report) => return Ok(report),
         };
+        let (targets, discovery) = self
+            .reconcile_calendars(provider, &mut credential, &identity, targets)
+            .at("reconcile calendars")?;
         self.database
             .with(|connection| {
                 for target in &targets {
@@ -100,13 +107,56 @@ impl SyncEngine {
             })
             .at("record attempt")?;
         let sqlite_committed = !targets.is_empty();
-        Ok(calendars::synchronize(
+        let mut report = calendars::synchronize(
             self,
             account_id,
             provider,
             credential,
             targets,
             sqlite_committed,
-        ))
+        );
+        match discovery {
+            Ok(changed) => report.changed |= changed,
+            Err(error) => {
+                report.failures.push(StageError::failure_of(
+                    "discover calendars",
+                    &provider_error(error),
+                ));
+                if report.outcome == SyncOutcome::Successful {
+                    report.outcome = SyncOutcome::PartiallySuccessful;
+                }
+            }
+        }
+        Ok(report)
+    }
+}
+
+impl SyncEngine {
+    fn reconcile_calendars(
+        &self,
+        provider: &dyn CalendarProvider,
+        credential: &mut ProviderCredential,
+        identity: &ProviderAccountIdentity,
+        targets: Vec<SyncTarget>,
+    ) -> Result<(Vec<SyncTarget>, std::result::Result<bool, ProviderError>)> {
+        if identity.provider != ProviderId::Caldav {
+            return Ok((targets, Ok(false)));
+        }
+        let found = match provider.discover_calendars(credential) {
+            Ok(found) if !found.is_empty() => found,
+            Ok(_) => return Ok((targets, Ok(false))),
+            Err(error) => return Ok((targets, Err(error))),
+        };
+        self.database.with(|connection| {
+            let before = list(connection)?;
+            sync_external(
+                connection,
+                &identity.account_id,
+                found.into_iter().map(discovered).collect(),
+            )?;
+            let changed = list(connection)? != before;
+            let targets = repository::targets(connection, &identity.account_id)?;
+            Ok((targets, Ok(changed)))
+        })
     }
 }

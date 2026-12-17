@@ -6,7 +6,7 @@ import { IconButton } from "../../../../design-system/components";
 import type { CalendarEvent, MutationScope } from "../../event.types";
 import { SYNC_STATE_LABELS } from "../../utils/syncState";
 import { describeOccurrence } from "../../utils/occurrenceDescription";
-import { scopeRestrictions } from "../../utils/seriesCapabilities";
+import { isProviderSource, scopeRestrictions } from "../../utils/seriesCapabilities";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
@@ -107,9 +107,15 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
         {...actions}
         title={formatEventTitle(event.title)}
         repeating={event.occurrence !== undefined}
-        unavailableScopes={scopeRestrictions(event.occurrence, calendar?.source === "google")}
+        unavailableScopes={scopeRestrictions(event.occurrence, isProviderSource(calendar?.source))}
         readOnly={readOnly}
-        editable={!event.readOnly}
+        lockedNotice={
+          event.readOnly
+            ? calendar?.source === "caldav"
+              ? "Invitations and floating-time events can only be changed in another calendar app."
+              : "Google doesn’t allow editing this event."
+            : undefined
+        }
       />
     </div>
   );

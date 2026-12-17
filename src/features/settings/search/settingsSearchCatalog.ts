@@ -147,7 +147,7 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     keywords: ["update"],
   }),
   definition(SETTINGS_SEARCH_IDS.accounts, "accounts", "Accounts", "Calendar accounts", {
-    keywords: ["connect", "Google", "synchronization"],
+    keywords: ["connect", "Google", "CalDAV", "synchronization"],
   }),
   definition(SETTINGS_SEARCH_IDS.changelog, "about", "About", "Changelog", {
     keywords: ["release notes", "what's new"],

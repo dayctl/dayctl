@@ -59,8 +59,8 @@ export function CalendarSidebarCalendarDialog({
       description={
         deleting
           ? `This removes the local calendar${eventCount === null ? " and its events" : eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac. Google calendars are never deleted here.`
-          : calendar?.source === "google"
-            ? "Choose a local display color for this Google calendar."
+          : calendar && calendar.source !== "local"
+            ? "Choose a local display color for this account calendar."
             : "Choose a name and display color for this local calendar."
       }
       showCloseButton={false}
@@ -73,7 +73,7 @@ export function CalendarSidebarCalendarDialog({
             <Input
               value={name}
               maxLength={80}
-              disabled={calendar?.source === "google"}
+              disabled={Boolean(calendar && calendar.source !== "local")}
               onChange={(event) => setName(event.target.value)}
             />
           </label>

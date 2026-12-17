@@ -256,7 +256,7 @@ fn writable_google_calendar_can_become_the_default_creation_target() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {
@@ -352,7 +352,7 @@ fn access_role_change_moves_unwritable_default_back_to_local_personal() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {
@@ -386,7 +386,7 @@ fn access_role_change_moves_unwritable_default_back_to_local_personal() {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {

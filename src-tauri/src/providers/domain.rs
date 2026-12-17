@@ -101,6 +101,7 @@ pub struct ProviderCredential {
     account_id: String,
     subject: String,
     secret: String,
+    server: String,
 }
 
 impl ProviderCredential {
@@ -109,9 +110,17 @@ impl ProviderCredential {
             account_id: account_id.to_owned(),
             subject: subject.to_owned(),
             secret,
+            server: String::new(),
         }
     }
 
+    pub(crate) fn with_server(mut self, server: &str) -> Self {
+        server.clone_into(&mut self.server);
+        self
+    }
+    pub(crate) fn server(&self) -> &str {
+        &self.server
+    }
     pub(crate) fn secret(&self) -> &str {
         &self.secret
     }
@@ -248,7 +257,7 @@ pub trait CalendarProvider: Send + Sync {
         calendar_id: &str,
         event_id: &str,
         if_match: &str,
-    ) -> Result<(), ProviderError>;
+    ) -> Result<Option<String>, ProviderError>;
     fn inspect_event(
         &self,
         credential: &mut ProviderCredential,

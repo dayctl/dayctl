@@ -93,7 +93,14 @@ impl SyncEngine {
                     continue;
                 }
 
-                if let Some(reason) = rejected {
+                let unreadable = rejected.filter(|reason| {
+                    target.provider == "caldav"
+                        && matches!(
+                            reason,
+                            SyncReason::UnsupportedResource | SyncReason::ResponseTooLarge
+                        )
+                });
+                if let Some(reason) = rejected.filter(|_| unreadable.is_none()) {
                     return Err(pull_failure(reason));
                 }
                 let cursor =
@@ -109,6 +116,9 @@ impl SyncEngine {
                         target,
                         &changed_series,
                     )?;
+                }
+                if let Some(reason) = unreadable {
+                    return Err(pull_failure(reason));
                 }
                 return Ok(());
             }

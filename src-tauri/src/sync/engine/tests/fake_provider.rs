@@ -140,7 +140,7 @@ impl CalendarProvider for FakeProvider {
         _: &str,
         _: &str,
         _: &str,
-    ) -> std::result::Result<(), ProviderError> {
+    ) -> std::result::Result<Option<String>, ProviderError> {
         Err(ProviderError::new(
             ProviderErrorKind::Unavailable,
             SyncReason::Unavailable,

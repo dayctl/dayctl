@@ -10,6 +10,7 @@ use crate::providers::{
 pub(super) struct DispatchOutput {
     pub(super) series: Option<SeriesChange>,
     pub(super) result: std::result::Result<Option<ProviderEvent>, ProviderError>,
+    pub(super) revision: Option<String>,
 }
 
 impl SyncEngine {
@@ -22,6 +23,7 @@ impl SyncEngine {
         changes: &mut EventChanges,
     ) -> Result<Option<DispatchOutput>> {
         let series = mutation.series().cloned();
+        let mut revision = None;
         let result: std::result::Result<Option<ProviderEvent>, ProviderError> =
             match (item.operation.as_str(), mutation) {
                 (
@@ -147,7 +149,10 @@ impl SyncEngine {
                             .map(Some),
                         (None, None) => provider
                             .delete_event(credential, &item.provider_calendar_id, remote_id, etag)
-                            .map(|()| None),
+                            .map(|next| {
+                                revision = next;
+                                None
+                            }),
                     }
                 }
                 _ => {
@@ -157,6 +162,10 @@ impl SyncEngine {
                     return Ok(None);
                 }
             };
-        Ok(Some(DispatchOutput { series, result }))
+        Ok(Some(DispatchOutput {
+            series,
+            revision,
+            result,
+        }))
     }
 }

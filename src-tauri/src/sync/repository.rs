@@ -75,9 +75,24 @@ pub fn account_identity(
     connection: &Connection,
     account_id: &str,
 ) -> Result<ProviderAccountIdentity> {
+    identity(connection, account_id, false)
+}
+
+pub fn stored_account_identity(
+    connection: &Connection,
+    account_id: &str,
+) -> Result<ProviderAccountIdentity> {
+    identity(connection, account_id, true)
+}
+
+fn identity(
+    connection: &Connection,
+    account_id: &str,
+    include_revoked: bool,
+) -> Result<ProviderAccountIdentity> {
     connection.query_row(
-            "SELECT provider, provider_authority, provider_subject FROM accounts WHERE id = ?1 AND status IN ('connected', 'offline', 'attention')",
-            [account_id],
+            "SELECT provider, provider_authority, provider_subject FROM accounts WHERE id = ?1 AND (?2 OR status IN ('connected', 'offline', 'attention'))",
+            rusqlite::params![account_id, include_revoked],
             |row| {
                 let provider: String = row.get(0)?;
                 let provider = provider.parse::<ProviderId>().map_err(|_| rusqlite::Error::InvalidQuery)?;
@@ -209,6 +224,10 @@ pub fn persist_page(
         }
 
         let Some(content) = event.content.as_ref() else {
+            if target.provider == "caldav" {
+                retain_resource(&transaction, target, generation, &event.provider_event_id)?;
+                continue;
+            }
             return Err(Error::Invalid("The provider returned an invalid event."));
         };
 
@@ -231,7 +250,7 @@ pub fn persist_page(
                 record_conflict(&transaction, target, &event_id, Some(&event), &event.etag)?;
                 changes.updated += 1;
             }
-        } else if current_etag != event.etag {
+        } else if current_etag != event.etag || target.provider == "caldav" {
             update_event(&transaction, target, generation, &event_id, content, &event)?;
             changes.updated += 1;
         } else {
@@ -240,6 +259,21 @@ pub fn persist_page(
     }
     transaction.commit()?;
     Ok(changes)
+}
+
+fn retain_resource(
+    transaction: &rusqlite::Transaction<'_>,
+    target: &SyncTarget,
+    generation: i64,
+    name: &str,
+) -> Result<()> {
+    transaction.execute(
+        "UPDATE external_event_links SET generation = ?4
+         WHERE account_id = ?1 AND calendar_id = ?2
+         AND (provider_event_id = ?3 OR substr(provider_event_id, 1, length(?3) + 1) = ?3 || '#')",
+        params![target.account_id, target.calendar_id, name, generation],
+    )?;
+    Ok(())
 }
 
 pub fn finish_sync(
@@ -481,6 +515,40 @@ pub fn complete_outbox(
         }
     }
     transaction.commit()?;
+    Ok(())
+}
+
+/// One CalDAV resource holds every occurrence under one ETag, so a write by this
+/// client moves the revision its other occurrences and queued changes rest on.
+pub fn advance_resource(
+    connection: &Connection,
+    item: &OutboxItem,
+    next: Option<&str>,
+) -> Result<()> {
+    let (Some(previous), Some(next), Some(id), "caldav") = (
+        item.base_etag.as_deref(),
+        next,
+        item.provider_event_id.as_deref(),
+        item.provider.as_str(),
+    ) else {
+        return Ok(());
+    };
+    let name = id.split_once('#').map_or(id, |(name, _)| name);
+    let members = "SELECT event_id FROM external_event_links WHERE calendar_id = ?1
+         AND (provider_event_id = ?2 OR substr(provider_event_id, 1, length(?2) + 1) = ?2 || '#')";
+
+    connection.execute(
+        &format!(
+            "UPDATE sync_outbox SET base_etag = ?4 WHERE base_etag = ?3 AND event_id IN ({members})"
+        ),
+        params![item.calendar_id, name, previous, next],
+    )?;
+    connection.execute(
+        &format!(
+            "UPDATE external_event_links SET etag = ?4 WHERE etag = ?3 AND event_id IN ({members})"
+        ),
+        params![item.calendar_id, name, previous, next],
+    )?;
     Ok(())
 }
 

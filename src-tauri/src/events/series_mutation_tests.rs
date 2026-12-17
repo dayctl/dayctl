@@ -122,7 +122,7 @@ fn move_to_google_calendar(connection: &mut Connection, series: &str) {
             [account],
         )
         .unwrap();
-    calendars::sync_google(
+    calendars::sync_external(
         connection,
         account,
         vec![ExternalCalendar {

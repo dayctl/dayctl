@@ -1,8 +1,10 @@
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import type { CalendarAccount } from "../../../accounts/account.types";
 import { useCalendarAccountsController } from "../../../accounts/hooks/CalendarAccountsProvider";
-import { Separator } from "../../../../design-system/components";
+import { Button, Separator } from "../../../../design-system/components";
+import { SettingsAccountsCalDavDialog } from "./SettingsAccountsCalDavDialog";
 import { SettingsAccountsConnect } from "./SettingsAccountsConnect";
 import { SettingsAccountsDisconnectDialog } from "./SettingsAccountsDisconnectDialog";
 import { SettingsAccountsItem } from "./SettingsAccountsItem";
@@ -15,6 +17,10 @@ export function SettingsAccounts({
 }) {
   const controller = useCalendarAccountsController();
   const [disconnectingAccount, setDisconnectingAccount] = useState<CalendarAccount | null>(null);
+  const [calDavLogin, setCalDavLogin] = useState<{ url: string; username: string } | null>(null);
+  const calDavAvailable = controller.providers.some(
+    (info) => info.provider === "caldav" && info.availability.available,
+  );
   const disconnecting =
     controller.operation?.kind === "disconnect" &&
     controller.operation.accountId === disconnectingAccount?.id;
@@ -46,7 +52,11 @@ export function SettingsAccounts({
             account={account}
             operation={controller.operation}
             onSync={(id) => void controller.synchronize(id)}
-            onReconnect={(id) => void controller.reconnect(id)}
+            onReconnect={(id) => {
+              if (account.provider === "caldav")
+                setCalDavLogin({ url: account.serverUrl ?? "", username: account.email });
+              else void controller.reconnect(id);
+            }}
             onDisconnect={setDisconnectingAccount}
             onReviewConflicts={onReviewConflicts}
           />
@@ -77,7 +87,29 @@ export function SettingsAccounts({
         onConnect={() => void controller.connect()}
         onCancel={() => void controller.cancel()}
       />
+      {calDavAvailable && (
+        <Button
+          size="compact"
+          variant="quiet"
+          className="!justify-self-start !px-0"
+          disabled={controller.operation !== null}
+          onClick={() => setCalDavLogin({ url: "", username: "" })}
+        >
+          <Plus className="size-icon-md" aria-hidden="true" />
+          Add CalDAV account
+        </Button>
+      )}
+      {calDavLogin && (
+        <SettingsAccountsCalDavDialog
+          initial={calDavLogin}
+          busy={controller.operation?.kind === "connectCalDav"}
+          error={controller.operationError}
+          onClose={() => setCalDavLogin(null)}
+          onSubmit={controller.connectCalDav}
+        />
+      )}
       <SettingsAccountsDisconnectDialog
+        provider={disconnectingAccount?.provider}
         open={disconnectingAccount !== null}
         busy={Boolean(disconnecting)}
         onOpenChange={(open) => {

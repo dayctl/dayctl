@@ -13,7 +13,7 @@ import { EventDetailsEditButton } from "./EventDetailsEditButton";
 interface EventDetailsActionsProps {
   title: string;
   readOnly?: boolean;
-  editable?: boolean;
+  lockedNotice?: string;
   confirmDelete: boolean;
   repeating?: boolean;
   unavailableScopes?: UnavailableScopes;
@@ -27,7 +27,7 @@ interface EventDetailsActionsProps {
 export function EventDetailsActions({
   title,
   readOnly = false,
-  editable = true,
+  lockedNotice,
   confirmDelete,
   repeating = false,
   unavailableScopes = {},
@@ -211,7 +211,7 @@ export function EventDetailsActions({
           </div>
 
           <EventDetailsEditButton
-            editable={editable}
+            lockedNotice={lockedNotice}
             showVimHints={showVimHints}
             disabled={deleting || readOnly}
             onEdit={onEdit}

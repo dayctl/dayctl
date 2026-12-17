@@ -95,6 +95,7 @@ pub fn run() {
             accounts::commands::list_accounts,
             accounts::commands::google_setup_status,
             accounts::commands::connect_google,
+            accounts::commands::connect_caldav,
             accounts::commands::reconnect_google,
             accounts::commands::cancel_google_authorization,
             accounts::commands::disconnect_account,

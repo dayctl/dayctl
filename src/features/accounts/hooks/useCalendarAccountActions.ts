@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 
-import type { AccountOperation, CalendarSyncReport } from "../account.types";
+import type { AccountOperation, CalDavLogin, CalendarSyncReport } from "../account.types";
 import type { AccountRepository } from "../accountRepository";
 
 function errorMessage(reason: unknown, fallback: string): string {
@@ -55,13 +55,23 @@ export function useCalendarAccountActions(
     );
   }
 
+  function connectCalDav(login: CalDavLogin) {
+    return runOperation(
+      { kind: "connectCalDav" },
+      async () => {
+        await repository.connectCalDav(login);
+      },
+      "Unable to connect CalDAV account.",
+    );
+  }
+
   function reconnect(accountId: string) {
     return runOperation(
       { kind: "reconnect", accountId },
       async () => {
         await repository.reconnect(accountId);
       },
-      "Unable to reconnect this Google account.",
+      "Unable to reconnect this account.",
     );
   }
 
@@ -118,6 +128,7 @@ export function useCalendarAccountActions(
     notice,
     canceling,
     connect,
+    connectCalDav,
     reconnect,
     cancel,
     synchronize,

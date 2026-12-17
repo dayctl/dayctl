@@ -107,7 +107,8 @@ export function SettingsAccountsStatus({
       {pending > 0 && (
         <p className="m-0 text-xs text-secondary">
           {pending} pending {pending === 1 ? "change" : "changes"}
-          {uncertain > 0 && `. ${uncertain} may already be in Google`}
+          {uncertain > 0 &&
+            `. ${uncertain} may already be ${account.provider === "caldav" ? "on the server" : "in Google"}`}
         </p>
       )}
 

@@ -3,6 +3,7 @@ export interface CalendarAccount {
   provider: "google" | "caldav";
   email: string;
   displayName: string | null;
+  serverUrl?: string | null;
   status: "connected" | "offline" | "attention" | "revoked";
   lastSyncedAt: string | null;
   syncError: string | null;
@@ -34,8 +35,15 @@ export interface CalendarProviderInfo {
   };
 }
 
+export interface CalDavLogin {
+  url: string;
+  username: string;
+  password: string;
+}
+
 export type AccountOperation =
   | { kind: "connect" }
+  | { kind: "connectCalDav" }
   | { kind: "reconnect"; accountId: string }
   | { kind: "sync"; accountId: string }
   | { kind: "disconnect"; accountId: string };
@@ -53,6 +61,7 @@ export interface CalendarAccountsController {
   canceling: boolean;
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
+  connectCalDav: (login: CalDavLogin) => Promise<boolean>;
   reconnect: (accountId: string) => Promise<boolean>;
   cancel: () => Promise<void>;
   synchronize: (accountId: string) => Promise<boolean>;

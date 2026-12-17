@@ -16,7 +16,11 @@ impl SyncEngine {
         dispatched: DispatchOutput,
         changes: &mut EventChanges,
     ) -> Result<()> {
-        let DispatchOutput { series, result } = dispatched;
+        let DispatchOutput {
+            series,
+            revision,
+            result,
+        } = dispatched;
         if let Err(error) = &result {
             log_failure(
                 &item.provider,
@@ -30,7 +34,12 @@ impl SyncEngine {
         match result {
             Ok(remote) => {
                 let mapped = remote.as_ref().map(provider_event_to_remote);
+                let next = mapped
+                    .as_ref()
+                    .and_then(|event| event.etag.clone())
+                    .or(revision);
                 self.database.with(|connection| {
+                    repository::advance_resource(connection, item, next.as_deref())?;
                     repository::complete_outbox(connection, item, mapped.as_ref())
                 })?;
                 match item.operation.as_str() {

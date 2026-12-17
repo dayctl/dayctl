@@ -119,7 +119,7 @@ fn disconnecting_default_google_account_falls_back_to_personal() {
             [&account_id],
         )
         .unwrap();
-    calendars::sync_google(
+    calendars::sync_external(
         &mut connection,
         &account_id,
         vec![ExternalCalendar {

@@ -2,6 +2,8 @@ pub mod commands;
 pub(crate) mod repository;
 
 #[cfg(target_os = "macos")]
+pub(crate) mod caldav;
+#[cfg(target_os = "macos")]
 pub(crate) mod credentials;
 #[cfg(target_os = "macos")]
 pub(crate) mod google;

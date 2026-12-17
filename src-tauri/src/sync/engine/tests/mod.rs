@@ -1,5 +1,6 @@
 mod account_failures;
 mod authentication;
+mod caldav;
 mod conflicts;
 mod fake_provider;
 mod fixtures;

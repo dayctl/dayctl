@@ -149,7 +149,7 @@ fn setup(base: &str) -> (TempDatabase, Arc<Database>, SyncEngine, String) {
         .unwrap();
     database
         .with(|connection| {
-            crate::calendars::repository::sync_google(
+            crate::calendars::repository::sync_external(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {

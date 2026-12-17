@@ -10,10 +10,7 @@ use super::super::{MAX_REQUEST_BYTES, TOTAL_TIMEOUT};
 use super::*;
 use crate::providers::{ProviderErrorKind, SyncReason};
 
-#[path = "test_server.rs"]
-mod server;
-
-use server::{Reply, Request, Server};
+use crate::providers::caldav::test_server::{Reply, Request, Server};
 
 const AUTHORIZATION: &str = "Basic bWFydGluOnMzY3JldA==";
 const XML: &str = "<propfind xmlns=\"DAV:\"/>";

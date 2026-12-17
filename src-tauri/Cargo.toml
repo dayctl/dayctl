@@ -34,9 +34,14 @@ rrule = "0.14"
 oauth2 = { version = "5", features = ["reqwest-blocking"] }
 tiny_http = "0.12"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+ical_wire = { version = "=0.7.3", package = "ical-rs", default-features = false, features = ["parser"] }
+roxmltree = "0.21.3"
+iana-time-zone = "0.1"
+percent-encoding = "2"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
 
 [dev-dependencies]
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"

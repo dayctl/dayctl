@@ -48,6 +48,7 @@ function makeRepository() {
     setupStatus: vi.fn().mockResolvedValue({ configured: true, message: "" }),
     providerInfo: vi.fn().mockResolvedValue([]),
     connectGoogle: vi.fn().mockResolvedValue(account),
+    connectCalDav: vi.fn().mockResolvedValue(account),
     reconnect: vi.fn().mockResolvedValue(account),
     cancelGoogle: vi.fn().mockResolvedValue(undefined),
     disconnect,

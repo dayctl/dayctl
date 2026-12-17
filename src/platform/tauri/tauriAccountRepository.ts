@@ -61,7 +61,10 @@ export const tauriAccountRepository: AccountRepository = {
           },
           {
             provider: "caldav",
-            availability: { available: false, reason: "CalDAV is not available yet." },
+            availability: {
+              available: false,
+              reason: "Native calendar providers are unavailable in the browser.",
+            },
             capabilities: {
               calendarDiscovery: false,
               incrementalSync: false,
@@ -77,6 +80,13 @@ export const tauriAccountRepository: AccountRepository = {
 
   reconnect: (id) =>
     invokeAccount("reconnect_google", { accountId: id }, "Unable to reconnect this account."),
+
+  connectCalDav: ({ url, username, password }) =>
+    invokeAccount(
+      "connect_caldav",
+      { url, username, password },
+      "Unable to connect CalDAV account.",
+    ),
 
   cancelGoogle: () =>
     isTauri()
