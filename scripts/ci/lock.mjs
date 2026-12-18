@@ -9,10 +9,10 @@ export async function withOperationLock(root, action) {
   const lockIdentity = path.resolve(root, commonDirectory);
   const lock = path.join(
     os.tmpdir(),
-    `yellowey-deploy-${createHash("sha256").update(lockIdentity).digest("hex")}.lock`,
+    `dayctl-deploy-${createHash("sha256").update(lockIdentity).digest("hex")}.lock`,
   );
   const release = await tryLock(lock);
-  if (!release) throw new Error("Another Yellowey deploy operation is active.");
+  if (!release) throw new Error("Another dayctl deploy operation is active.");
   try {
     return await action();
   } finally {

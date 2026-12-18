@@ -100,7 +100,7 @@ export function cleanEnvironment(temp, cache = null) {
   delete env.PLAYWRIGHT_PORT;
   env.NPM_CONFIG_USERCONFIG = "/dev/null";
   env.RUSTUP_HOME = process.env.RUSTUP_HOME ?? `${process.env.HOME}/.rustup`;
-  env.YELLOWEY_STATE_DIR =
-    process.env.YELLOWEY_STATE_DIR ?? `${process.env.HOME}/.cache/yellowey/validation`;
+  env.DAYCTL_STATE_DIR =
+    process.env.DAYCTL_STATE_DIR ?? `${process.env.HOME}/.cache/dayctl/validation`;
   return env;
 }

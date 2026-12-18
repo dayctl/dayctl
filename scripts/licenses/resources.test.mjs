@@ -11,17 +11,17 @@ import {
 const roots = [];
 
 async function directory() {
-  const root = await mkdtemp(join(tmpdir(), "yellowey-resources-test-"));
+  const root = await mkdtemp(join(tmpdir(), "dayctl-resources-test-"));
   roots.push(root);
   return root;
 }
 
 async function writeResources(root, extras = {}) {
   const content = {
-    LICENSE: "MIT License\nCopyright 2025 Yellowey",
+    LICENSE: "MIT License\nCopyright 2025 dayctl",
     "MPL-SOURCES.md": "Exact source archive references.",
     "THIRD_PARTY_NOTICES.md": "Third-party license scope.",
-    "node.txt": "Yellowey - Third-party JavaScript licenses\nPackage versions: 1",
+    "node.txt": "dayctl - Third-party JavaScript licenses\nPackage versions: 1",
     "rust.html": "<html><body>Rust licenses</body></html>",
     ...extras,
   };

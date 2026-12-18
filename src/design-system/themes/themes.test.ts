@@ -61,7 +61,7 @@ const selectedStrength = Number(/--calendar-event-selected-strength: (\d+)%/.exe
 describe("theme registry", () => {
   it("has unique stable identifiers and a registered default", () => {
     expect(THEMES.map((theme) => theme.id)).toEqual([
-      "yellowey",
+      "default",
       "dracula",
       "catppuccin",
       "nord",
@@ -69,7 +69,7 @@ describe("theme registry", () => {
       "solarized",
       "tokyo-night",
     ]);
-    expect(findTheme(DEFAULT_THEME_ID)?.id).toBe("yellowey");
+    expect(findTheme(DEFAULT_THEME_ID)?.id).toBe("default");
     expect(findTheme("missing")).toBeUndefined();
     expect(findTheme(undefined)).toBeUndefined();
   });

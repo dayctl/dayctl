@@ -25,7 +25,7 @@ export function ApplicationInfoScreen() {
         id="application-name"
         className="m-0 text-[length:var(--font-size-display)] font-semibold leading-none tracking-tight"
       >
-        {appInfo?.name ?? "Yellowey"}
+        {appInfo?.name ?? "dayctl"}
       </h1>
       {appInfo ? (
         <p className="mb-0 mt-4 text-base text-secondary">Version {appInfo.version}</p>

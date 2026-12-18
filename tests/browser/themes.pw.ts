@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import manifest from "../../config/themes.json" with { type: "json" };
 
-const STORAGE_KEY = "yellowey.preferences.v1";
+const STORAGE_KEY = "dayctl.preferences.v1";
 
 async function seed(page: Page, preferences: Record<string, unknown>) {
   await page.addInitScript(
@@ -57,7 +57,7 @@ for (const appearance of ["light", "dark"] as const) {
       expect(
         await page.evaluate(
           () =>
-            (JSON.parse(localStorage.getItem("yellowey.preferences.v1")!) as { theme?: string })
+            (JSON.parse(localStorage.getItem("dayctl.preferences.v1")!) as { theme?: string })
               .theme,
         ),
       ).toBe(theme.id);
@@ -73,7 +73,7 @@ for (const appearance of ["light", "dark"] as const) {
 }
 
 test("previews show their own theme regardless of the active one", async ({ page }) => {
-  await seed(page, { appearance: "dark", theme: "yellowey" });
+  await seed(page, { appearance: "dark", theme: "default" });
   await openAppearance(page);
 
   for (const theme of manifest.themes) {
@@ -128,14 +128,14 @@ test("persists the theme across reloads and ignores invalid stored values", asyn
     localStorage.setItem(key, JSON.stringify({ ...stored, theme: "no-such-theme" }));
   }, STORAGE_KEY);
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "yellowey");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "default");
   expect(await token(page, "--accent")).toBe(manifest.themes[0].light.accent);
 });
 
 test("keeps existing preferences without a theme on the default theme", async ({ page }) => {
   await seed(page, { appearance: "dark", font: "system" });
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "yellowey");
+  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "default");
   expect(await token(page, "--background")).toBe(manifest.themes[0].dark.background);
 });
 
@@ -143,7 +143,7 @@ test("selects themes with the keyboard", async ({ page }) => {
   await seed(page, { appearance: "light" });
   await openAppearance(page);
 
-  await card(page, "Yellowey").focus();
+  await card(page, "Default").focus();
   await page.keyboard.press("ArrowRight");
   await expect(card(page, "Dracula")).toBeChecked();
   await expect(card(page, "Dracula")).toBeFocused();
@@ -174,7 +174,7 @@ test("keeps reduced motion and focus visible on every theme", async ({ page }) =
 
   expect(await token(page, "--motion-duration-normal")).toBe("0ms");
   await page.keyboard.press("Tab");
-  await card(page, "Yellowey").focus();
+  await card(page, "Default").focus();
   const outline = await page
     .locator("label:has(input:focus-visible)")
     .evaluate((element) => getComputedStyle(element).outlineStyle);

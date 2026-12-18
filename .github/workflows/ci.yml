@@ -92,7 +92,7 @@ jobs:
           path: |
             ~/.cargo/bin/cargo-deny
             ~/.cargo/bin/cargo-about
-            ~/.cargo/yellowey-tools.json
+            ~/.cargo/dayctl-tools.json
           key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}
 
       - name: Restore compiled dependencies

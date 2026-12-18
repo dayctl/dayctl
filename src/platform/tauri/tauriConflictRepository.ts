@@ -35,7 +35,7 @@ export const tauriConflictRepository: ConflictRepository = {
     ),
   subscribe: (onChange) =>
     isTauri()
-      ? listen("yellowey://sync-status-changed", () => onChange()).catch((reason: unknown) => {
+      ? listen("dayctl://sync-status-changed", () => onChange()).catch((reason: unknown) => {
           throw toNativeIpcError(reason, "Unable to subscribe to conflict updates.");
         })
       : Promise.resolve(() => undefined),

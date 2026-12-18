@@ -3,14 +3,14 @@ import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-const screenshotDirectory = "/tmp/yellowey-settings-search";
+const screenshotDirectory = "/tmp/dayctl-settings-search";
 
 test("Settings search navigates controls and remains usable at narrow widths", async ({ page }) => {
   mkdirSync(screenshotDirectory, { recursive: true });
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript(() => {
     localStorage.setItem(
-      "yellowey.preferences.v1",
+      "dayctl.preferences.v1",
       JSON.stringify({
         version: 1,
         appearance: "light",

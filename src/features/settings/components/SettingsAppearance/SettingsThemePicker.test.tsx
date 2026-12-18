@@ -34,9 +34,9 @@ it("lists every theme as a radio with the default selected", () => {
   const radios = screen.getAllByRole("radio");
   expect(radios).toHaveLength(THEMES.length);
   expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
-  expect(screen.getByRole("radio", { name: /^Yellowey/ })).toHaveProperty("checked", true);
+  expect(screen.getByRole("radio", { name: /^Default/ })).toHaveProperty("checked", true);
   expect(radios.filter((radio) => (radio as HTMLInputElement).checked)).toHaveLength(1);
-  expect(root.dataset.themeFamily).toBe("yellowey");
+  expect(root.dataset.themeFamily).toBe("default");
 });
 
 it("applies and persists every theme immediately without touching other preferences", () => {
@@ -67,7 +67,7 @@ it("restores a stored theme and falls back from an invalid one", () => {
   cleanup();
   localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1, theme: "missing" }));
   renderAppearance();
-  expect(root.dataset.themeFamily).toBe("yellowey");
+  expect(root.dataset.themeFamily).toBe("default");
 });
 
 it("renders previews as decorative markup scoped to their theme", () => {

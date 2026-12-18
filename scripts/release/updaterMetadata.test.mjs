@@ -24,9 +24,9 @@ it.each([
 });
 
 describe("macOS updater platforms", () => {
-  const repository = "yllwey/yellowey";
+  const repository = "dayctl/dayctl";
   const tag = "v0.1.8";
-  const archiveName = "yellowey_0.1.8_universal.app.tar.gz";
+  const archiveName = "dayctl_0.1.8_universal.app.tar.gz";
   const archiveAssetId = 854999700;
   const signature = "test-updater-signature";
 

@@ -39,7 +39,7 @@ pub fn run() {
                 start_services(app, &directory);
             })?;
             let Some(lock) = lock else {
-                eprintln!("[yellowey] Another instance already uses this data directory.");
+                eprintln!("[dayctl] Another instance already uses this data directory.");
                 std::process::exit(0);
             };
             app.manage(lock);
@@ -124,7 +124,7 @@ pub fn run() {
 }
 
 fn start_services(app: &tauri::App, directory: &std::path::Path) {
-    let path = directory.join("yellowey.sqlite3");
+    let path = directory.join("dayctl.sqlite3");
 
     #[cfg(target_os = "macos")]
     accounts::credentials::set_application_identifier(&app.config().identifier);

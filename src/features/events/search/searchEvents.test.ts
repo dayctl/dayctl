@@ -31,11 +31,11 @@ describe("searchEvents", () => {
   it("searches event descriptions", () => {
     const events = [
       event("1", "Review", {
-        description: "Yellowey development",
+        description: "dayctl development",
       }),
     ];
 
-    expect(searchEvents(events, "yellowey")).toHaveLength(1);
+    expect(searchEvents(events, "dayctl")).toHaveLength(1);
   });
 
   it("searches event locations", () => {

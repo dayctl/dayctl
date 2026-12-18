@@ -32,7 +32,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(access: crate::calendars::model::AccessLevel) -> Self {
-        let path = std::env::temp_dir().join(format!("yellowey-conflict-{}", Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("dayctl-conflict-{}", Uuid::new_v4()));
         let database = Arc::new(crate::database::Database::new(path.join("db.sqlite3")));
         let account = database
             .with(|connection| {
@@ -204,7 +204,7 @@ fn queue_recurring_conflict(fixture: &Fixture, operation: &str, owned: bool) -> 
         "start": {"date": "2026-12-08"},
         "end": {"date": "2026-12-09"},
         "recurrence": ["RRULE:FREQ=WEEKLY"],
-        "extendedProperties": {"private": {"yelloweyCreate": marker}}
+        "extendedProperties": {"private": {"dayctlCreate": marker}}
     })
     .to_string();
     let mutation = StoredMutation::encode(StoredMutationV1::Upsert {

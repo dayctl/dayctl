@@ -4,12 +4,12 @@ use std::time::Instant;
 use super::TempDatabase;
 use crate::database::{Database, schema};
 
-const SOURCE: &str = "YELLOWEY_VERIFY_DATABASE";
+const SOURCE: &str = "DAYCTL_VERIFY_DATABASE";
 
 /// Runs startup migration and validation on a private copy of the named file.
 /// The named file is only read.
 #[test]
-#[ignore = "needs YELLOWEY_VERIFY_DATABASE; see docs/database.md"]
+#[ignore = "needs DAYCTL_VERIFY_DATABASE; see docs/database.md"]
 fn verify_database_copy() {
     let source = std::env::var_os(SOURCE)
         .map(PathBuf::from)

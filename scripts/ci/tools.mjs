@@ -14,7 +14,7 @@ async function digest(file) {
 
 export async function ensureCargoTools(env = process.env, { cwd, exec = run } = {}) {
   const home = env.CARGO_HOME ?? path.join(env.HOME ?? os.homedir(), ".cargo");
-  const manifest = path.join(home, "yellowey-tools.json");
+  const manifest = path.join(home, "dayctl-tools.json");
   const recorded = await readFile(manifest, "utf8")
     .then(JSON.parse)
     .catch(() => ({}));

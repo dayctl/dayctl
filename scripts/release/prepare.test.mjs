@@ -13,7 +13,7 @@ const VERSION_FILES = [
   "src-tauri/Cargo.toml",
   "src-tauri/Cargo.lock",
   "src-tauri/gen/apple/project.yml",
-  "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+  "src-tauri/gen/apple/dayctl_iOS/Info.plist",
 ];
 
 const RELEASE_FILES = [...VERSION_FILES, "CHANGELOG.md"];
@@ -22,11 +22,11 @@ const INITIAL_VERSION = "0.1.4";
 const fixtures = new Set();
 
 function fixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "yellowey-release-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dayctl-release-"));
 
   fixtures.add(root);
 
-  fs.mkdirSync(path.join(root, "src-tauri/gen/apple/yellowey_iOS"), { recursive: true });
+  fs.mkdirSync(path.join(root, "src-tauri/gen/apple/dayctl_iOS"), { recursive: true });
 
   fs.writeFileSync(path.join(root, "package.json"), `{"version":"${INITIAL_VERSION}"}\n`);
 
@@ -37,7 +37,7 @@ function fixture() {
 
   fs.writeFileSync(
     path.join(root, "src-tauri/Cargo.toml"),
-    `[package]\nname = "yellowey"\nversion = "${INITIAL_VERSION}"\n`,
+    `[package]\nname = "dayctl"\nversion = "${INITIAL_VERSION}"\n`,
   );
 
   fs.writeFileSync(
@@ -48,7 +48,7 @@ function fixture() {
       'version = "1.2.3"',
       "",
       "[[package]]",
-      'name = "yellowey"',
+      'name = "dayctl"',
       `version = "${INITIAL_VERSION}"`,
       "",
     ].join("\n"),
@@ -58,7 +58,7 @@ function fixture() {
     path.join(root, "src-tauri/gen/apple/project.yml"),
     [
       "targets:",
-      "  yellowey_iOS:",
+      "  dayctl_iOS:",
       "    settings:",
       "      base:",
       `        CFBundleShortVersionString: ${INITIAL_VERSION}`,
@@ -68,7 +68,7 @@ function fixture() {
   );
 
   fs.writeFileSync(
-    path.join(root, "src-tauri/gen/apple/yellowey_iOS/Info.plist"),
+    path.join(root, "src-tauri/gen/apple/dayctl_iOS/Info.plist"),
     [
       "<key>CFBundleShortVersionString</key>",
       `<string>${INITIAL_VERSION}</string>`,
@@ -126,7 +126,7 @@ function expectVersionMetadata(root, version) {
 
   expect(metadata["src-tauri/Cargo.toml"]).toContain(`version = "${version}"\n`);
 
-  expect(metadata["src-tauri/Cargo.lock"]).toContain(`name = "yellowey"\nversion = "${version}"\n`);
+  expect(metadata["src-tauri/Cargo.lock"]).toContain(`name = "dayctl"\nversion = "${version}"\n`);
 
   expect(metadata["src-tauri/Cargo.lock"]).toContain('name = "unrelated"\nversion = "1.2.3"\n');
 
@@ -136,7 +136,7 @@ function expectVersionMetadata(root, version) {
 
   expect(project).toContain(`CFBundleVersion: "${version}"\n`);
 
-  const plist = metadata["src-tauri/gen/apple/yellowey_iOS/Info.plist"];
+  const plist = metadata["src-tauri/gen/apple/dayctl_iOS/Info.plist"];
 
   expect(plist).toContain(`<key>CFBundleShortVersionString</key>\n<string>${version}</string>`);
 
@@ -392,12 +392,12 @@ describe("release metadata validation", () => {
     ],
     ["src-tauri/gen/apple/project.yml", 'CFBundleVersion: "0.1.4"', 'CFBundleVersion: "0.1.3"'],
     [
-      "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+      "src-tauri/gen/apple/dayctl_iOS/Info.plist",
       "<key>CFBundleShortVersionString</key>\n<string>0.1.4</string>",
       "<key>CFBundleShortVersionString</key>\n<string>0.1.3</string>",
     ],
     [
-      "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+      "src-tauri/gen/apple/dayctl_iOS/Info.plist",
       "<key>CFBundleVersion</key>\n<string>0.1.4</string>",
       "<key>CFBundleVersion</key>\n<string>0.1.3</string>",
     ],

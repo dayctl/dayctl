@@ -101,7 +101,7 @@ async function downloadAsset(asset, directory, filename) {
 }
 
 async function verifyUpdaterLicenseResources(asset) {
-  const directory = await mkdtemp(join(tmpdir(), "yellowey-release-verify-"));
+  const directory = await mkdtemp(join(tmpdir(), "dayctl-release-verify-"));
   try {
     const archive = await downloadAsset(asset, directory, "updater.tar.gz");
     const listing = execFileSync("tar", ["-tzf", archive], {
@@ -120,7 +120,7 @@ async function verifyUpdaterLicenseResources(asset) {
 }
 
 async function verifyDmgLicenseResources(asset) {
-  const directory = await mkdtemp(join(tmpdir(), "yellowey-dmg-verify-"));
+  const directory = await mkdtemp(join(tmpdir(), "dayctl-dmg-verify-"));
   const mount = join(directory, "mount");
   let mounted = false;
 
@@ -129,8 +129,8 @@ async function verifyDmgLicenseResources(asset) {
     const dmg = await downloadAsset(asset, directory, "release.dmg");
     execFileSync("hdiutil", ["attach", "-readonly", "-nobrowse", "-mountpoint", mount, dmg]);
     mounted = true;
-    const app = join(mount, "yellowey.app");
-    if (!(await lstat(app)).isDirectory()) throw new Error("Release DMG is missing yellowey.app.");
+    const app = join(mount, "dayctl.app");
+    if (!(await lstat(app)).isDirectory()) throw new Error("Release DMG is missing dayctl.app.");
     await validateResourceDirectory(join(app, "Contents/Resources/licenses"));
   } finally {
     try {
@@ -148,10 +148,10 @@ if (release.id !== releaseId || release.draft !== true || release.tag_name !== R
   throw new Error("Unexpected draft release identity.");
 }
 
-const archiveName = `yellowey_${EXPECTED_VERSION}_universal.app.tar.gz`;
+const archiveName = `dayctl_${EXPECTED_VERSION}_universal.app.tar.gz`;
 
 const requiredAssets = [
-  `yellowey_${EXPECTED_VERSION}_universal.dmg`,
+  `dayctl_${EXPECTED_VERSION}_universal.dmg`,
   archiveName,
   `${archiveName}.sig`,
   "latest.json",
@@ -189,7 +189,7 @@ const signatureResponse = await request(
 const signature = await signatureResponse.text();
 
 const archiveAsset = requireAsset(release, archiveName);
-const dmgAsset = requireAsset(release, `yellowey_${EXPECTED_VERSION}_universal.dmg`);
+const dmgAsset = requireAsset(release, `dayctl_${EXPECTED_VERSION}_universal.dmg`);
 
 await verifyUpdaterLicenseResources(archiveAsset);
 await verifyDmgLicenseResources(dmgAsset);

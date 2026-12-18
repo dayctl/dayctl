@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published stable Yellowey release tag (for example v0.2.2)
+        description: Published stable dayctl release tag (for example v0.2.2)
         required: true
         type: string
 
@@ -19,7 +19,7 @@ permissions:
 # Serializes runs but does not guarantee release order; update.mjs and commit.mjs
 # enforce monotonic versions against the live tap state.
 concurrency:
-  group: homebrew-yellowey-cask
+  group: homebrew-dayctl-cask
   cancel-in-progress: false
 
 jobs:
@@ -45,7 +45,7 @@ jobs:
 
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          repository: yllwey/homebrew-tap
+          repository: dayctl/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: homebrew-tap
 
@@ -64,7 +64,7 @@ jobs:
 
       - name: Check cask Ruby syntax
         timeout-minutes: 2
-        run: ruby -c homebrew-tap/Casks/yellowey.rb
+        run: ruby -c homebrew-tap/Casks/dayctl.rb
 
       - name: Commit and push cask update
         timeout-minutes: 3

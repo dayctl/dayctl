@@ -122,7 +122,7 @@ pub fn log_failure(
     error: ProviderError,
 ) {
     eprintln!(
-        "[yellowey] {}",
+        "[dayctl] {}",
         serde_json::json!({
             "provider": provider,
             "operation": operation,

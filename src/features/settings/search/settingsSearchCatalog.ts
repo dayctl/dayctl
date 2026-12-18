@@ -55,7 +55,7 @@ function definition(
 
 export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
   definition(SETTINGS_SEARCH_IDS.launchAtLogin, "general", "Application", "Launch at login", {
-    description: "Start Yellowey when you sign in.",
+    description: "Start dayctl when you sign in.",
     keywords: ["startup", "open at login"],
   }),
   definition(SETTINGS_SEARCH_IDS.restoreSession, "general", "Application", "Restore last session", {

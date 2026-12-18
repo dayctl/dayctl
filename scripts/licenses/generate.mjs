@@ -189,7 +189,7 @@ export async function collectPackages(
 
 export function renderNotices(packages) {
   const sections = [
-    "Yellowey - Third-party JavaScript licenses",
+    "dayctl - Third-party JavaScript licenses",
     "",
     "This document contains license notices for JavaScript packages included in the",
     "production frontend bundle.",

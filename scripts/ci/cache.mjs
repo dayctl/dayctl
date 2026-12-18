@@ -14,7 +14,7 @@ export function cacheEligible(profile) {
 }
 
 export function cacheRoot(env = process.env) {
-  return env.YELLOWEY_CACHE_DIR ?? path.join(os.homedir(), ".cache/yellowey/preflight");
+  return env.DAYCTL_CACHE_DIR ?? path.join(os.homedir(), ".cache/dayctl/preflight");
 }
 
 export function fingerprintOf(parts) {

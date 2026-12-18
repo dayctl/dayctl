@@ -6,7 +6,7 @@ use chrono::{TimeZone, Utc};
 const RESOURCE: &str = concat!(
     "BEGIN:VCALENDAR\r\n",
     "VERSION:2.0\r\n",
-    "PRODID:-//Yellowey//EN\r\n",
+    "PRODID:-//dayctl//EN\r\n",
     "BEGIN:VEVENT\r\n",
     "UID:test-event\r\n",
     "DTSTAMP:20261217T120000Z\r\n",

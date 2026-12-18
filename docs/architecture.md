@@ -1,6 +1,6 @@
 # Architecture
 
-Yellowey uses Tauri 2 with a React and TypeScript frontend and a Rust backend. Rust manages storage, calendar synchronization, and credentials. Events are stored locally in SQLite and remain accessible without a network connection.
+dayctl uses Tauri 2 with a React and TypeScript frontend and a Rust backend. Rust manages storage, calendar synchronization, and credentials. Events are stored locally in SQLite and remain accessible without a network connection.
 
 ## Overview
 
@@ -65,8 +65,8 @@ Rust validates every request. Commands do not accept arbitrary SQL, table names,
 
 Native events notify the frontend of data and synchronization changes:
 
-- `yellowey://calendar-data-changed`
-- `yellowey://sync-status-changed`
+- `dayctl://calendar-data-changed`
+- `dayctl://sync-status-changed`
 
 ## Storage
 
@@ -120,7 +120,7 @@ See [Calendar providers](calendar-providers.md) and [Google Calendar](google-cal
 - Rust validates all data received from the frontend.
 - OAuth tokens never enter frontend state, SQLite, or the outbox.
 - Event titles, descriptions, and locations never appear in logs.
-- SQLite relies on operating system protection. Yellowey does not encrypt the database.
+- SQLite relies on operating system protection. dayctl does not encrypt the database.
 
 See [Security](../SECURITY.md).
 

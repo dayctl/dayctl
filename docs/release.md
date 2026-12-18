@@ -4,7 +4,7 @@
 
 `CHANGELOG.md` is the source of truth. `scripts/release/changelog.mjs` parses its headings and entries for the build, release preparation and release validation. Vite embeds released sections as application data; Unreleased entries never enter the bundle.
 
-`pnpm release:prepare patch|minor|major` validates the version sources, moves completed Unreleased entries under the new version, updates the application manifests, Yellowey's Cargo lock entry and the iOS version fields, records unreleased migrations in the [migration manifest](database.md#published-migration-history), then runs `pnpm check`. A dry run reports the proposed version and files without writing. If a check fails, only the files it touched are restored. CI runs the patch dry run as a candidate check.
+`pnpm release:prepare patch|minor|major` validates the version sources, moves completed Unreleased entries under the new version, updates the application manifests, dayctl's Cargo lock entry and the iOS version fields, records unreleased migrations in the [migration manifest](database.md#published-migration-history), then runs `pnpm check`. A dry run reports the proposed version and files without writing. If a check fails, only the files it touched are restored. CI runs the patch dry run as a candidate check.
 
 ## Repository workflow
 
@@ -37,12 +37,12 @@ Never copy updater signing keys into a local workspace.
 
 Four mechanisms are separate:
 
-| Mechanism                         | Proves                                                   | Status                                                                         |
-| --------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Homebrew SHA-256                  | The DMG is the file the cask names                       | Enforced by Homebrew                                                           |
-| Tauri updater signature           | An update archive was signed with Yellowey's updater key | Enforced by the app                                                            |
-| macOS code signature              | The app bundle is intact and has a stable identity       | Ad-hoc signing configured for future builds; published releases do not have it |
-| Apple notarization and Gatekeeper | Apple scanned a Developer ID signed app                  | Not provided                                                                   |
+| Mechanism                         | Proves                                                 | Status                                                                         |
+| --------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Homebrew SHA-256                  | The DMG is the file the cask names                     | Enforced by Homebrew                                                           |
+| Tauri updater signature           | An update archive was signed with dayctl's updater key | Enforced by the app                                                            |
+| macOS code signature              | The app bundle is intact and has a stable identity     | Ad-hoc signing configured for future builds; published releases do not have it |
+| Apple notarization and Gatekeeper | Apple scanned a Developer ID signed app                | Not provided                                                                   |
 
 - Releases require `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Keep them only in GitHub Actions secrets with a secure backup. Rotating the key needs a migration release signed by the old key.
 - `src-tauri/tauri.macos.conf.json` sets `bundle.macOS.signingIdentity` to `-`, so Tauri signs the `.app` ad hoc before it creates the updater archive and signature. Never modify artifacts after signing. Ad-hoc signing does not satisfy Developer ID requirements, notarization or Gatekeeper, and the app still needs **Open Anyway** on first launch.
@@ -54,14 +54,14 @@ Four mechanisms are separate:
 In-app updates:
 
 - `app/updates` owns the stable-version policy, update state, six-hour schedule and install coordination. `platform/tauri` owns updater resources and native lifecycle commands. Browser and mobile builds never check for updates.
-- Automatic patch downloads are on by default. Installation waits for the Yellowey Quit action (`Cmd+Q`) when no editor, database operation or calendar gesture is active; the app operation lock blocks new writes and gestures from the final check through installation. Minor and major updates need download approval and an explicit **Install and restart**.
+- Automatic patch downloads are on by default. Installation waits for the dayctl Quit action (`Cmd+Q`) when no editor, database operation or calendar gesture is active; the app operation lock blocks new writes and gestures from the final check through installation. Minor and major updates need download approval and an explicit **Install and restart**.
 - The updater reads `latest.json` from the latest published GitHub release (never drafts) and uses the universal artifact for Apple Silicon and Intel. A newer minor or major release always needs approval, even if it supersedes an older patch.
 - Tauri retains each update and its payload as native resources. A download does not survive a restart, and a failed operation clears the candidate so Settings can retry.
 - Tao has no hook to intercept termination, so update-on-quit applies only to the Quit action and `Cmd+Q`. Dock Force Quit, shutdown and other system terminations skip the update.
 
 ## Homebrew
 
-Publishing a stable release updates `Casks/yellowey.rb` in `yllwey/homebrew-tap`. Drafts and prereleases are ignored.
+Publishing a stable release updates `Casks/dayctl.rb` in `dayctl/homebrew-tap`. Drafts and prereleases are ignored.
 
 `homebrew.yml` publishes from a pinned Linux runner on `release: published` and manual `workflow_dispatch` with a `tag` input. `homebrew-verify.yml` runs the macOS-only checks separately, so macOS runner capacity can never block publication. A failure there is reported on its own.
 
@@ -76,37 +76,41 @@ Publishing a stable release updates `Casks/yellowey.rb` in `yllwey/homebrew-tap`
 | `brew audit --cask --strict`, `brew fetch` checksum, install, bundle version                          | macOS only, `homebrew-verify.yml`    |
 
 - Concurrency serializes runs but does not guarantee release order. Before every push, `commit.mjs` fetches the live tap and re-applies the update on top of it. A stale or duplicate run is rejected or becomes a no-op, a changed digest for the same version is rejected, and a rejected push is retried on the new remote state up to three times.
-- Trust is granted only to `yllwey/tap/yellowey`, never globally.
-- `HOMEBREW_TAP_TOKEN` is a fine-grained token owned by `yllwey`, scoped to `yllwey/homebrew-tap` with **Contents: read and write**. The default `GITHUB_TOKEN` only reads the public release.
-- The cask keeps `auto_updates true` next to Yellowey's updater. It never removes quarantine attributes.
+- Trust is granted only to `dayctl/tap/dayctl`, never globally.
+- `HOMEBREW_TAP_TOKEN` is a fine-grained token owned by `dayctl`, scoped to `dayctl/homebrew-tap` with **Contents: read and write**. The default `GITHUB_TOKEN` only reads the public release.
+- The cask keeps `auto_updates true` next to dayctl's updater. It never removes quarantine attributes.
 
 A GitHub release is not a successful distribution until the remote cask serves its version and digest. Check:
 
-1. `gh release view vX.Y.Z --repo yllwey/yellowey --json assets` lists the DMG, `.app.tar.gz`, `.sig` and `latest.json`.
+1. `gh release view vX.Y.Z --repo dayctl/dayctl --json assets` lists the DMG, `.app.tar.gz`, `.sig` and `latest.json`.
 2. `latest.json` has the tag's version and release URLs.
 3. `node scripts/homebrew/verify.mjs vX.Y.Z` prints the expected version and digest from the remote tap.
-4. After `brew update && brew upgrade --cask --greedy yllwey/tap/yellowey`, `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/yellowey.app/Contents/Info.plist` prints the version.
+4. After `brew update && brew upgrade --cask --greedy dayctl/tap/dayctl`, `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/dayctl.app/Contents/Info.plist` prints the version.
 
 ### Manual recovery
 
 Recovery needs no GitHub runner. Clone the tap and dry run, which applies the same validation as CI and prints the cask diff:
 
 ```sh
-git clone https://github.com/yllwey/homebrew-tap.git /tmp/yellowey-tap
-GITHUB_TOKEN="$(gh auth token)" ./deploy homebrew vX.Y.Z /tmp/yellowey-tap
+git clone https://github.com/dayctl/homebrew-tap.git /tmp/dayctl-tap
+GITHUB_TOKEN="$(gh auth token)" ./deploy homebrew vX.Y.Z /tmp/dayctl-tap
 ```
 
-Add `--apply` to edit the local checkout, review `git diff`, then commit and push yourself. `TAP_DIRECTORY=/tmp/yellowey-tap node scripts/homebrew/commit.mjs` does the same with the remote re-check; it runs `git reset --hard` in that checkout, so use it only on a throwaway clone. Never rebuild or replace a published release to recover its cask.
+Add `--apply` to edit the local checkout, review `git diff`, then commit and push yourself. `TAP_DIRECTORY=/tmp/dayctl-tap node scripts/homebrew/commit.mjs` does the same with the remote re-check; it runs `git reset --hard` in that checkout, so use it only on a throwaway clone. Never rebuild or replace a published release to recover its cask.
+
+## First Homebrew release
+
+A tap without `Casks/dayctl.rb` gets one from the first published release, with the SHA-256 of the downloaded DMG. The `dayctl/homebrew-tap` repository must exist and `HOMEBREW_TAP_TOKEN` must be able to push to it.
 
 ## Production database check
 
-Never run automated tests against the real database. Quit Yellowey first, then back up and inspect read-only:
+Never run automated tests against the real database. Quit dayctl first, then back up and inspect read-only:
 
 ```sh
-DB="$HOME/Library/Application Support/app.yellowey.calendar/yellowey.sqlite3"
-mkdir -p ~/yellowey-backups
-sqlite3 "file:$DB?mode=ro" ".backup $HOME/yellowey-backups/yellowey-$(date +%Y%m%d-%H%M%S).sqlite3"
+DB="$HOME/Library/Application Support/app.dayctl.calendar/dayctl.sqlite3"
+mkdir -p ~/dayctl-backups
+sqlite3 "file:$DB?mode=ro" ".backup $HOME/dayctl-backups/dayctl-$(date +%Y%m%d-%H%M%S).sqlite3"
 sqlite3 "file:$DB?mode=ro" "PRAGMA user_version; PRAGMA integrity_check; SELECT COUNT(*) FROM events; SELECT COUNT(*) FROM sync_outbox;"
 ```
 
-`user_version` must not exceed the number of files in `src-tauri/migrations`. A higher value means a newer build wrote the file, and older builds refuse it by design ([database](database.md#migrations)). Do not edit `user_version`, and do not start Yellowey until you are ready for it to migrate and synchronize.
+`user_version` must not exceed the number of files in `src-tauri/migrations`. A higher value means a newer build wrote the file, and older builds refuse it by design ([database](database.md#migrations)). Do not edit `user_version`, and do not start dayctl until you are ready for it to migrate and synchronize.

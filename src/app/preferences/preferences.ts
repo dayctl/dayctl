@@ -6,7 +6,7 @@ import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
 
-export const PREFERENCES_STORAGE_KEY = "yellowey.preferences.v1";
+export const PREFERENCES_STORAGE_KEY = "dayctl.preferences.v1";
 export const PREFERENCES_VERSION = 1;
 
 export const APPEARANCES = ["system", "light", "dark"] as const;

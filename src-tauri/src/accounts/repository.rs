@@ -86,12 +86,12 @@ fn describe(code: &str) -> String {
     match code {
         "credential_rejected" => "Reconnect this account to continue.",
         "permission_denied" => "Google denied access to a calendar.",
-        "rate_limited" => "Google is limiting requests. Yellowey will retry.",
+        "rate_limited" => "Google is limiting requests. dayctl will retry.",
         "network_error" | "server_error" => {
-            "Google Calendar could not be reached. Yellowey will retry."
+            "Google Calendar could not be reached. dayctl will retry."
         }
-        "unsupported_resource" => "Some events use features Yellowey cannot display yet.",
-        "invalid_xml" => "A calendar could not be read completely. Yellowey will retry.",
+        "unsupported_resource" => "Some events use features dayctl cannot display yet.",
+        "invalid_xml" => "A calendar could not be read completely. dayctl will retry.",
         "response_too_large" => "A calendar response was too large to read.",
         "invalid_json"
         | "missing_event_id"
@@ -101,12 +101,12 @@ fn describe(code: &str) -> String {
         | "invalid_date_range"
         | "provider_content_limit" => "Some events could not be imported.",
         "invalid_page_token" | "pagination_limit" | "missing_sync_cursor" | "cursor_expired" => {
-            "A calendar could not be read completely. Yellowey will retry."
+            "A calendar could not be read completely. dayctl will retry."
         }
         "not_found" => "A calendar or event no longer exists in Google.",
 
         message if message.contains(' ') => return message.to_owned(),
-        _ => "Synchronization failed. Yellowey will retry.",
+        _ => "Synchronization failed. dayctl will retry.",
     }
     .to_owned()
 }

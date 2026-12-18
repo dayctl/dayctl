@@ -7,7 +7,7 @@ pub(super) struct TempDatabase(PathBuf);
 
 impl TempDatabase {
     pub(super) fn new() -> Self {
-        Self(std::env::temp_dir().join(format!("yellowey-sync-{}", Uuid::new_v4())))
+        Self(std::env::temp_dir().join(format!("dayctl-sync-{}", Uuid::new_v4())))
     }
 
     pub(super) fn path(&self) -> PathBuf {

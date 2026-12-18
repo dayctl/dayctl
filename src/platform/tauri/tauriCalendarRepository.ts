@@ -4,7 +4,7 @@ import type { Calendar } from "../../features/calendars/calendar.types";
 import type { CalendarRepository } from "../../features/calendars/calendarRepository";
 
 export const tauriCalendarRepository: CalendarRepository = {
-  subscribe: (onChange) => listen<void>("yellowey://calendar-data-changed", () => onChange()),
+  subscribe: (onChange) => listen<void>("dayctl://calendar-data-changed", () => onChange()),
   list: () => invoke<Calendar[]>("list_calendars").catch(toCalendarError),
   createLocal: (name, color) =>
     invoke<Calendar>("create_local_calendar", { input: { name, color } }),

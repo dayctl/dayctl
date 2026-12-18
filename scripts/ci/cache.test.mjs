@@ -12,7 +12,7 @@ const OLD = "0".repeat(16);
 const CURRENT = "1".repeat(16);
 
 async function directory() {
-  const created = await mkdtemp(path.join(os.tmpdir(), "yellowey-cache-test-"));
+  const created = await mkdtemp(path.join(os.tmpdir(), "dayctl-cache-test-"));
   directories.push(created);
   return created;
 }
@@ -131,7 +131,7 @@ describe("pinned cargo tools", () => {
     await writeFile(path.join(tools.home, "bin/cargo-deny"), "replaced");
     await tools.run();
     expect(tools.installed.slice(2)).toEqual(["cargo-deny"]);
-    await writeFile(path.join(tools.home, "yellowey-tools.json"), "{");
+    await writeFile(path.join(tools.home, "dayctl-tools.json"), "{");
     await tools.run();
     expect(tools.installed.slice(3)).toEqual(Object.keys(cargoTools));
   });

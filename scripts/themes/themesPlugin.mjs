@@ -1,12 +1,12 @@
 import path from "node:path";
 import { generateThemeStyles } from "./generate.mjs";
 
-const publicId = "virtual:yellowey-themes.css";
+const publicId = "virtual:dayctl-themes.css";
 const resolvedId = `\0${publicId}`;
 
 export function themesPlugin(root) {
   return {
-    name: "yellowey-themes",
+    name: "dayctl-themes",
     resolveId(id) {
       return id === publicId ? resolvedId : null;
     },

@@ -8,19 +8,19 @@ The design system lives in `src/design-system`: tokens, global styles, shared co
 
 ## Themes
 
-The themes are Yellowey (the default), Dracula, Catppuccin, Nord, Gruvbox, Solarized and Tokyo Night. Each pairs a light and a dark variant, so the color mode keeps its meaning: `light` and `dark` choose the variant and `system` follows `prefers-color-scheme`, which is the default.
+The themes are Default, Dracula, Catppuccin, Nord, Gruvbox, Solarized and Tokyo Night. Each pairs a light and a dark variant, so the color mode keeps its meaning: `light` and `dark` choose the variant and `system` follows `prefers-color-scheme`, which is the default.
 
-- `scripts/themes` validates the manifest and generates the CSS as the virtual module `virtual:yellowey-themes.css`; nothing generated is committed. An incomplete palette, unsafe value or missing license fails the build and tests.
-- `PreferencesProvider` sets `data-theme-family` (the theme id) and `data-theme` (`light`, `dark` or `system`) on the document root, and nothing else writes them. Switching only changes CSS variables, so nothing remounts. The generated rules match any element with these attributes, not only the root. Before the first render the Yellowey palette applies and native form controls use the matching `color-scheme`.
-- `design-system/themes/themes.ts` is the typed registry. Theme ids are stable stored values. Do not rename them. An unknown stored id falls back to Yellowey.
+- `scripts/themes` validates the manifest and generates the CSS as the virtual module `virtual:dayctl-themes.css`; nothing generated is committed. An incomplete palette, unsafe value or missing license fails the build and tests.
+- `PreferencesProvider` sets `data-theme-family` (the theme id) and `data-theme` (`light`, `dark` or `system`) on the document root, and nothing else writes them. Switching only changes CSS variables, so nothing remounts. The generated rules match any element with these attributes, not only the root. Before the first render the Default palette applies and native form controls use the matching `color-scheme`.
+- `design-system/themes/themes.ts` is the typed registry. Theme ids are stable stored values. Do not rename them. An unknown stored id falls back to Default, whose id is `default`.
 - Settings previews are decorative markup in a container with its own `data-theme-family`, so they use the same variables as the application and never mount calendar components.
 - Every palette must keep body text, status colors, event text and the accent foreground at 4.5:1 and the current-time line at 3:1, and primary text must stay readable on selected calendar events. `themes.test.ts` checks every theme in both variants.
-- Palettes other than Yellowey come from open-source projects. Each manifest entry names its source and license, and the notices in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md#interface-theme-palettes) must carry the attribution. `pnpm licenses:check` fails otherwise.
+- Palettes other than dayctl come from open-source projects. Each manifest entry names its source and license, and the notices in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md#interface-theme-palettes) must carry the attribution. `pnpm licenses:check` fails otherwise.
 - To add a theme, add a manifest entry with both palettes, a `source` and a notices entry. Add a stable id once and never reuse it.
 
 ## Typography
 
-`config/fonts.json` lists the interface fonts: the default, the bundled fonts, and for each its `id`, `label`, `fallback` (`sans` or `mono`) and, for bundled fonts, `family` and npm `package`. `scripts/fonts` validates the manifest and generates the `@font-face` rules and `data-font` selectors as the virtual module `virtual:yellowey-fonts.css`; nothing generated is committed. An invalid manifest or missing asset fails the build and tests.
+`config/fonts.json` lists the interface fonts: the default, the bundled fonts, and for each its `id`, `label`, `fallback` (`sans` or `mono`) and, for bundled fonts, `family` and npm `package`. `scripts/fonts` validates the manifest and generates the `@font-face` rules and `data-font` selectors as the virtual module `virtual:dayctl-fonts.css`; nothing generated is committed. An invalid manifest or missing asset fails the build and tests.
 
 - Components use `--font-family-sans` and `--font-family-mono`. A selected font replaces the sans token. A `mono` font (JetBrains Mono) replaces both, so command input and shortcuts stay monospace.
 - Bundled fonts are variable WOFF2 files with Latin and Latin Extended coverage and no italics. Other glyphs fall back to the system font.
@@ -82,3 +82,11 @@ Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and pe
 
 - The update snackbar is non-modal and appears only for minor and major releases that need approval. Settings owns check, download, progress, retry and install. Release notes render as plain text, and dismissal is scoped to the detected version.
 - Global search is a Radix Dialog with grouped, scrollable options and calendar-color markers. The active option stays in `aria-activedescendant` and arrow keys do not move DOM focus. Loading and store errors are announced without disabling command results. On compact layouts the result list accounts for safe-area and keyboard insets.
+
+## Brand
+
+The product name is `dayctl`, always lowercase. Brand colors are amber `#F5BF42`, graphite `#1C1C1A` and ivory `#F8F5EC`; brand material is set in JetBrains Mono. The application fonts stay configurable.
+
+The mark is an asymmetrical jelly silhouette carrying calendar dots. Monochrome and vector uses take a flat version.
+
+`assets/branding/app-banner.png` is the README banner. `assets/branding/app-icon.png` has no clean transparent background, so the platform icons in `src-tauri/icons` are the usable originals. A new master is a 1024×1024 PNG with a transparent background saved to that path. Regenerate every platform icon from it with `pnpm tauri icon assets/branding/app-icon.png`, copy `src-tauri/icons/ios` over the Apple `AppIcon.appiconset`, and check padding and the 16 and 32 px sizes. `logo.svg` and `wordmark.svg`, with `-light` and `-dark` variants where needed, belong in the same directory once drawn.

@@ -105,7 +105,7 @@ export const tauriAccountRepository: AccountRepository = {
 
   subscribe: (onChange) =>
     isTauri()
-      ? listen("yellowey://sync-status-changed", () => onChange()).catch((reason: unknown) => {
+      ? listen("dayctl://sync-status-changed", () => onChange()).catch((reason: unknown) => {
           throw toNativeIpcError(reason, "Unable to subscribe to account status updates.");
         })
       : Promise.resolve(() => undefined),

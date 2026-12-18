@@ -72,7 +72,7 @@ function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
 }
 
 export const tauriEventRepository: EventRepository = {
-  subscribe: (onChange) => listen<void>("yellowey://calendar-data-changed", () => onChange()),
+  subscribe: (onChange) => listen<void>("dayctl://calendar-data-changed", () => onChange()),
   list: () => call<CalendarEvent[]>("list_events"),
   listRange: (range) =>
     invoke<NativeRangeResult>("list_event_range", { request: range }).then(

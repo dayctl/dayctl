@@ -2,7 +2,7 @@ use std::fs::{File, TryLockError};
 use std::io;
 use std::path::Path;
 
-const LOCK_FILE: &str = "yellowey.lock";
+const LOCK_FILE: &str = "dayctl.lock";
 
 pub struct InstanceLock {
     file: File,
@@ -45,10 +45,10 @@ mod tests {
 
     use super::{acquire, run_exclusively};
 
-    const HOLDER: &str = "YELLOWEY_TEST_LOCK_DIRECTORY";
+    const HOLDER: &str = "DAYCTL_TEST_LOCK_DIRECTORY";
 
     fn directory() -> PathBuf {
-        std::env::temp_dir().join(format!("yellowey-lock-{}", uuid::Uuid::new_v4()))
+        std::env::temp_dir().join(format!("dayctl-lock-{}", uuid::Uuid::new_v4()))
     }
 
     #[test]
@@ -105,7 +105,7 @@ mod tests {
         let directory = directory();
         let (mut first, locked) = start(&directory);
         assert!(locked);
-        let database = directory.join("yellowey.sqlite3");
+        let database = directory.join("dayctl.sqlite3");
         let mut started = false;
 
         let refused = run_exclusively(&directory, || {

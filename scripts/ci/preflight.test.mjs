@@ -9,7 +9,7 @@ import { parseRefUpdates, verifyPushedRefs } from "./hook.mjs";
 import { withWorktree } from "./workspace.mjs";
 import { runStageSequence } from "./pipeline.mjs";
 const fixtures = new Set();
-const stateDir = process.env.YELLOWEY_STATE_DIR;
+const stateDir = process.env.DAYCTL_STATE_DIR;
 const sourceRoot = process.cwd();
 const identityFiles = [
   "package.json",
@@ -54,7 +54,7 @@ const identityFiles = [
   "scripts/release/validate-release.mjs",
 ];
 async function fixture() {
-  const root = await mkdtemp(path.join(os.tmpdir(), "yellowey-ci-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "dayctl-ci-test-"));
   fixtures.add(root);
   for (const file of identityFiles) {
     const destination = path.join(root, file);
@@ -69,8 +69,8 @@ async function fixture() {
   return { root, sha: await git(root, ["rev-parse", "HEAD"]) };
 }
 afterEach(async () => {
-  if (stateDir === undefined) delete process.env.YELLOWEY_STATE_DIR;
-  else process.env.YELLOWEY_STATE_DIR = stateDir;
+  if (stateDir === undefined) delete process.env.DAYCTL_STATE_DIR;
+  else process.env.DAYCTL_STATE_DIR = stateDir;
   await Promise.all(
     [...fixtures].map((directory) => rm(directory, { recursive: true, force: true })),
   );
@@ -125,7 +125,7 @@ describe("pre-push verification", () => {
   it("accepts exact successful records and rejects stale or missing records", async () => {
     const { root, sha } = await fixture();
     const directory = path.join(root, "state");
-    process.env.YELLOWEY_STATE_DIR = directory;
+    process.env.DAYCTL_STATE_DIR = directory;
     await mkdir(directory);
     const identity = await pipelineIdentity(root, sha);
     const record = {
@@ -168,7 +168,7 @@ describe("pre-push verification", () => {
   it("requires release-equivalent validation for release tags", async () => {
     const { root, sha } = await fixture();
     const directory = path.join(root, "state");
-    process.env.YELLOWEY_STATE_DIR = directory;
+    process.env.DAYCTL_STATE_DIR = directory;
     await mkdir(directory);
     const record = {
       sha,

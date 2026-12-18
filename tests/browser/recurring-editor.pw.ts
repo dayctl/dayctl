@@ -18,7 +18,7 @@ const PREFERENCES = {
 async function prepare(page: Page) {
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript((preferences) => {
-    localStorage.setItem("yellowey.preferences.v1", JSON.stringify(preferences));
+    localStorage.setItem("dayctl.preferences.v1", JSON.stringify(preferences));
   }, PREFERENCES);
   await page.setViewportSize({ width: 1280, height: 900 });
 }

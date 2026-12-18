@@ -76,6 +76,6 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   const current = await repositoryState(root);
   if (current.sha !== state.sha || current.dirty || current.branch !== "main")
     throw new Error("Repository changed during tag approval.");
-  await git(root, ["tag", "-a", `v${version}`, state.sha, "-m", `Yellowey v${version}`], true);
+  await git(root, ["tag", "-a", `v${version}`, state.sha, "-m", `dayctl v${version}`], true);
   await git(root, ["push", "origin", `refs/tags/v${version}:refs/tags/v${version}`], true);
 }

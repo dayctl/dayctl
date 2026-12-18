@@ -4,7 +4,7 @@ import path from "node:path";
 import { git } from "./git.mjs";
 
 export async function withWorktree(root, sha, callback) {
-  const temp = await mkdtemp(path.join(tmpdir(), "yellowey-preflight-"));
+  const temp = await mkdtemp(path.join(tmpdir(), "dayctl-preflight-"));
   const worktree = path.join(temp, "checkout");
   let attempted = false;
   let interrupted = null;

@@ -32,7 +32,7 @@ pub fn create_event(
     let mut calendar = IcalCst::v2();
     let mut event = IcalCst::empty("VEVENT");
 
-    calendar.push(IcalProp::text("PRODID", vec![], "-//Yellowey//EN"));
+    calendar.push(IcalProp::text("PRODID", vec![], "-//dayctl//EN"));
 
     write_text(&mut event, "UID", uid)?;
     write_text(&mut event, "SUMMARY", &input.title)?;

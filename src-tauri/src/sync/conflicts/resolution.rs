@@ -65,7 +65,7 @@ pub(crate) fn apply(
         && !recurrence::can_keep_created_event(record, remote)
     {
         return Err(Error::Invalid(
-            "The remote event is not verified as Yellowey's creation. Refresh the conflict before retrying.",
+            "The remote event is not verified as dayctl's creation. Refresh the conflict before retrying.",
         ));
     }
 

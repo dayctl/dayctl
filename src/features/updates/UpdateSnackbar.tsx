@@ -36,7 +36,7 @@ export function UpdateSnackbar() {
         <div className="min-w-0 flex-1" role="status" aria-live="polite">
           <p className="m-0 text-sm font-medium text-primary">
             {available
-              ? `Yellowey ${state.update.version} is available`
+              ? `dayctl ${state.update.version} is available`
               : state.status === "ready"
                 ? "Update downloaded"
                 : "Downloading update"}
@@ -46,7 +46,7 @@ export function UpdateSnackbar() {
             {available
               ? "A new version is available to download."
               : downloading
-                ? "You can continue using Yellowey."
+                ? "You can continue using dayctl."
                 : "The update is ready for installation."}
           </p>
         </div>

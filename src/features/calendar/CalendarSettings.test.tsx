@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SIDEBAR_STORAGE_KEY } from "../../app/layouts/sidebarLayout";
+import { SESSION_STORAGE_KEY } from "../../app/session/session";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY, DEFAULT_PREFERENCES } from "../../app/preferences/preferences";
 import type { Preferences } from "../../app/preferences/preferences";
@@ -32,7 +34,7 @@ const stored = () =>
   JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? "{}") as Partial<Preferences>;
 
 const sidebarLayout = () =>
-  JSON.parse(localStorage.getItem("yellowey.sidebar.v1") ?? "{}") as {
+  JSON.parse(localStorage.getItem(SIDEBAR_STORAGE_KEY) ?? "{}") as {
     width?: number;
     collapsed?: boolean;
   };
@@ -122,7 +124,7 @@ describe("sidebar panels", () => {
     await setup();
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
 
-    expect(localStorage.getItem("yellowey.sidebar.v1")).not.toContain("settings");
+    expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).not.toContain("settings");
     cleanup();
     await setup();
 
@@ -151,7 +153,7 @@ describe("sidebar panels", () => {
   });
 
   it("expands a collapsed desktop sidebar when a panel opens", async () => {
-    localStorage.setItem("yellowey.sidebar.v1", JSON.stringify({ collapsed: true, width: 300 }));
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify({ collapsed: true, width: 300 }));
     await setup();
     expect(shell().dataset.sidebarVisible).toBe("false");
 
@@ -282,7 +284,7 @@ describe("preferences workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
     expect(current()).toBe("About");
-    expect(localStorage.getItem("yellowey.sidebar.v1")).not.toContain("about");
+    expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).not.toContain("about");
   });
 
   it("keeps calendar keys away from preference controls but lets Escape close", async () => {
@@ -343,8 +345,8 @@ describe("session restoration", () => {
   const selected = () =>
     document.querySelector('[aria-label="Mini calendar"] [aria-pressed="true"]')?.ariaLabel;
   const storeSession = (selectedDate: string) =>
-    localStorage.setItem("yellowey.session.v1", JSON.stringify({ version: 1, selectedDate }));
-  const session = () => localStorage.getItem("yellowey.session.v1");
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ version: 1, selectedDate }));
+  const session = () => localStorage.getItem(SESSION_STORAGE_KEY);
 
   it("resumes the last selected date with the startup view", async () => {
     store({ restoreSession: true, startupView: "week" });
@@ -365,7 +367,7 @@ describe("session restoration", () => {
 
   it("starts today when the session is malformed", async () => {
     store({ restoreSession: true });
-    localStorage.setItem("yellowey.session.v1", "{");
+    localStorage.setItem(SESSION_STORAGE_KEY, "{");
     await setup();
 
     expect(selected()).toContain("07.12.2026");
@@ -375,7 +377,7 @@ describe("session restoration", () => {
     store({ restoreSession: true });
     await setup();
     const write = vi.spyOn(Storage.prototype, "setItem");
-    const writes = () => write.mock.calls.filter(([key]) => key === "yellowey.session.v1");
+    const writes = () => write.mock.calls.filter(([key]) => key === SESSION_STORAGE_KEY);
 
     for (let step = 0; step < 5; step += 1) press("l");
     expect(writes()).toHaveLength(0);
@@ -387,8 +389,7 @@ describe("session restoration", () => {
 });
 
 describe("interface font", () => {
-  const stored = () =>
-    JSON.parse(localStorage.getItem("yellowey.preferences.v1") ?? "{}") as object;
+  const stored = () => JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? "{}") as object;
 
   it("applies and persists a font without changing the color mode", async () => {
     store({ appearance: "dark" });
@@ -561,7 +562,7 @@ describe("preferences in the interface", () => {
 describe("compact layout", () => {
   it("opens one Settings page without a sidebar and leaves layout preferences alone", async () => {
     stubCompact();
-    localStorage.setItem("yellowey.sidebar.v1", JSON.stringify({ collapsed: true, width: 300 }));
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, JSON.stringify({ collapsed: true, width: 300 }));
     await setup();
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));

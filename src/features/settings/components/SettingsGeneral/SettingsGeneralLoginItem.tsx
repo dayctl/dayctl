@@ -13,7 +13,7 @@ export function SettingsGeneralLoginItem() {
       label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.launchAtLogin].label}
       description={
         status === "requiresApproval"
-          ? "Allow Yellowey in System Settings > General > Login Items."
+          ? "Allow dayctl in System Settings > General > Login Items."
           : undefined
       }
       error={error}

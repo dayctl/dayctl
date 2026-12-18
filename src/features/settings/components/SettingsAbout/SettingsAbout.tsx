@@ -38,7 +38,7 @@ export function SettingsAbout({ onOpenChangelog }: { onOpenChangelog: () => void
   return (
     <div className="grid min-w-0 gap-0.5">
       <div className="grid gap-1">
-        <p className="m-0 text-sm font-medium text-primary">Yellowey</p>
+        <p className="m-0 text-sm font-medium text-primary">dayctl</p>
 
         {info?.version && (
           <p className="m-0 text-xs tabular-nums text-secondary">Version {info.version}</p>

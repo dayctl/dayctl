@@ -1,12 +1,12 @@
 import path from "node:path";
 import { generateFontStyles } from "./generate.mjs";
 
-const publicId = "virtual:yellowey-fonts.css";
+const publicId = "virtual:dayctl-fonts.css";
 const resolvedId = `\0${publicId}`;
 
 export function fontsPlugin(root) {
   return {
-    name: "yellowey-fonts",
+    name: "dayctl-fonts",
     resolveId(id) {
       return id === publicId ? resolvedId : null;
     },

@@ -1,11 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { readFile, realpath, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readCaskVersionAndChecksum, updateCaskText, validateGeneratedCask } from "./cask.mjs";
+import {
+  newCask,
+  readCaskVersionAndChecksum,
+  updateCaskText,
+  validateGeneratedCask,
+} from "./cask.mjs";
 
 const attempts = 3;
-const caskFile = "Casks/yellowey.rb";
+const caskFile = "Casks/dayctl.rb";
 
 function git(directory, args, allowFailure = false) {
   try {
@@ -48,15 +53,19 @@ async function main() {
     // Re-evaluate against the current remote state; a newer cask must never be overwritten.
     git(root, ["fetch", "origin", "main"]);
     git(root, ["reset", "--hard", "FETCH_HEAD"]);
-    const remote = await readFile(path, "utf8");
-    const result = updateCaskText(remote, desired.version, desired.sha256);
+    const remote = git(root, ["show", `HEAD:${caskFile}`], true);
+    const result =
+      remote === null
+        ? { source: newCask(desired.version, desired.sha256), changed: true }
+        : updateCaskText(remote, desired.version, desired.sha256);
     if (!result.changed) {
       console.log(`Homebrew tap already serves ${desired.version}; no commit needed.`);
       return;
     }
+    await mkdir(dirname(path), { recursive: true });
     await writeFile(path, result.source);
     git(root, ["add", "--", caskFile]);
-    git(root, ["commit", "-m", `Update Yellowey cask to ${desired.version}`]);
+    git(root, ["commit", "-m", `Update dayctl cask to ${desired.version}`]);
     try {
       git(root, ["push", "origin", "HEAD:main"]);
       console.log(`Updated Homebrew tap cask to ${desired.version}.`);

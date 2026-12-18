@@ -24,7 +24,7 @@ fn recurrence_reconciliation_requires_the_intended_time_zone() {
         let mut extra = serde_json::Map::new();
         extra.insert(
             "extendedProperties".to_owned(),
-            serde_json::json!({"private": {"yelloweyCreate": "series"}}),
+            serde_json::json!({"private": {"dayctlCreate": "series"}}),
         );
         GoogleEvent {
             id: "series".to_owned(),
@@ -89,7 +89,7 @@ fn empty_etag_cannot_authorize_recovery_patch() {
     let mut extra = serde_json::Map::new();
     extra.insert(
         "extendedProperties".to_owned(),
-        serde_json::json!({"private": {"yelloweyCreate": "series"}}),
+        serde_json::json!({"private": {"dayctlCreate": "series"}}),
     );
     let event = GoogleEvent {
         id: "series".to_owned(),

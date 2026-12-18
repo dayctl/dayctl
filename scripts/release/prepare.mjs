@@ -11,7 +11,7 @@ const FILES = [
   "src-tauri/Cargo.toml",
   "src-tauri/Cargo.lock",
   "src-tauri/gen/apple/project.yml",
-  "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+  "src-tauri/gen/apple/dayctl_iOS/Info.plist",
   "CHANGELOG.md",
 ];
 
@@ -38,14 +38,14 @@ function updateVersions(contents, current, next) {
   );
   const lock = contents
     .get("src-tauri/Cargo.lock")
-    .replace(/(\[\[package\]\]\nname = "yellowey"\nversion = ")[^"]+("\n)/, `$1${next}$2`);
+    .replace(/(\[\[package\]\]\nname = "dayctl"\nversion = ")[^"]+("\n)/, `$1${next}$2`);
   if (lock === contents.get("src-tauri/Cargo.lock") && current !== next)
-    throw new Error("Yellowey Cargo.lock entry was not updated.");
+    throw new Error("dayctl Cargo.lock entry was not updated.");
   contents.set("src-tauri/Cargo.lock", lock);
 
   for (const file of [
     "src-tauri/gen/apple/project.yml",
-    "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+    "src-tauri/gen/apple/dayctl_iOS/Info.plist",
   ]) {
     const source = contents.get(file);
     const patterns = file.endsWith("project.yml")

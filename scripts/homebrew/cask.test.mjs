@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import {
   assertOnlyVersionAndChecksumChanged,
   compareVersions,
@@ -11,16 +10,17 @@ import {
   updateCaskText,
   validateSha256,
   versionFromTag,
+  newCask,
 } from "./cask.mjs";
 
-const cask = readFileSync("scripts/homebrew/fixtures/yellowey.rb", "utf8");
+const cask = newCask("0.1.8", "a".repeat(64));
 const checksum = readCaskVersionAndChecksum(cask).sha256;
 const dmg = (version) => ({
   id: 2,
-  name: `yellowey_${version}_universal.dmg`,
+  name: `dayctl_${version}_universal.dmg`,
   state: "uploaded",
   size: 20,
-  browser_download_url: `https://github.com/yllwey/yellowey/releases/download/v${version}/yellowey_${version}_universal.dmg`,
+  browser_download_url: `https://github.com/dayctl/dayctl/releases/download/v${version}/dayctl_${version}_universal.dmg`,
 });
 
 describe("Homebrew release validation", () => {
@@ -119,7 +119,7 @@ describe("Homebrew release validation", () => {
       updateCaskText(cask.replace("auto_updates true", "auto_updates false"), "0.1.9", checksum),
     ).toThrow();
     expect(() =>
-      updateCaskText(cask.replace('app "yellowey.app"', 'app "other.app"'), "0.1.9", checksum),
+      updateCaskText(cask.replace('app "dayctl.app"', 'app "other.app"'), "0.1.9", checksum),
     ).toThrow();
     expect(() => updateCaskText(`${cask}  version "0.1.8"\n`, "0.1.9", checksum)).toThrow();
   });

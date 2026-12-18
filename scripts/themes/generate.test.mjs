@@ -11,7 +11,7 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 describe("theme manifest", () => {
   it("accepts the shipped themes in order", () => {
     expect(validateThemeManifest(manifest).themes.map((theme) => theme.id)).toEqual([
-      "yellowey",
+      "default",
       "dracula",
       "catppuccin",
       "nord",
@@ -22,7 +22,7 @@ describe("theme manifest", () => {
   });
 
   it.each([
-    ["duplicate id", { ...copy(rest[0]), id: "yellowey" }],
+    ["duplicate id", { ...copy(rest[0]), id: "default" }],
     ["unsafe id", { ...copy(rest[0]), id: 'x"]{' }],
     ["missing label", { ...copy(rest[0]), id: "x", label: "" }],
     ["missing license", { ...copy(rest[0]), id: "x", source: undefined }],

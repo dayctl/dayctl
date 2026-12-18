@@ -62,7 +62,7 @@ async function installNativeFixture(page: Page) {
       },
     });
     localStorage.setItem(
-      "yellowey.preferences.v1",
+      "dayctl.preferences.v1",
       JSON.stringify({
         version: 1,
         appearance: "light",

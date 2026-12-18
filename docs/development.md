@@ -18,8 +18,8 @@ Install Node.js through your version manager, Rust through rustup, and Xcode 27 
 ## Setup
 
 ```sh
-git clone https://github.com/yllwey/yellowey.git
-cd yellowey
+git clone https://github.com/dayctl/dayctl.git
+cd dayctl
 
 corepack enable
 pnpm install --frozen-lockfile
@@ -47,10 +47,10 @@ Check the environment and install the repository's pre-push hook:
 
 ## Running the application
 
-Start Yellowey with a separate development identifier:
+Start dayctl with a separate development identifier:
 
 ```sh
-pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
 ```
 
 For frontend development without the native application:
@@ -61,12 +61,12 @@ pnpm dev
 
 ### Development data
 
-Yellowey uses its application identifier to determine the native data directory and Keychain service.
+dayctl uses its application identifier to determine the native data directory and Keychain service.
 
-| Environment | Identifier                   |
-| ----------- | ---------------------------- |
-| Production  | `app.yellowey.calendar`      |
-| Development | `app.yellowey.calendar.test` |
+| Environment | Identifier                 |
+| ----------- | -------------------------- |
+| Production  | `app.dayctl.calendar`      |
+| Development | `app.dayctl.calendar.test` |
 
 Use the development identifier to keep test data separate from your installed application.
 
@@ -157,7 +157,7 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 | `./deploy build`                                   | Run checks, then build and verify the universal `.app` and DMG without production signing.           |
 | `./deploy`                                         | Require a clean tree, run `build`, then ask for confirmation before pushing the exact SHA.           |
 | `./deploy status`                                  | Show the local validation record, exact-SHA CI status and tag status. Unavailable data is `unknown`. |
-| `./deploy hooks install` / `uninstall`             | Manage only Yellowey's `core.hooksPath` setting. Installation refuses to replace a different path.   |
+| `./deploy hooks install` / `uninstall`             | Manage only dayctl's `core.hooksPath` setting. Installation refuses to replace a different path.     |
 | `./deploy release patch\|minor\|major`             | Prepare version files after confirmation. Does not commit, tag, push or publish.                     |
 | `./deploy release tag`                             | Create and push a new version tag after local validation and exact-SHA CI succeed.                   |
 | `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery).      |
@@ -167,10 +167,10 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 
 ### Preflight cache
 
-`./deploy check` keeps the pnpm store and metadata, the Corepack download, Cargo home, compiled dependencies and the browser download in `~/.cache/yellowey/preflight/<toolchain>/` (`YELLOWEY_CACHE_DIR` overrides the root).
+`./deploy check` keeps the pnpm store and metadata, the Corepack download, Cargo home, compiled dependencies and the browser download in `~/.cache/dayctl/preflight/<toolchain>/` (`DAYCTL_CACHE_DIR` overrides the root).
 
 - The directory name covers the OS, architecture, Node, Rust, Xcode, SDK, license tool versions and build flags. A change starts an empty cache and deletes the old one. Lockfiles and features are tracked by pnpm and Cargo.
-- The `yellowey` crate is rebuilt from the validated commit on every run.
+- The `dayctl` crate is rebuilt from the validated commit on every run.
 - A license tool is reused only if it has the recorded checksum and reports the pinned version.
 - While another run holds the cache, a run uses an empty temporary one.
 - `./deploy build`, and therefore `./deploy` and release tags, never read the cache.
@@ -191,7 +191,7 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 CI caches the pnpm store, the Cargo registry, the license tools, the browser and `src-tauri/target`. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request, and the release workflow restores none.
 
-Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/yellowey/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
+Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
 See [release](release.md) for publishing and distribution.
 
@@ -249,8 +249,8 @@ Read [Contributing](../CONTRIBUTING.md), [Architecture](architecture.md), and th
 `a_real_server_supports_the_whole_account_lifecycle` is skipped by default. It needs a disposable server over TLS with the user `user`, the password `pass`, an empty calendar named `Live` at `/user/live/`, a calendar named `Locked` in the same home that the user can only read, and the certificate of the authority that signed the server certificate. It creates and deletes events and a calendar there, and pauses the server process to simulate an outage.
 
 ```bash
-YELLOWEY_CALDAV_URL=https://localhost:5232/ YELLOWEY_CALDAV_CA=/path/to/ca.der \
-  YELLOWEY_CALDAV_CA_PEM=/path/to/ca.pem YELLOWEY_CALDAV_SERVER_PID=12345 \
+DAYCTL_CALDAV_URL=https://localhost:5232/ DAYCTL_CALDAV_CA=/path/to/ca.der \
+  DAYCTL_CALDAV_CA_PEM=/path/to/ca.pem DAYCTL_CALDAV_SERVER_PID=12345 \
   cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored a_real_server
 ```
 

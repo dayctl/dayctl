@@ -7,26 +7,26 @@ import { expect, it } from "vitest";
 const validator = path.resolve("scripts/release/validate-release.mjs");
 
 it("validates release notes for an undated historical heading", () => {
-  const root = mkdtempSync(path.join(tmpdir(), "yellowey-release-validation-"));
+  const root = mkdtempSync(path.join(tmpdir(), "dayctl-release-validation-"));
   try {
     mkdirSync(path.join(root, "src-tauri"));
-    mkdirSync(path.join(root, "src-tauri/gen/apple/yellowey_iOS"), { recursive: true });
+    mkdirSync(path.join(root, "src-tauri/gen/apple/dayctl_iOS"), { recursive: true });
     writeFileSync(path.join(root, "package.json"), '{"version":"0.1.4"}\n');
     writeFileSync(path.join(root, "src-tauri/tauri.conf.json"), '{"version":"0.1.4"}\n');
     writeFileSync(
       path.join(root, "src-tauri/Cargo.toml"),
-      '[package]\nname="yellowey"\nversion="0.1.4"\n',
+      '[package]\nname="dayctl"\nversion="0.1.4"\n',
     );
     writeFileSync(
       path.join(root, "src-tauri/Cargo.lock"),
-      '[[package]]\nname = "yellowey"\nversion = "0.1.4"\n',
+      '[[package]]\nname = "dayctl"\nversion = "0.1.4"\n',
     );
     writeFileSync(
       path.join(root, "src-tauri/gen/apple/project.yml"),
       'CFBundleShortVersionString: 0.1.4\nCFBundleVersion: "0.1.4"\n',
     );
     writeFileSync(
-      path.join(root, "src-tauri/gen/apple/yellowey_iOS/Info.plist"),
+      path.join(root, "src-tauri/gen/apple/dayctl_iOS/Info.plist"),
       "<key>CFBundleShortVersionString</key>\n<string>0.1.4</string>\n<key>CFBundleVersion</key>\n<string>0.1.4</string>\n",
     );
     writeFileSync(

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "yellowey",
+  "productName": "dayctl",
   "version": "0.2.3",
-  "identifier": "app.yellowey.calendar",
+  "identifier": "app.dayctl.calendar",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "yellowey",
+        "title": "dayctl",
         "width": 800,
         "height": 600
       }

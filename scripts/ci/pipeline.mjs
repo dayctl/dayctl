@@ -101,7 +101,7 @@ export async function executePipeline(root, profile = "checks", env = process.en
   const native = profile === "release-equivalent";
   const state = await repositoryState(root);
   console.log(
-    `Yellowey preflight\n\nCommit:  ${state.sha.slice(0, 7)}\nBranch:  ${state.branch}\nProfile: ${profile}${group ? ` (${group} only)` : ""}\n${state.dirty ? "Uncommitted changes excluded from validation record.\n" : ""}`,
+    `dayctl preflight\n\nCommit:  ${state.sha.slice(0, 7)}\nBranch:  ${state.branch}\nProfile: ${profile}${group ? ` (${group} only)` : ""}\n${state.dirty ? "Uncommitted changes excluded from validation record.\n" : ""}`,
   );
 
   const environment = [
@@ -124,7 +124,7 @@ export async function executePipeline(root, profile = "checks", env = process.en
   if (native) {
     const override = path.join(
       path.dirname(env.CARGO_TARGET_DIR ?? root),
-      "yellowey-tauri-local.json",
+      "dayctl-tauri-local.json",
     );
     await writeFile(
       override,

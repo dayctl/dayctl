@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export const REPOSITORY_URL = "https://github.com/yllwey/yellowey";
+export const REPOSITORY_URL = "https://github.com/dayctl/dayctl";
 
 export async function openRepository(): Promise<boolean> {
   try {

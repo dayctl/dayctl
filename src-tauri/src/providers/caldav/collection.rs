@@ -13,7 +13,7 @@ use crate::providers::{ProviderError, ProviderErrorKind, ProviderEvent, SyncReas
 
 const MAX_ID_BYTES: usize = 900;
 const WINDOW_DAYS: i64 = 366;
-const CREATED_SUFFIX: &str = "_yellowey.ics";
+const CREATED_SUFFIX: &str = "_dayctl.ics";
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

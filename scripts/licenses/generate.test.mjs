@@ -10,7 +10,7 @@ async function fixture({
   files = { LICENSE: "MIT license text\nCopyright 2025 Example" },
   versions = ["1.0.0"],
 } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "yellowey-license-test-"));
+  const root = await mkdtemp(join(tmpdir(), "dayctl-license-test-"));
   roots.push(root);
   const modules = join(root, "node_modules");
   const overrides = join(root, "overrides");

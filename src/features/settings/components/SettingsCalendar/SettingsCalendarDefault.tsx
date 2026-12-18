@@ -39,7 +39,7 @@ export function SettingsCalendarDefault() {
     void refresh();
     let unlisten: (() => void) | undefined;
     void Promise.resolve()
-      .then(() => listen("yellowey://calendar-data-changed", () => void refresh()))
+      .then(() => listen("dayctl://calendar-data-changed", () => void refresh()))
       .then((cleanup) => {
         if (active) unlisten = cleanup;
         else cleanup();

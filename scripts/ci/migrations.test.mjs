@@ -24,7 +24,7 @@ const save = (root, entries) => writeFile(manifestPath(root), JSON.stringify({ e
 const hash = (content) => createHash("sha256").update(content).digest("hex");
 
 async function repository() {
-  const root = await mkdtemp(path.join(os.tmpdir(), "yellowey-migrations-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "dayctl-migrations-"));
   roots.push(root);
   await mkdir(path.join(root, directory), { recursive: true });
   git(root, "init", "-q");

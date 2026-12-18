@@ -393,7 +393,7 @@ fn an_interrupted_create_is_recognized_on_retry_without_a_duplicate() {
     assert_eq!(fixture.count("sync_outbox"), 1);
     assert_eq!(fixture.titles(), ["New"]);
     let requests = fixture.server.finish();
-    let name = format!("PUT /dav/cal/{}_yellowey.ics ", event.id.replace('-', ""));
+    let name = format!("PUT /dav/cal/{}_dayctl.ics ", event.id.replace('-', ""));
     let put = requests
         .iter()
         .find(|request| request.line.starts_with(&name))

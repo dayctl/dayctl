@@ -17,7 +17,7 @@ struct TempDatabase(PathBuf);
 
 impl TempDatabase {
     fn new() -> Self {
-        Self(std::env::temp_dir().join(format!("yellowey-instances-{}", Uuid::new_v4())))
+        Self(std::env::temp_dir().join(format!("dayctl-instances-{}", Uuid::new_v4())))
     }
 
     fn path(&self) -> PathBuf {

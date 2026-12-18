@@ -44,11 +44,11 @@ describe("Homebrew workflows", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("runs macOS audit and install checks independently, trusting only the Yellowey cask", () => {
+  it("runs macOS audit and install checks independently, trusting only the dayctl cask", () => {
     expect(verify).toMatch(/runs-on: macos-/);
-    expect(verify).toContain("brew trust --cask yllwey/tap/yellowey");
-    expect(verify).toContain("brew audit --cask --strict yllwey/tap/yellowey");
-    expect(verify).toContain("brew fetch --cask yllwey/tap/yellowey");
+    expect(verify).toContain("brew trust --cask dayctl/tap/dayctl");
+    expect(verify).toContain("brew audit --cask --strict dayctl/tap/dayctl");
+    expect(verify).toContain("brew fetch --cask dayctl/tap/dayctl");
     expect(verify).toContain("CFBundleShortVersionString");
     expect(verify).not.toMatch(/HOMEBREW_TAP_TOKEN|contents: write/);
     expect(verify).not.toMatch(/xattr|quarantine/);

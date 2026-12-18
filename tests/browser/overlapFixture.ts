@@ -128,7 +128,7 @@ export async function openOverlapCalendar(
         },
       });
       localStorage.setItem(
-        "yellowey.preferences.v1",
+        "dayctl.preferences.v1",
         JSON.stringify({
           version: 1,
           appearance: setup.appearance,
