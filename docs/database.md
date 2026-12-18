@@ -71,7 +71,7 @@ Further tables hold accounts, calendars, external event links, sync cursors, the
 
 `sync_outbox.progress` holds the saved state of a change that takes several requests. `series_masters` caches the recurring events behind imported instances; it can be emptied and is filled again by synchronization.
 
-One process owns a data directory. It holds an operating system lock on `yellowey.lock` before the database, migrations, credentials or scheduler are touched, and a second instance exits. The lock is released when the process ends, however it ends. Each application identifier has its own directory and lock.
+One process owns a data directory. It holds an operating system lock on `dayctl.lock` before the database, migrations, credentials or scheduler are touched, and a second instance exits. The lock is released when the process ends, however it ends. Each application identifier has its own directory and lock.
 
 ## Migrations
 
@@ -111,10 +111,10 @@ The canonical schema is not written out twice: `database/schema.rs` runs the mig
 ### Verifying a database copy
 
 ```bash
-YELLOWEY_VERIFY_DATABASE=/path/to/copy.sqlite3 cargo test --manifest-path src-tauri/Cargo.toml --release verify_database_copy -- --ignored --nocapture
+DAYCTL_VERIFY_DATABASE=/path/to/copy.sqlite3 cargo test --manifest-path src-tauri/Cargo.toml --release verify_database_copy -- --ignored --nocapture
 ```
 
-The test copies the file and its `-wal` into a temporary directory and runs the production migration and validation there. It reads the named file only, starts no scheduler and accesses no credentials. It prints the schema versions and timings, and any refusal reason. Quit Yellowey before copying a database, and copy both files.
+The test copies the file and its `-wal` into a temporary directory and runs the production migration and validation there. It reads the named file only, starts no scheduler and accesses no credentials. It prints the schema versions and timings, and any refusal reason. Quit dayctl before copying a database, and copy both files.
 
 ### Published migration history
 
@@ -124,7 +124,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
-A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `yellowey.sqlite3` and `-wal` before upgrading if you may need to go back. Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
+A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `dayctl.sqlite3` and `-wal` before upgrading if you may need to go back. Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
 
 ## Errors and validation
 
@@ -135,9 +135,9 @@ A database migrated by a newer build is rejected by older builds with `UNSUPPORT
 
 ## Location, protection, backup
 
-- `<app data directory>/yellowey.sqlite3` plus `-wal` and `-shm`. macOS: `~/Library/Application Support/app.yellowey.calendar/`. iOS: the app container's `Library/Application Support/app.yellowey.calendar/`.
+- `<app data directory>/dayctl.sqlite3` plus `-wal` and `-shm`. macOS: `~/Library/Application Support/app.dayctl.calendar/`. iOS: the app container's `Library/Application Support/app.dayctl.calendar/`.
 - It survives restarts and updates that keep the bundle identifier. Deleting the iOS app deletes it.
-- The database is not encrypted by Yellowey. It relies on the OS sandbox and disk protection. The unsandboxed macOS build leaves it readable by other processes of the same user.
+- The database is not encrypted by dayctl. It relies on the OS sandbox and disk protection. The unsandboxed macOS build leaves it readable by other processes of the same user.
 - There is no export or backup feature. OS backups may include the file; restore has not been tested.
 
 ## Loading

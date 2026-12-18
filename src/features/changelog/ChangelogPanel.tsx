@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SidebarPanelHeader } from "../../app/layouts/SidebarPanelHeader";
 import { getAppInfo } from "../../platform/tauri/appInfo";
-import { changelog } from "virtual:yellowey-changelog";
+import { changelog } from "virtual:dayctl-changelog";
 
 export function ChangelogPanel({ onBack }: { onBack: () => void }) {
   const [version, setVersion] = useState<string | null>(null);

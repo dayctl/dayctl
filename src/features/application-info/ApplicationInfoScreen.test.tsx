@@ -9,7 +9,7 @@ beforeEach(() => vi.resetAllMocks());
 
 it("shows name and version returned by the native application", async () => {
   vi.mocked(getAppInfo).mockResolvedValue({
-    name: "Yellowey",
+    name: "dayctl",
     version: "0.1.0",
     platform: "other",
   });
@@ -17,7 +17,7 @@ it("shows name and version returned by the native application", async () => {
   render(<ApplicationInfoScreen />);
 
   expect(await screen.findByText("Version 0.1.0")).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Yellowey" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "dayctl" })).toBeTruthy();
 });
 
 it("shows a safe message when native information cannot be loaded", async () => {

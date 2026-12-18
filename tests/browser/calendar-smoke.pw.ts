@@ -6,7 +6,7 @@ test("startup, calendar view navigation, event create/details/cancel and month g
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript(() => {
     localStorage.setItem(
-      "yellowey.preferences.v1",
+      "dayctl.preferences.v1",
       JSON.stringify({
         version: 1,
         appearance: "light",
@@ -82,7 +82,7 @@ test("month navigation stays covered and bounded through sustained direction cha
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript(() => {
     localStorage.setItem(
-      "yellowey.preferences.v1",
+      "dayctl.preferences.v1",
       JSON.stringify({
         version: 1,
         appearance: "light",

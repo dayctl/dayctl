@@ -61,7 +61,7 @@ async function validate(root, profile, target, cache) {
       await stage("Discard cached workspace build", async () => {
         const result = await run(
           "cargo",
-          ["clean", "--locked", "--manifest-path", "src-tauri/Cargo.toml", "-p", "yellowey"],
+          ["clean", "--locked", "--manifest-path", "src-tauri/Cargo.toml", "-p", "dayctl"],
           { cwd: worktree, env },
         );
         if (result.code !== 0) throw new Error("Discarding the cached workspace build failed.");

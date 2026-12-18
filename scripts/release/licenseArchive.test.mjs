@@ -3,10 +3,8 @@ import { LICENSE_RESOURCE_FILES } from "../licenses/resources.mjs";
 import { validateLicenseArchiveListing, validateLicenseArchiveTypes } from "./licenseArchive.mjs";
 
 const listing = [
-  "yellowey.app/Contents/MacOS/yellowey",
-  ...LICENSE_RESOURCE_FILES.map(
-    (filename) => `yellowey.app/Contents/Resources/licenses/${filename}`,
-  ),
+  "dayctl.app/Contents/MacOS/dayctl",
+  ...LICENSE_RESOURCE_FILES.map((filename) => `dayctl.app/Contents/Resources/licenses/${filename}`),
 ].join("\n");
 
 describe("updater license resource verification", () => {
@@ -21,9 +19,7 @@ describe("updater license resource verification", () => {
     expect(() => validateLicenseArchiveListing(`${listing}\n../outside`)).toThrow(/unsafe/);
     expect(() => validateLicenseArchiveListing(`${listing}\n/absolute/path`)).toThrow(/unsafe/);
     expect(() =>
-      validateLicenseArchiveListing(
-        `${listing}\nyellowey.app/Contents/Resources/licenses/extra.txt`,
-      ),
+      validateLicenseArchiveListing(`${listing}\ndayctl.app/Contents/Resources/licenses/extra.txt`),
     ).toThrow(/unexpected/);
     expect(() => validateLicenseArchiveListing(`${listing}\n${listing.split("\n")[1]}`)).toThrow(
       /unexpected/,
@@ -33,7 +29,7 @@ describe("updater license resource verification", () => {
   it("requires license resources to be regular files", () => {
     const types = LICENSE_RESOURCE_FILES.map(
       (filename) =>
-        `-rw-r--r--  0/0 12 2026-01-01 00:00 yellowey.app/Contents/Resources/licenses/${filename}`,
+        `-rw-r--r--  0/0 12 2026-01-01 00:00 dayctl.app/Contents/Resources/licenses/${filename}`,
     ).join("\n");
     expect(validateLicenseArchiveTypes(types)).toBe(true);
     expect(() => validateLicenseArchiveTypes(types.replace("-rw-r--r--", "lrwxrwxrwx"))).toThrow(

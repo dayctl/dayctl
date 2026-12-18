@@ -6,7 +6,7 @@ import { pipelineIdentity } from "./git.mjs";
 import { run } from "./process.mjs";
 
 export function verificationDirectory() {
-  return process.env.YELLOWEY_STATE_DIR ?? path.join(os.homedir(), ".cache/yellowey/validation");
+  return process.env.DAYCTL_STATE_DIR ?? path.join(os.homedir(), ".cache/dayctl/validation");
 }
 
 export async function writeVerification(root, sha, profile) {

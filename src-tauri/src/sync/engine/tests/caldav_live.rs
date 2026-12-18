@@ -14,8 +14,8 @@ impl Live {
         let value = |name| std::env::var(name).expect(name);
 
         Self {
-            server: value("YELLOWEY_CALDAV_URL"),
-            root: std::fs::read(value("YELLOWEY_CALDAV_CA")).unwrap(),
+            server: value("DAYCTL_CALDAV_URL"),
+            root: std::fs::read(value("DAYCTL_CALDAV_CA")).unwrap(),
         }
     }
 
@@ -51,7 +51,7 @@ impl Live {
                 "MKCALENDAR",
             ])
             .arg("--cacert")
-            .arg(std::env::var("YELLOWEY_CALDAV_CA_PEM").expect("YELLOWEY_CALDAV_CA_PEM"))
+            .arg(std::env::var("DAYCTL_CALDAV_CA_PEM").expect("DAYCTL_CALDAV_CA_PEM"))
             .args(["--header", "Content-Type: application/xml", "--data", &body])
             .arg(self.url(&format!("/user/{name}/")).as_str())
             .status()
@@ -60,7 +60,7 @@ impl Live {
     }
 
     fn signal(&self, signal: &str) {
-        let pid = std::env::var("YELLOWEY_CALDAV_SERVER_PID").expect("YELLOWEY_CALDAV_SERVER_PID");
+        let pid = std::env::var("DAYCTL_CALDAV_SERVER_PID").expect("DAYCTL_CALDAV_SERVER_PID");
         let status = std::process::Command::new("kill")
             .args([signal, &pid])
             .status()
@@ -297,7 +297,7 @@ fn a_real_server_supports_the_whole_account_lifecycle() {
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:{}\r\n\
              DTSTAMP:20261201T000000Z\r\nDTSTART:20261217T090000Z\r\nDTEND:20261217T100000Z\r\n\
              SUMMARY:Remote\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
-            name.trim_end_matches("_yellowey.ics")
+            name.trim_end_matches("_dayctl.ics")
         ),
     );
     let id = ids().remove(0);

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { lstat, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import { Transform, Readable } from "node:stream";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   assertOnlyVersionAndChecksumChanged,
   caskDiff,
+  newCask,
   parseAssetDigest,
   repository,
   requirePublishedRelease,
@@ -42,7 +43,7 @@ async function fetchRelease(tag, token) {
 /** Downloads the asset, hashes it, and enforces GitHub's published size and digest. */
 export async function checksumAsset(asset, token) {
   const expectedDigest = parseAssetDigest(asset);
-  const temporaryDirectory = await mkdtemp(join(tmpdir(), "yellowey-homebrew-"));
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), "dayctl-homebrew-"));
   const downloadedFile = join(temporaryDirectory, "release.dmg");
   const digest = createHash("sha256");
   let bytes = 0;
@@ -87,24 +88,30 @@ export async function checksumAsset(asset, token) {
 /** Computes the validated cask for a verified release. Writes only when `write` is true. */
 export async function updateCask(tapDirectory, version, checksum, { write = true } = {}) {
   const tapRoot = await realpath(tapDirectory);
-  const caskPath = join(tapRoot, "Casks/yellowey.rb");
-  const metadata = await lstat(caskPath);
-  if (!metadata.isFile() || metadata.size === 0 || metadata.size > 64 * 1024) {
-    throw new Error("Homebrew cask file is missing or invalid.");
+  const caskPath = join(tapRoot, "Casks/dayctl.rb");
+  const metadata = await lstat(caskPath).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  if (metadata && (!metadata.isFile() || metadata.size === 0 || metadata.size > 64 * 1024)) {
+    throw new Error("Homebrew cask file is invalid.");
   }
 
-  const source = await readFile(caskPath, "utf8");
-  const result = updateCaskText(source, version, checksum);
+  const source = metadata && (await readFile(caskPath, "utf8"));
+  const result = metadata
+    ? updateCaskText(source, version, checksum)
+    : { source: newCask(version, checksum), changed: true };
   if (!result.changed) {
     console.log(`Homebrew cask already matches ${version}; no update needed.`);
     return false;
   }
-  assertOnlyVersionAndChecksumChanged(source, result.source);
+  if (metadata) assertOnlyVersionAndChecksumChanged(source, result.source);
   validateGeneratedCask(result.source, version, checksum);
-  console.log(caskDiff(source, result.source));
+  console.log(metadata ? caskDiff(source, result.source) : result.source);
   if (!write) return true;
 
   const temporaryPath = `${caskPath}.tmp`;
+  await mkdir(dirname(caskPath), { recursive: true });
   try {
     await writeFile(temporaryPath, result.source, { encoding: "utf8", flag: "wx" });
     await rename(temporaryPath, caskPath);

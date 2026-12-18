@@ -1,6 +1,6 @@
 import { isCalendarDate } from "../../shared/calendarDate";
 
-export const SESSION_STORAGE_KEY = "yellowey.session.v1";
+export const SESSION_STORAGE_KEY = "dayctl.session.v1";
 const SESSION_VERSION = 1;
 
 export function loadSessionDate(): string | null {

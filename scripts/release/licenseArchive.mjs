@@ -1,6 +1,6 @@
 import { LICENSE_RESOURCE_FILES } from "../licenses/resources.mjs";
 
-export function validateLicenseArchiveListing(listing, appName = "yellowey.app") {
+export function validateLicenseArchiveListing(listing, appName = "dayctl.app") {
   if (typeof listing !== "string" || !listing) throw new Error("Updater archive listing is empty.");
   const found = new Set();
   const members = listing.split("\n").filter(Boolean);
@@ -33,7 +33,7 @@ export function validateLicenseArchiveListing(listing, appName = "yellowey.app")
   return true;
 }
 
-export function validateLicenseArchiveTypes(listing, appName = "yellowey.app") {
+export function validateLicenseArchiveTypes(listing, appName = "dayctl.app") {
   if (typeof listing !== "string" || !listing)
     throw new Error("Updater archive type listing is empty.");
   const found = new Set();

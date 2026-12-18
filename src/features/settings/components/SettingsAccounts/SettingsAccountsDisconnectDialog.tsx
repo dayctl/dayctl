@@ -25,8 +25,8 @@ export function SettingsAccountsDisconnectDialog({
       title={provider === "caldav" ? "Disconnect CalDAV account?" : "Disconnect Google account?"}
       description={
         provider === "caldav"
-          ? "Yellowey will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
-          : "Yellowey will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other Yellowey installations."
+          ? "dayctl will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
+          : "dayctl will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other dayctl installations."
       }
       showCloseButton={false}
     >

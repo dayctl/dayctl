@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AppShell } from "./AppShell";
+import { SIDEBAR_STORAGE_KEY } from "./sidebarLayout";
 import { useSidebarLayout } from "./useSidebarLayout";
 
 let frames: Map<number, FrameRequestCallback>;
@@ -171,9 +172,9 @@ it("does not persist an unchanged width or write after cancellation", () => {
   flushFrame();
 
   expect(shell().style.getPropertyValue("--sidebar-width")).toBe("248px");
-  expect(
-    (JSON.parse(localStorage.getItem("yellowey.sidebar.v1")!) as { width: number }).width,
-  ).toBe(248);
+  expect((JSON.parse(localStorage.getItem(SIDEBAR_STORAGE_KEY)!) as { width: number }).width).toBe(
+    248,
+  );
 
   fireEvent.pointerDown(handle(), pointer(248));
   fireEvent.pointerUp(handle(), pointer(248));

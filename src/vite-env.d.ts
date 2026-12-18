@@ -1,5 +1,5 @@
-declare module "virtual:yellowey-changelog" {
+declare module "virtual:dayctl-changelog" {
   export const changelog: readonly import("./features/changelog/changelog.types").ChangelogRelease[];
 }
-declare module "virtual:yellowey-fonts.css";
-declare module "virtual:yellowey-themes.css";
+declare module "virtual:dayctl-fonts.css";
+declare module "virtual:dayctl-themes.css";

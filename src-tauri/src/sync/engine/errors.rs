@@ -51,7 +51,7 @@ pub(super) fn record_target_error(
         .with(|connection| repository::record_error(connection, target, code))
         .is_ok();
     if !saved {
-        eprintln!("[yellowey] sync status could not be saved");
+        eprintln!("[dayctl] sync status could not be saved");
     }
     saved
 }

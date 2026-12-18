@@ -69,7 +69,7 @@ mod tests {
 
     fn temporary_path() -> PathBuf {
         std::env::temp_dir()
-            .join(format!("yellowey-window-{}", uuid::Uuid::new_v4()))
+            .join(format!("dayctl-window-{}", uuid::Uuid::new_v4()))
             .join("window-state.json")
     }
 

@@ -13,8 +13,8 @@ const applicationVersion = readVersionMetadata({
   "src-tauri/Cargo.toml": fs.readFileSync("src-tauri/Cargo.toml", "utf8"),
   "src-tauri/Cargo.lock": fs.readFileSync("src-tauri/Cargo.lock", "utf8"),
   "src-tauri/gen/apple/project.yml": fs.readFileSync("src-tauri/gen/apple/project.yml", "utf8"),
-  "src-tauri/gen/apple/yellowey_iOS/Info.plist": fs.readFileSync(
-    "src-tauri/gen/apple/yellowey_iOS/Info.plist",
+  "src-tauri/gen/apple/dayctl_iOS/Info.plist": fs.readFileSync(
+    "src-tauri/gen/apple/dayctl_iOS/Info.plist",
     "utf8",
   ),
 });

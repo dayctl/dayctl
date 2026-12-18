@@ -19,12 +19,12 @@ export async function verifyNativeArtifacts(
   const bundle = path.join(targetDirectory, "universal-apple-darwin/release/bundle");
   const appDir = path.join(bundle, "macos");
   const dmgDir = path.join(bundle, "dmg");
-  const app = path.join(appDir, "yellowey.app");
-  if (!(await exists(path.join(app, "Contents/MacOS/yellowey"))))
+  const app = path.join(appDir, "dayctl.app");
+  if (!(await exists(path.join(app, "Contents/MacOS/dayctl"))))
     throw new Error("Application executable missing from .app bundle.");
   const dmg = (await readdir(dmgDir).catch(() => [])).find((name) => name.endsWith(".dmg"));
   if (!dmg) throw new Error("Universal DMG missing.");
-  const binary = path.join(app, "Contents/MacOS/yellowey");
+  const binary = path.join(app, "Contents/MacOS/dayctl");
   const plistPath = path.join(app, "Contents/Info.plist");
   const [architectures, identifier, version, executableName, licenseDir, verifyDmg] =
     await Promise.all([
@@ -47,11 +47,11 @@ export async function verifyNativeArtifacts(
   )
     throw new Error("Application does not contain both arm64 and x86_64 architectures.");
   if (
-    identifier.stdout.trim() !== "app.yellowey.calendar" ||
+    identifier.stdout.trim() !== "app.dayctl.calendar" ||
     version.stdout.trim() !== expectedVersion
   )
     throw new Error("Application identifier or version metadata mismatch.");
-  if (executableName.stdout.trim() !== "yellowey")
+  if (executableName.stdout.trim() !== "dayctl")
     throw new Error("Application executable metadata mismatch.");
   if (
     !["node.txt", "rust.html", "LICENSE", "THIRD_PARTY_NOTICES.md", "MPL-SOURCES.md"].every(

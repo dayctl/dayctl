@@ -1,13 +1,13 @@
 # Uncomment the next line to define a global platform for your project
 
-target 'yellowey_iOS' do
+target 'dayctl_iOS' do
 platform :ios, '15.0'
-  # Pods for yellowey_iOS
+  # Pods for dayctl_iOS
 end
 
-target 'yellowey_macOS' do
+target 'dayctl_macOS' do
 platform :osx, '11.0'
-  # Pods for yellowey_macOS
+  # Pods for dayctl_macOS
 end
 
 # Delete the deployment target for iOS and macOS, causing it to be inherited from the Podfile

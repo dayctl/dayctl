@@ -1,6 +1,6 @@
 # Third-party notices
 
-Yellowey application code is licensed under MIT; see [LICENSE](LICENSE). Third-party dependencies retain their own licenses and copyright notices. The complete notices shipped with each application are in `licenses/` inside its bundle: `LICENSE`, `node.txt`, `rust.html`, `MPL-SOURCES.md`, and this document.
+dayctl application code is licensed under MIT; see [LICENSE](LICENSE). Third-party dependencies retain their own licenses and copyright notices. The complete notices shipped with each application are in `licenses/` inside its bundle: `LICENSE`, `node.txt`, `rust.html`, `MPL-SOURCES.md`, and this document.
 
 Generate and validate the reports with `pnpm licenses:generate`. This checks the installed dependency reports, inspects the production frontend bundle, and uses the locked Apple target runtime graph while excluding Rust build-only and development dependencies. Local generation requires `cargo-deny 0.20.2` and `cargo-about 0.9.3`; both run offline after Cargo dependencies are fetched. `pnpm tauri build` runs this preparation automatically. `pnpm licenses:check:all` checks policy without generating resources.
 
@@ -14,16 +14,16 @@ The npm package `react-remove-scroll-bar@2.3.8` omits a separate license file. T
 
 ## Interface theme palettes
 
-The color values of the built-in themes in `config/themes.json` come from the following open-source palettes. Some values were mixed with their neighbors or adjusted toward black or white to reach WCAG AA contrast; the hue and the upstream swatch names are unchanged. Nord Light has no official upstream palette. It is built from the official Nord Snow Storm and Polar Night swatches. Yellowey is the application's own palette.
+The color values of the built-in themes in `config/themes.json` come from the following open-source palettes. Some values were mixed with their neighbors or adjusted toward black or white to reach WCAG AA contrast; the hue and the upstream swatch names are unchanged. Nord Light has no official upstream palette. It is built from the official Nord Snow Storm and Polar Night swatches. Default is the application's own palette.
 
-| Theme                           | Source                                   | License    | Copyright                             |
-| ------------------------------- | ---------------------------------------- | ---------- | ------------------------------------- |
-| Dracula, Alucard                | https://github.com/dracula/dracula-theme | MIT        | Copyright (c) 2023 Dracula Theme      |
-| Catppuccin Latte, Mocha         | https://github.com/catppuccin/palette    | MIT        | Copyright (c) 2021 Catppuccin         |
-| Nord Dark, Nord Light           | https://github.com/nordtheme/nord        | MIT        | Copyright (c) 2016-present Sven Greb  |
-| Gruvbox Light, Gruvbox Dark     | https://github.com/morhetz/gruvbox       | MIT        | Copyright (c) Pavel Pertsev (morhetz) |
-| Solarized Light, Solarized Dark | https://github.com/altercation/solarized | MIT        | Copyright (c) 2011 Ethan Schoonover   |
-| Tokyo Night Day, Tokyo Night    | https://github.com/folke/tokyonight.nvim | Apache-2.0 | folke                                 |
+| Theme                           | Source                                     | License    | Copyright                             |
+| ------------------------------- | ------------------------------------------ | ---------- | ------------------------------------- |
+| Dracula, Alucard                | <https://github.com/dracula/dracula-theme> | MIT        | Copyright (c) 2023 Dracula Theme      |
+| Catppuccin Latte, Mocha         | <https://github.com/catppuccin/palette>    | MIT        | Copyright (c) 2021 Catppuccin         |
+| Nord Dark, Nord Light           | <https://github.com/nordtheme/nord>        | MIT        | Copyright (c) 2016-present Sven Greb  |
+| Gruvbox Light, Gruvbox Dark     | <https://github.com/morhetz/gruvbox>       | MIT        | Copyright (c) Pavel Pertsev (morhetz) |
+| Solarized Light, Solarized Dark | <https://github.com/altercation/solarized> | MIT        | Copyright (c) 2011 Ethan Schoonover   |
+| Tokyo Night Day, Tokyo Night    | <https://github.com/folke/tokyonight.nvim> | Apache-2.0 | folke                                 |
 
 The Gruvbox repository declares the MIT/X11 license in its `README.md` and `package.json` but ships no license file. The Tokyo Night repository ships the unmodified Apache License 2.0 text without a copyright line.
 

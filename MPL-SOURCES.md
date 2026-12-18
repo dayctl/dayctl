@@ -1,6 +1,6 @@
 # MPL-2.0 source references
 
-These locked crates are distributed with Yellowey. Their source archives are the exact crates.io releases named below. SHA-256 values match `src-tauri/Cargo.lock`; use them to verify a downloaded archive. Yellowey does not patch these crate sources.
+These locked crates are distributed with dayctl. Their source archives are the exact crates.io releases named below. SHA-256 values match `src-tauri/Cargo.lock`; use them to verify a downloaded archive. dayctl does not patch these crate sources.
 
 | Crate              | Version  | Source archive                                                    | SHA-256                                                            |
 | ------------------ | -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |

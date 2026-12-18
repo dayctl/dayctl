@@ -20,7 +20,7 @@ pub struct IpcError {
 #[tauri::command]
 pub fn get_app_info() -> Result<AppInfo, IpcError> {
     Ok(AppInfo {
-        name: "Yellowey".to_owned(),
+        name: "dayctl".to_owned(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
         platform: if cfg!(target_os = "macos") {
             "macos".to_owned()
@@ -77,7 +77,7 @@ mod tests {
         assert_eq!(
             get_app_info().unwrap(),
             AppInfo {
-                name: "Yellowey".to_owned(),
+                name: "dayctl".to_owned(),
                 version: env!("CARGO_PKG_VERSION").to_owned(),
                 platform: if cfg!(target_os = "macos") {
                     "macos".to_owned()

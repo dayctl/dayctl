@@ -338,7 +338,7 @@ impl Drop for Fixture {
 impl Fixture {
     pub(super) fn new() -> Self {
         let google = FakeGoogle::start();
-        let directory = std::env::temp_dir().join(format!("yellowey-mutation-{}", Uuid::new_v4()));
+        let directory = std::env::temp_dir().join(format!("dayctl-mutation-{}", Uuid::new_v4()));
         let database = Arc::new(Database::new(directory.join("calendar.sqlite3")));
         let account = database
             .with(|connection| {

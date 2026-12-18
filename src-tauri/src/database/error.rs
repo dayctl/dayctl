@@ -88,11 +88,11 @@ impl From<&Error> for IpcError {
             ),
             Error::UnsupportedSchema => (
                 "UNSUPPORTED_SCHEMA",
-                "The event database was created by a newer version of Yellowey.",
+                "The event database was created by a newer version of dayctl.",
             ),
             Error::IncompatibleSchema => (
                 "STORAGE_INCOMPATIBLE",
-                "The event database does not match this version of Yellowey. It was not changed.",
+                "The event database does not match this version of dayctl. It was not changed.",
             ),
             Error::Storage => ("STORAGE_FAILED", "Unable to access the event database."),
             Error::Provider(error) => match error.kind {

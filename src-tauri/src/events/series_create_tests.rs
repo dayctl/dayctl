@@ -17,13 +17,13 @@ pub(super) struct TempDatabase(PathBuf);
 
 impl TempDatabase {
     pub(super) fn new() -> Self {
-        let directory = std::env::temp_dir().join(format!("yellowey-series-{}", Uuid::new_v4()));
+        let directory = std::env::temp_dir().join(format!("dayctl-series-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&directory).unwrap();
         Self(directory)
     }
 
     pub(super) fn open(&self) -> Database {
-        Database::new(self.0.join("yellowey.sqlite3"))
+        Database::new(self.0.join("dayctl.sqlite3"))
     }
 }
 

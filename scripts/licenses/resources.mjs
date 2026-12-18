@@ -29,7 +29,7 @@ export async function validateResourceDirectory(directory) {
   const rust = contents.get("rust.html");
   if (
     !contents.get("LICENSE").startsWith("MIT License") ||
-    !/^Yellowey - Third-party JavaScript licenses\n[\s\S]*Package versions: [1-9]\d*/.test(node) ||
+    !/^dayctl - Third-party JavaScript licenses\n[\s\S]*Package versions: [1-9]\d*/.test(node) ||
     !/<html[\s>]/i.test(rust) ||
     !/<\/html>/i.test(rust) ||
     /<script\b/i.test(rust)

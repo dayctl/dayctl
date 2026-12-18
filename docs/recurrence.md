@@ -88,7 +88,7 @@ Expansion walks from the series start, so old and sparse series cost more than t
 
 ## Libraries
 
-`rrule` generates candidate local times; Yellowey applies time zones, `COUNT`, `UNTIL`, exclusions and exceptions itself, because the library applies `COUNT` before skipping nonexistent times. `chrono-tz` embeds the IANA database, so zone rules change only with a dependency update.
+`rrule` generates candidate local times; dayctl applies time zones, `COUNT`, `UNTIL`, exclusions and exceptions itself, because the library applies `COUNT` before skipping nonexistent times. `chrono-tz` embeds the IANA database, so zone rules change only with a dependency update.
 
 ## Interoperability
 

@@ -4,7 +4,7 @@ Google account connection is optional. Local calendars work without Google crede
 
 ## Configure Google Cloud
 
-1. Create a Google Cloud project owned by Yellowey's maintainer.
+1. Create a Google Cloud project owned by dayctl's maintainer.
 2. Enable Google Calendar API.
 3. Configure Google Auth Platform branding, audience, support contact, and privacy policy.
 4. Choose External audience for public users. Add developer test accounts while the app remains in Testing.
@@ -12,14 +12,14 @@ Google account connection is optional. Local calendars work without Google crede
 6. Create an OAuth client with application type **Desktop app**.
 7. Keep its client ID separate from user credentials. Desktop clients are public clients. The optional client secret can be distributed and is not a security boundary.
 
-Google requires OAuth verification for public apps that use sensitive scopes. Yellowey's verification status is not confirmed here, so do not describe the app as verified or approved until Google completes its review. API quota and account limits remain controlled by the Google Cloud project.
+Google requires OAuth verification for public apps that use sensitive scopes. dayctl's verification status is not confirmed here, so do not describe the app as verified or approved until Google completes its review. API quota and account limits remain controlled by the Google Cloud project.
 
 ## Development build
 
 Set native compile-time variables before launching Tauri:
 
 ```bash
-GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
 ```
 
 `GOOGLE_OAUTH_CLIENT_SECRET` is sent with the code exchange and every refresh when it is set. Google's [desktop app guide](https://developers.google.com/identity/protocols/oauth2/native-app) lists it as optional and also requires PKCE, but does not say that PKCE replaces it. If sign-in reports that Google rejected the OAuth client, set the secret of the Desktop client. Changing the client ID or secret requires every account to reconnect. Do not put either value in `.env`, `VITE_*`, frontend code, or source control. Rebuild the native app after changing configuration. Builds without a client ID show Google connection as unavailable.
@@ -28,7 +28,11 @@ GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev --config '{"identifi
 
 Set GitHub Actions variable `GOOGLE_OAUTH_CLIENT_ID` for production builds. If Google requires a client secret, store it as `GOOGLE_OAUTH_CLIENT_SECRET` secret; its secrecy does not protect a public desktop client. The release workflow must fail when the client ID is missing.
 
-Public users use Yellowey's configured client and must not create their own Google Cloud projects. While the consent screen is in Testing, Google documents that test-user authorizations expire after seven days, including refresh tokens. Move to the appropriate production audience and complete verification before public release.
+Public users use dayctl's configured client and must not create their own Google Cloud projects. While the consent screen is in Testing, Google documents that test-user authorizations expire after seven days, including refresh tokens. Move to the appropriate production audience and complete verification before public release.
+
+## Consent screen branding
+
+In the Google Cloud console, under Google Auth Platform, the application name is `dayctl` and the home page `https://github.com/dayctl/dayctl`. Keep the logo, support email, developer contact, authorized domains and any privacy policy address current. Google may require brand verification after the name or logo changes.
 
 ## Supported operations
 
@@ -46,25 +50,25 @@ Authorization, synchronization, conflicts and disconnection are described in [ca
 | Remove a repeat rule              | Not available.                                                                         |
 | Move an event to another calendar | Not available.                                                                         |
 
-Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in Yellowey.
+Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in dayctl.
 
-Google offers no revision that covers a series master and its exceptions, so Yellowey refuses new and queued “this and following” Google changes ([why](calendar-providers.md#splitting-a-series)). The local change stays in the outbox and is shown as a conflict. The user can keep the current Google version or leave the conflict open. Single-occurrence edits and conditional whole-series changes still work.
+Google offers no revision that covers a series master and its exceptions, so dayctl refuses new and queued “this and following” Google changes ([why](calendar-providers.md#splitting-a-series)). The local change stays in the outbox and is shown as a conflict. The user can keep the current Google version or leave the conflict open. Single-occurrence edits and conditional whole-series changes still work.
 
-Disconnecting does not revoke authorization held by other devices, and when offline the app reports that revocation was not confirmed. SQLite is not encrypted by Yellowey; Keychain protects only the refresh credential.
+Disconnecting does not revoke authorization held by other devices, and when offline the app reports that revocation was not confirmed. SQLite is not encrypted by dayctl; Keychain protects only the refresh credential.
 
 ## Test instances
 
 The application identifier selects both the data directory and the Keychain service. A build with another identifier has its own database and credentials, and disconnecting in it does not revoke the Google grant.
 
 ```bash
-pnpm tauri dev --config '{"identifier":"app.yellowey.calendar.test"}'
+pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
 ```
 
 Separate local storage and Keychain namespaces do not isolate changes to the remote account. The test build shares the Google account and, unless configured otherwise, the OAuth client with the released application, and its writes reach the same Google calendars. Use a dedicated Google test account with its own calendars for any test that creates, edits or deletes events, and a separate OAuth client if revoking the test grant must not affect the released application.
 
 ## Diagnostics
 
-A failed provider operation prints one line, `[yellowey] {…}`, with the provider, operation, stage, reason, HTTP status, retry decision, attempt, scope and a local or hashed reference. It never contains event content, addresses or tokens. The same reason code is stored as the calendar's last error.
+A failed provider operation prints one line, `[dayctl] {…}`, with the provider, operation, stage, reason, HTTP status, retry decision, attempt, scope and a local or hashed reference. It never contains event content, addresses or tokens. The same reason code is stored as the calendar's last error.
 
 | Reason                                                                                                                                  | Meaning                                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

@@ -1,6 +1,6 @@
 # Frontend
 
-Yellowey uses React and TypeScript for its interface. Feature controllers manage application state and interactions, while repository interfaces provide access to native or in-memory storage.
+dayctl uses React and TypeScript for its interface. Feature controllers manage application state and interactions, while repository interfaces provide access to native or in-memory storage.
 
 See [Architecture](architecture.md) and [Design system](design-system.md).
 
@@ -298,12 +298,12 @@ Search suspends calendar keyboard handling while open and restores focus on dism
 
 `PreferencesProvider` owns application preferences. The schema and defaults live in `app/preferences/preferences.ts`.
 
-Preferences use the `yellowey.preferences.v1` localStorage key.
+Preferences use the `dayctl.preferences.v1` localStorage key.
 
 | Preference        | Default    |
 | ----------------- | ---------- |
 | Appearance        | System     |
-| Theme             | Yellowey   |
+| Theme             | Default    |
 | Startup view      | Last used  |
 | Last view         | Month      |
 | First day of week | Monday     |
@@ -327,9 +327,9 @@ See [Design system](design-system.md).
 
 | State              | Storage                    |
 | ------------------ | -------------------------- |
-| Preferences        | `yellowey.preferences.v1`  |
-| Sidebar layout     | `yellowey.sidebar.v1`      |
-| Last selected date | `yellowey.session.v1`      |
+| Preferences        | `dayctl.preferences.v1`    |
+| Sidebar layout     | `dayctl.sidebar.v1`        |
+| Last selected date | `dayctl.session.v1`        |
 | Window geometry    | Native `window-state.json` |
 | Launch at login    | macOS `SMAppService`       |
 

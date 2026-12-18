@@ -23,7 +23,7 @@
 
 /* Begin PBXFileReference section */
 		26CC62C7381C592EC7B48F6C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2B1678D89A58303AB3625C6B /* yellowey_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = yellowey_iOS.entitlements; sourceTree = "<group>"; };
+		2B1678D89A58303AB3625C6B /* dayctl_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = dayctl_iOS.entitlements; sourceTree = "<group>"; };
 		4246BEC094E0D53F5E277762 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		47C673E52E402738BFB00EE2 /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
 		4F98DD21A495900946FE6DBD /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
@@ -33,7 +33,7 @@
 		8C391A66D3B60C3901454720 /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		9EE0F5029496D13804E3F626 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		B73B80F6C854EB6CBBFA1205 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
-		B85DFB05E8E2C58AAF986D5A /* yellowey_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = yellowey_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B85DFB05E8E2C58AAF986D5A /* dayctl_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = dayctl_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BF263A1AEEA9EAC744307326 /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		CEE0869017D71A8404A1AC39 /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
 		D53D51DF361A273A4AF46F01 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -64,7 +64,7 @@
 		374FB37C9738F2470A514B11 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				B85DFB05E8E2C58AAF986D5A /* yellowey_iOS.app */,
+				B85DFB05E8E2C58AAF986D5A /* dayctl_iOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,28 +84,28 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		46FBDA87CCF7582903340FCD /* yellowey */ = {
+		46FBDA87CCF7582903340FCD /* dayctl */ = {
 			isa = PBXGroup;
 			children = (
 				647E8D4111280C23D3FAA8F3 /* main.mm */,
 				BAFBCD7EF55AA187B0D59DC8 /* bindings */,
 			);
-			path = yellowey;
+			path = dayctl;
 			sourceTree = "<group>";
 		};
-		8340A4B403D3CBBD1E0A7EA2 /* yellowey_iOS */ = {
+		8340A4B403D3CBBD1E0A7EA2 /* dayctl_iOS */ = {
 			isa = PBXGroup;
 			children = (
 				D53D51DF361A273A4AF46F01 /* Info.plist */,
-				2B1678D89A58303AB3625C6B /* yellowey_iOS.entitlements */,
+				2B1678D89A58303AB3625C6B /* dayctl_iOS.entitlements */,
 			);
-			path = yellowey_iOS;
+			path = dayctl_iOS;
 			sourceTree = "<group>";
 		};
 		94036DFC0954CD3CC58D752B /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				46FBDA87CCF7582903340FCD /* yellowey */,
+				46FBDA87CCF7582903340FCD /* dayctl */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -127,7 +127,7 @@
 				E8442F3DACB13A573FAA7A5F /* Externals */,
 				94036DFC0954CD3CC58D752B /* Sources */,
 				EF53B2B1B5C365CD14DB7A7A /* src */,
-				8340A4B403D3CBBD1E0A7EA2 /* yellowey_iOS */,
+				8340A4B403D3CBBD1E0A7EA2 /* dayctl_iOS */,
 				45D71A9BAE2D928A566424DA /* Frameworks */,
 				374FB37C9738F2470A514B11 /* Products */,
 			);
@@ -153,9 +153,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		B41793837789F80F244AB96C /* yellowey_iOS */ = {
+		B41793837789F80F244AB96C /* dayctl_iOS */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 174CCB91189CE24053E1CD3E /* Build configuration list for PBXNativeTarget "yellowey_iOS" */;
+			buildConfigurationList = 174CCB91189CE24053E1CD3E /* Build configuration list for PBXNativeTarget "dayctl_iOS" */;
 			buildPhases = (
 				5C82B6DA6443969A0D54B1F3 /* Build Rust Code */,
 				BF859743B8CECC67D631B767 /* Sources */,
@@ -166,11 +166,11 @@
 			);
 			dependencies = (
 			);
-			name = yellowey_iOS;
+			name = dayctl_iOS;
 			packageProductDependencies = (
 			);
-			productName = yellowey_iOS;
-			productReference = B85DFB05E8E2C58AAF986D5A /* yellowey_iOS.app */;
+			productName = dayctl_iOS;
+			productReference = B85DFB05E8E2C58AAF986D5A /* dayctl_iOS.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -184,7 +184,7 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = 26BD736E81E4A4021E3D9657 /* Build configuration list for PBXProject "yellowey" */;
+			buildConfigurationList = 26BD736E81E4A4021E3D9657 /* Build configuration list for PBXProject "dayctl" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -198,7 +198,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B41793837789F80F244AB96C /* yellowey_iOS */,
+				B41793837789F80F244AB96C /* dayctl_iOS */,
 			);
 		};
 /* End PBXProject section */
@@ -260,7 +260,7 @@
 					arm64,
 				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = yellowey_iOS/yellowey_iOS.entitlements;
+				CODE_SIGN_ENTITLEMENTS = dayctl_iOS/dayctl_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
@@ -268,15 +268,15 @@
 					"$(inherited)",
 					"\".\"",
 				);
-				INFOPLIST_FILE = yellowey_iOS/Info.plist;
+				INFOPLIST_FILE = dayctl_iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = app.yellowey.calendar;
-				PRODUCT_NAME = "yellowey";
+				PRODUCT_BUNDLE_IDENTIFIER = app.dayctl.calendar;
+				PRODUCT_NAME = "dayctl";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
@@ -291,7 +291,7 @@
 					arm64,
 				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = yellowey_iOS/yellowey_iOS.entitlements;
+				CODE_SIGN_ENTITLEMENTS = dayctl_iOS/dayctl_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
@@ -299,15 +299,15 @@
 					"$(inherited)",
 					"\".\"",
 				);
-				INFOPLIST_FILE = yellowey_iOS/Info.plist;
+				INFOPLIST_FILE = dayctl_iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = app.yellowey.calendar;
-				PRODUCT_NAME = "yellowey";
+				PRODUCT_BUNDLE_IDENTIFIER = app.dayctl.calendar;
+				PRODUCT_NAME = "dayctl";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
@@ -436,7 +436,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		174CCB91189CE24053E1CD3E /* Build configuration list for PBXNativeTarget "yellowey_iOS" */ = {
+		174CCB91189CE24053E1CD3E /* Build configuration list for PBXNativeTarget "dayctl_iOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C4C18DC8F1ACD208C837B4A2 /* debug */,
@@ -445,7 +445,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = debug;
 		};
-		26BD736E81E4A4021E3D9657 /* Build configuration list for PBXProject "yellowey" */ = {
+		26BD736E81E4A4021E3D9657 /* Build configuration list for PBXProject "dayctl" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F3F4F27EA3875D5E14D2A1AC /* debug */,

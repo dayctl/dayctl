@@ -46,7 +46,7 @@ pub(crate) enum CredentialError {
     Unavailable,
 }
 
-const RELEASE_IDENTIFIER: &str = "app.yellowey.calendar";
+const RELEASE_IDENTIFIER: &str = "app.dayctl.calendar";
 
 static IDENTIFIER: OnceLock<String> = OnceLock::new();
 
@@ -149,7 +149,7 @@ fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
     };
     (
         format!(
-            "app.yellowey.calendar:{}:{purpose}",
+            "app.dayctl.calendar:{}:{purpose}",
             identity.provider.as_str()
         ),
         format!("{}\n{authority}\n{}", identity.account_id, identity.subject),
@@ -164,12 +164,12 @@ mod tests {
     #[test]
     fn only_the_released_identifier_uses_the_released_service() {
         assert_eq!(
-            scoped("app.yellowey.calendar", KEYCHAIN_SERVICE),
+            scoped("app.dayctl.calendar", KEYCHAIN_SERVICE),
             KEYCHAIN_SERVICE
         );
         assert_eq!(
-            scoped("app.yellowey.calendar.test", KEYCHAIN_SERVICE),
-            "app.yellowey.calendar.test:google"
+            scoped("app.dayctl.calendar.test", KEYCHAIN_SERVICE),
+            "app.dayctl.calendar.test:google"
         );
     }
 

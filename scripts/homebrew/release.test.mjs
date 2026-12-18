@@ -1,19 +1,19 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { newCask } from "./cask.mjs";
 import { updateFromRelease } from "./update.mjs";
 import { verifyRemoteCask } from "./verify.mjs";
 
-const source = readFileSync("scripts/homebrew/fixtures/yellowey.rb", "utf8");
+const source = newCask("0.1.8", "a".repeat(64));
 const dmgBytes = Buffer.from("synthetic universal DMG");
 const sha = createHash("sha256").update(dmgBytes).digest("hex");
 const roots = [];
 
 function release(version, overrides = {}, assetOverrides = {}) {
-  const name = `yellowey_${version}_universal.dmg`;
+  const name = `dayctl_${version}_universal.dmg`;
   return {
     id: 7,
     tag_name: `v${version}`,
@@ -26,7 +26,7 @@ function release(version, overrides = {}, assetOverrides = {}) {
         state: "uploaded",
         size: dmgBytes.length,
         digest: `sha256:${sha}`,
-        browser_download_url: `https://github.com/yllwey/yellowey/releases/download/v${version}/${name}`,
+        browser_download_url: `https://github.com/dayctl/dayctl/releases/download/v${version}/${name}`,
         ...assetOverrides,
       },
     ],
@@ -43,13 +43,13 @@ function stubGitHub(metadata, bytes = dmgBytes) {
 }
 
 async function tap(text = source) {
-  const root = await mkdtemp(join(tmpdir(), "yellowey-release-test-"));
+  const root = await mkdtemp(join(tmpdir(), "dayctl-release-test-"));
   roots.push(root);
   await mkdir(join(root, "Casks"));
-  await writeFile(join(root, "Casks/yellowey.rb"), text);
+  await writeFile(join(root, "Casks/dayctl.rb"), text);
   return root;
 }
-const read = (root) => readFile(join(root, "Casks/yellowey.rb"), "utf8");
+const read = (root) => readFile(join(root, "Casks/dayctl.rb"), "utf8");
 const run = (root, tag, extra = {}) =>
   updateFromRelease({ tag, token: "fixture-token", tapDirectory: root, ...extra });
 

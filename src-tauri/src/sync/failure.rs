@@ -17,7 +17,7 @@ impl StageError {
     pub fn report(self) -> Error {
         let failure = self.failure();
         eprintln!(
-            "[yellowey] sync failed stage=\"{}\" code={}",
+            "[dayctl] sync failed stage=\"{}\" code={}",
             failure.stage, failure.code
         );
         self.error

@@ -20,7 +20,7 @@ pub(crate) struct TempDatabase(PathBuf);
 
 impl TempDatabase {
     pub(crate) fn new() -> Self {
-        Self(std::env::temp_dir().join(format!("yellowey-migration-{}", Uuid::new_v4())))
+        Self(std::env::temp_dir().join(format!("dayctl-migration-{}", Uuid::new_v4())))
     }
 
     pub(crate) fn raw(&self) -> Connection {
@@ -36,7 +36,7 @@ impl TempDatabase {
     }
 
     pub(crate) fn path(&self) -> PathBuf {
-        self.0.join("yellowey.sqlite3")
+        self.0.join("dayctl.sqlite3")
     }
 }
 

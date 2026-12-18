@@ -14,7 +14,7 @@ type Store<'a> = State<'a, Arc<Database>>;
 pub async fn list_calendars(database: Store<'_>) -> std::result::Result<Vec<Calendar>, IpcError> {
     let result = run(database, repository::list).await;
     if let Err(error) = &result {
-        eprintln!("[yellowey] list_calendars failed ({})", error.code);
+        eprintln!("[dayctl] list_calendars failed ({})", error.code);
     }
     result
 }

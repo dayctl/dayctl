@@ -39,7 +39,7 @@ Server certificates are verified by the operating system, so a private certifica
 
 ### Accounts and discovery
 
-An account is a server address, a user name and a password, preferably an app password. The password is kept in the macOS Keychain under `app.yellowey.calendar:caldav:app-password`; the database holds only the address and user name. If the password cannot be saved, the account is marked for reconnection. Disconnecting removes the password and the cached data and changes nothing on the server.
+An account is a server address, a user name and a password, preferably an app password. The password is kept in the macOS Keychain under `app.dayctl.calendar:caldav:app-password`; the database holds only the address and user name. If the password cannot be saved, the account is marked for reconnection. Disconnecting removes the password and the cached data and changes nothing on the server.
 
 Discovery reads `current-user-principal` from the address, falling back to `/.well-known/caldav`, then `calendar-home-set`, then the collections in it. Only calendar collections that accept `VEVENT` are added. A calendar is writable when the server reports a write privilege and read-only otherwise.
 
@@ -53,7 +53,7 @@ The collection's `sync-token`, or `getctag`, shows whether anything changed. Cha
 
 Resources are fetched with `calendar-multiget` in batches of 50. A batch whose response exceeds 4 MiB is halved, down to single `GET` requests. A calendar may hold 10,000 resources; one synchronization imports at most 50,000 events, and a listing or change report must also fit in 4 MiB.
 
-A resource Yellowey cannot read, display or fit in the limit is reported on the account, keeps the events previously imported from it, and is fetched again on each synchronization.
+A resource dayctl cannot read, display or fit in the limit is reported on the account, keeps the events previously imported from it, and is fetched again on each synchronization.
 
 Each resource is stored as received, apart from XML line-ending normalization. Changes are made to a freshly fetched copy, so attendees, alarms, attachments, time zone definitions and unknown properties are preserved.
 
@@ -67,7 +67,7 @@ A rule change that would leave an edited occurrence outside the new pattern is r
 
 A new series is written with `TZID` and a generated `VTIMEZONE`; a zone whose rules are not the same every year is written with the `TZID` alone. An existing event becomes a series by adding the rule to its resource.
 
-The occurrences of a resource share one ETag. A change made by Yellowey moves the changes queued for its other occurrences to the new ETag; a change made elsewhere turns them into [conflicts](#conflicts).
+The occurrences of a resource share one ETag. A change made by dayctl moves the changes queued for its other occurrences to the new ETag; a change made elsewhere turns them into [conflicts](#conflicts).
 
 ### Changes
 
@@ -83,7 +83,7 @@ The account lifecycle, including recurring events, conflicts, incremental synchr
 
 Connecting an account runs in the accounts module, not in the adapter, because it owns the browser consent flow and callback: Authorization Code with PKCE, random state, the system browser and a short-lived listener on `127.0.0.1`. The resulting access token is handed to the adapter once. Later authentication and refresh happen in the adapter, with refreshes serialized per account.
 
-Credential identities contain account, provider, authority, subject and purpose. Google refresh tokens keep their original Keychain service, `app.yellowey.calendar:google`, keyed by subject, so existing users stay connected. A build with another application identifier uses that identifier instead and does not revoke grants. Other identities get separate namespaces that include the account ID. Reconnecting rejects a different Google identity before replacing credentials.
+Credential identities contain account, provider, authority, subject and purpose. Google refresh tokens use the Keychain service `app.dayctl.calendar:google`, keyed by subject. A build with another application identifier uses that identifier instead and does not revoke grants. Other identities get separate namespaces that include the account ID. Reconnecting rejects a different Google identity before replacing credentials.
 
 Disconnecting holds the lifecycle gate while it checks for pending changes, revokes access, removes the credential and deletes the cached data. It never deletes remote calendars or events.
 
@@ -103,7 +103,7 @@ Imported text is not held to the editor's limits and is never shortened. Titles 
 
 ## Outbox
 
-A local change and its outbox record commit in one transaction. Records use a versioned domain envelope (`StoredMutationV1`) that the adapter translates; records written as raw Google JSON by earlier versions are still replayed. Creation uses a stable event ID and marks the event with a private extended property, `yelloweyCreate`, holding that ID; other properties are untouched.
+A local change and its outbox record commit in one transaction. Records use a versioned domain envelope (`StoredMutationV1`) that the adapter translates; records written as raw Google JSON by earlier versions are still replayed. Creation uses a stable event ID and marks the event with a private extended property, `dayctlCreate`, holding that ID; other properties are untouched.
 
 Changes to one event are sent in the order they were made. A send that succeeds moves changes queued on top of it to the ETag it produced, so editing or deleting while a change is still being sent does not conflict with itself. A later edit also resends a change that previously failed. A creation whose response was lost is reconciled on retry:
 
@@ -139,7 +139,7 @@ This and following events cannot be written atomically. The change is saved in `
 
 Every step reads the current state first, so an interrupted change resumes without a second series or a repeated write. Between the steps Google holds both series. `RDATE` and `EXDATE` values are divided at the split, `COUNT` is reduced by the occurrences left behind and a timed `UNTIL` moves with a new start time. The old series, the replacement and the exceptions are checked again before each write. If someone else changed the old series, the replacement or the later exceptions, or deleted the old series, nothing more is written and the change becomes a conflict. Changes to the replacement's occurrences wait until the split is finished.
 
-Google does not provide a transaction or collection revision covering a series master and its exception resources. A client can add or change an exception between the final exception read and a conditional master update. Yellowey therefore refuses “this and following” changes for Google calendars in this release. New and already queued changes remain visible as conflicts and do not write to Google. Single-occurrence edits and safe whole-series operations remain available. Existing exception checks also refuse a whole-series time or rule change when Google would drop those changes.
+Google does not provide a transaction or collection revision covering a series master and its exception resources. A client can add or change an exception between the final exception read and a conditional master update. dayctl therefore refuses “this and following” changes for Google calendars in this release. New and already queued changes remain visible as conflicts and do not write to Google. Single-occurrence edits and safe whole-series operations remain available. Existing exception checks also refuse a whole-series time or rule change when Google would drop those changes.
 
 ### Showing changes before they are sent
 
@@ -155,7 +155,7 @@ Google allows an event without a summary. It is imported as untitled, which is d
 
 ## Editing permissions
 
-Only calendars with `owner` or `writer` access accept changes. Google also protects some events in those calendars: locked copies, birthdays, events from Gmail, and invitations from another organizer that guests cannot modify. Yellowey reports them as read-only, and the native layer refuses to update them; removing them from the calendar stays possible. Updates use `PATCH`, so Google fields that Yellowey does not manage are kept.
+Only calendars with `owner` or `writer` access accept changes. Google also protects some events in those calendars: locked copies, birthdays, events from Gmail, and invitations from another organizer that guests cannot modify. dayctl reports them as read-only, and the native layer refuses to update them; removing them from the calendar stays possible. Updates use `PATCH`, so Google fields that dayctl does not manage are kept.
 
 ## Failures
 

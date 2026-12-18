@@ -17,7 +17,7 @@ const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const CALLBACK_PATH: &str = "/oauth2/callback";
-pub(super) const KEYCHAIN_SERVICE: &str = "app.yellowey.calendar:google";
+pub(super) const KEYCHAIN_SERVICE: &str = "app.dayctl.calendar:google";
 const MAX_RESPONSE_BYTES: u64 = 65_536;
 const SESSION_LIFETIME: Duration = Duration::from_secs(180);
 const SCOPES: [&str; 4] = [
@@ -233,13 +233,13 @@ fn wait_for_callback(
             .iter()
             .any(|header| header.field.equiv("Host") && header.value.as_str() == expected_host);
         if request.method() != &Method::Get || request_size > 8192 || !host_matches {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         }
         let callback = oauth2::url::Url::parse(&format!("http://127.0.0.1{raw}"))
             .map_err(|_| "Google authorization response was invalid.")?;
         if callback.path() != CALLBACK_PATH || callback.host_str() != Some("127.0.0.1") {
-            respond(request, 404, "Return to Yellowey to finish authorization.");
+            respond(request, 404, "Return to dayctl to finish authorization.");
             continue;
         }
         let mut code = None;
@@ -258,36 +258,36 @@ fn wait_for_callback(
             }
         }
         let Some(state) = state else {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         };
         if duplicate || state != expected_state {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         }
         if let Some(error) = error {
-            respond(request, 200, "Authorization ended. Return to Yellowey.");
+            respond(request, 200, "Authorization ended. Return to dayctl.");
             if error == "access_denied" {
                 return Err("Google authorization was cancelled.");
             }
             return Err("Google authorization was not completed.");
         }
         let Some(code) = code else {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         };
         if code.len() > 4096 || state.len() > 1024 {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         }
         if expected.path() != callback.path() || expected.host_str() != callback.host_str() {
-            respond(request, 400, "Invalid response. Return to Yellowey.");
+            respond(request, 400, "Invalid response. Return to dayctl.");
             continue;
         }
         respond(
             request,
             200,
-            "Authorization complete. You can return to Yellowey.",
+            "Authorization complete. You can return to dayctl.",
         );
         return Ok(code);
     }
@@ -296,7 +296,7 @@ fn wait_for_callback(
 
 fn respond(request: tiny_http::Request, status: u16, text: &'static str) {
     let response = Response::from_string(format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>Yellowey</title><p>{text}</p>"
+        "<!doctype html><meta charset=\"utf-8\"><title>dayctl</title><p>{text}</p>"
     ))
     .with_status_code(status)
     .with_header(

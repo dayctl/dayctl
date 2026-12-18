@@ -24,7 +24,7 @@ const fixture = `# Changelog
 `;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "yellowey-changelog-"));
+  root = mkdtempSync(join(tmpdir(), "dayctl-changelog-"));
 
   writeFileSync(join(root, "CHANGELOG.md"), fixture, "utf8");
 });
@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 it("embeds released entries only as deterministic virtual data", () => {
-  const id = "\0virtual:yellowey-changelog";
+  const id = "\0virtual:dayctl-changelog";
   const source = changelogPlugin(root).load(id);
 
   expect(source).not.toContain("Unreleased test feature.");

@@ -1,4 +1,4 @@
-export const SIDEBAR_STORAGE_KEY = "yellowey.sidebar.v1";
+export const SIDEBAR_STORAGE_KEY = "dayctl.sidebar.v1";
 
 export const SIDEBAR_WIDTH = {
   default: 248,

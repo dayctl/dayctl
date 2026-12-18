@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 
 it("invokes the typed native application information command", async () => {
-  const appInfo = { name: "Yellowey", version: "0.1.0", platform: "macos" as const };
+  const appInfo = { name: "dayctl", version: "0.1.0", platform: "macos" as const };
   vi.mocked(invoke).mockResolvedValue(appInfo);
 
   await expect(getAppInfo()).resolves.toEqual(appInfo);

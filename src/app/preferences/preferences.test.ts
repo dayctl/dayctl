@@ -1,3 +1,4 @@
+import { SIDEBAR_STORAGE_KEY } from "../layouts/sidebarLayout";
 import { FONTS } from "../../design-system/typography/fonts";
 import { DATE_FORMATS } from "../../shared/dateFormat";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -17,7 +18,7 @@ beforeEach(() => localStorage.clear());
 it("uses the current application behavior as defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
     appearance: "system",
-    theme: "yellowey",
+    theme: "default",
     startupView: "last",
     lastView: "month",
     firstDayOfWeek: "monday",
@@ -83,12 +84,12 @@ it("falls back per field for invalid values", () => {
 });
 
 it("defaults the theme when it is missing and falls back when it is invalid", () => {
-  expect(parsePreferences({ version: 1, appearance: "dark" }).theme).toBe("yellowey");
+  expect(parsePreferences({ version: 1, appearance: "dark" }).theme).toBe("default");
 
   for (const theme of ["unknown", 7, null, "", "Nord", { id: "nord" }]) {
     expect(parsePreferences({ version: 1, appearance: "dark", theme })).toMatchObject({
       appearance: "dark",
-      theme: "yellowey",
+      theme: "default",
     });
   }
 
@@ -119,10 +120,10 @@ it("keeps working when storage is unavailable", () => {
 });
 
 it("leaves the sidebar layout key untouched", () => {
-  localStorage.setItem("yellowey.sidebar.v1", '{"width":300}');
+  localStorage.setItem(SIDEBAR_STORAGE_KEY, '{"width":300}');
   savePreferences(DEFAULT_PREFERENCES);
 
-  expect(localStorage.getItem("yellowey.sidebar.v1")).toBe('{"width":300}');
+  expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('{"width":300}');
 });
 
 it("defaults to automatic patch updates for existing preferences", () => {

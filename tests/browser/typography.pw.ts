@@ -8,7 +8,7 @@ for (const font of manifest.fonts) {
     page.on("request", (request) => requested.push(request.url()));
     await page.addInitScript(
       (id) =>
-        localStorage.setItem("yellowey.preferences.v1", JSON.stringify({ version: 1, font: id })),
+        localStorage.setItem("dayctl.preferences.v1", JSON.stringify({ version: 1, font: id })),
       font.id,
     );
     await page.goto("/");

@@ -1,8 +1,8 @@
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const checksumPattern = /^[a-f0-9]{64}$/;
-export const repository = "yllwey/yellowey";
-export const tapRepository = "yllwey/homebrew-tap";
-const dmgName = (version) => `yellowey_${version}_universal.dmg`;
+export const repository = "dayctl/dayctl";
+export const tapRepository = "dayctl/homebrew-tap";
+const dmgName = (version) => `dayctl_${version}_universal.dmg`;
 
 export function parseStableVersion(value) {
   if (typeof value !== "string" || !versionPattern.test(value)) {
@@ -83,23 +83,23 @@ export function validateSha256(value) {
 
 function propertyLine(source, expression, property) {
   const matches = [...source.matchAll(expression)];
-  if (matches.length !== 1) throw new Error(`Unexpected Yellowey cask structure: ${property}.`);
+  if (matches.length !== 1) throw new Error(`Unexpected dayctl cask structure: ${property}.`);
   return matches[0];
 }
 
 export function readCaskVersionAndChecksum(source) {
   if (
     typeof source !== "string" ||
-    [...source.matchAll(/^cask "yellowey" do$/gm)].length !== 1 ||
+    [...source.matchAll(/^cask "dayctl" do$/gm)].length !== 1 ||
     [...source.matchAll(/^\x20{2}auto_updates true$/gm)].length !== 1 ||
-    [...source.matchAll(/^\x20{2}app "yellowey\.app"$/gm)].length !== 1 ||
+    [...source.matchAll(/^\x20{2}app "dayctl\.app"$/gm)].length !== 1 ||
     [
       ...source.matchAll(
-        /^\x20{2}url "https:\/\/github\.com\/yllwey\/yellowey\/releases\/download\/v#\{version\}\/yellowey_#\{version\}_universal\.dmg"$/gm,
+        /^\x20{2}url "https:\/\/github\.com\/dayctl\/dayctl\/releases\/download\/v#\{version\}\/dayctl_#\{version\}_universal\.dmg"$/gm,
       ),
     ].length !== 1
   ) {
-    throw new Error("Unexpected Yellowey cask structure.");
+    throw new Error("Unexpected dayctl cask structure.");
   }
 
   const versionLine = propertyLine(source, /^\x20{2}version "([^"]+)"$/gm, "version");
@@ -136,6 +136,29 @@ export function parseAssetDigest(asset) {
   const match = /^sha256:([a-f0-9]{64})$/.exec(asset.digest);
   if (!match) throw new Error("Release asset has a malformed digest.");
   return match[1];
+}
+
+export function newCask(version, checksum) {
+  return `cask "dayctl" do
+  version "${parseStableVersion(version)}"
+  sha256 "${validateSha256(checksum)}"
+
+  url "https://github.com/${repository}/releases/download/v#{version}/dayctl_#{version}_universal.dmg"
+  name "dayctl"
+  desc "Keyboard-first calendar and personal productivity workspace"
+  homepage "https://github.com/${repository}"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  auto_updates true
+  depends_on :macos
+
+  app "dayctl.app"
+end
+`;
 }
 
 const changedLine = /^\x20{2}(version|sha256) "/;

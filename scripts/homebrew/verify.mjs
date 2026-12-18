@@ -29,7 +29,7 @@ export async function verifyRemoteCask(tag, token) {
   if (!digest) throw new Error("GitHub published no digest for the DMG; compare manually.");
   const source = await (
     await get(
-      `https://api.github.com/repos/${tapRepository}/contents/Casks/yellowey.rb?ref=main`,
+      `https://api.github.com/repos/${tapRepository}/contents/Casks/dayctl.rb?ref=main`,
       token,
       "application/vnd.github.raw+json",
     )

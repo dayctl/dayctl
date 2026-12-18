@@ -77,10 +77,10 @@ export async function hooks(root, action) {
       );
     if (current.code !== 0)
       await git(root, ["config", "--local", "core.hooksPath", ".githooks"], true);
-    console.log("Yellowey hooks installed.");
+    console.log("dayctl hooks installed.");
   } else if (action === "uninstall") {
     if (current.stdout.trim() === ".githooks")
       await git(root, ["config", "--local", "--unset", "core.hooksPath"], true);
-    console.log("Yellowey hooks removed.");
+    console.log("dayctl hooks removed.");
   } else throw new Error("Usage: ./deploy hooks install|uninstall");
 }

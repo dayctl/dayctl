@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "B41793837789F80F244AB96C"
-               BuildableName = "yellowey.app"
-               BlueprintName = "yellowey_iOS"
-               ReferencedContainer = "container:yellowey.xcodeproj">
+               BuildableName = "dayctl.app"
+               BlueprintName = "dayctl_iOS"
+               ReferencedContainer = "container:dayctl.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,9 +32,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "B41793837789F80F244AB96C"
-            BuildableName = "yellowey.app"
-            BlueprintName = "yellowey_iOS"
-            ReferencedContainer = "container:yellowey.xcodeproj">
+            BuildableName = "dayctl.app"
+            BlueprintName = "dayctl_iOS"
+            ReferencedContainer = "container:dayctl.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <EnvironmentVariables>
@@ -67,9 +67,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "B41793837789F80F244AB96C"
-            BuildableName = "yellowey.app"
-            BlueprintName = "yellowey_iOS"
-            ReferencedContainer = "container:yellowey.xcodeproj">
+            BuildableName = "dayctl.app"
+            BlueprintName = "dayctl_iOS"
+            ReferencedContainer = "container:dayctl.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <EnvironmentVariables>
@@ -96,9 +96,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "B41793837789F80F244AB96C"
-            BuildableName = "yellowey.app"
-            BlueprintName = "yellowey_iOS"
-            ReferencedContainer = "container:yellowey.xcodeproj">
+            BuildableName = "dayctl.app"
+            BlueprintName = "dayctl_iOS"
+            ReferencedContainer = "container:dayctl.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <EnvironmentVariables>

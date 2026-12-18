@@ -289,9 +289,9 @@ impl SyncScheduler {
                 .resolve_conflict(conflict_id, revision, resolution)
         })?;
         if result.changed {
-            let _ = self.app.emit("yellowey://calendar-data-changed", ());
+            let _ = self.app.emit("dayctl://calendar-data-changed", ());
         }
-        let _ = self.app.emit("yellowey://sync-status-changed", ());
+        let _ = self.app.emit("dayctl://sync-status-changed", ());
         Ok(result)
     }
 
@@ -311,8 +311,8 @@ impl SyncScheduler {
     }
 
     pub fn notify_calendar_data_changed(&self) {
-        let _ = self.app.emit("yellowey://calendar-data-changed", ());
-        let _ = self.app.emit("yellowey://sync-status-changed", ());
+        let _ = self.app.emit("dayctl://calendar-data-changed", ());
+        let _ = self.app.emit("dayctl://sync-status-changed", ());
     }
 
     pub fn schedule_calendar(self: &Arc<Self>, calendar_id: String) {
@@ -394,9 +394,9 @@ impl SyncScheduler {
         let report = match result {
             Ok(report) => report,
             Err(error) => {
-                let status_delivered = self.app.emit("yellowey://sync-status-changed", ()).is_ok();
+                let status_delivered = self.app.emit("dayctl://sync-status-changed", ()).is_ok();
                 eprintln!(
-                    "[yellowey] sync trigger={} outcome=failed code={} duration_ms={} status_notification_delivered={}",
+                    "[dayctl] sync trigger={} outcome=failed code={} duration_ms={} status_notification_delivered={}",
                     trigger.name(),
                     IpcError::from(&error).code,
                     started.elapsed().as_millis(),
@@ -417,15 +417,13 @@ impl SyncScheduler {
                 .unwrap_or_else(|error| error.into_inner()) = Some(Instant::now());
         }
         let delivered = if report.changed {
-            self.app
-                .emit("yellowey://calendar-data-changed", ())
-                .is_ok()
+            self.app.emit("dayctl://calendar-data-changed", ()).is_ok()
         } else {
             false
         };
-        let status_delivered = self.app.emit("yellowey://sync-status-changed", ()).is_ok();
+        let status_delivered = self.app.emit("dayctl://sync-status-changed", ()).is_ok();
         eprintln!(
-            "[yellowey] sync trigger={} outcome={:?} accounts={} calendars={} duration_ms={} inserted={} updated={} deleted={} full={} incremental={} sqlite_committed={} failures=[{}] data_notification_delivered={} status_notification_delivered={}",
+            "[dayctl] sync trigger={} outcome={:?} accounts={} calendars={} duration_ms={} inserted={} updated={} deleted={} full={} incremental={} sqlite_committed={} failures=[{}] data_notification_delivered={} status_notification_delivered={}",
             trigger.name(),
             report.outcome,
             report.accounts_processed,

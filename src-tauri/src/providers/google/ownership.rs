@@ -4,7 +4,7 @@ use crate::providers::{ProviderError, SyncReason};
 
 use super::GoogleEvent;
 
-const OWNER: &str = "yelloweyCreate";
+const OWNER: &str = "dayctlCreate";
 
 pub(in crate::providers) fn mark_owned(body: &mut Value, id: &str) {
     body["extendedProperties"]["private"][OWNER] = id.into();

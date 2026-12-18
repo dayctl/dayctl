@@ -28,7 +28,7 @@ pub fn is_action(id: &str) -> bool {
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let about = AboutMetadataBuilder::new()
-        .name(Some("Yellowey Calendar"))
+        .name(Some("dayctl"))
         .version(Some(env!("CARGO_PKG_VERSION")))
         .build();
 
@@ -45,17 +45,17 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let repository = MenuItemBuilder::with_id(REPOSITORY_ITEM, "GitHub Repository").build(app)?;
     let check_updates =
         MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(app)?;
-    let quit = MenuItemBuilder::with_id(QUIT_ITEM, "Quit Yellowey")
+    let quit = MenuItemBuilder::with_id(QUIT_ITEM, "Quit dayctl")
         .accelerator("CmdOrCtrl+Q")
         .build(app)?;
 
-    let application = SubmenuBuilder::new(app, "Yellowey")
-        .about_with_text("About Yellowey Calendar", Some(about))
+    let application = SubmenuBuilder::new(app, "dayctl")
+        .about_with_text("About dayctl", Some(about))
         .separator()
         .item(&check_updates)
         .item(&settings)
         .separator()
-        .hide_with_text("Hide Yellowey")
+        .hide_with_text("Hide dayctl")
         .hide_others()
         .show_all()
         .separator()

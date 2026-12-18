@@ -4,7 +4,7 @@ export function readVersionMetadata(files) {
   const cargoVersion = /^version\s*=\s*"([^"]+)"/m.exec(files["src-tauri/Cargo.toml"])?.[1];
   const cargoLockPackage = files["src-tauri/Cargo.lock"]
     .split(/(?=\[\[package\]\])/)
-    .find((block) => /^name = "yellowey"$/m.test(block));
+    .find((block) => /^name = "dayctl"$/m.test(block));
   const cargoLockVersion = /^version = "([^"]+)"/m.exec(cargoLockPackage ?? "")?.[1];
   const iosProject = /^\s*CFBundleShortVersionString:\s*(\S+)/m.exec(
     files["src-tauri/gen/apple/project.yml"],
@@ -13,10 +13,10 @@ export function readVersionMetadata(files) {
     files["src-tauri/gen/apple/project.yml"],
   )?.[1];
   const iosPlist = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/.exec(
-    files["src-tauri/gen/apple/yellowey_iOS/Info.plist"],
+    files["src-tauri/gen/apple/dayctl_iOS/Info.plist"],
   )?.[1];
   const iosPlistBuild = /<key>CFBundleVersion<\/key>\s*<string>([^<]+)<\/string>/.exec(
-    files["src-tauri/gen/apple/yellowey_iOS/Info.plist"],
+    files["src-tauri/gen/apple/dayctl_iOS/Info.plist"],
   )?.[1];
   const versions = {
     "package.json": packageVersion,
