@@ -53,4 +53,21 @@ describe("Homebrew workflows", () => {
     expect(verify).not.toMatch(/HOMEBREW_TAP_TOKEN|contents: write/);
     expect(verify).not.toMatch(/xattr|quarantine/);
   });
+
+  it("verifies the cask of the published release, never a stale or unnamed one", () => {
+    expect(publish).toContain(
+      "run-name: Homebrew cask ${{ github.event.release.tag_name || inputs.tag }}",
+    );
+    expect(verify).toContain("workflow_run.display_title");
+    expect(verify).toContain("Published run does not name a stable release tag.");
+    const wait = verify.indexOf('[ "$served" = "$EXPECTED_VERSION" ]');
+    const audit = verify.indexOf("brew audit --cask");
+
+    expect(wait).toBeGreaterThan(0);
+    expect(audit).toBeGreaterThan(wait);
+    expect(verify.slice(wait, audit)).toContain("break");
+    expect(verify.slice(wait, audit)).toContain("exit 1");
+    expect(verify).toContain('[ -n "$served" ]');
+    expect(verify).toContain("pull --ff-only");
+  });
 });

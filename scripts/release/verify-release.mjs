@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { lstat, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { appendFile, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { assertMacOSUpdaterPlatforms, assertReleaseMetadata } from "./updaterMetadata.mjs";
+import { verifyUpdaterSignature } from "./updaterSignature.mjs";
+import { verifyBundle } from "../ci/artifacts.mjs";
 import { validateLicenseArchiveListing, validateLicenseArchiveTypes } from "./licenseArchive.mjs";
 import { validateResourceDirectory } from "../licenses/resources.mjs";
 
@@ -66,7 +69,8 @@ function requireAsset(release, name) {
     asset.id <= 0 ||
     asset.state !== "uploaded" ||
     !Number.isSafeInteger(asset.size) ||
-    asset.size <= 0
+    asset.size <= 0 ||
+    !/^sha256:[0-9a-f]{64}$/.test(asset.digest ?? "")
   ) {
     throw new Error(`Draft release is missing a valid asset: ${name}`);
   }
@@ -81,9 +85,11 @@ async function downloadAsset(asset, directory, filename) {
   let bytes = 0;
   const response = await request(`/releases/assets/${asset.id}`, "application/octet-stream");
   if (!response.body) throw new Error("Release asset download had no body.");
+  const hash = createHash("sha256");
   const meter = new Transform({
     transform(chunk, encoding, callback) {
       bytes += chunk.length;
+      hash.update(chunk);
       if (bytes > asset.size) {
         callback(new Error("Release asset exceeds published size."));
         return;
@@ -97,13 +103,22 @@ async function downloadAsset(asset, directory, filename) {
     createWriteStream(destination, { flags: "wx" }),
   );
   if (bytes !== asset.size) throw new Error("Release asset size does not match metadata.");
+  const digest = `sha256:${hash.digest("hex")}`;
+  if (digest !== asset.digest) throw new Error(`Release asset digest mismatch: ${asset.name}`);
+  console.log(`Verified ${asset.name}: ${asset.size} bytes, ${digest}`);
   return destination;
 }
 
-async function verifyUpdaterLicenseResources(asset) {
+async function verifyUpdaterArchive(asset, signature) {
   const directory = await mkdtemp(join(tmpdir(), "dayctl-release-verify-"));
   try {
     const archive = await downloadAsset(asset, directory, "updater.tar.gz");
+    const config = JSON.parse(await readFile("src-tauri/tauri.macos.conf.json", "utf8"));
+    verifyUpdaterSignature({
+      archive: await readFile(archive),
+      signature,
+      publicKey: config.plugins.updater.pubkey,
+    });
     const listing = execFileSync("tar", ["-tzf", archive], {
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024,
@@ -119,7 +134,7 @@ async function verifyUpdaterLicenseResources(asset) {
   }
 }
 
-async function verifyDmgLicenseResources(asset) {
+async function verifyDmg(asset) {
   const directory = await mkdtemp(join(tmpdir(), "dayctl-dmg-verify-"));
   const mount = join(directory, "mount");
   let mounted = false;
@@ -132,6 +147,7 @@ async function verifyDmgLicenseResources(asset) {
     const app = join(mount, "dayctl.app");
     if (!(await lstat(app)).isDirectory()) throw new Error("Release DMG is missing dayctl.app.");
     await validateResourceDirectory(join(app, "Contents/Resources/licenses"));
+    return await verifyBundle(app, EXPECTED_VERSION);
   } finally {
     try {
       if (mounted) execFileSync("hdiutil", ["detach", mount, "-quiet"]);
@@ -191,8 +207,8 @@ const signature = await signatureResponse.text();
 const archiveAsset = requireAsset(release, archiveName);
 const dmgAsset = requireAsset(release, `dayctl_${EXPECTED_VERSION}_universal.dmg`);
 
-await verifyUpdaterLicenseResources(archiveAsset);
-await verifyDmgLicenseResources(dmgAsset);
+await verifyUpdaterArchive(archiveAsset, signature);
+const architectures = await verifyDmg(dmgAsset);
 
 assertMacOSUpdaterPlatforms({
   metadata,
@@ -204,4 +220,7 @@ assertMacOSUpdaterPlatforms({
   apiUrl: GITHUB_API_URL,
 });
 
-console.log(`Verified draft release ${RELEASE_TAG} (${releaseId}), assets and updater notes.`);
+const summary = `Verified draft release ${RELEASE_TAG} (${releaseId}): ${architectures}, updater signature, code signature, licenses.`;
+console.log(summary);
+if (process.env.GITHUB_STEP_SUMMARY)
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);

@@ -30,20 +30,46 @@ jobs:
         id: expected
         env:
           INPUT_TAG: ${{ inputs.tag }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
         run: |
-          tag="${INPUT_TAG:-$RUN_BRANCH}"
+          tag="${INPUT_TAG:-${RUN_TITLE#Homebrew cask }}"
           if [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            echo "Published run does not name a stable release tag." >&2
+            exit 1
           else
             echo "version=" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Tap and audit
         timeout-minutes: 8
+        env:
+          EXPECTED_VERSION: ${{ steps.expected.outputs.version }}
         run: |
           brew tap dayctl/tap
-          brew trust --cask dayctl/tap/dayctl
+
+          served=""
+          for attempt in 1 2 3 4 5 6 7; do
+            if brew trust --cask dayctl/tap/dayctl &&
+              served="$(brew info --cask --json=v2 dayctl/tap/dayctl |
+                ruby -rjson -e 'puts JSON.parse(STDIN.read)["casks"][0]["version"]')"; then
+              if [ -n "$served" ] &&
+                { [ -z "$EXPECTED_VERSION" ] || [ "$served" = "$EXPECTED_VERSION" ]; }; then
+                break
+              fi
+            fi
+
+            if [ "$attempt" -eq 7 ]; then
+              echo "Expected cask version is not available." >&2
+              exit 1
+            fi
+
+            echo "Tap serves ${served:-nothing}; waiting for $EXPECTED_VERSION"
+            sleep 15
+            git -C "$(brew --repository dayctl/tap)" pull --ff-only --quiet
+          done
+
           brew audit --cask --strict dayctl/tap/dayctl
 
       - name: Fetch artifact and verify checksum

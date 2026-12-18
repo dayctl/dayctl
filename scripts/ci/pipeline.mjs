@@ -129,6 +129,7 @@ export async function executePipeline(root, profile = "checks", env = process.en
     await writeFile(
       override,
       JSON.stringify({
+        build: { beforeBuildCommand: null },
         bundle: { createUpdaterArtifacts: false, macOS: { signingIdentity: "-" } },
       }),
     );

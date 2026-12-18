@@ -1,0 +1,38 @@
+name: Set up Rust caches and license tools
+description: Restores the Cargo registry and pinned license tools, and installs whatever is missing.
+
+outputs:
+  fingerprint:
+    description: Toolchain fingerprint for dependent cache keys.
+    value: ${{ steps.toolchain.outputs.fingerprint }}
+
+runs:
+  using: composite
+  steps:
+    - name: Fingerprint the toolchain
+      id: toolchain
+      shell: bash
+      run: node scripts/ci/cli.mjs cache-key >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: cargo-registry-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+        restore-keys: cargo-registry-${{ runner.os }}-
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/bin/cargo-deny
+          ~/.cargo/bin/cargo-about
+          ~/.cargo/dayctl-tools.json
+        key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}
+
+    - name: Install pinned license tools
+      shell: bash
+      run: |
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        node scripts/ci/cli.mjs tools

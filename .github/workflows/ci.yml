@@ -74,26 +74,8 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Fingerprint the toolchain
+      - uses: ./.github/actions/rust
         id: toolchain
-        run: node scripts/ci/cli.mjs cache-key >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-          key: cargo-registry-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: cargo-registry-${{ runner.os }}-
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/bin/cargo-deny
-            ~/.cargo/bin/cargo-about
-            ~/.cargo/dayctl-tools.json
-          key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}
 
       - name: Restore compiled dependencies
         id: target
@@ -102,11 +84,6 @@ jobs:
           path: src-tauri/target
           key: rust-target-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: rust-target-${{ steps.toolchain.outputs.fingerprint }}-
-
-      - name: Install pinned license tools
-        run: |
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          node scripts/ci/cli.mjs tools
 
       - run: node scripts/ci/cli.mjs pipeline checks rust
 

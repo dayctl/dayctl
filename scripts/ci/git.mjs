@@ -29,6 +29,7 @@ export async function pipelineIdentity(root, sha = null) {
     ".github/workflows/release.yml",
     ".github/workflows/homebrew.yml",
     ".github/actions/setup/action.yml",
+    ".github/actions/rust/action.yml",
     "scripts/ci/cli.mjs",
     "scripts/ci/pipeline.mjs",
     "scripts/ci/migrations.mjs",
@@ -60,6 +61,8 @@ export async function pipelineIdentity(root, sha = null) {
     "scripts/licenses/check.mjs",
     "scripts/release/prepare.mjs",
     "scripts/release/validate-release.mjs",
+    "scripts/release/verify-release.mjs",
+    "scripts/release/updaterSignature.mjs",
   ];
   const hash = createHash("sha256");
   for (const file of files) {

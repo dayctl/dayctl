@@ -88,6 +88,7 @@ async function validate(root, profile, target, cache) {
         writeFile(
           config,
           JSON.stringify({
+            build: { beforeBuildCommand: null },
             bundle: { createUpdaterArtifacts: false, macOS: { signingIdentity: "-" } },
           }),
         ),

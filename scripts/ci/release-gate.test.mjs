@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const gh = { code: 0, stdout: "", stderr: "" };
+vi.mock("./process.mjs", () => ({
+  run: async (command, args) =>
+    command === "git"
+      ? { code: 0, stdout: "https://github.com/dayctl/dayctl.git\n", stderr: "" }
+      : ((gh.args = args), { ...gh }),
+}));
+
+const { remoteCiStatus, requireRemoteCi, requireUnpublishedRelease } =
+  await import("./release.mjs");
+const sha = "a".repeat(40);
+const ciRun = (overrides = {}) => ({
+  head_sha: sha,
+  event: "push",
+  head_branch: "main",
+  run_number: 1,
+  status: "completed",
+  conclusion: "success",
+  ...overrides,
+});
+const respond = (...runs) =>
+  Object.assign(gh, { code: 0, stdout: JSON.stringify({ workflow_runs: runs }) });
+
+beforeEach(() => Object.assign(gh, { code: 0, stdout: "", stderr: "" }));
+
+describe("release CI gate", () => {
+  it("accepts only a completed successful main push run of the exact commit", async () => {
+    respond(ciRun());
+    await expect(requireRemoteCi("/repo", sha)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["another commit", { head_sha: "b".repeat(40) }],
+    ["a pull request run", { event: "pull_request" }],
+    ["a run of another branch", { head_branch: "feature" }],
+    ["a failed run", { conclusion: "failure" }],
+    ["a cancelled run", { conclusion: "cancelled" }],
+    ["a skipped run", { conclusion: "skipped" }],
+    ["a pending run", { status: "in_progress", conclusion: null }],
+  ])("rejects %s", async (_, overrides) => {
+    respond(ciRun(overrides));
+    await expect(requireRemoteCi("/repo", sha)).rejects.toThrow();
+  });
+
+  it("judges by the newest run, so a stale success cannot hide a later failure", async () => {
+    respond(ciRun({ run_number: 1 }), ciRun({ run_number: 2, conclusion: "failure" }));
+    await expect(requireRemoteCi("/repo", sha)).rejects.toThrow("failure");
+  });
+
+  it("fails closed without runs, on API errors and on unreadable responses", async () => {
+    respond();
+    expect((await remoteCiStatus("/repo", sha, true)).state).toBe("unknown");
+    Object.assign(gh, { code: 1 });
+    expect((await remoteCiStatus("/repo", sha, true)).state).toBe("unknown");
+    Object.assign(gh, { code: 0, stdout: "{" });
+    expect((await remoteCiStatus("/repo", sha, true)).state).toBe("unknown");
+  });
+
+  it("queries only the CI workflow for the exact commit", async () => {
+    respond(ciRun());
+    await remoteCiStatus("/repo", sha, true);
+    expect(gh.args.at(-1)).toContain(`/actions/workflows/ci.yml/runs?head_sha=${sha}`);
+  });
+});
+
+describe("release publication guard", () => {
+  it("allows an unpublished tag only on a definite not-found answer", async () => {
+    Object.assign(gh, { code: 1, stderr: "gh: Not Found (HTTP 404)" });
+    await expect(requireUnpublishedRelease("/repo", "v1.2.3")).resolves.toBeUndefined();
+  });
+
+  it("refuses an existing release and an unavailable API", async () => {
+    Object.assign(gh, { code: 0, stdout: "{}" });
+    await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("immutable");
+    Object.assign(gh, { code: 1, stderr: "HTTP 502" });
+    await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("unavailable");
+  });
+});
