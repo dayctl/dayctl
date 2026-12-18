@@ -19,10 +19,53 @@ Recommended repository settings (not verified by this document): require pull re
 3. Commit the prepared metadata and merge it through the normal pull request flow.
 4. After the exact `main` commit passes CI, optionally run `./deploy build` and inspect the local app and DMG.
 5. On clean `main`, run `./deploy release tag`. It verifies the version files, notes, local validation, exact-commit CI and tag absence, then asks before it creates and pushes the annotated tag.
-6. The release workflow validates the tag against `main` and its CI run, verifies the signing configuration, repeats the release checks, and builds the universal release into a GitHub draft.
+6. The release workflow validates the tag and exact-commit CI on Linux, then builds the signed universal release once on macOS into a GitHub draft and verifies the uploaded files.
 7. Review the DMG, updater archive and signature, `latest.json`, notes and release identity. Publish the draft manually. Publishing starts the Homebrew workflow.
 
-A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, skipped, cancelled, inaccessible or unrelated runs do not count.
+A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, skipped, cancelled, inaccessible or unrelated runs do not count. The aggregate `checks` job fails unless every required job succeeded, so a skipped job fails the run.
+
+## Release workflow
+
+```text
+tag push ─► validate (Linux, no secrets in build steps)
+              tag format, 6-file version agreement, changelog notes,
+              tag = triggering commit and in main history, migration history,
+              exact-commit CI success, tag not yet published, signing config present
+          ─► signed-draft (one macOS job)
+              restore pnpm store, Cargo registry and pinned license tools
+              pnpm build + licenses:generate   (no secrets)
+              tauri build, universal, signed once, upload draft   (secrets)
+              verify the uploaded draft bytes
+          ─► manual publication ─► Homebrew cask (Linux) ─► Homebrew verify (macOS)
+```
+
+The release does not repeat the Vitest, Rust, license-policy or WebKit suites. They ran on the exact commit in `main` CI, and `require-ci.mjs` refuses the release unless that run succeeded. `./deploy build` stays the independent local release-equivalent check, and `./deploy release tag` still requires its record.
+
+### Trust model
+
+- The `validate` job holds no build tooling. The macOS job exposes signing secrets only to the Tauri step. Dependency installation, caching, the frontend build and license generation run before it, with no secrets in the environment, and Tauri skips its own `beforeBuildCommand` so no Node tooling runs with them.
+- Caches are keyed by lockfile or toolchain fingerprint. Caches written by pull requests are invisible to `main` and tags. Compiled output (`target/`) is never restored for a release, so the signed binary comes from a clean compile of locked sources. Cached license tools are reused only when their recorded SHA-256 matches. That detects corruption, not a hostile cache writer, because the record lives in the same cache; the pinned tools run before any secret is present, and a mismatch reinstalls the pinned versions.
+- Tag, version and notes are validated in `validate` and again in the build job before the draft is created.
+
+### Draft verification
+
+`verify-release.mjs` downloads the updater archive and DMG once each and fails the job unless all of this holds:
+
+- Four expected assets exist exactly once, are `uploaded`, have non-zero sizes and a GitHub SHA-256 digest; downloaded bytes match both.
+- `latest.json` has the tag's version and notes, canonical asset URLs for both macOS architectures and the same signature as the `.sig` asset.
+- The Ed25519 updater signature, including its trusted comment, verifies the archive bytes against the public key embedded in `tauri.macos.conf.json` (`node:crypto` only; no signing key is involved).
+- The archive has the license resources. The DMG mounts and its `dayctl.app` has identifier `app.dayctl.calendar`, the tagged version, executable `dayctl`, arm64 and x86_64, passes `codesign --verify --deep --strict` and has the license resources.
+
+A failed check fails the workflow, and the draft stays unpublished. Rerun only when the tagged commit contains the fix; otherwise release a new patch version.
+
+### Timings
+
+The `signed-draft` job writes a step summary with queue and step durations. For earlier runs: `gh run view <id> --json jobs`. Release timings are measured only by a real release; nothing else exercises the macOS runner configuration and signing secrets.
+
+### Not repeated, and limits
+
+- Not repeated in the release: lint, formatting, TypeScript, Vitest, Rust fmt/clippy/tests, license policy and WebKit tests (covered by exact-commit CI); a second unsigned universal build; a second Vite build.
+- Limits: the Ed25519 check proves the archive matches the key, not that the key is the one clients trust beyond the embedded public key; Developer ID signing and notarization are not provided; a runner or GitHub API outage fails the release closed and needs a rerun.
 
 Release tags are immutable. Never move, delete or overwrite one. If a tagged commit cannot produce a good build, fix `main` and release a new patch version. Rerun a failed workflow only when the tagged commit already contains the fix. Inspect remote state before acting:
 
@@ -100,7 +143,9 @@ Add `--apply` to edit the local checkout, review `git diff`, then commit and pus
 
 ## First Homebrew release
 
-A tap without `Casks/dayctl.rb` gets one from the first published release, with the SHA-256 of the downloaded DMG. The `dayctl/homebrew-tap` repository must exist and `HOMEBREW_TAP_TOKEN` must be able to push to it.
+A tap without `Casks/dayctl.rb` (for example one holding only `README.md`) gets one from the first published release, with the SHA-256 of the downloaded DMG. The `dayctl/homebrew-tap` repository must exist and `HOMEBREW_TAP_TOKEN` must be able to push to it.
+
+`homebrew-verify.yml` reads the release tag from the publication run's title, waits up to a minute for the tap to serve that version, and only then audits, fetches and installs. A run that names no stable tag fails.
 
 ## Production database check
 

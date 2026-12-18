@@ -96,16 +96,9 @@ describe("workflows", () => {
       ".github/workflows/ci.yml",
       ".github/workflows/release.yml",
       ".github/actions/setup/action.yml",
+      ".github/actions/rust/action.yml",
     ])
       for (const [, action] of (await read(file)).matchAll(/uses: (\S+)/g))
         expect(action).toMatch(/^(\.\/|[\w./-]+@[0-9a-f]{40}$)/);
-  });
-
-  it("validates releases in full without restoring any CI cache", async () => {
-    const release = await read(".github/workflows/release.yml");
-    expect(release).toContain("run: ./deploy build");
-    expect(release).toContain("require-ci.mjs");
-    expect(release).not.toContain("actions/cache");
-    expect(release).not.toContain("./.github/actions/setup");
   });
 });

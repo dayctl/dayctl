@@ -37,7 +37,10 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   const version = JSON.parse(
     await (await import("node:fs/promises")).readFile(path.join(root, "package.json"), "utf8"),
   ).version;
-  await run("node", ["scripts/release/validate-release.mjs", `v${version}`], { cwd: root });
+  const notes = await run("node", ["scripts/release/validate-release.mjs", `v${version}`], {
+    cwd: root,
+  });
+  if (notes.code !== 0) throw new Error("Release metadata validation failed.");
   await runMigrationHistoryCheck(root, { release: `v${version}` });
   const [recordFiles, identity] = await Promise.all([
     recordsFor(state.sha),

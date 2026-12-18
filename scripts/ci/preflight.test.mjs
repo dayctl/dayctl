@@ -21,6 +21,7 @@ const identityFiles = [
   ".github/workflows/release.yml",
   ".github/workflows/homebrew.yml",
   ".github/actions/setup/action.yml",
+  ".github/actions/rust/action.yml",
   "scripts/ci/cache.mjs",
   "scripts/ci/tools.mjs",
   "scripts/ci/aggregate.mjs",
@@ -52,6 +53,8 @@ const identityFiles = [
   "scripts/licenses/check.mjs",
   "scripts/release/prepare.mjs",
   "scripts/release/validate-release.mjs",
+  "scripts/release/verify-release.mjs",
+  "scripts/release/updaterSignature.mjs",
 ];
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), "dayctl-ci-test-"));

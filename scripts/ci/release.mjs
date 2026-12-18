@@ -42,12 +42,29 @@ export async function requireRemoteCi(root, sha) {
   if (result.state !== "success") throw new Error(result.message);
 }
 
-export async function remoteCiStatus(root, sha, release = false) {
+async function githubRepository(root) {
   const remote = await git(root, ["remote", "get-url", "origin"]).catch(() => "");
-  const match = /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(remote);
-  if (!match)
+  return /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(remote)?.[1];
+}
+
+export async function requireUnpublishedRelease(root, tag) {
+  const repository = await githubRepository(root);
+  if (!repository) throw new Error("Release verification requires a GitHub origin.");
+  const result = await run("gh", ["api", `repos/${repository}/releases/tags/${tag}`], {
+    cwd: root,
+    inherit: false,
+  });
+  if (result.code === 0)
+    throw new Error(`Release ${tag} is already published; published releases are immutable.`);
+  if (!/HTTP 404/.test(result.stderr))
+    throw new Error("GitHub release status unavailable; refusing to build.");
+}
+
+export async function remoteCiStatus(root, sha, release = false) {
+  const repository = await githubRepository(root);
+  if (!repository)
     return { state: "unknown", message: "Remote CI verification requires a GitHub origin." };
-  const endpoint = `repos/${match[1]}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`;
+  const endpoint = `repos/${repository}/actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`;
   const result = await run("gh", ["api", endpoint], { cwd: root, inherit: false });
   if (result.code !== 0)
     return {

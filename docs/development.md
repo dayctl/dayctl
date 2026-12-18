@@ -189,7 +189,9 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 | `webkit`     | macOS  | Browser tests, in two shards                                                    |
 | `checks`     | Linux  | Fails unless every job above succeeded. This is the required `CI / checks` name |
 
-CI caches the pnpm store, the Cargo registry, the license tools, the browser and `src-tauri/target`. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request, and the release workflow restores none.
+CI caches the pnpm store, the Cargo registry, the license tools, the browser and `src-tauri/target`. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
+
+`./deploy build` runs the shared checks once, then builds the unsigned universal app with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
 
 Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
