@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.5
+
 - **Added:** Standard and Vim keymaps with customizable shortcuts.
 - **Added:** Calendar renaming and event moves between supported calendars.
 - **Added:** Setting to move or resize a single repeating event without being asked.
