@@ -25,7 +25,7 @@ pub(super) use conflict_actions::remote_matches;
 use errors::{provider_error, pull_failure};
 pub(crate) use model::empty_report;
 pub use model::{ConflictResolutionResult, SyncOutcome, SyncReport, SyncStatus};
-use reconciliation::applied;
+use reconciliation::{applied, rebase};
 use remote::provider_event_to_remote;
 
 const MAX_PAGES: usize = 1000;

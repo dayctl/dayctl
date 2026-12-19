@@ -203,6 +203,18 @@ pub trait CalendarProvider: Send + Sync {
         &self,
         credential: &mut ProviderCredential,
     ) -> Result<Vec<ProviderCalendar>, ProviderError>;
+    fn move_event(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+        _event_id: &str,
+        _destination_calendar_id: &str,
+    ) -> Result<ProviderEvent, ProviderError> {
+        Err(ProviderError::new(
+            ProviderErrorKind::Unavailable,
+            SyncReason::Unavailable,
+        ))
+    }
     fn rename_calendar(
         &self,
         _credential: &mut ProviderCredential,

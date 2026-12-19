@@ -3,8 +3,8 @@ use uuid::Uuid;
 
 use super::model::{ConflictRecord, ConflictResolution};
 use super::queue::{
-    delete_pending, has_occurrence_changes, queue_local, queue_resolution, requeue_series,
-    series_change,
+    delete_pending, has_move, has_occurrence_changes, queue_local, queue_resolution,
+    requeue_series, series_change,
 };
 use super::recurrence::{self, queued_recurrence};
 use crate::database::{Error, Result};
@@ -70,7 +70,8 @@ pub(crate) fn apply(
     }
 
     if matches!(resolution, ConflictResolution::KeepBoth)
-        && (series.is_some()
+        && (has_move(&transaction, record)?
+            || series.is_some()
             || recurrence.is_some()
             || has_occurrence_changes(&transaction, record)?)
     {

@@ -1,9 +1,9 @@
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 use super::model::{
     ConflictDetails, ConflictEvent, ConflictKind, ConflictRecord, ConflictState, ConflictSummary,
 };
-use super::queue::{has_occurrence_changes, series_change};
+use super::queue::{has_move, has_occurrence_changes, series_change};
 use super::recurrence::{self, queued_recurrence};
 use crate::database::{Error, Result};
 use crate::providers::ProviderResolver;
@@ -53,6 +53,18 @@ pub(super) fn details(
         .is_some_and(|series| series.scope == crate::providers::SeriesScope::Following);
     let recurrence = queued_recurrence(connection, &record)?;
     let copy_would_drop_occurrences = has_occurrence_changes(connection, &record)?;
+    let move_mutation = has_move(connection, &record)?;
+    let move_destination = connection
+        .query_row(
+            "SELECT c.name FROM sync_outbox o JOIN calendars c
+             ON c.id = json_extract(o.mutation, '$.mutation.destination_calendar_id')
+             WHERE o.account_id = ?1 AND o.event_id = ?2
+             AND json_extract(o.mutation, '$.mutation.kind') = 'move'
+             ORDER BY o.created_at LIMIT 1",
+            rusqlite::params![record.account_id, record.event_id],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
     let recreates = remote_deleted
         && !local.deleted
         && (series.as_ref().is_some_and(|series| !series.partly_applied)
@@ -109,12 +121,14 @@ pub(super) fn details(
             "connected" | "offline" | "attention"
         ) && remote_revision_known,
         can_keep_both: writable
+            && !move_mutation
             && series.is_none()
             && recurrence.is_none()
             && !copy_would_drop_occurrences
             && !local.deleted
             && !remote_deleted
             && remote_revision_known,
+        move_destination,
         series_scope: series.as_ref().map(|series| series.scope),
         partly_applied: series.as_ref().is_some_and(|series| series.partly_applied),
     })

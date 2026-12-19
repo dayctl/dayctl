@@ -180,6 +180,6 @@ A conflicting series change keeps its scope. “Keep local” is unavailable for
 - A repeat rule cannot be removed, and rules the editor cannot express can only be changed in Google Calendar.
 - “This and following” Google operations are temporarily unavailable; Google offers no cross-resource precondition for exception changes.
 - A series Google does not have yet cannot have single occurrences changed.
-- Events cannot be moved to or from CalDAV calendars. Moving between local calendars is supported; provider moves are not yet implemented.
+- Events cannot be moved to or from CalDAV calendars. Moving between local calendars is supported, and Google events move within one account (see [Google Calendar](google-calendar.md)); CalDAV moves and cross-account transfers are not yet implemented.
 - Creation recovery, conflict resolution and series changes have automated tests only; they have not been verified against a real Google account.
 - Platforms other than macOS report both providers as unavailable.

@@ -1,6 +1,15 @@
-use crate::commands::app_info::IpcError;
+mod execution;
+mod lifecycle;
+mod run_gate;
+
+#[cfg(test)]
+mod tests;
+
+use lifecycle::{LifecycleGate, LifecycleState};
+use run_gate::RunGate;
+
 use std::sync::{
-    Arc, Condvar, Mutex, TryLockError,
+    Arc, Condvar, Mutex,
     atomic::{AtomicBool, Ordering},
 };
 use std::thread;
@@ -9,7 +18,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 use super::config::CONFIG;
-use super::{SyncEngine, SyncOutcome, SyncReport};
+use super::{SyncEngine, SyncReport};
 use crate::database::{Error, Result};
 
 #[derive(Clone, Copy)]
@@ -45,136 +54,6 @@ pub struct SyncScheduler {
     lifecycle: LifecycleGate,
     gate: RunGate,
     last_success: Mutex<Option<Instant>>,
-}
-
-struct RunGate {
-    lock: Mutex<()>,
-    pending: AtomicBool,
-}
-
-#[derive(Default)]
-struct LifecycleState {
-    installing: bool,
-    exclusive: bool,
-    stopping: bool,
-    active: usize,
-}
-
-struct LifecycleGate {
-    state: Mutex<LifecycleState>,
-    changed: Condvar,
-}
-
-impl LifecycleGate {
-    fn enter(&self) -> std::result::Result<ActivityGuard<'_>, ()> {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if state.installing || state.exclusive || state.stopping {
-            return Err(());
-        }
-        state.active += 1;
-        Ok(ActivityGuard { gate: self })
-    }
-
-    fn begin_install(&self) -> Result<()> {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if state.stopping {
-            return Err(Error::Invalid("Application shutdown has started."));
-        }
-        state.installing = true;
-        while state.active > 0 {
-            state = self
-                .changed
-                .wait(state)
-                .unwrap_or_else(|error| error.into_inner());
-        }
-        Ok(())
-    }
-
-    fn begin_exclusive(&self) -> Result<ExclusiveGuard<'_>> {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if state.installing || state.exclusive || state.stopping {
-            return Err(Error::Invalid(
-                "Account changes are temporarily unavailable.",
-            ));
-        }
-        state.exclusive = true;
-        state.active += 1;
-        while state.active > 1 {
-            state = self
-                .changed
-                .wait(state)
-                .unwrap_or_else(|error| error.into_inner());
-        }
-        Ok(ExclusiveGuard { gate: self })
-    }
-
-    fn finish_install(&self) {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.installing = false;
-        self.changed.notify_all();
-    }
-
-    fn stop(&self) {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.stopping = true;
-        self.changed.notify_all();
-        while state.active > 0 {
-            state = self
-                .changed
-                .wait(state)
-                .unwrap_or_else(|error| error.into_inner());
-        }
-    }
-}
-
-struct ActivityGuard<'a> {
-    gate: &'a LifecycleGate,
-}
-
-struct ExclusiveGuard<'a> {
-    gate: &'a LifecycleGate,
-}
-
-impl Drop for ExclusiveGuard<'_> {
-    fn drop(&mut self) {
-        let mut state = self
-            .gate
-            .state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        state.active -= 1;
-        state.exclusive = false;
-        self.gate.changed.notify_all();
-    }
-}
-
-impl Drop for ActivityGuard<'_> {
-    fn drop(&mut self) {
-        let mut state = self
-            .gate
-            .state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        state.active -= 1;
-        self.gate.changed.notify_all();
-    }
-}
-
-impl RunGate {
-    fn enter(&self) -> std::result::Result<std::sync::MutexGuard<'_, ()>, ()> {
-        match self.lock.try_lock() {
-            Ok(guard) => Ok(guard),
-            Err(TryLockError::WouldBlock) => {
-                self.pending.store(true, Ordering::SeqCst);
-                Err(())
-            }
-            Err(TryLockError::Poisoned(error)) => Ok(error.into_inner()),
-        }
-    }
-
-    fn take_pending(&self) -> bool {
-        self.pending.swap(false, Ordering::SeqCst)
-    }
 }
 
 impl SyncScheduler {
@@ -375,90 +254,6 @@ impl SyncScheduler {
         });
     }
 
-    fn run(
-        self: &Arc<Self>,
-        trigger: Trigger,
-        operation: impl FnOnce() -> Result<SyncReport>,
-    ) -> Result<SyncReport> {
-        let _activity = match self.lifecycle.enter() {
-            Ok(guard) => guard,
-            Err(()) => {
-                if !self.stopping.load(Ordering::SeqCst) {
-                    self.gate.pending.store(true, Ordering::SeqCst);
-                }
-                return Ok(super::engine::empty_report(SyncOutcome::Deferred));
-            }
-        };
-        let guard = match self.gate.enter() {
-            Ok(guard) => guard,
-            Err(()) => return Ok(super::engine::empty_report(SyncOutcome::Coalesced)),
-        };
-        let started = Instant::now();
-        let result = operation();
-        let report = match result {
-            Ok(report) => report,
-            Err(error) => {
-                let status_delivered = self.app.emit("dayctl://sync-status-changed", ()).is_ok();
-                eprintln!(
-                    "[dayctl] sync trigger={} outcome=failed code={} duration_ms={} status_notification_delivered={}",
-                    trigger.name(),
-                    IpcError::from(&error).code,
-                    started.elapsed().as_millis(),
-                    status_delivered
-                );
-                drop(guard);
-                self.schedule_followup();
-                return Err(Error::Storage);
-            }
-        };
-        if matches!(
-            report.outcome,
-            SyncOutcome::Successful | SyncOutcome::PartiallySuccessful
-        ) {
-            *self
-                .last_success
-                .lock()
-                .unwrap_or_else(|error| error.into_inner()) = Some(Instant::now());
-        }
-        let delivered = if report.changed {
-            self.app.emit("dayctl://calendar-data-changed", ()).is_ok()
-        } else {
-            false
-        };
-        let status_delivered = self.app.emit("dayctl://sync-status-changed", ()).is_ok();
-        eprintln!(
-            "[dayctl] sync trigger={} outcome={:?} accounts={} calendars={} duration_ms={} inserted={} updated={} deleted={} full={} incremental={} sqlite_committed={} failures=[{}] data_notification_delivered={} status_notification_delivered={}",
-            trigger.name(),
-            report.outcome,
-            report.accounts_processed,
-            report.statuses.len(),
-            started.elapsed().as_millis(),
-            report.inserted,
-            report.updated,
-            report.deleted,
-            report.full_syncs,
-            report.incremental_syncs,
-            report.sqlite_committed,
-            report
-                .failures
-                .iter()
-                .map(|failure| format!("{}:{}", failure.stage, failure.code))
-                .collect::<Vec<_>>()
-                .join(","),
-            delivered,
-            status_delivered
-        );
-        drop(guard);
-        self.schedule_followup();
-        Ok(report)
-    }
-
-    fn schedule_followup(self: &Arc<Self>) {
-        if self.gate.take_pending() && !self.stopping.load(Ordering::SeqCst) {
-            self.spawn_all(Trigger::FollowUp);
-        }
-    }
-
     fn is_stale(&self, threshold: Duration) -> bool {
         is_stale(
             *self
@@ -473,64 +268,4 @@ impl SyncScheduler {
 
 fn is_stale(last_success: Option<Instant>, now: Instant, threshold: Duration) -> bool {
     last_success.is_none_or(|instant| now.duration_since(instant) >= threshold)
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::{Arc, Mutex, atomic::AtomicBool, mpsc};
-    use std::thread;
-    use std::time::{Duration, Instant};
-
-    use super::{LifecycleGate, LifecycleState, RunGate, is_stale};
-
-    #[test]
-    fn focus_threshold_uses_the_last_success_not_the_last_attempt() {
-        let now = Instant::now();
-        assert!(is_stale(
-            Some(now - Duration::from_secs(16)),
-            now,
-            Duration::from_secs(15)
-        ));
-        assert!(!is_stale(
-            Some(now - Duration::from_secs(14)),
-            now,
-            Duration::from_secs(15)
-        ));
-    }
-
-    #[test]
-    fn overlapping_requests_coalesce_and_mark_a_follow_up_pass() {
-        let gate = RunGate {
-            lock: Mutex::new(()),
-            pending: AtomicBool::new(false),
-        };
-        let active = gate.enter().unwrap();
-        assert!(gate.enter().is_err());
-        drop(active);
-        assert!(gate.take_pending());
-        assert!(!gate.take_pending());
-    }
-
-    #[test]
-    fn installation_waits_for_active_work_and_blocks_new_work_until_released() {
-        let lifecycle = Arc::new(LifecycleGate {
-            state: Mutex::new(LifecycleState::default()),
-            changed: std::sync::Condvar::new(),
-        });
-        let active = lifecycle.enter().unwrap();
-        let (started, done) = mpsc::channel();
-        let installing = Arc::clone(&lifecycle);
-        let worker = thread::spawn(move || {
-            installing.begin_install().unwrap();
-            started.send(()).unwrap();
-        });
-
-        assert!(done.try_recv().is_err());
-        drop(active);
-        done.recv_timeout(Duration::from_secs(1)).unwrap();
-        assert!(lifecycle.enter().is_err());
-        lifecycle.finish_install();
-        assert!(lifecycle.enter().is_ok());
-        worker.join().unwrap();
-    }
 }

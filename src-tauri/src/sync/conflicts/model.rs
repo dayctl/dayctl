@@ -67,6 +67,7 @@ pub struct ConflictDetails {
     pub can_use_google: bool,
     pub can_use_remote: bool,
     pub can_keep_both: bool,
+    pub move_destination: Option<String>,
     pub series_scope: Option<SeriesScope>,
     pub partly_applied: bool,
 }

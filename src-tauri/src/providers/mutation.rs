@@ -21,6 +21,10 @@ pub enum StoredMutationV1 {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         series: Option<SeriesChange>,
     },
+    Move {
+        destination_calendar_id: String,
+        destination_provider_calendar_id: String,
+    },
     Occurrence {
         original_start: String,
         original: String,
@@ -49,7 +53,7 @@ impl StoredMutationV1 {
     pub const fn series(&self) -> Option<&SeriesChange> {
         match self {
             Self::Upsert { series, .. } | Self::Delete { series, .. } => series.as_ref(),
-            Self::Occurrence { .. } => None,
+            Self::Occurrence { .. } | Self::Move { .. } => None,
         }
     }
 }

@@ -97,6 +97,34 @@ impl GoogleProvider {
                 .delete_event(token, calendar_id, event_id, Some(if_match))
         })
     }
+    pub(super) fn move_event(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        event_id: &str,
+        destination: &str,
+    ) -> Result<ProviderEvent, ProviderError> {
+        match self.request(credential, |token| {
+            self.api
+                .move_event(token, calendar_id, event_id, destination)
+        }) {
+            Ok(event) => map_google_event(event, false),
+            Err(error)
+                if matches!(
+                    error.kind,
+                    ProviderErrorKind::Network
+                        | ProviderErrorKind::RateLimited
+                        | ProviderErrorKind::Authentication
+                ) =>
+            {
+                Err(error)
+            }
+            Err(error) => self
+                .inspect_event(credential, destination, event_id)?
+                .filter(|event| !event.deleted)
+                .ok_or(error),
+        }
+    }
     pub(super) fn inspect_event(
         &self,
         credential: &mut ProviderCredential,

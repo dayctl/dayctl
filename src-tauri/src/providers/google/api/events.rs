@@ -1,5 +1,5 @@
 use oauth2::url::Url;
-use reqwest::header::IF_MATCH;
+use reqwest::header::{CONTENT_LENGTH, IF_MATCH};
 use serde_json::Value;
 
 use super::super::model::{EventPage, GoogleEvent};
@@ -78,6 +78,30 @@ impl GoogleApi {
             request = request.header(IF_MATCH, etag);
         }
         decode(request.send().map_err(|_| GoogleApiError::transport())?)
+    }
+    pub fn move_event(
+        &self,
+        access_token: &str,
+        calendar_id: &str,
+        event_id: &str,
+        destination: &str,
+    ) -> Result<GoogleEvent, GoogleApiError> {
+        if destination.is_empty() || destination.len() > 1024 {
+            return Err(GoogleApiError::invalid());
+        }
+        let mut url = self.event_url(calendar_id, Some(event_id))?;
+        url.path_segments_mut()
+            .map_err(|_| GoogleApiError::invalid())?
+            .push("move");
+        let response = self
+            .client
+            .post(url)
+            .query(&[("destination", destination), ("sendUpdates", "none")])
+            .header(CONTENT_LENGTH, 0)
+            .bearer_auth(access_token)
+            .send()
+            .map_err(|_| GoogleApiError::transport())?;
+        decode(response)
     }
     pub fn delete_event(
         &self,

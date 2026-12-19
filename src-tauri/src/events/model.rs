@@ -35,6 +35,9 @@ pub struct Event {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sync_state: Option<SyncState>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moving_to: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]

@@ -329,6 +329,7 @@ fn dump(connection: &Connection, table: &str) -> Vec<String> {
                 "pending_name",
                 "rename_scope",
                 "rename_failed",
+                "base_payload",
             ]
             .contains(&statement.column_name(*index).unwrap())
         })
@@ -602,6 +603,50 @@ fn a_populated_version_15_database_gains_workflow_storage_and_keeps_every_row() 
         )
         .unwrap();
     assert_eq!(checks, (0, "ok".to_owned(), 0));
+}
+
+#[test]
+fn outbox_baseline_backfill_requires_matching_google_identity_and_revision() {
+    let fixture = schema(17);
+    let mut connection = fixture.raw();
+    let (event, account, calendar, link) = seed_v4(&mut connection);
+    connection
+        .execute(
+            "UPDATE external_event_links SET provider_payload = ?2 WHERE id = ?1",
+            rusqlite::params![link, r#"{"id":"provider-event","iCalUID":"uid"}"#],
+        )
+        .unwrap();
+    let matching = Uuid::new_v4().to_string();
+    let mismatched = Uuid::new_v4().to_string();
+    connection
+        .execute(
+            "UPDATE sync_outbox SET id = ?2, base_etag = 'etag-1' WHERE event_id = ?1",
+            rusqlite::params![event, matching],
+        )
+        .unwrap();
+    connection
+        .execute(
+            "INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation,
+             base_etag, mutation, status, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 'update', 'stale-etag', '{}', 'pending', 'c', 'u')",
+            rusqlite::params![mismatched, account, calendar, event],
+        )
+        .unwrap();
+    migrations::migrate(&mut connection, migrations::MIGRATIONS).unwrap();
+
+    let baselines: (Option<String>, Option<String>) = connection
+        .query_row(
+            "SELECT (SELECT base_payload FROM sync_outbox WHERE id = ?1),
+             (SELECT base_payload FROM sync_outbox WHERE id = ?2)",
+            rusqlite::params![matching, mismatched],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        baselines.0.as_deref(),
+        Some(r#"{"id":"provider-event","iCalUID":"uid"}"#)
+    );
+    assert_eq!(baselines.1, None);
 }
 
 #[test]

@@ -76,7 +76,8 @@ const QUERY: &str = "SELECT f.id, f.account_id, f.calendar_id, f.event_id, f.rev
  e.updated_at, f.remote_etag, f.remote_value, c.provider_calendar_id,
  c.access_level, a.status, l.provider_event_id,
  (SELECT o.id FROM sync_outbox o WHERE o.account_id = f.account_id AND o.calendar_id = f.calendar_id
-  AND o.event_id = f.event_id ORDER BY o.created_at LIMIT 1), a.email, c.name, f.resolution_status
+  AND o.event_id = f.event_id AND json_extract(o.mutation, '$.mutation.kind') IS NOT 'move'
+  ORDER BY o.created_at LIMIT 1), a.email, c.name, f.resolution_status
  , c.source
  FROM sync_conflicts f JOIN events e ON e.id = f.event_id
  JOIN calendars c ON c.id = f.calendar_id JOIN accounts a ON a.id = f.account_id

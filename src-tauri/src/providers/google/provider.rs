@@ -87,6 +87,21 @@ impl CalendarProvider for GoogleProvider {
     ) -> Result<ProviderEvent, ProviderError> {
         GoogleProvider::update_event(self, credential, calendar_id, event_id, change, if_match)
     }
+    fn move_event(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        event_id: &str,
+        destination_calendar_id: &str,
+    ) -> Result<ProviderEvent, ProviderError> {
+        GoogleProvider::move_event(
+            self,
+            credential,
+            calendar_id,
+            event_id,
+            destination_calendar_id,
+        )
+    }
     fn find_occurrence(
         &self,
         credential: &mut ProviderCredential,

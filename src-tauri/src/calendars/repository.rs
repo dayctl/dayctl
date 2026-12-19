@@ -139,7 +139,7 @@ pub fn sync_external(
     }
     let transaction = connection.transaction()?;
     let now = format_timestamp(OffsetDateTime::now_utc());
-    if provider == "caldav" && !calendars.is_empty() {
+    if !calendars.is_empty() {
         transaction.execute(
             "UPDATE calendars SET access_level = 'reader', sync_enabled = 0 WHERE account_id = ?1",
             [account_id],

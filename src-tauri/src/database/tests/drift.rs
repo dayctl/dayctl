@@ -135,7 +135,9 @@ fn identities(connection: &Connection, version: usize) -> Vec<Vec<String>> {
             let mut statement = connection.prepare(sql).unwrap();
 
             let columns: Vec<usize> = (0..statement.column_count())
-                .filter(|index| statement.column_name(*index).unwrap() != "progress")
+                .filter(|index| {
+                    !["progress", "base_payload"].contains(&statement.column_name(*index).unwrap())
+                })
                 .collect();
             statement
                 .query_map([], |row| {
