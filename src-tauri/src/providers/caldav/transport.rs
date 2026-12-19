@@ -49,6 +49,9 @@ pub enum DavRequest<'a> {
         xml: &'a str,
     },
     Get,
+    Proppatch {
+        xml: &'a str,
+    },
     Put {
         ical: &'a str,
         condition: PutCondition<'a>,
@@ -65,6 +68,7 @@ impl DavRequest<'_> {
             Self::Propfind { .. } => Method::from_bytes(b"PROPFIND").unwrap(),
             Self::Report { .. } => Method::from_bytes(b"REPORT").unwrap(),
             Self::Get => Method::GET,
+            Self::Proppatch { .. } => Method::from_bytes(b"PROPPATCH").unwrap(),
             Self::Put { .. } => Method::PUT,
             Self::Delete { .. } => Method::DELETE,
         }
@@ -141,6 +145,14 @@ impl CalDavTransport {
 
         builder = match request {
             DavRequest::Options | DavRequest::Get => builder,
+
+            DavRequest::Proppatch { xml } => {
+                validate_body(xml)?;
+
+                builder
+                    .header(CONTENT_TYPE, "application/xml; charset=utf-8")
+                    .body(xml.to_owned())
+            }
 
             DavRequest::Propfind { depth, xml } | DavRequest::Report { depth, xml } => {
                 validate_body(xml)?;

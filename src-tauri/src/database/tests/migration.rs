@@ -322,7 +322,16 @@ fn dump(connection: &Connection, table: &str) -> Vec<String> {
         .unwrap();
 
     let columns: Vec<usize> = (0..statement.column_count())
-        .filter(|index| statement.column_name(*index).unwrap() != "progress")
+        .filter(|index| {
+            ![
+                "progress",
+                "remote_name",
+                "pending_name",
+                "rename_scope",
+                "rename_failed",
+            ]
+            .contains(&statement.column_name(*index).unwrap())
+        })
         .collect();
     statement
         .query_map([], |row| {

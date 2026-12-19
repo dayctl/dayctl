@@ -42,6 +42,7 @@ fn forbidden_calendar_does_not_block_healthy_calendars() {
                 ["calendar-bad", "calendar-good"]
                     .into_iter()
                     .map(|id| crate::calendars::model::ExternalCalendar {
+                        rename_scope: None,
                         provider_calendar_id: id.to_owned(),
                         name: id.to_owned(),
                         access_level: crate::calendars::model::AccessLevel::Writer,

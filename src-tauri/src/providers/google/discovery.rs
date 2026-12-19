@@ -1,3 +1,4 @@
+use crate::calendars::model::RenameScope;
 use crate::providers::{ProviderCalendar, ProviderCredential, ProviderError, SyncReason};
 
 use super::GoogleProvider;
@@ -17,13 +18,26 @@ impl GoogleProvider {
                 return Err(ProviderError::malformed(SyncReason::PaginationLimit));
             }
             calendars.extend(page.items.into_iter().filter_map(|calendar| {
+                let access_level =
+                    crate::calendars::model::AccessLevel::from_provider(&calendar.access_role)?;
+                let personal_name = calendar
+                    .summary_override
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty());
+                let shared = access_level == crate::calendars::model::AccessLevel::Owner
+                    && !calendar.primary
+                    && personal_name.is_none();
                 Some(ProviderCalendar {
                     provider_calendar_id: calendar.id,
-                    name: calendar.summary,
-                    access_level: crate::calendars::model::AccessLevel::from_provider(
-                        &calendar.access_role,
-                    )?,
+                    name: personal_name.map_or(calendar.summary.clone(), str::to_owned),
+                    access_level,
                     color: calendar.background_color,
+                    rename_scope: Some(if shared {
+                        RenameScope::Shared
+                    } else {
+                        RenameScope::Personal
+                    }),
                 })
             }));
             let Some(next) = page.next_page_token else {
@@ -32,5 +46,20 @@ impl GoogleProvider {
             page_token = Some(next);
         }
         Err(ProviderError::malformed(SyncReason::PaginationLimit))
+    }
+}
+
+impl GoogleProvider {
+    pub(super) fn rename_calendar(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        scope: RenameScope,
+        name: &str,
+    ) -> Result<(), ProviderError> {
+        self.request(credential, |token| match scope {
+            RenameScope::Shared => self.api.patch_calendar(token, calendar_id, name),
+            RenameScope::Personal => self.api.patch_calendar_list_entry(token, calendar_id, name),
+        })
     }
 }

@@ -32,6 +32,43 @@ impl Login<'_> {
         multistatus(self.send(url, DavRequest::Propfind { depth, xml: &xml })?)
     }
 
+    pub fn set_displayname(&self, url: &Url, name: &str) -> Result<(), ProviderError> {
+        let xml = format!(
+            "<d:propertyupdate {NAMESPACES}><d:set><d:prop><d:displayname>{}</d:displayname>\
+             </d:prop></d:set></d:propertyupdate>",
+            escape(name)
+        );
+        let response = self.send(url, DavRequest::Proppatch { xml: &xml })?;
+        let status = response.status;
+        let body = response.ensure_success()?.body;
+
+        if status != 207 {
+            return Ok(());
+        }
+
+        let body = String::from_utf8(body).map_err(|_| malformed())?;
+        let document = parse(&body)?;
+        let refused = document
+            .descendants()
+            .filter(|node| node.has_tag_name((DAV, "status")))
+            .filter_map(|node| node.text())
+            .any(|status| {
+                !status
+                    .split_whitespace()
+                    .nth(1)
+                    .is_some_and(|code| code.starts_with('2'))
+            });
+
+        if refused {
+            return Err(ProviderError::new(
+                crate::providers::ProviderErrorKind::Permission,
+                SyncReason::PermissionDenied,
+            ));
+        }
+
+        Ok(())
+    }
+
     pub fn sync_collection(&self, url: &Url, token: &str) -> Result<String, ProviderError> {
         let xml = format!(
             "<d:sync-collection {NAMESPACES}><d:sync-token>{}</d:sync-token>\

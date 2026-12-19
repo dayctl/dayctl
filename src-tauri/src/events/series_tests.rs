@@ -384,6 +384,7 @@ fn writes_stay_inside_their_local_calendar() {
         &mut connection,
         account,
         vec![ExternalCalendar {
+            rename_scope: None,
             provider_calendar_id: "remote".to_owned(),
             name: "Remote".to_owned(),
             access_level: AccessLevel::Owner,

@@ -352,6 +352,7 @@ impl Fixture {
                     connection,
                     &account,
                     vec![crate::calendars::model::ExternalCalendar {
+                        rename_scope: None,
                         provider_calendar_id: "work".to_owned(),
                         name: "Work".to_owned(),
                         access_level: crate::calendars::model::AccessLevel::Writer,

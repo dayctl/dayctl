@@ -48,6 +48,7 @@ fn syncs_pages_updates_deletions_without_duplicates_and_survives_restart() {
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {
+                    rename_scope: None,
                     provider_calendar_id: "calendar@example.com".to_owned(),
                     name: "Work".to_owned(),
                     access_level: crate::calendars::model::AccessLevel::Writer,

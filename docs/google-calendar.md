@@ -88,3 +88,9 @@ A failed provider operation prints one line, `[dayctl] {…}`, with the provider
 - [Google Calendar event insertion and client IDs](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)
 - [Google Calendar recurring event instances](https://developers.google.com/workspace/calendar/api/v3/reference/events/instances)
 - [Manage OAuth app audience and test users](https://support.google.com/cloud/answer/15549945)
+
+## Calendar names
+
+Google keeps two names: the calendar's own `summary`, shared with everyone it is shared with, and the `summaryOverride` in each user's calendar list. The app shows `summaryOverride` when it is set, otherwise `summary`.
+
+Calendar names are refreshed at startup, after a rename and at most every five minutes while synchronizing, using one calendar-list request per account and no event synchronization. Renaming in the app changes the shared `summary` only for a non-primary calendar the user owns that has no personal name; every other rename sets the user's `summaryOverride`, so no one else sees it. The edit dialog says when a name is personal. A rename is confirmed once Google accepts it; a refused rename (permission) returns to the last confirmed name, and a failed request stays pending and is retried. A remote rename never replaces a local rename that has not been sent yet.

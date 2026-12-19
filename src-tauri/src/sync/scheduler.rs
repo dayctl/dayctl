@@ -315,6 +315,10 @@ impl SyncScheduler {
         let _ = self.app.emit("dayctl://sync-status-changed", ());
     }
 
+    pub fn schedule_all(self: &Arc<Self>) {
+        self.spawn_all(Trigger::Mutation);
+    }
+
     pub fn schedule_calendar(self: &Arc<Self>, calendar_id: String) {
         let scheduler = Arc::clone(self);
         thread::spawn(move || {

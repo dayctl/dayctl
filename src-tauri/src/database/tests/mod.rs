@@ -4,10 +4,6 @@ use rusqlite::Connection;
 use uuid::Uuid;
 
 use super::{Database, migrations};
-use crate::calendars::{
-    model::{AccessLevel, CalendarSource, ExternalCalendar},
-    repository as calendars,
-};
 use crate::events::{model::EventInput, repository as events};
 
 mod compare;
@@ -63,22 +59,7 @@ pub(crate) fn seed_v4(connection: &mut Connection) -> (String, String, String, S
             [&account_id],
         )
         .unwrap();
-    calendars::sync_external(
-        connection,
-        &account_id,
-        vec![ExternalCalendar {
-            provider_calendar_id: "work-calendar".to_owned(),
-            name: "Work".to_owned(),
-            access_level: AccessLevel::Writer,
-            color: Some("#446688".to_owned()),
-        }],
-    )
-    .unwrap();
-    let calendar = calendars::list(connection)
-        .unwrap()
-        .into_iter()
-        .find(|calendar| calendar.source == CalendarSource::Google)
-        .unwrap();
+    let calendar = insert_google_calendar(connection, &account_id, "work-calendar", "Work");
     let event = events::create(
         connection,
         EventInput {
@@ -93,26 +74,43 @@ pub(crate) fn seed_v4(connection: &mut Connection) -> (String, String, String, S
     connection.execute(
         "INSERT INTO external_event_links (id, event_id, account_id, calendar_id, provider_event_id, etag, provider_payload)
          VALUES (?1, ?2, ?3, ?4, 'provider-event', 'etag-1', '{}')",
-        rusqlite::params![link_id, event.id, account_id, calendar.id],
+        rusqlite::params![link_id, event.id, account_id, calendar],
     ).unwrap();
     connection
         .execute(
             "INSERT INTO calendar_sync_state (calendar_id, account_id, sync_token, last_success_at)
          VALUES (?1, ?2, 'opaque-cursor', '2026-12-07T00:00:00Z')",
-            rusqlite::params![calendar.id, account_id],
+            rusqlite::params![calendar, account_id],
         )
         .unwrap();
     connection.execute(
         "INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, mutation, status, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, 'update', '{}', 'pending', 'created', 'updated')",
-        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar.id, event.id],
+        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar, event.id],
     ).unwrap();
     connection.execute(
         "INSERT INTO sync_conflicts (id, account_id, calendar_id, event_id, local_value, remote_value, created_at, updated_at)
          VALUES (?1, ?2, ?3, ?4, '{\"title\":\"local\"}', '{\"title\":\"remote\"}', 'created', 'updated')",
-        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar.id, event.id],
+        rusqlite::params![Uuid::new_v4().to_string(), account_id, calendar, event.id],
     ).unwrap();
-    (event.id, account_id, calendar.id, link_id)
+    (event.id, account_id, calendar, link_id)
+}
+
+pub(super) fn insert_google_calendar(
+    connection: &Connection,
+    account_id: &str,
+    provider_calendar_id: &str,
+    name: &str,
+) -> String {
+    let id = Uuid::new_v4().to_string();
+    connection
+        .execute(
+            "INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'google', ?4, '#446688', 'writer', 'created', 'updated')",
+            rusqlite::params![id, account_id, provider_calendar_id, name],
+        )
+        .unwrap();
+    id
 }
 
 pub(super) fn drop_default_column(connection: &Connection) {

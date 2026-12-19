@@ -23,6 +23,10 @@ pub(super) struct CalendarListPage {
 pub(super) struct CalendarListEntry {
     pub id: String,
     pub summary: String,
+    #[serde(rename = "summaryOverride")]
+    pub summary_override: Option<String>,
+    #[serde(default)]
+    pub primary: bool,
     #[serde(rename = "accessRole")]
     pub access_role: String,
     #[serde(rename = "backgroundColor")]

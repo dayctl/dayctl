@@ -147,6 +147,7 @@ pub struct ProviderCalendar {
     pub name: String,
     pub access_level: AccessLevel,
     pub color: Option<String>,
+    pub rename_scope: Option<crate::calendars::model::RenameScope>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -202,6 +203,18 @@ pub trait CalendarProvider: Send + Sync {
         &self,
         credential: &mut ProviderCredential,
     ) -> Result<Vec<ProviderCalendar>, ProviderError>;
+    fn rename_calendar(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+        _scope: crate::calendars::model::RenameScope,
+        _name: &str,
+    ) -> Result<(), ProviderError> {
+        Err(ProviderError::new(
+            ProviderErrorKind::Unavailable,
+            SyncReason::Unavailable,
+        ))
+    }
     fn synchronize_page(
         &self,
         credential: &mut ProviderCredential,

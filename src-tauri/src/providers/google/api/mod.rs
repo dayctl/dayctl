@@ -3,6 +3,7 @@ use std::time::Duration;
 use oauth2::url::Url;
 use reqwest::blocking::Client;
 
+mod calendars;
 mod error;
 mod events;
 mod pagination;

@@ -45,6 +45,15 @@ impl CalendarProvider for GoogleProvider {
     ) -> Result<Vec<ProviderCalendar>, ProviderError> {
         GoogleProvider::discover_calendars(self, credential)
     }
+    fn rename_calendar(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        scope: crate::calendars::model::RenameScope,
+        name: &str,
+    ) -> Result<(), ProviderError> {
+        GoogleProvider::rename_calendar(self, credential, calendar_id, scope, name)
+    }
     fn synchronize_page(
         &self,
         credential: &mut ProviderCredential,

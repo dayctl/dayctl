@@ -126,6 +126,7 @@ fn move_to_google_calendar(connection: &mut Connection, series: &str) {
         connection,
         account,
         vec![ExternalCalendar {
+            rename_scope: None,
             provider_calendar_id: "remote".to_owned(),
             name: "Remote".to_owned(),
             access_level: AccessLevel::Owner,

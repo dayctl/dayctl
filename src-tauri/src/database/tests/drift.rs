@@ -115,7 +115,7 @@ fn seed_series(connection: &Connection) {
 
 const IDENTITY_QUERIES: [&str; 9] = [
     "SELECT id, provider, provider_subject, email, display_name, status, created_at, updated_at FROM accounts ORDER BY id",
-    "SELECT * FROM calendars ORDER BY id",
+    "SELECT id, account_id, provider_calendar_id, source, name, color, access_level, is_default, visible, sync_enabled, created_at, updated_at FROM calendars ORDER BY id",
     "SELECT * FROM events ORDER BY id",
     "SELECT * FROM external_event_links ORDER BY id",
     "SELECT calendar_id, account_id, sync_token, last_success_at, generation FROM calendar_sync_state ORDER BY calendar_id",

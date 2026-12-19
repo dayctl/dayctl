@@ -165,6 +165,18 @@ impl CalendarProvider for CalDavProvider {
             .map_err(DiscoveryError::into_provider)
     }
 
+    fn rename_calendar(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        _scope: crate::calendars::model::RenameScope,
+        name: &str,
+    ) -> Result<(), ProviderError> {
+        let collection = self.collection(credential, calendar_id)?;
+
+        collection.login().set_displayname(&collection.url, name)
+    }
+
     fn synchronize_page(
         &self,
         credential: &mut ProviderCredential,

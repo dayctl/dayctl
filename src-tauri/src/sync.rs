@@ -18,6 +18,8 @@ mod google_recovery_tests;
 #[cfg(test)]
 mod google_recurrence_tests;
 #[cfg(test)]
+mod google_rename_tests;
+#[cfg(test)]
 mod google_series_tests;
 mod masters;
 mod occurrences;

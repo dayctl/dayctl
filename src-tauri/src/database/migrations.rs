@@ -23,6 +23,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0014_untitled_events.sql"),
     include_str!("../../migrations/0015_allow_untitled_events.sql"),
     include_str!("../../migrations/0016_recurring_workflows.sql"),
+    include_str!("../../migrations/0017_calendar_rename.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {

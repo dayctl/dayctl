@@ -209,15 +209,13 @@ pub(super) fn update_scoped(
     )?;
     let untitled_allowed = provider || previous.title.is_empty();
     let event = validate_edit(input, &previous, untitled_allowed)?;
-    let calendar_id = old_calendar_id.as_str();
-    if event
+    let calendar_id = event
         .calendar_id
-        .as_deref()
-        .is_some_and(|id| id != calendar_id)
-    {
-        return Err(Error::Invalid(
-            "Moving events between calendars is not supported.",
-        ));
+        .clone()
+        .unwrap_or_else(|| old_calendar_id.clone());
+    let calendar_id = calendar_id.as_str();
+    if calendar_id != old_calendar_id {
+        ensure_movable(connection, &old_calendar_id, calendar_id)?;
     }
     ensure_writable_calendar(connection, calendar_id)?;
 
@@ -290,6 +288,22 @@ pub(super) fn update_scoped(
     )?;
     transaction.commit()?;
     Ok(saved)
+}
+
+fn ensure_movable(connection: &Connection, from: &str, to: &str) -> Result<()> {
+    let local = |calendar: &str| -> Result<bool> {
+        Ok(connection.query_row(
+            "SELECT source = 'local' FROM calendars WHERE id = ?1",
+            [calendar],
+            |row| row.get(0),
+        )?)
+    };
+    if !local(from)? || !local(to)? {
+        return Err(Error::Invalid(
+            "Events can only be moved between calendars on this Mac.",
+        ));
+    }
+    Ok(())
 }
 
 pub fn delete(connection: &mut Connection, id: &str) -> Result<()> {

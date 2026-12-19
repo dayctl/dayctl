@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use crate::database::Database;
 use crate::providers::caldav::CalDavProvider;
@@ -35,6 +36,7 @@ pub struct SyncEngine {
     database: Arc<Database>,
     providers: Arc<dyn ProviderResolver>,
     account_locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
+    metadata_refresh: Option<Mutex<HashMap<String, Instant>>>,
 }
 
 impl SyncEngine {
@@ -49,6 +51,7 @@ impl SyncEngine {
             database,
             providers,
             account_locks: Mutex::new(HashMap::new()),
+            metadata_refresh: Some(Mutex::new(HashMap::new())),
         }
     }
 
@@ -58,7 +61,14 @@ impl SyncEngine {
             database,
             providers,
             account_locks: Mutex::new(HashMap::new()),
+            metadata_refresh: None,
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_metadata_refresh(mut self) -> Self {
+        self.metadata_refresh = Some(Mutex::new(HashMap::new()));
+        self
     }
 
     #[cfg(test)]
