@@ -14,12 +14,14 @@ interface SyncConflictsPanelProps {
 
 export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConflictsPanelProps) {
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
-  const [selected, setSelected] = useState<SyncConflict | null>(null);
+  const [selected, setSelected] = useState<{
+    conflict: SyncConflict;
+    anchor: HTMLElement | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
-  const closeToList = useRef(false);
   const refresh = useCallback(async () => {
     const request = ++requestId.current;
     try {
@@ -27,9 +29,15 @@ export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConfli
       if (request !== requestId.current) return;
       setConflicts(next);
       setSelected((current) =>
-        current?.summary.state === "queued" &&
-        !next.some((conflict) => conflict.summary.id === current.summary.id)
-          ? { ...current, summary: { ...current.summary, state: "completed" } }
+        current?.conflict.summary.state === "queued" &&
+        !next.some((conflict) => conflict.summary.id === current.conflict.summary.id)
+          ? {
+              ...current,
+              conflict: {
+                ...current.conflict,
+                summary: { ...current.conflict.summary, state: "completed" },
+              },
+            }
           : current,
       );
       setError(null);
@@ -70,9 +78,9 @@ export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConfli
     };
   }, [repository, refresh]);
 
-  async function inspect(conflict: SyncConflict) {
+  async function inspect(conflict: SyncConflict, anchor: HTMLElement) {
     try {
-      setSelected(await repository.get(conflict.summary.id));
+      setSelected({ conflict: await repository.get(conflict.summary.id), anchor });
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to load this conflict.");
@@ -110,7 +118,7 @@ export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConfli
             <button
               type="button"
               className="w-full min-w-0 rounded-control p-2 text-left hover:bg-surface-hover focus-visible:bg-focus-background"
-              onClick={() => void inspect(conflict)}
+              onClick={(event) => void inspect(conflict, event.currentTarget)}
             >
               <span className="block truncate text-sm font-medium">
                 {formatEventTitle(conflict.summary.title)}
@@ -131,28 +139,30 @@ export function SyncConflictsPanel({ repository, accountId, onBack }: SyncConfli
       </div>
       {selected && (
         <SyncConflictInspector
-          conflict={selected}
+          conflict={selected.conflict}
+          anchor={selected.anchor}
           repository={repository}
           onClose={() => setSelected(null)}
           onQueued={() =>
             setSelected(
-              (value) => value && { ...value, summary: { ...value.summary, state: "queued" } },
+              (value) =>
+                value && {
+                  ...value,
+                  conflict: {
+                    ...value.conflict,
+                    summary: { ...value.conflict.summary, state: "queued" },
+                  },
+                },
             )
           }
-          onUpdated={setSelected}
+          onUpdated={(conflict) => setSelected((value) => (value ? { ...value, conflict } : value))}
           onCompleted={() => {
-            closeToList.current = true;
             setSelected(null);
           }}
           onCloseAutoFocus={(event) => {
-            if (
-              closeToList.current ||
-              !conflicts.some((conflict) => conflict.summary.id === selected.summary.id)
-            ) {
-              event.preventDefault();
-              closeToList.current = false;
-              listRef.current?.focus();
-            }
+            event.preventDefault();
+            if (selected.anchor?.isConnected) selected.anchor.focus({ preventScroll: true });
+            else listRef.current?.focus();
           }}
           onRefresh={refresh}
         />

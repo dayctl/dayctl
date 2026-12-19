@@ -1,15 +1,16 @@
 import { expect, it } from "vitest";
 
-import { syncStateSuffix } from "./syncState";
+import { describeSync } from "./syncState";
 
-const event = {
-  id: "event",
-  title: "Review",
-  startsAt: "2027-01-03T10:00:00.000Z",
-  endsAt: "2027-01-03T11:00:00.000Z",
-};
+const calendars = [{ id: "to", name: "Kolonozka" }];
 
-it("announces nothing for a confirmed event and the state otherwise", () => {
-  expect(syncStateSuffix(event)).toBe("");
-  expect(syncStateSuffix({ ...event, syncState: "conflict" })).toBe(", sync conflict");
+it("names the destination of an unfinished move and the way to recover it", () => {
+  expect(describeSync("pending", calendars)).toBe("Waiting to sync");
+  expect(describeSync("pending", calendars, "to")).toBe(
+    "Move to Kolonozka not finished. Waiting to sync.",
+  );
+  expect(describeSync("conflict", calendars, "to")).toBe(
+    "Move to Kolonozka not finished. Sync conflict. Resolve it in Settings → Accounts.",
+  );
+  expect(describeSync("failed", calendars, "gone")).toContain("Move to another calendar");
 });

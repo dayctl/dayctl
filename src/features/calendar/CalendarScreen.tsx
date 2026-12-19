@@ -99,7 +99,7 @@ function CalendarScreenContent({
         <AppShell
           sidebarLayout={sidebar}
           sidebarWorkspace={sidebar.panel === "settings"}
-          sidebarResizeDisabled={manipulating || Boolean(reschedule.pending)}
+          sidebarResizeDisabled={manipulating || Boolean(reschedule.scopePrompt)}
           sidebarToggleDisabled={sidebarBusy}
           sidebarToggleHint={hint("sidebar.toggle")}
           sidebar={

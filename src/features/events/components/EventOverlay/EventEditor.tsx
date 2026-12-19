@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { isPrimaryActionChord } from "../../../../design-system/components";
+import { handlePrimaryAction } from "../../../../design-system/components";
 import { CommandLine } from "../../../../app/commands/commandLine/CommandLine";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { useEventEditorKeyboard } from "../../keyboard/useEventEditorKeyboard";
@@ -37,6 +37,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   const initializedRef = useRef(false);
 
   const mode = editor.mode;
+  const origin = editor.calendars.find((item) => item.id === editor.originCalendarId);
+  const movable = origin?.source === "local" || origin?.source === "google";
   const ready = Boolean(editor.values);
   const { vimEnabled } = usePreferences().preferences;
 
@@ -45,6 +47,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
 
     initializedRef.current = true;
     titleRef.current?.focus({ preventScroll: true });
+
     if (mode === "edit") titleRef.current?.select();
   }, [mode, ready]);
 
@@ -78,66 +81,45 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   const editorKeyboard = useEventEditorKeyboard({
     keyboard,
     enabled: vimEnabled,
-    disabled: Boolean(editor?.saving),
+    disabled: editor.saving,
     onToggleAllDay: toggleAllDay,
     onOpenCommandLine: commands.open,
   });
 
-  if (!editor.values) {
-    return null;
-  }
+  if (!editor.values) return null;
 
   const { values, saving, submit } = editor;
   const choosingScope = editor.scopeChoice !== null;
   const titleMissing = editor.titleRequired && !values.title.trim();
   const canSubmit = !titleMissing && !saving && !editor.seriesSaved && !choosingScope;
   const inputLocked = vimEnabled && keyboard.mode !== "insert";
+  const commandMode = vimEnabled && keyboard.mode === "command";
 
-  function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>): boolean {
-    if (
-      event.defaultPrevented ||
-      !isPrimaryActionChord({ ...event, isComposing: event.nativeEvent.isComposing })
-    ) {
-      return false;
+  function handleKeyDownCapture(event: KeyboardEvent<HTMLFormElement>) {
+    if (commandMode) return;
+
+    if (handlePrimaryAction(event)) {
+      keyboard.sequence.reset();
     }
-
-    const form = event.currentTarget;
-    const target = event.target;
-
-    if (
-      !(target instanceof HTMLElement) ||
-      !form.contains(target) ||
-      target.closest('[aria-expanded="true"]') ||
-      form.querySelector('[aria-expanded="true"]') ||
-      keyboard.mode === "command"
-    ) {
-      return false;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (!saving && !event.repeat) {
-      form.requestSubmit();
-    }
-
-    return true;
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (saving || choosingScope || !event.currentTarget.reportValidity()) {
-      return;
-    }
+    if (saving || editor.seriesSaved || choosingScope || commandMode) return;
 
     if (titleMissing) {
       titleRef.current?.focus();
       return;
     }
 
-    if (editor.occurrence) editor.askScope("close");
-    else void submit();
+    if (!event.currentTarget.reportValidity()) return;
+
+    if (editor.occurrence) {
+      editor.askScope("close");
+    } else {
+      void submit();
+    }
   }
 
   return (
@@ -149,14 +131,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
       data-keyboard-context="event-editor"
       data-keyboard-mode={keyboard.mode}
       onSubmit={handleSubmit}
-      onKeyDown={(event) => {
-        if (handleSubmitShortcut(event)) {
-          keyboard.sequence.reset();
-          return;
-        }
-
-        editorKeyboard.handleKeyDown(event);
-      }}
+      onKeyDownCapture={handleKeyDownCapture}
+      onKeyDown={editorKeyboard.handleKeyDown}
     >
       <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pt-3">
         <EventEditorFields
@@ -169,13 +145,8 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
           occurrence={editor.occurrence !== null}
           inputLocked={inputLocked}
           calendars={editor.calendars}
-          calendarDisabled={
-            mode === "edit" &&
-            (editor.repeats ||
-              editor.calendars.find((item) => item.id === editor.originCalendarId)?.source !==
-                "local")
-          }
-          localCalendarsOnly={mode === "edit"}
+          calendarDisabled={mode === "edit" && (editor.repeats || !origin || !movable)}
+          movingFrom={mode === "edit" ? origin : undefined}
           repeatCalendars={editor.repeatAvailable ? editor.calendars : undefined}
           repeatNote={editor.repeatNote}
           onChange={editor.updateField}
@@ -185,7 +156,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
         />
       </div>
 
-      {keyboard.mode === "command" && vimEnabled ? (
+      {commandMode ? (
         <div className="shrink-0 border-t border-border px-3 py-2">
           <CommandLine
             definition={EVENT_EDITOR_COMMAND_LINE}

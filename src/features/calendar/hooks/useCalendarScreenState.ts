@@ -61,8 +61,13 @@ export function useCalendarScreenState(
     [calendars.calendars],
   );
   const timelineEvents = useTimelineEvents(library, visibleEvents, calendars);
-  const reschedule = useEventReschedule(visibleEvents, store.updateEvent, store.updateOccurrence);
-  const dragEnabled = !reschedule.pending && store.loadState.status === "ready";
+  const reschedule = useEventReschedule(
+    visibleEvents,
+    store.updateEvent,
+    store.updateOccurrence,
+    preferences.repeatingDrag,
+  );
+  const dragEnabled = !reschedule.scopePrompt && store.loadState.status === "ready";
   const manipulation = useCalendarManipulation({
     rootRef: gestureRef,
     events: visibleEvents,
@@ -75,7 +80,7 @@ export function useCalendarScreenState(
   });
   const manipulating = Boolean(manipulation.state);
   useCalendarUpdateSafety({ overlay, store, reschedule, manipulating });
-  const sidebarBusy = manipulating || Boolean(reschedule.pending);
+  const sidebarBusy = manipulating || Boolean(reschedule.scopePrompt);
   const panelOpen = sidebar.panel !== "calendar" && (compact || !sidebar.layout.collapsed);
   const workspaceBlocked = compact && sidebar.panel !== "calendar";
   const keyboard = useCalendarCommands({
@@ -99,7 +104,7 @@ export function useCalendarScreenState(
   const searchBlocked =
     overlay.state.mode !== "closed" ||
     manipulating ||
-    Boolean(reschedule.pending) ||
+    Boolean(reschedule.scopePrompt) ||
     keyboard.commandLine.open ||
     keyboard.installationLocked ||
     keyboard.mode !== "normal";
@@ -108,7 +113,7 @@ export function useCalendarScreenState(
   const navigationEnabled =
     overlay.state.mode === "closed" &&
     !manipulating &&
-    !reschedule.pending &&
+    !reschedule.scopePrompt &&
     !keyboard.installationLocked &&
     !searchOpen &&
     !workspaceBlocked &&

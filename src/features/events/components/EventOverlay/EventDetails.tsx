@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 
 import { handlePrimaryAction, IconButton } from "../../../../design-system/components";
 import type { CalendarEvent, MutationScope } from "../../event.types";
-import { SYNC_STATE_LABELS } from "../../utils/syncState";
+import { describeSync } from "../../utils/syncState";
 import { describeOccurrence } from "../../utils/occurrenceDescription";
 import { isProviderSource, scopeRestrictions } from "../../utils/seriesCapabilities";
 import type { Calendar } from "../../../calendars/calendar.types";
@@ -46,7 +46,7 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
       ref={ref}
       className="flex min-h-0 min-w-0 flex-col outline-none"
       tabIndex={-1}
-      onKeyDown={actions.confirmDelete && !readOnly ? handlePrimaryAction : undefined}
+      onKeyDownCapture={actions.confirmDelete && !readOnly ? handlePrimaryAction : undefined}
     >
       <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pt-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -95,7 +95,7 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
           <EventDetailsText
             icon={RefreshCw}
             label="Sync"
-            text={SYNC_STATE_LABELS[event.syncState]}
+            text={describeSync(event.syncState, calendars, event.movingTo)}
           />
         )}
 

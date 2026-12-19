@@ -38,7 +38,7 @@ export function Dialog({
           style={{ "--dialog-width": wide ? "40rem" : "28rem" } as CSSProperties}
           className="fixed left-1/2 top-1/2 z-[41] max-h-[calc(100dvh_-_var(--space-8))] w-[min(calc(100vw_-_var(--space-8)),_var(--dialog-width))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-panel bg-surface p-5 text-primary"
           onCloseAutoFocus={onCloseAutoFocus}
-          onKeyDown={handlePrimaryAction}
+          onKeyDownCapture={handlePrimaryAction}
         >
           <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-tight">
             {title}

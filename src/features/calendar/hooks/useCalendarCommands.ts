@@ -113,7 +113,7 @@ export function useCalendarCommands({
   const pastedDraft = clipboard.item
     ? pasteEventDraft(clipboard.item, dateKey, cursor.minute)
     : null;
-  const sidebarBusy = manipulating || Boolean(reschedule.pending);
+  const sidebarBusy = manipulating || Boolean(reschedule.scopePrompt);
   const sidebarEnabled = sidebarAvailable && !sidebarBusy;
 
   const targetCommands = useCalendarTargetCommands({
@@ -121,7 +121,7 @@ export function useCalendarCommands({
       installationLocked ||
       editing ||
       manipulating ||
-      Boolean(reschedule.pending || reschedule.scopePrompt) ||
+      Boolean(reschedule.scopePrompt) ||
       workspaceBlocked ||
       searchOpen ||
       commandLineOpen ||

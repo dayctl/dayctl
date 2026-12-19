@@ -202,7 +202,7 @@ In Vim mode the menu shows single-key shortcuts and runs them against its own ta
 
 A copy keeps the calendar, title, description, location, duration and all-day status, and no identity or synchronization data. The menu and Vim commands share this clipboard. When the calendar is missing or not writable, the editor keeps the draft and refuses to create it until a writable calendar is chosen; the repository still authorizes every write.
 
-Actions run through `getTargetActions` and `runTarget`, which look the event up again and recheck availability before executing. The menu does not open during editing, manipulation, a pending reschedule, installation, search, the command line, sidebar resizing, or with an open event overlay, and it closes when availability, the view, or the period changes.
+Actions run through `getTargetActions` and `runTarget`, which look the event up again and recheck availability before executing. The menu does not open during editing, manipulation, a pending recurrence scope, installation, search, the command line, sidebar resizing, or with an open event overlay, and it closes when availability, the view, or the period changes.
 
 ### Manipulation
 
@@ -214,6 +214,8 @@ Move, resize, and creation share one preview lifecycle.
 4. Save once if the result is valid and changed.
 
 Timed manipulation uses 15-minute increments. Invalid, stale, unchanged, or cancelled gestures write nothing.
+
+Dropping or resizing a repeating event holds it at the proposed position and opens a popover beside it to choose the scope; choosing applies it, `Escape` or clicking outside restores the event. The **Repeating events** calendar setting can apply such drags to the single event without asking. Editing and deleting a series keep their own confirmation.
 
 A failed save restores the stored event. Ordinary rescheduling supports one guarded undo operation; recurring changes do not.
 

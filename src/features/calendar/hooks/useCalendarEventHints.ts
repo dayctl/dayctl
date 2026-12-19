@@ -50,7 +50,7 @@ export function useCalendarEventHints({
     !installationLocked &&
     !searchOpen &&
     !workspaceBlocked &&
-    !reschedule.pending;
+    !reschedule.scopePrompt;
   const sessionKey = `${getDateKey(selectedDate)}|${getDateKey(anchorDate)}|${view}|${visibleHours.fullDay}|${visibleHours.startHour}|${visibleHours.endHour}`;
 
   return {

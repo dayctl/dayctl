@@ -4,6 +4,7 @@ export {
   handlePrimaryAction,
   isPrimaryActionChord,
   PrimaryActionHintContext,
+  usePrimaryActionHint,
 } from "./primaryAction";
 export { Checkbox } from "./Checkbox";
 export type { CheckboxProps } from "./Checkbox";

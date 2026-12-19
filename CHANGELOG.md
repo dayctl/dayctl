@@ -2,12 +2,15 @@
 
 ## Unreleased
 
-- **Added:** Standard keyboard profile alongside Vim, with customizable keybindings, conflict detection and profile-specific overrides.
-- **Added:** Rename local and account calendars, and move events between local calendars from the event editor.
-- **Improved:** Keyboard navigation across the calendar, Settings and dialogs, with a redesigned, searchable Keyboard settings page and shortcut hints that follow the active keymap.
-- **Improved:** Command or Control + Enter confirms the primary action in every dialog and the event editor.
-- **Fixed:** Calendar names changed in Google or on a CalDAV server now appear in the app.
-- **Fixed:** Very short events remain readable in the calendar.
+- **Added:** Standard and Vim keymaps with customizable shortcuts.
+- **Added:** Calendar renaming and event moves between supported calendars.
+- **Added:** Setting to move or resize a single repeating event without being asked.
+- **Improved:** Google Calendar moves recover automatically when provider identity, permissions and event state can be verified.
+- **Improved:** Independent changes to supported Google event fields can synchronize without a conflict when the original revision is known.
+- **Improved:** Keyboard navigation, shortcut settings and confirmations.
+- **Improved:** Drag-and-drop animations, short event readability and a compact choice for repeating events.
+- **Fixed:** Calendar name synchronization with Google Calendar and CalDAV.
+- **Fixed:** macOS application icon.
 
 ## 0.2.4
 

@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Select } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
+import { canMoveEventBetween } from "../../../calendars/eventMove";
 import { groupCalendars } from "../../../calendars/groupCalendars";
 
 import { EventPropertyRow } from "./EventPropertyRow";
@@ -11,7 +12,7 @@ interface EventEditorCalendarFieldProps {
   calendars: readonly Calendar[];
   value: string;
   disabled: boolean;
-  localOnly?: boolean;
+  movingFrom?: Calendar;
   onChange: (calendarId: string) => void;
 }
 
@@ -19,7 +20,7 @@ export function EventEditorCalendarField({
   calendars,
   value,
   disabled,
-  localOnly = false,
+  movingFrom,
   onChange,
 }: EventEditorCalendarFieldProps) {
   const groups = groupCalendars(calendars).map((group) => ({
@@ -29,7 +30,7 @@ export function EventEditorCalendarField({
       label: calendar.name,
       disabled:
         !["owner", "writer"].includes(calendar.accessLevel) ||
-        (localOnly && calendar.source !== "local"),
+        (movingFrom !== undefined && !canMoveEventBetween(movingFrom, calendar)),
       indicator: (
         <span
           className="size-2.5 shrink-0 rounded-full bg-[var(--calendar-color)]"

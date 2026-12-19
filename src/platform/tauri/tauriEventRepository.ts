@@ -123,7 +123,9 @@ export const tauriEventRepository: EventRepository = {
     }).catch(rejectWithCode),
   update: async (id, input) => {
     assertSingleEventId(id);
-    return call<CalendarEvent>("update_event", { id, input });
+    return invoke<CalendarEvent>("update_event", { id, input }).catch((reason: unknown) => {
+      throw toNativeIpcError(reason, "Unable to access the event database.");
+    });
   },
   delete: async (id) => {
     assertSingleEventId(id);

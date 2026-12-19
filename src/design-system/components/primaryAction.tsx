@@ -33,18 +33,33 @@ export function isPrimaryActionChord(event: ChordEvent): boolean {
 export function handlePrimaryAction(event: KeyboardEvent<HTMLElement>): boolean {
   if (
     event.defaultPrevented ||
-    !isPrimaryActionChord({ ...event, isComposing: event.nativeEvent.isComposing })
+    !isPrimaryActionChord({
+      key: event.key,
+      metaKey: event.metaKey,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      keyCode: event.nativeEvent.keyCode,
+      isComposing: event.nativeEvent.isComposing,
+    })
   ) {
     return false;
   }
 
+  const dialogs = '[role="dialog"], [role="alertdialog"]';
+  const inner = event.target instanceof Element ? event.target.closest(dialogs) : null;
+
+  if (inner && inner !== event.currentTarget.closest(dialogs)) return false;
+
+  const button = event.currentTarget.querySelector<HTMLButtonElement>("button[data-primary]");
+
+  if (!button) return false;
+
   event.preventDefault();
   event.stopPropagation();
 
-  if (!event.repeat) {
-    event.currentTarget
-      .querySelector<HTMLButtonElement>('[data-primary]:not(:disabled):not([aria-busy="true"])')
-      ?.click();
+  if (!event.repeat && !button.matches(':disabled, [aria-disabled="true"], [aria-busy="true"]')) {
+    button.click();
   }
 
   return true;

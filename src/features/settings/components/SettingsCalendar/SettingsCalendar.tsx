@@ -6,6 +6,7 @@ import {
   CALENDAR_ZOOM_OPTIONS,
   DURATION_OPTIONS,
   FIRST_DAY_OPTIONS,
+  REPEATING_DRAG_OPTIONS,
   STARTUP_VIEW_OPTIONS,
   parseDuration,
   parseStartupView,
@@ -70,6 +71,16 @@ export function SettingsCalendar() {
           description={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.snapToPeriod].description}
           checked={preferences.calendarScrollSnap}
           onCheckedChange={(calendarScrollSnap) => update({ calendarScrollSnap })}
+        />
+      </SettingsSection>
+      <SettingsSection title="Repeating events">
+        <SettingsSelect
+          id={SETTINGS_SEARCH_IDS.repeatingDrag}
+          label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.repeatingDrag].label}
+          description={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.repeatingDrag].description}
+          value={preferences.repeatingDrag}
+          options={REPEATING_DRAG_OPTIONS}
+          onChange={(repeatingDrag) => update({ repeatingDrag })}
         />
       </SettingsSection>
     </>

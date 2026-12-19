@@ -82,7 +82,11 @@ export function CalendarWorkspace({
   );
   const gridProps = {
     selectedDate,
-    events,
+    events: reschedule.pendingEvents.reduce<readonly (typeof events)[number][]>(
+      (current, pending) =>
+        current.map((event) => (event.id === pending.id ? { ...event, ...pending } : event)),
+      events,
+    ),
     selectedEventId: keyboard.selectedEventId,
     onSelectDate,
     onSelectEvent,
@@ -101,7 +105,7 @@ export function CalendarWorkspace({
           <EventHintsContext.Provider value={hintContext}>
             {view === "month" ? (
               <CalendarEventPreviewProvider
-                events={events}
+                events={gridProps.events}
                 disabled={Boolean(active) || manipulating}
                 resetKey={JSON.stringify([anchorDate, keyboard.selectedEventId])}
               >
@@ -129,7 +133,10 @@ export function CalendarWorkspace({
                 onCreateEvent={onCreateEvent}
                 onShowMore={onShowMoreDay}
                 dragPreview={manipulation.state?.preview ?? reschedule.pending}
-                draggingEventId={manipulation.state?.eventId ?? reschedule.pending?.id ?? null}
+                draggingEventId={
+                  manipulation.state?.eventId ??
+                  (reschedule.scopePrompt ? reschedule.pending?.id : null)
+                }
                 resizeEventId={touch.resizeEventId}
               />
             )}

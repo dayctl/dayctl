@@ -99,6 +99,7 @@ export type CalendarEvent = CreateEventInput & {
   occurrence?: RecurringOccurrence;
   readOnly?: boolean;
   syncState?: EventSyncState;
+  movingTo?: string;
 };
 
 export interface EventDateWindow {

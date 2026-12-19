@@ -249,7 +249,7 @@ it("offers only local calendars as destinations when moving an existing event", 
       disabled={false}
       calendars={calendars}
       calendarDisabled={false}
-      localCalendarsOnly
+      movingFrom={calendars[0]}
       onChange={() => undefined}
       onToggleAllDay={() => undefined}
       onStartChange={() => undefined}

@@ -41,6 +41,7 @@ it("uses the current application behavior as defaults", () => {
     restoreWindow: false,
     font: "system",
     animationsEnabled: true,
+    repeatingDrag: "ask",
   });
 });
 
@@ -254,6 +255,7 @@ it("enables animations for records written before the preference existed", () =>
   expect(parsePreferences({ version: 1, appearance: "dark" })).toMatchObject({
     appearance: "dark",
     animationsEnabled: true,
+    repeatingDrag: "ask",
   });
 });
 

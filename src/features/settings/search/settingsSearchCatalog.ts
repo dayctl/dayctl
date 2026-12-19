@@ -32,6 +32,7 @@ export const SETTINGS_SEARCH_IDS = {
   visibleUntil: "settings-calendar-visible-until",
   pinchGesture: "settings-calendar-pinch-gesture",
   snapToPeriod: "settings-calendar-snap-to-period",
+  repeatingDrag: "settings-calendar-repeating-drag",
   keymap: "settings-keyboard-keymap",
   shortcutHints: "settings-keyboard-shortcut-hints",
   automaticPatches: "settings-updates-automatic-patches",
@@ -134,6 +135,17 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     description: "Align the calendar to a full period after scrolling.",
     keywords: ["scroll", "snapping"],
   }),
+  definition(
+    SETTINGS_SEARCH_IDS.repeatingDrag,
+    "calendar",
+    "Repeating events",
+    "When moving or resizing repeating events",
+    {
+      description: "Apply a drag to one event without asking. The series never changes unasked.",
+      options: ["Ask every time", "Change this event only"],
+      keywords: ["recurring", "drag", "resize", "scope"],
+    },
+  ),
   definition(SETTINGS_SEARCH_IDS.keymap, "keyboard", "Keyboard", "Keymap", {
     description: "Standard or Vim.",
     options: ["Standard", "Vim"],

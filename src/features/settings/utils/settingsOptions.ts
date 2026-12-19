@@ -1,3 +1,4 @@
+import type { RepeatingDrag } from "../../../app/preferences/preferences";
 import { FONTS } from "../../../design-system/typography/fonts";
 import type { SelectItem } from "../../../design-system/components/Select/Select";
 import { EVENT_DURATIONS, STARTUP_VIEWS } from "../../../app/preferences/preferences";
@@ -68,3 +69,8 @@ export function parseStartupView(value: string): StartupView {
 export function parseDuration(value: string): EventDuration {
   return EVENT_DURATIONS.find((minutes) => String(minutes) === value) ?? 60;
 }
+
+export const REPEATING_DRAG_OPTIONS: { value: RepeatingDrag; label: string }[] = [
+  { value: "ask", label: "Ask every time" },
+  { value: "occurrence", label: "Change this event only" },
+];

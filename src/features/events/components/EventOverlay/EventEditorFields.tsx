@@ -24,7 +24,7 @@ interface EventEditorFieldsProps {
   disabled: boolean;
   calendars: readonly Calendar[];
   calendarDisabled: boolean;
-  localCalendarsOnly?: boolean;
+  movingFrom?: Calendar;
   repeatCalendars?: readonly Calendar[];
   repeatNote?: string;
   occurrence?: boolean;
@@ -47,7 +47,7 @@ export function EventEditorFields({
   disabled,
   calendars,
   calendarDisabled,
-  localCalendarsOnly,
+  movingFrom,
   repeatCalendars,
   repeatNote,
   occurrence = false,
@@ -89,7 +89,7 @@ export function EventEditorFields({
       <EventEditorCalendarField
         calendars={calendars}
         value={values.calendarId}
-        localOnly={localCalendarsOnly}
+        movingFrom={movingFrom}
         disabled={disabled || calendarDisabled}
         onChange={(calendarId) => onChange("calendarId", calendarId)}
       />

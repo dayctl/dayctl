@@ -4,14 +4,14 @@ import type { MutationScope } from "../../event.types";
 
 export type UnavailableScopes = Partial<Record<MutationScope, string>>;
 
-const OPTIONS: readonly { scope: MutationScope; label: string }[] = [
+export const SCOPE_OPTIONS: readonly { scope: MutationScope; label: string }[] = [
   { scope: "occurrence", label: "This event" },
   { scope: "following", label: "This and following events" },
   { scope: "series", label: "All events" },
 ];
 
 export function firstAvailableScope(unavailable: UnavailableScopes): MutationScope {
-  return OPTIONS.find((option) => !unavailable[option.scope])?.scope ?? "series";
+  return SCOPE_OPTIONS.find((option) => !unavailable[option.scope])?.scope ?? "series";
 }
 
 interface EventScopeOptionsProps {
@@ -36,7 +36,7 @@ export function EventScopeOptions({
       data-event-scope-options
     >
       <legend className="sr-only">Apply to</legend>
-      {OPTIONS.map(({ scope, label }) => (
+      {SCOPE_OPTIONS.map(({ scope, label }) => (
         <label
           key={scope}
           className="flex min-w-0 items-start gap-2 text-sm aria-disabled:text-tertiary"
