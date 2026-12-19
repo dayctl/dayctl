@@ -1,7 +1,13 @@
 .settings-shortcuts {
-  display: grid;
   min-width: 0;
-  gap: 16px;
+}
+
+.settings-shortcuts[open] {
+  gap: 12px;
+}
+
+.settings-shortcuts__summary {
+  cursor: pointer;
 }
 
 .settings-shortcuts__group {

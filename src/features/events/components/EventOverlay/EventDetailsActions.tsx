@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { Trash2 } from "lucide-react";
-import { isApplePlatform } from "../../../../app/keyboard/applicationShortcuts";
 import { Button } from "../../../../design-system/components";
 import type { MutationScope } from "../../event.types";
 import { errorMessage } from "../../utils/errorMessage";
@@ -40,7 +39,6 @@ export function EventDetailsActions({
   const cancelDeleteRef = useRef<HTMLDivElement>(null);
   const deleteButtonRef = useRef<HTMLDivElement>(null);
   const wasConfirmingDelete = useRef(false);
-  const footerRef = useRef<HTMLElement>(null);
 
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -48,8 +46,6 @@ export function EventDetailsActions({
 
   const { vimEnabled } = usePreferences().preferences;
   const showVimHints = vimEnabled && !deleting;
-  const apple = isApplePlatform();
-  const deleteShortcut = apple ? "⌘ ↵" : "Ctrl ↵";
 
   function handleDelete() {
     if (busyRef.current) {
@@ -72,36 +68,6 @@ export function EventDetailsActions({
     );
   }
 
-  function handleDeleteShortcut(event: KeyboardEvent) {
-    if (
-      event.defaultPrevented ||
-      event.isComposing ||
-      event.keyCode === 229 ||
-      event.key !== "Enter" ||
-      event.metaKey === event.ctrlKey ||
-      event.altKey ||
-      event.shiftKey
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (!event.repeat && !deleting && !busyRef.current) {
-      handleDelete();
-    }
-  }
-
-  useEffect(() => {
-    if (!confirmDelete || readOnly) return;
-
-    const dialog = footerRef.current?.closest<HTMLElement>('[role="dialog"]');
-    dialog?.addEventListener("keydown", handleDeleteShortcut);
-
-    return () => dialog?.removeEventListener("keydown", handleDeleteShortcut);
-  });
-
   useLayoutEffect(() => {
     if (confirmDelete) {
       cancelDeleteRef.current?.querySelector("button")?.focus({ preventScroll: true });
@@ -119,10 +85,7 @@ export function EventDetailsActions({
   }
 
   return (
-    <footer
-      ref={footerRef}
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-2"
-    >
+    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-2">
       {error && (
         <p className="m-0 w-full text-sm text-danger" role="alert">
           {error}
@@ -164,23 +127,8 @@ export function EventDetailsActions({
               </Button>
             </div>
 
-            <Button
-              variant="danger"
-              disabled={deleting}
-              title={apple ? "Command + Enter" : "Control + Enter"}
-              aria-keyshortcuts={deleting ? undefined : "Meta+Enter Control+Enter"}
-              onClick={handleDelete}
-            >
+            <Button variant="danger" primary disabled={deleting} onClick={handleDelete}>
               {deleting ? "Deleting…" : "Delete"}
-
-              {!deleting && (
-                <kbd
-                  className="font-mono text-xs font-normal opacity-60 pointer-coarse:hidden"
-                  aria-hidden="true"
-                >
-                  {deleteShortcut}
-                </kbd>
-              )}
             </Button>
           </div>
         </div>

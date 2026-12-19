@@ -31,7 +31,6 @@ interface CalendarWorkspaceProps {
   actions: CalendarEventActions;
   gestureRef: RefObject<HTMLDivElement | null>;
   compact: boolean;
-  vimEnabled: boolean;
   scheduleOpen: boolean;
   onScheduleOpenChange: (open: boolean) => void;
 }
@@ -47,7 +46,6 @@ export function CalendarWorkspace({
   actions,
   gestureRef,
   compact,
-  vimEnabled,
   scheduleOpen,
   onScheduleOpenChange,
 }: CalendarWorkspaceProps) {
@@ -57,7 +55,7 @@ export function CalendarWorkspace({
   const manipulating = Boolean(manipulation.state);
   const selection = manipulation.state?.selection ?? keyboard.selection;
   const cursorMinute =
-    vimEnabled && !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
+    !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
       ? keyboard.cursorMinute
       : null;
   const { active, prefix, targets } = keyboard.eventHints;
@@ -159,13 +157,7 @@ export function CalendarWorkspace({
         manipulation={manipulation}
       />
 
-      <CalendarContextMenu
-        keyboard={keyboard}
-        touch={touch}
-        events={events}
-        view={view}
-        vimEnabled={vimEnabled}
-      />
+      <CalendarContextMenu keyboard={keyboard} touch={touch} events={events} view={view} />
     </div>
   );
 }

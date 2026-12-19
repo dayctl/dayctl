@@ -153,6 +153,12 @@
     outline: none;
     background-color: var(--focus-background);
   }
+
+  [data-keyboard-region]:focus-visible,
+  [data-keyboard-region="workspace"] :is(button, [tabindex]):focus-visible:not(.ds-event) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
 }
 
 @layer components {

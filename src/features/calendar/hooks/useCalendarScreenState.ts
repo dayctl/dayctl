@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   formatApplicationShortcut,
-  isApplePlatform,
   SEARCH_SHORTCUT,
   SETTINGS_SHORTCUT,
 } from "../../../app/keyboard/applicationShortcuts";
+import { isApplePlatform } from "../../../shared/platform";
 import { useSidebarLayout } from "../../../app/layouts/useSidebarLayout";
 import { usePanelFocusRestore } from "../../../app/layouts/usePanelFocusRestore";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";

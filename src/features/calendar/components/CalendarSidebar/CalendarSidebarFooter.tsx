@@ -6,8 +6,8 @@ import type { SidebarPanel } from "../../../../app/layouts/useSidebarLayout";
 import {
   CALENDAR_SHORTCUT,
   formatApplicationShortcut,
-  isApplePlatform,
 } from "../../../../app/keyboard/applicationShortcuts";
+import { isApplePlatform } from "../../../../shared/platform";
 
 interface CalendarSidebarFooterProps {
   panel: SidebarPanel;

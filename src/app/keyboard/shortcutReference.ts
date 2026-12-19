@@ -2,10 +2,11 @@ import {
   APPLICATION_SHORTCUTS,
   SETTINGS_SEARCH_SHORTCUT,
   formatApplicationShortcut,
-  isApplePlatform,
 } from "./applicationShortcuts";
+import { isApplePlatform } from "../../shared/platform";
 import { KEY_BINDINGS, getBindingLabel } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
+import { APPLICATION_COMMANDS } from "./keymap";
 import { MAX_COUNT } from "./keyboardEngine";
 import type { KeyboardContext, KeyboardMode } from "./keyboardEngine";
 import {
@@ -44,6 +45,7 @@ export interface ShortcutReferenceRow {
   keys: string;
   description: string;
   modes: readonly KeyboardMode[];
+  command?: string;
 }
 
 export interface ShortcutReferenceGroup {
@@ -113,6 +115,21 @@ export function getStatusBarHints(
   }
 }
 
+const STANDARD_HINTS = [
+  ["event.create", "New"],
+  ["event.focus", "Find event"],
+  ["search.open", "Search"],
+  ["help.open", "Help"],
+] as const;
+
+export function getStandardHints(bindings: readonly CalendarKeyBinding[]): StatusBarHint[] {
+  return STANDARD_HINTS.flatMap(([command, description]) => {
+    const binding = bindings.find((item) => item.command === command);
+
+    return binding ? [{ keys: getBindingLabel(binding), description }] : [];
+  });
+}
+
 export function getShortcutModeLabel(modes: readonly KeyboardMode[]): string | null {
   if (modes.includes("normal")) {
     return null;
@@ -143,16 +160,21 @@ export function getShortcutGroups(
   apple: boolean = isApplePlatform(),
 ): ShortcutReferenceGroup[] {
   const groups = new Map<string, ShortcutReferenceRow[]>();
+  const application = bindings.filter((binding) => APPLICATION_COMMANDS.has(binding.command));
 
   for (const binding of bindings) {
+    if (APPLICATION_COMMANDS.has(binding.command) || binding.command.startsWith("editor."))
+      continue;
+
+    const keys = binding.keys[0] === "Escape" ? "Esc" : getBindingLabel(binding);
     const rows = groups.get(binding.group) ?? [];
 
     rows.push({
-      keys: binding.keys[0] === "Escape" ? "Esc" : getBindingLabel(binding),
+      keys,
       description: binding.description,
       modes: binding.modes,
+      command: binding.command,
     });
-
     groups.set(binding.group, rows);
   }
 
@@ -166,11 +188,23 @@ export function getShortcutGroups(
     name: APPLICATION_GROUP,
     context: "application",
     rows: [
-      ...APPLICATION_SHORTCUTS.map((shortcut): ShortcutReferenceRow => ({
-        keys: formatApplicationShortcut(shortcut, apple),
-        description: shortcut.description,
+      ...(application.length > 0
+        ? application.map((binding): ShortcutReferenceRow => ({
+            keys: getBindingLabel(binding),
+            description: binding.description,
+            modes: ["normal", "visual", "visualLine"],
+            command: binding.command,
+          }))
+        : APPLICATION_SHORTCUTS.map((shortcut): ShortcutReferenceRow => ({
+            keys: formatApplicationShortcut(shortcut, apple),
+            description: shortcut.description,
+            modes: ["normal", "visual", "visualLine"],
+          }))),
+      {
+        keys: apple ? "⌘ ↵" : "Ctrl+Enter",
+        description: "Confirm dialog or editor",
         modes: ["normal", "visual", "visualLine"],
-      })),
+      },
       {
         keys: SETTINGS_SEARCH_SHORTCUT.key,
         description: SETTINGS_SEARCH_SHORTCUT.description,
@@ -184,6 +218,11 @@ export function getShortcutGroups(
     ...calendarGroups,
     getCalendarCommandLineGroup(),
     getSharedCommandLineGroup(),
-    ...getEventEditorShortcutGroups(apple),
+    ...getEventEditorShortcutGroups(
+      apple,
+      bindings.some((binding) => binding.command.startsWith("editor."))
+        ? bindings.filter((binding) => binding.command.startsWith("editor."))
+        : undefined,
+    ),
   ];
 }

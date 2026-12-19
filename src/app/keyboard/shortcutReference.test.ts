@@ -94,6 +94,7 @@ describe("shortcut reference groups", () => {
         keys: binding.keys[0] === "Escape" ? "Esc" : getBindingLabel(binding),
         description: binding.description,
         modes: binding.modes,
+        command: binding.command,
       });
     }
 
@@ -141,6 +142,7 @@ describe("shortcut reference groups", () => {
         keys: binding.keys.join(""),
         description: binding.description,
         modes: binding.modes,
+        command: binding.command,
       });
     }
   });

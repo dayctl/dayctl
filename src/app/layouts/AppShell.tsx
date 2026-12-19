@@ -73,6 +73,7 @@ export function AppShell({
       {sidebarVisible && (
         <aside
           id="app-sidebar"
+          data-keyboard-region="sidebar"
           className="app-shell__sidebar min-h-0 min-w-0 flex-col bg-surface-muted"
           aria-label="Sidebar"
         >
@@ -112,6 +113,7 @@ export function AppShell({
       <div className="app-shell__workspace" data-mobile-navigation={mobileNavigation != null}>
         {toolbar && (
           <header
+            data-keyboard-region="toolbar"
             className="app-shell__toolbar flex min-h-[var(--toolbar-height)] items-center bg-background px-3 py-1 min-[769px]:px-4"
             inert={page != null}
           >
@@ -121,6 +123,7 @@ export function AppShell({
 
         <main
           id="main-content"
+          data-keyboard-region="workspace"
           tabIndex={-1}
           className="app-shell__main relative flex flex-col outline-none"
           inert={page != null}

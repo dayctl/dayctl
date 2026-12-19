@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { KeyboardEvent, Ref } from "react";
 
 import { SETTINGS_SECTIONS } from "../settingsSections";
 import type { SettingsSectionId } from "../settingsSections";
@@ -16,8 +16,24 @@ export function SettingsPanelNavigation({
   updatesSupported,
   onSelect,
 }: SettingsPanelNavigationProps) {
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
+    const index = items.indexOf(event.target as HTMLElement);
+
+    if (!step || index < 0) return;
+
+    event.preventDefault();
+    items[(index + step + items.length) % items.length].focus();
+  }
+
   return (
-    <nav ref={ref} className="settings-panel__navigation" aria-label="Settings sections">
+    <nav
+      ref={ref}
+      className="settings-panel__navigation"
+      aria-label="Settings sections"
+      onKeyDown={handleKeyDown}
+    >
       {SETTINGS_SECTIONS.filter((section) => section.id !== "updates" || updatesSupported).map(
         ({ id, label, icon: Icon }) => (
           <button

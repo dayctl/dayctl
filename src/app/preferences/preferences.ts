@@ -5,6 +5,8 @@ import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts"
 import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
+import { parseKeymap } from "../keyboard/keymap";
+import type { KeymapOverrides } from "../keyboard/keymap";
 
 export const PREFERENCES_STORAGE_KEY = "dayctl.preferences.v1";
 export const PREFERENCES_VERSION = 1;
@@ -43,6 +45,8 @@ export interface Preferences {
   restoreWindow: boolean;
   font: string;
   animationsEnabled: boolean;
+  shortcutHints: boolean;
+  keymap: KeymapOverrides;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -64,6 +68,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   restoreWindow: false,
   font: DEFAULT_FONT_ID,
   animationsEnabled: true,
+  shortcutHints: true,
+  keymap: {},
 };
 
 function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
@@ -115,6 +121,8 @@ export function parsePreferences(value: unknown): Preferences {
     restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
     font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
     animationsEnabled: flag(data.animationsEnabled, DEFAULT_PREFERENCES.animationsEnabled),
+    shortcutHints: flag(data.shortcutHints, DEFAULT_PREFERENCES.shortcutHints),
+    keymap: parseKeymap(data.keymap),
   };
 }
 

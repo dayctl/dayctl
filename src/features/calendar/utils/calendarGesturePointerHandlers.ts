@@ -1,4 +1,4 @@
-import { isApplePlatform } from "../../../app/keyboard/applicationShortcuts";
+import { isApplePlatform } from "../../../shared/platform";
 import type { CalendarGestureHandlers, CalendarDragPhase } from "./calendarGesture.types";
 import { LONG_PRESS_MS } from "./calendarGestureConfig";
 import { decideGesture } from "./calendarGestureMachine";

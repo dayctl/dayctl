@@ -42,6 +42,12 @@ export type CommandId =
   | "help.open"
   | "settings.open"
   | "updates.check"
+  | "appearance.system"
+  | "appearance.light"
+  | "appearance.dark"
+  | "keyboard.standard"
+  | "keyboard.vim"
+  | "keyboard.customize"
   | "application.quit";
 
 export interface Command {

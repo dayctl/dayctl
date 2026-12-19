@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import { isPrimaryActionChord } from "../../../../design-system/components";
 import { CommandLine } from "../../../../app/commands/commandLine/CommandLine";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { useEventEditorKeyboard } from "../../keyboard/useEventEditorKeyboard";
@@ -95,12 +96,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
   function handleSubmitShortcut(event: KeyboardEvent<HTMLFormElement>): boolean {
     if (
       event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      event.nativeEvent.keyCode === 229 ||
-      event.key !== "Enter" ||
-      event.metaKey === event.ctrlKey ||
-      event.altKey ||
-      event.shiftKey
+      !isPrimaryActionChord({ ...event, isComposing: event.nativeEvent.isComposing })
     ) {
       return false;
     }
@@ -173,7 +169,13 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
           occurrence={editor.occurrence !== null}
           inputLocked={inputLocked}
           calendars={editor.calendars}
-          calendarDisabled={editor.mode === "edit"}
+          calendarDisabled={
+            mode === "edit" &&
+            (editor.repeats ||
+              editor.calendars.find((item) => item.id === editor.originCalendarId)?.source !==
+                "local")
+          }
+          localCalendarsOnly={mode === "edit"}
           repeatCalendars={editor.repeatAvailable ? editor.calendars : undefined}
           repeatNote={editor.repeatNote}
           onChange={editor.updateField}

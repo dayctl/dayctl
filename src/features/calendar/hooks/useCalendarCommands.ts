@@ -100,7 +100,6 @@ export function useCalendarCommands({
     focus,
     cursorMinute: cursor.minute,
     visibleHours,
-    vimEnabled,
     normalMode: mode === "normal",
     overlayClosed: state.mode === "closed",
     manipulating,
@@ -191,7 +190,6 @@ export function useCalendarCommands({
   };
   const { pending, run, executeCommandLine } = useCalendarCommandDispatch({
     commands,
-    vimEnabled,
     editing,
     manipulating,
     installationLocked,

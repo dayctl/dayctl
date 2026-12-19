@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { isApplePlatform } from "../../../app/keyboard/applicationShortcuts";
+import { isApplePlatform } from "../../../shared/platform";
 import { useStableCallback } from "../../../shared/useStableCallback";
 import { resolveCommandTarget } from "../utils/calendarCommandTarget";
 import type { CalendarCommandTarget } from "../utils/calendarCommandTarget";

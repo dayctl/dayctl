@@ -2,10 +2,13 @@ import type { ShortcutReferenceGroup } from "./shortcutReference";
 import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEditorBindings";
 import { EVENT_EDITOR_EX_COMMANDS } from "../../features/events/keyboard/eventEditorCommandLine";
 import { COMMAND_LINE_ENTRIES } from "../../features/calendar/utils/calendarCommandLine";
-import { isApplePlatform } from "./applicationShortcuts";
+import { isApplePlatform } from "../../shared/platform";
+import { getBindingLabel } from "./keybindings";
+import type { KeyBinding } from "./keyboardEngine";
 
 export function getEventEditorShortcutGroups(
   apple: boolean = isApplePlatform(),
+  editorBindings: readonly KeyBinding[] = EVENT_EDITOR_BINDINGS,
 ): ShortcutReferenceGroup[] {
   const saveKeys = apple ? "⌘ ↵" : "Ctrl+Enter";
 
@@ -14,10 +17,11 @@ export function getEventEditorShortcutGroups(
       name: "Event editor",
       context: "eventEditor",
       rows: [
-        ...EVENT_EDITOR_BINDINGS.map((binding) => ({
-          keys: binding.keys.join(""),
+        ...editorBindings.map((binding) => ({
+          keys: getBindingLabel(binding),
           description: binding.description,
           modes: binding.modes,
+          command: binding.command,
         })),
         { keys: "Esc", description: "Return to Normal mode", modes: ["insert"] },
         {

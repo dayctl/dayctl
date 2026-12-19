@@ -2,6 +2,7 @@ import { useId } from "react";
 import { ChevronRight, Ellipsis, Laptop, Mail } from "lucide-react";
 import { DropdownMenu } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
+import { canRenameCalendar } from "../../../calendars/calendarRename";
 
 import type { CalendarGroup } from "../../../calendars/groupCalendars";
 import { CalendarVisibilityToggle } from "./CalendarVisibilityToggle";
@@ -55,6 +56,7 @@ export function CalendarSidebarCalendarGroup({
         {group.calendars.map((calendar) => (
           <div
             key={calendar.id}
+            data-calendar-id={calendar.id}
             className="calendar-sidebar__calendar-row group grid min-w-0 items-center gap-1 pl-3 text-sm"
           >
             <CalendarVisibilityToggle
@@ -72,7 +74,7 @@ export function CalendarSidebarCalendarGroup({
               triggerAriaLabel={`${calendar.name} actions`}
               triggerClassName="calendar-sidebar__calendar-actions"
               items={[
-                ...(calendar.source === "local"
+                ...(canRenameCalendar(calendar)
                   ? [{ label: "Edit calendar", onSelect: () => onEditCalendar(calendar) }]
                   : [{ label: "Change display color", onSelect: () => onEditCalendar(calendar) }]),
                 ...(calendar.accessLevel === "owner" || calendar.accessLevel === "writer"

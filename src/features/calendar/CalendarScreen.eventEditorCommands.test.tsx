@@ -33,6 +33,7 @@ it("creates once with :w, updates the persisted identity, and closes with :wq", 
   fireEvent.keyDown(calendarSelect, { key: "Enter" });
   fireEvent.click(await screen.findByRole("option", { name: "Work" }));
   pressEscape();
+  await new Promise((resolve) => setTimeout(resolve, 50));
 
   const openCommand = () => {
     const title = screen.getByLabelText<HTMLInputElement>("Event title");

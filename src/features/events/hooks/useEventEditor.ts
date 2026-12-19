@@ -128,6 +128,8 @@ export function useEventEditor({
     ...occurrenceSave,
     seriesSaved: session.seriesId !== null,
     mode: session.eventId ? ("edit" as const) : ("create" as const),
+    originCalendarId: session.baseline?.calendarId ?? null,
+    repeats: session.occurrence !== null || (session.baseline?.repeat.preset ?? "none") !== "none",
     eventId: session.eventId,
     values: session.values,
     titleRequired,

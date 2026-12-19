@@ -23,6 +23,7 @@ interface SearchResultOptions {
   commands: CommandRegistry;
   query: string;
   formatEventDate: (event: CalendarEvent) => string;
+  shortcuts?: Readonly<Record<string, string>>;
 }
 
 export function buildSearchResults({
@@ -31,6 +32,7 @@ export function buildSearchResults({
   commands,
   query,
   formatEventDate,
+  shortcuts,
 }: SearchResultOptions) {
   const calendarMap = new Map(calendars.map((calendar) => [calendar.id, calendar]));
   const nameCounts = new Map<string, number>();
@@ -72,6 +74,7 @@ export function buildSearchResults({
     kind: "command",
     id: item.id,
     title: item.label,
+    shortcut: shortcuts?.[item.id],
   }));
 
   return [...eventResults, ...commandResults];

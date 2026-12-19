@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
   formatPendingKeys,
@@ -8,9 +8,14 @@ import {
   SEQUENCE_TIMEOUT_MS,
 } from "../../../app/keyboard/keyboardEngine";
 
-import { EVENT_EDITOR_BINDINGS } from "./eventEditorBindings";
+import { useKeymap } from "../../../app/keyboard/useKeymap";
 
 export function useEventEditorSequence() {
+  const { editor } = useKeymap();
+  const bindingsRef = useRef(editor);
+  useLayoutEffect(() => {
+    bindingsRef.current = editor;
+  });
   const stateRef = useRef(INITIAL_KEY_STATE);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pending, setPending] = useState("");
@@ -40,7 +45,7 @@ export function useEventEditorSequence() {
 
   const resolve = useCallback(
     (token: string, repeat: boolean) => {
-      const result = resolveKey(EVENT_EDITOR_BINDINGS, stateRef.current, {
+      const result = resolveKey(bindingsRef.current, stateRef.current, {
         token,
         mode: "normal",
         repeat,

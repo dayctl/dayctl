@@ -175,3 +175,30 @@ it("says when a series change is only partly applied and what each choice does",
   fireEvent.click(screen.getByRole("button", { name: "Use remote version" }));
   expect(screen.getByText(/not undone/)).toBeTruthy();
 });
+
+it("reviews a conflict with the keyboard without changing anything until the confirm step", async () => {
+  const resolve = vi.fn().mockResolvedValue({ queued: false, changed: true });
+  const repository: ConflictRepository = {
+    list: vi.fn().mockResolvedValue([conflict]),
+    get: vi.fn().mockResolvedValue(conflict),
+    resolve,
+    subscribe: vi.fn().mockResolvedValue(() => undefined),
+  };
+  renderPanel(repository);
+  fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
+  const dialog = await screen.findByRole("dialog");
+
+  fireEvent.keyDown(dialog, { key: "Enter", ctrlKey: true });
+  expect(resolve).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep my version" }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(resolve).not.toHaveBeenCalled();
+
+  fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Use remote version" }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", ctrlKey: true });
+  await waitFor(() =>
+    expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "useRemote"),
+  );
+});

@@ -16,6 +16,7 @@ interface GlobalSearchOptions {
   commands: CommandRegistry;
   blocked: boolean;
   formatEventDate: (event: CalendarEvent) => string;
+  shortcuts?: Readonly<Record<string, string>>;
   onSelectEvent: (event: CalendarEvent) => void;
   onExecuteCommand: (id: CommandId) => void;
 }
@@ -28,6 +29,7 @@ export function useGlobalSearch({
   commands,
   blocked,
   formatEventDate,
+  shortcuts,
   onSelectEvent,
   onExecuteCommand,
 }: GlobalSearchOptions) {
@@ -55,9 +57,10 @@ export function useGlobalSearch({
             commands,
             query,
             formatEventDate,
+            shortcuts,
           })
         : [],
-    [open, blocked, events, calendars, commands, query, formatEventDate],
+    [open, blocked, events, calendars, commands, query, formatEventDate, shortcuts],
   );
 
   function close() {
@@ -119,7 +122,13 @@ export function useGlobalSearch({
     selected.current = true;
     close();
     onExecuteCommand(result.id);
-    return ["event.create", "help.open", "settings.open"].includes(result.id);
+    return [
+      "event.create",
+      "event.edit",
+      "help.open",
+      "settings.open",
+      "keyboard.customize",
+    ].includes(result.id);
   }
 
   return {

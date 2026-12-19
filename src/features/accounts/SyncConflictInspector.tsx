@@ -120,6 +120,7 @@ export function SyncConflictInspector({
               <Button
                 size="compact"
                 variant="accent"
+                primary
                 disabled={busy}
                 onClick={() => void resolve()}
               >

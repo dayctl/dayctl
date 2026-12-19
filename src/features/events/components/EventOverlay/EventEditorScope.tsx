@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
-import { Button } from "../../../../design-system/components";
+import { Button, handlePrimaryAction } from "../../../../design-system/components";
 import type { MutationScope } from "../../event.types";
 import { EventScopeOptions, firstAvailableScope } from "./EventScopeOptions";
 import type { UnavailableScopes } from "./EventScopeOptions";
@@ -32,6 +32,8 @@ export function EventEditorScope({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape" || event.key === "Tab") return;
+
+    if (handlePrimaryAction(event)) return;
 
     event.stopPropagation();
 
@@ -72,7 +74,13 @@ export function EventEditorScope({
           Back
         </Button>
 
-        <Button type="button" variant="accent" disabled={saving} onClick={() => onConfirm(scope)}>
+        <Button
+          type="button"
+          variant="accent"
+          primary
+          disabled={saving}
+          onClick={() => onConfirm(scope)}
+        >
           {saving ? "Saving…" : orphaned ? "Save and remove" : "Save"}
         </Button>
       </div>

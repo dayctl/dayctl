@@ -1,0 +1,86 @@
+import type { CommandId } from "../commands/command.types";
+import { CALENDAR_VIEWS, getViewCommand } from "../../features/calendar/utils/calendarViews";
+import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEditorBindings";
+import { KEY_BINDINGS } from "./keybindings";
+import type { CalendarKeyBinding } from "./keybindings";
+
+export const SHARED_DEFAULTS: Record<string, readonly string[]> = {
+  "settings.open": ["Mod+,"],
+  "search.open": ["Mod+k"],
+  "calendar.open": ["Mod+1"],
+};
+
+export const STANDARD_DEFAULTS: Record<string, readonly string[]> = {
+  "calendar.previousDay": ["ArrowLeft"],
+  "calendar.nextDay": ["ArrowRight"],
+  "calendar.previousSlot": ["ArrowUp"],
+  "calendar.nextSlot": ["ArrowDown"],
+  "calendar.previousPeriod": ["PageUp"],
+  "calendar.nextPeriod": ["PageDown"],
+  "calendar.previousMonth": ["Shift+PageUp"],
+  "calendar.nextMonth": ["Shift+PageDown"],
+  "calendar.firstSlot": ["Home"],
+  "calendar.lastSlot": ["End"],
+  "calendar.today": ["Mod+t"],
+  "calendar.view.day": ["Mod+Alt+1"],
+  "calendar.view.week": ["Mod+Alt+2"],
+  "calendar.view.month": ["Mod+Alt+3"],
+  "event.create": ["Mod+n"],
+  "event.open": ["Enter"],
+  "event.edit": ["Mod+e"],
+  "event.delete": ["Delete", "Backspace"],
+  "event.copy": ["Mod+c"],
+  "event.paste": ["Mod+v"],
+  "event.undo": ["Mod+z"],
+  "event.focus": ["Mod+f"],
+  "event.next": ["Tab"],
+  "event.previous": ["Shift+Tab"],
+  "event.escape": ["Escape"],
+  "sidebar.toggle": ["Mod+b"],
+  "help.open": ["F1", "Mod+/"],
+  ...SHARED_DEFAULTS,
+};
+
+export const META = new Map<string, CalendarKeyBinding>();
+export const VIM_DEFAULTS: Record<string, string[]> = {};
+
+for (const binding of KEY_BINDINGS) {
+  const known = META.get(binding.command);
+
+  META.set(binding.command, known ?? binding);
+  (VIM_DEFAULTS[binding.command] ??= []).push(binding.keys.join(" "));
+}
+
+for (const [command, sequences] of Object.entries(SHARED_DEFAULTS)) {
+  VIM_DEFAULTS[command] = [...sequences];
+}
+
+const SHARED_META: Record<string, [string, string]> = {
+  "settings.open": ["Application", "Open settings"],
+  "search.open": ["Application", "Search events and commands"],
+  "calendar.open": ["Application", "Open calendar"],
+};
+
+for (const [command, [group, description]] of Object.entries(SHARED_META)) {
+  META.set(command, {
+    keys: [],
+    modes: ["normal"],
+    command: command as CommandId,
+    group,
+    description,
+  });
+}
+
+for (const { value, label } of CALENDAR_VIEWS) {
+  const command = getViewCommand(value);
+
+  META.set(command, { ...META.get(command)!, description: `${label} view` });
+}
+
+for (const binding of EVENT_EDITOR_BINDINGS) {
+  META.set(
+    binding.command,
+    META.get(binding.command) ?? (binding as unknown as CalendarKeyBinding),
+  );
+  (VIM_DEFAULTS[binding.command] ??= []).push(binding.keys.join(" "));
+}

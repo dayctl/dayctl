@@ -43,7 +43,6 @@ const props: CalendarSidebarProps = {
   calendarLoading: false,
   selectedEventId: null,
   createDisabled: false,
-  vimEnabled: false,
   sections: { miniCalendar: true, timeline: true, calendars: true },
   collapsedCalendarGroups: [],
   onToggleSection: vi.fn(),

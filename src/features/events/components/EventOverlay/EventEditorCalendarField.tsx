@@ -11,6 +11,7 @@ interface EventEditorCalendarFieldProps {
   calendars: readonly Calendar[];
   value: string;
   disabled: boolean;
+  localOnly?: boolean;
   onChange: (calendarId: string) => void;
 }
 
@@ -18,6 +19,7 @@ export function EventEditorCalendarField({
   calendars,
   value,
   disabled,
+  localOnly = false,
   onChange,
 }: EventEditorCalendarFieldProps) {
   const groups = groupCalendars(calendars).map((group) => ({
@@ -25,7 +27,9 @@ export function EventEditorCalendarField({
     options: group.calendars.map((calendar) => ({
       value: calendar.id,
       label: calendar.name,
-      disabled: !["owner", "writer"].includes(calendar.accessLevel),
+      disabled:
+        !["owner", "writer"].includes(calendar.accessLevel) ||
+        (localOnly && calendar.source !== "local"),
       indicator: (
         <span
           className="size-2.5 shrink-0 rounded-full bg-[var(--calendar-color)]"

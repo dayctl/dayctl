@@ -49,7 +49,7 @@ test("Settings search navigates controls and remains usable at narrow widths", a
   await page.screenshot({ path: join(screenshotDirectory, "settings-empty.png") });
   await search.fill(":today");
   await page.getByRole("button", { name: /Go to today.*Keyboard/ }).click();
-  await expect(page.getByRole("region", { name: "Keyboard shortcuts" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Other shortcuts" })).toBeVisible();
   await page.screenshot({ path: join(screenshotDirectory, "settings-keyboard.png") });
 
   await page.getByRole("button", { name: "Appearance", exact: true }).click();

@@ -35,10 +35,6 @@ export const APPLICATION_SHORTCUTS: readonly ApplicationShortcut[] = [
   CALENDAR_SHORTCUT,
 ];
 
-export function isApplePlatform(): boolean {
-  return /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
-}
-
 export function matchesApplicationShortcut(
   event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
   apple: boolean,

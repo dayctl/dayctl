@@ -54,6 +54,7 @@ export function CalendarRescheduleScope({
           <Button
             type="button"
             variant="accent"
+            primary
             disabled={Boolean(unavailable[scope])}
             onClick={() => onChoose(scope)}
           >

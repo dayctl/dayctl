@@ -89,7 +89,7 @@ it("reopens search after Settings and completes 50 independent command sessions"
     }
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Global search" })).toBeNull());
     expect(
-      screen.getByRole("region", { name: index % 2 ? "Keyboard shortcuts" : "Settings" }),
+      screen.getByRole("region", { name: index % 2 ? "Other shortcuts" : "Settings" }),
     ).toBeTruthy();
   }
 }, 60_000);
@@ -110,7 +110,7 @@ it("opens Keyboard shortcuts from toolbar search with Vim disabled", async () =>
   fireEvent.change(input, { target: { value: "shortcuts" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
-  expect(await screen.findByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "Other shortcuts" })).toBeTruthy();
 });
 
 it("opens from the platform application shortcut and closes back to calendar focus", async () => {

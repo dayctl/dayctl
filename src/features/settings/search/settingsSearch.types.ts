@@ -1,3 +1,4 @@
+import type { KeyboardProfile } from "../../../app/keyboard/keymap";
 import type { SettingsSectionId } from "../settingsSections";
 
 export interface SettingsSearchEntry {
@@ -12,4 +13,5 @@ export interface SettingsSearchEntry {
 
 export interface SettingsSearchResult extends SettingsSearchEntry {
   shortcut?: string;
+  keymap?: { profile: KeyboardProfile; command: string };
 }

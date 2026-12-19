@@ -1,5 +1,9 @@
 import type { Dispatch, SetStateAction } from "react";
 
+import { useMemo } from "react";
+
+import { formatSequence } from "../../../app/keyboard/sequenceFormat";
+import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useGlobalSearch } from "../../../app/search/hooks/useGlobalSearch";
 import type { CommandId } from "../../../app/commands/command.types";
 import type { CalendarEventActions } from "./useCalendarEventActions";
@@ -36,7 +40,18 @@ export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
     }
     run(id);
   });
+  const { bindings } = useKeymap();
+  const shortcuts = useMemo(() => {
+    const map: Record<string, string> = {};
+
+    for (const binding of bindings) {
+      map[binding.command] ??= formatSequence(binding.keys.join(" "));
+    }
+
+    return map;
+  }, [bindings]);
   const search = useGlobalSearch({
+    shortcuts,
     open,
     onOpenChange: setOpen,
     events: library.events,

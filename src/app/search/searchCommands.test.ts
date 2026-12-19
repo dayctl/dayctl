@@ -135,7 +135,11 @@ describe("searchCommands", () => {
   it("preserves configured command order for equal scores", () => {
     const results = searchCommands(fixture(), "", 50);
 
-    expect(results.map(({ item }) => item.id)).toEqual(SEARCHABLE_COMMANDS.map(({ id }) => id));
+    const registry = fixture();
+
+    expect(results.map(({ item }) => item.id)).toEqual(
+      SEARCHABLE_COMMANDS.map(({ id }) => id).filter((id) => id in registry),
+    );
   });
 
   it("limits the number of results", () => {

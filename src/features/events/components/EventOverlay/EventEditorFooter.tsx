@@ -1,5 +1,4 @@
 import { Button } from "../../../../design-system/components";
-import { isApplePlatform } from "../../../../app/keyboard/applicationShortcuts";
 
 interface EventEditorFooterProps {
   mode: "create" | "edit" | "series";
@@ -22,9 +21,6 @@ export function EventEditorFooter({
   escapeCloses,
   onCancel,
 }: EventEditorFooterProps) {
-  const apple = isApplePlatform();
-  const saveShortcut = apple ? "⌘ ↵" : "Ctrl ↵";
-
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-3">
       <Button
@@ -50,20 +46,10 @@ export function EventEditorFooter({
         data-editor-field="save"
         type="submit"
         variant="accent"
-        title={apple ? "Command + Enter" : "Control + Enter"}
-        aria-keyshortcuts="Meta+Enter Control+Enter"
+        primary
         disabled={!canSubmit || saving}
       >
         {saving ? "Saving…" : SAVE_LABELS[mode]}
-
-        {!saving && (
-          <kbd
-            className="ml-1.5 font-mono text-xs font-normal opacity-60 pointer-coarse:hidden"
-            aria-hidden="true"
-          >
-            {saveShortcut}
-          </kbd>
-        )}
       </Button>
     </footer>
   );

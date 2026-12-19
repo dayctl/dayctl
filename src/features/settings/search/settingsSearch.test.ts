@@ -22,34 +22,49 @@ describe("settings search", () => {
     expect(searchSettings(entries, query).map((result) => result.id)).toContain(id);
   });
 
-  it("searches shortcut groups, modes, bindings, and command-line commands", () => {
-    expect(searchSettings(entries, ":today").some((result) => result.shortcut === ":today")).toBe(
-      true,
-    );
-    expect(searchSettings(entries, "visual selection").some((result) => result.shortcut)).toBe(
-      true,
-    );
-    expect(
-      searchSettings(entries, "Ctrl+K").some(
-        (result) => result.label === "Search events and commands",
-      ),
-    ).toBe(true);
+  it("searches fixed shortcuts for the active profile only", () => {
+    const vim = searchSettings(entries, ":today", {}, "vim");
+
+    expect(vim.some((result) => result.shortcut === ":today")).toBe(true);
+    expect(searchSettings(entries, ":today", {}, "standard")).toEqual([]);
   });
 
-  it("preserves case-sensitive Vim binding matching", () => {
-    const groups = [
-      {
-        name: "Calendar",
-        context: "calendar" as const,
-        rows: [
-          { keys: "g", description: "Move forward", modes: ["normal" as const] },
-          { keys: "G", description: "Month boundary", modes: ["normal" as const] },
-        ],
-      },
-    ];
+  it("searches effective shortcuts in any spelling and ignores replaced defaults", () => {
+    const labels = (query: string, keymap = {}) =>
+      searchSettings(entries, query, keymap)
+        .filter((result) => result.keymap?.profile === "standard")
+        .map(({ label }) => label);
 
-    expect(searchSettings([], "g", groups).map(({ shortcut }) => shortcut)).toEqual(["g"]);
-    expect(searchSettings([], "G", groups).map(({ shortcut }) => shortcut)).toEqual(["G"]);
+    for (const query of ["mod k", "cmd+k", "Ctrl+K"]) {
+      expect(labels(query)).toContain("Search events and commands");
+    }
+
+    expect(labels("Mod+j", { standard: { "search.open": ["Mod+j"] } })).toContain(
+      "Search events and commands",
+    );
+    expect(labels("Mod+k", { standard: { "search.open": ["Mod+j"] } })).not.toContain(
+      "Search events and commands",
+    );
+  });
+
+  it("finds the other profile by sequence and keeps Vim letters case-sensitive", () => {
+    const keymap = { vim: { "calendar.nextDay": ["g"], "calendar.previousDay": ["G"] } };
+    const find = (query: string) =>
+      searchSettings([], query, keymap).flatMap(({ keymap: target }) =>
+        target?.profile === "vim" ? [target.command] : [],
+      );
+
+    expect(find("g")).toContain("calendar.nextDay");
+    expect(find("g")).not.toContain("calendar.previousDay");
+    expect(find("G")).toContain("calendar.previousDay");
+    expect(find("G")).not.toContain("calendar.nextDay");
+    expect(searchSettings([], "g", keymap)[0]?.group).toContain("Vim");
+  });
+
+  it("lists each editable command once per matching profile", () => {
+    const ids = searchSettings(entries, "day").map(({ id }) => id);
+
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("excludes unavailable platform and update controls", () => {

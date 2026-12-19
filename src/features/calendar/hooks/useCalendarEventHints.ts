@@ -16,7 +16,6 @@ interface CalendarEventHintsOptions {
   focus: ReturnType<typeof useEventFocus>;
   cursorMinute: number;
   visibleHours: { fullDay: boolean; startHour: number; endHour: number };
-  vimEnabled: boolean;
   normalMode: boolean;
   overlayClosed: boolean;
   manipulating: boolean;
@@ -34,7 +33,6 @@ export function useCalendarEventHints({
   focus,
   cursorMinute,
   visibleHours,
-  vimEnabled,
   normalMode,
   overlayClosed,
   manipulating,
@@ -46,7 +44,6 @@ export function useCalendarEventHints({
 }: CalendarEventHintsOptions) {
   const { selectedDate, anchorDate, view } = navigation;
   const enabled =
-    vimEnabled &&
     normalMode &&
     overlayClosed &&
     !manipulating &&

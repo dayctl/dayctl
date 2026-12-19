@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { CommandId } from "./command.types";
 import { useApplicationCommands } from "./useApplicationCommands";
-import { isApplePlatform } from "../keyboard/applicationShortcuts";
+import { isApplePlatform } from "../../shared/platform";
 
 const menu = vi.hoisted(() => ({ emit: null as null | ((id: CommandId) => void), stop: vi.fn() }));
 
@@ -71,7 +71,7 @@ it("registers one menu subscription and removes it on unmount", () => {
   const listen = vi.spyOn(window, "addEventListener");
   const { unmount } = render(<Probe run={vi.fn()} />);
 
-  expect(listen.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(1);
+  expect(listen.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(2);
   unmount();
   expect(menu.stop).toHaveBeenCalledTimes(1);
 });

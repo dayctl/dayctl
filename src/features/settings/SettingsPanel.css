@@ -16,7 +16,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-.settings-panel:has(.settings-panel__results) .settings-panel__columns {
+.settings-panel__results ~ .settings-panel__columns {
   display: none;
 }
 
@@ -277,6 +277,14 @@
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
+}
+
+.settings-section__header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .settings-section__heading {
