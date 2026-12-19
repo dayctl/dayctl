@@ -1,5 +1,11 @@
 export { Button } from "./Button";
 export type { ButtonProps, ButtonVariant, ControlSize } from "./Button";
+export {
+  handlePrimaryAction,
+  isPrimaryActionChord,
+  PrimaryActionHintContext,
+  usePrimaryActionHint,
+} from "./primaryAction";
 export { Checkbox } from "./Checkbox";
 export type { CheckboxProps } from "./Checkbox";
 export { Dialog } from "./Dialog";

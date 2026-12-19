@@ -1,6 +1,6 @@
 use super::super::super::repository::{self, EventChanges, OutboxItem};
 use super::super::SyncEngine;
-use super::super::{applied, provider_error, provider_event_to_remote};
+use super::super::{applied, provider_error, provider_event_to_remote, rebase};
 use super::dispatch::DispatchOutput;
 use crate::database::Result;
 use crate::providers::{
@@ -76,14 +76,14 @@ impl SyncEngine {
 
             Err(error)
                 if item.operation != "create"
-                    && matches!(
+                    && (matches!(
                         error.kind,
-                        ProviderErrorKind::Conflict
-                            | ProviderErrorKind::Permission
-                            | ProviderErrorKind::MissingResource
-                            | ProviderErrorKind::Rejected
-                            | ProviderErrorKind::MalformedResponse
-                    ) =>
+                        ProviderErrorKind::Conflict | ProviderErrorKind::MissingResource
+                    ) || (series.is_some()
+                        && matches!(
+                            error.reason,
+                            SyncReason::UnsupportedRecurrence | SyncReason::SeriesHasExceptions
+                        ))) =>
             {
                 let inspected = match item.provider_event_id.as_deref() {
                     Some(remote_id) => match provider.inspect_event(
@@ -111,12 +111,18 @@ impl SyncEngine {
                     self.database.with(|connection| {
                         repository::complete_outbox(connection, item, inspected.as_ref())
                     })?;
+                    changes.updated += 1;
+                } else if series.is_none()
+                    && let Some(remote) = inspected.as_ref()
+                    && rebase(provider, item, remote, &self.database)?
+                {
+                    changes.updated += 1;
                 } else {
                     self.database.with(|connection| {
                         repository::record_outbox_conflict(connection, item, inspected.as_ref())
                     })?;
+                    changes.updated += 1;
                 }
-                changes.updated += 1;
             }
             Err(error)
                 if matches!(

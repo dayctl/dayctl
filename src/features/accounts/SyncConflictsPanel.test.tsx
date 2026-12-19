@@ -45,7 +45,7 @@ function renderPanel(repository: ConflictRepository) {
   return render(<SyncConflictsPanel repository={repository} onBack={() => undefined} />);
 }
 
-it("shows both versions and confirms Google replacement before resolving", async () => {
+it("shows relevant differences and applies an explicitly selected resolution", async () => {
   const resolve = vi.fn().mockResolvedValue({ queued: false, changed: true });
   const repository: ConflictRepository = {
     list: vi.fn().mockResolvedValue([conflict]),
@@ -59,7 +59,7 @@ it("shows both versions and confirms Google replacement before resolving", async
   expect(screen.getByText("Google title")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Use remote version" }));
   expect(screen.getByText(/replaces your pending local version/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() =>
     expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "useRemote"),
   );
@@ -86,7 +86,7 @@ it("keeps queued outcomes pending", async () => {
   renderPanel(repository);
   fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Keep my version" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   expect(
     await screen.findByText("Resolution queued; waiting for the calendar provider."),
   ).toBeTruthy();
@@ -110,7 +110,7 @@ it("offers retry for a failed resolution without creating another event", async 
   fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Retry resolution" }));
   expect(screen.getByText(/without creating another event/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() =>
     expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "retry"),
   );
@@ -131,9 +131,11 @@ it("refreshes the inspected revision after a stale-choice error", async () => {
   renderPanel(repository);
   fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
   fireEvent.click(await screen.findByRole("button", { name: "Keep my version" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   expect(await screen.findByRole("alert")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(screen.getByRole("button", { name: "Apply" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Keep my version" }));
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() => {
     expect(resolve).toHaveBeenNthCalledWith(1, conflict.summary.id, "revision-one", "keepLocal");
     expect(resolve).toHaveBeenNthCalledWith(2, conflict.summary.id, "revision-two", "keepLocal");
@@ -174,4 +176,107 @@ it("says when a series change is only partly applied and what each choice does",
   expect(screen.queryByRole("button", { name: "Keep both" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Use remote version" }));
   expect(screen.getByText(/not undone/)).toBeTruthy();
+});
+
+it("keeps conflict choices unchanged until the user applies one", async () => {
+  const resolve = vi.fn().mockResolvedValue({ queued: false, changed: true });
+  const repository: ConflictRepository = {
+    list: vi.fn().mockResolvedValue([conflict]),
+    get: vi.fn().mockResolvedValue(conflict),
+    resolve,
+    subscribe: vi.fn().mockResolvedValue(() => undefined),
+  };
+  renderPanel(repository);
+  fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
+  const dialog = await screen.findByRole("dialog");
+
+  fireEvent.keyDown(dialog, { key: "Enter", ctrlKey: true });
+  expect(resolve).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep my version" }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(resolve).not.toHaveBeenCalled();
+
+  fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Use remote version" }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter", ctrlKey: true });
+  await waitFor(() =>
+    expect(resolve).toHaveBeenCalledWith(conflict.summary.id, "revision-one", "useRemote"),
+  );
+});
+
+it("keeps Apply disabled until a choice is explicitly selected", async () => {
+  const repository: ConflictRepository = {
+    list: vi.fn().mockResolvedValue([conflict]),
+    get: vi.fn().mockResolvedValue(conflict),
+    resolve: vi.fn(),
+    subscribe: vi.fn().mockResolvedValue(() => undefined),
+  };
+  renderPanel(repository);
+  const opener = await screen.findByRole("button", { name: /Project review/ });
+  fireEvent.click(opener);
+
+  expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Apply" })).disabled).toBe(
+    true,
+  );
+  expect(screen.getByRole("button", { name: "Keep my version" }).getAttribute("aria-pressed")).toBe(
+    "false",
+  );
+});
+
+it("applies keyboard choice with Ctrl+Enter and restores focus after Escape", async () => {
+  const resolve = vi.fn().mockResolvedValue({ queued: false, changed: true });
+  const repository: ConflictRepository = {
+    list: vi.fn().mockResolvedValue([conflict]),
+    get: vi.fn().mockResolvedValue(conflict),
+    resolve,
+    subscribe: vi.fn().mockResolvedValue(() => undefined),
+  };
+  renderPanel(repository);
+  const opener = await screen.findByRole("button", { name: /Project review/ });
+  fireEvent.click(opener);
+  await screen.findByRole("dialog", { name: "Resolve synchronization conflict" });
+  fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+  fireEvent.keyDown(document.activeElement!, { key: "Enter", ctrlKey: true });
+
+  await waitFor(() =>
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(
+      conflict.summary.id,
+      "revision-one",
+      "useRemote",
+    ),
+  );
+
+  fireEvent.click(opener);
+  await screen.findByRole("dialog", { name: "Resolve synchronization conflict" });
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  await waitFor(() => expect(document.activeElement).toBe(opener));
+});
+
+it("does not submit twice or dismiss while Apply is busy", async () => {
+  let finish: (() => void) | undefined;
+  const resolve = vi.fn(
+    () =>
+      new Promise<{ queued: boolean; changed: boolean }>(
+        (done) => (finish = () => done({ queued: false, changed: true })),
+      ),
+  );
+  const repository: ConflictRepository = {
+    list: vi.fn().mockResolvedValue([conflict]),
+    get: vi.fn().mockResolvedValue(conflict),
+    resolve,
+    subscribe: vi.fn().mockResolvedValue(() => undefined),
+  };
+  renderPanel(repository);
+  fireEvent.click(await screen.findByRole("button", { name: /Project review/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Keep my version" }));
+  const apply = screen.getByRole("button", { name: "Apply" });
+  fireEvent.click(apply);
+  fireEvent.click(apply);
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+  expect(resolve).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog", { name: "Resolve synchronization conflict" })).toBeTruthy();
+  finish?.();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

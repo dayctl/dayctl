@@ -352,6 +352,7 @@ impl Fixture {
                     connection,
                     &account,
                     vec![crate::calendars::model::ExternalCalendar {
+                        rename_scope: None,
                         provider_calendar_id: "work".to_owned(),
                         name: "Work".to_owned(),
                         access_level: crate::calendars::model::AccessLevel::Writer,
@@ -566,6 +567,7 @@ fn an_imported_event_is_edited_in_place_and_keeps_fields_managed_by_google() {
     content.description = Some("Agenda".to_owned());
     fixture.update(&event.id, content);
     fixture.sync();
+    assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 0);
     fixture.sync();
 
     let remote = fixture.google.only_event();
@@ -593,13 +595,48 @@ fn an_imported_event_with_a_lost_update_response_reconciles_without_a_creation_m
         .seed(json!({"id": "imported", "summary": "Sync"}));
     fixture.sync();
     let event = fixture.imported("Sync");
-    fixture.update(&event.id, input(None, "Planning", 13));
+    let mut local = event.content.clone();
+    local.title = "Planning".to_owned();
+    fixture.update(&event.id, local);
     fixture.google.remote.lock().unwrap().lose_responses = true;
     fixture.sync();
     fixture.google.remote.lock().unwrap().lose_responses = false;
     fixture.sync();
 
     assert_eq!(fixture.google.only_event()["summary"], "Planning");
+    assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 0);
+    fixture.assert_settled();
+}
+
+#[test]
+fn independent_google_field_changes_rebase_without_conflict() {
+    let fixture = Fixture::new();
+    fixture.google.seed(
+        json!({"id": "imported", "iCalUID": "identity", "summary": "Sync", "location": "Home"}),
+    );
+    fixture.sync();
+    let event = fixture.imported("Sync");
+    let mut local = event.content.clone();
+    local.title = "Planning".to_owned();
+    fixture.update(&event.id, local);
+    {
+        let mut remote = fixture.google.remote.lock().unwrap();
+        let event = remote.events.get_mut("imported").unwrap();
+        event["location"] = json!("Office");
+        event["etag"] = json!("\"remote-edit\"");
+    }
+
+    fixture.sync();
+    assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 0);
+    fixture.sync();
+
+    let remote = fixture.google.event("imported");
+    assert_eq!(remote["summary"], "Planning");
+    assert_eq!(remote["location"], "Office");
+    assert_eq!(
+        fixture.imported("Planning").content.location.as_deref(),
+        Some("Office")
+    );
     assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 0);
     fixture.assert_settled();
 }
@@ -714,7 +751,7 @@ fn a_temporary_failure_keeps_the_edit_and_sends_it_later() {
 }
 
 #[test]
-fn a_rejected_edit_becomes_a_conflict_instead_of_looking_saved() {
+fn a_permission_rejected_edit_stays_local_as_an_actionable_failure() {
     let fixture = Fixture::new();
     let event = fixture.create("Draft");
     fixture.sync();
@@ -725,7 +762,11 @@ fn a_rejected_edit_becomes_a_conflict_instead_of_looking_saved() {
 
     assert_eq!(fixture.imported("Edited").id, event.id);
     assert_eq!(fixture.google.only_event()["summary"], "Draft");
-    assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 1);
+    assert_eq!(fixture.count("SELECT count(*) FROM sync_conflicts"), 0);
+    assert_eq!(
+        fixture.count("SELECT count(*) FROM sync_outbox WHERE status = 'failed'"),
+        1
+    );
 }
 
 #[test]

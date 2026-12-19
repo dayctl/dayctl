@@ -1,11 +1,9 @@
 import { useEffect, useRef } from "react";
 
 import type { CommandId } from "../commands/command.types";
-import {
-  isApplePlatform,
-  matchesApplicationShortcut,
-  SETTINGS_SEARCH_SHORTCUT,
-} from "./applicationShortcuts";
+import { SETTINGS_SEARCH_SHORTCUT } from "./applicationShortcuts";
+import { getBindingToken } from "./keymap";
+import type { CalendarKeyBinding } from "./keybindings";
 import { isApplicationIgnoredTarget, isSettingsSearchIgnoredTarget } from "./keyboardTargets";
 
 function focusSettingsSearch(event: KeyboardEvent): boolean {
@@ -39,16 +37,17 @@ function focusSettingsSearch(event: KeyboardEvent): boolean {
   return true;
 }
 
-export function useApplicationShortcuts(run: (id: CommandId) => void) {
-  const latest = useRef(run);
+export function useApplicationShortcuts(
+  run: (id: CommandId) => void,
+  bindings: readonly CalendarKeyBinding[],
+) {
+  const latest = useRef({ run, bindings });
 
   useEffect(() => {
-    latest.current = run;
+    latest.current = { run, bindings };
   });
 
   useEffect(() => {
-    const apple = isApplePlatform();
-
     function handleKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat) {
         return;
@@ -62,11 +61,12 @@ export function useApplicationShortcuts(run: (id: CommandId) => void) {
         return;
       }
 
-      const shortcut = matchesApplicationShortcut(event, apple);
+      const token = getBindingToken(event);
+      const match = token && latest.current.bindings.find((binding) => binding.keys[0] === token);
 
-      if (shortcut) {
+      if (match) {
         event.preventDefault();
-        latest.current(shortcut.command);
+        latest.current.run(match.command);
       }
     }
 

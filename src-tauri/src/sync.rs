@@ -10,6 +10,10 @@ mod google_conflict_tests;
 #[cfg(test)]
 mod google_instance_tests;
 #[cfg(test)]
+mod google_move_recovery_tests;
+#[cfg(test)]
+mod google_move_tests;
+#[cfg(test)]
 mod google_mutation_tests;
 #[cfg(test)]
 mod google_offline_tests;
@@ -17,6 +21,8 @@ mod google_offline_tests;
 mod google_recovery_tests;
 #[cfg(test)]
 mod google_recurrence_tests;
+#[cfg(test)]
+mod google_rename_tests;
 #[cfg(test)]
 mod google_series_tests;
 mod masters;

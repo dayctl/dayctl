@@ -22,6 +22,21 @@ impl SyncEngine {
         mutation: StoredMutationV1,
         changes: &mut EventChanges,
     ) -> Result<Option<DispatchOutput>> {
+        if let StoredMutationV1::Move {
+            destination_calendar_id,
+            destination_provider_calendar_id,
+        } = &mutation
+        {
+            self.dispatch_move(
+                provider,
+                credential,
+                item,
+                destination_calendar_id,
+                destination_provider_calendar_id,
+                changes,
+            )?;
+            return Ok(None);
+        }
         let series = mutation.series().cloned();
         let mut revision = None;
         let result: std::result::Result<Option<ProviderEvent>, ProviderError> =

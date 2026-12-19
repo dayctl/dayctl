@@ -239,3 +239,28 @@ it("offers CalDAV calendars under their account with one calendar icon", async (
   ).not.toBe("true");
   expect(screen.getByRole("option", { name: "Shared" }).getAttribute("aria-disabled")).toBe("true");
 });
+
+it("offers only local calendars as destinations when moving an existing event", () => {
+  render(
+    <EventEditorFields
+      values={values}
+      titleRef={createRef<HTMLInputElement>()}
+      error=""
+      disabled={false}
+      calendars={calendars}
+      calendarDisabled={false}
+      movingFrom={calendars[0]}
+      onChange={() => undefined}
+      onToggleAllDay={() => undefined}
+      onStartChange={() => undefined}
+    />,
+  );
+
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Calendar" }), { key: "Enter" });
+  expect(screen.getByRole("option", { name: "Personal" }).getAttribute("aria-disabled")).not.toBe(
+    "true",
+  );
+  expect(screen.getByRole("option", { name: "Work meetings" }).getAttribute("aria-disabled")).toBe(
+    "true",
+  );
+});

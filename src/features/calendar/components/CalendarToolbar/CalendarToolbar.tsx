@@ -1,5 +1,6 @@
 import { ListTodo, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
 
+import { useKeymap } from "../../../../app/keyboard/useKeymap";
 import { IconButton } from "../../../../design-system/components";
 import type { CalendarView } from "../../calendar.types";
 import { CalendarToolbarHeading } from "./CalendarToolbarHeading";
@@ -12,7 +13,6 @@ interface CalendarToolbarProps {
   periodDate: Date;
   visibleRange: CalendarVisibleRange | null;
   view: CalendarView;
-  vimEnabled: boolean;
   scheduleOpen: boolean;
   onViewChange: (view: CalendarView) => void;
   onSelectDate: (date: Date) => void;
@@ -34,7 +34,6 @@ export function CalendarToolbar({
   periodDate,
   visibleRange,
   view,
-  vimEnabled,
   scheduleOpen,
   onViewChange,
   onSelectDate,
@@ -50,6 +49,8 @@ export function CalendarToolbar({
   sidebarToggleDisabled,
   onToggleSidebar,
 }: CalendarToolbarProps) {
+  const sidebarHint = useKeymap().hint("sidebar.toggle");
+
   return (
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 compact:gap-y-1 short:flex min-[769px]:flex">
       <div className="calendar-toolbar__leading flex min-w-0 items-center gap-2 min-[769px]:flex-1">
@@ -60,7 +61,7 @@ export function CalendarToolbar({
             aria-label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
             aria-expanded={!sidebarCollapsed}
             aria-controls={sidebarCollapsed ? undefined : "app-sidebar"}
-            title={`${sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}${vimEnabled ? " (b)" : ""}`}
+            title={`${sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}${sidebarHint ? ` (${sidebarHint})` : ""}`}
             disabled={sidebarToggleDisabled}
             onClick={onToggleSidebar}
           />
@@ -110,11 +111,7 @@ export function CalendarToolbar({
         />
         <CalendarToolbarNavigation onPrevious={onPrevious} onNext={onNext} onToday={onToday} />
 
-        <CalendarToolbarViewSelect
-          view={view}
-          vimEnabled={vimEnabled}
-          onViewChange={onViewChange}
-        />
+        <CalendarToolbarViewSelect view={view} onViewChange={onViewChange} />
       </div>
     </div>
   );

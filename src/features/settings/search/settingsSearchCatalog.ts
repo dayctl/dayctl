@@ -32,7 +32,9 @@ export const SETTINGS_SEARCH_IDS = {
   visibleUntil: "settings-calendar-visible-until",
   pinchGesture: "settings-calendar-pinch-gesture",
   snapToPeriod: "settings-calendar-snap-to-period",
-  vimMode: "settings-keyboard-vim-mode",
+  repeatingDrag: "settings-calendar-repeating-drag",
+  keymap: "settings-keyboard-keymap",
+  shortcutHints: "settings-keyboard-shortcut-hints",
   automaticPatches: "settings-updates-automatic-patches",
   releaseChannel: "settings-updates-release-channel",
   checkUpdates: "settings-updates-check",
@@ -133,8 +135,25 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     description: "Align the calendar to a full period after scrolling.",
     keywords: ["scroll", "snapping"],
   }),
-  definition(SETTINGS_SEARCH_IDS.vimMode, "keyboard", "General", "Vim mode", {
-    keywords: ["keyboard navigation", "modal"],
+  definition(
+    SETTINGS_SEARCH_IDS.repeatingDrag,
+    "calendar",
+    "Repeating events",
+    "When moving or resizing repeating events",
+    {
+      description: "Apply a drag to one event without asking. The series never changes unasked.",
+      options: ["Ask every time", "Change this event only"],
+      keywords: ["recurring", "drag", "resize", "scope"],
+    },
+  ),
+  definition(SETTINGS_SEARCH_IDS.keymap, "keyboard", "Keyboard", "Keymap", {
+    description: "Standard or Vim.",
+    options: ["Standard", "Vim"],
+    keywords: ["keyboard navigation", "modal", "profile", "vim mode"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.shortcutHints, "keyboard", "Keyboard", "Shortcut hints", {
+    description: "Show shortcuts in the status bar and tooltips.",
+    keywords: ["tooltips", "status bar"],
   }),
   definition(SETTINGS_SEARCH_IDS.automaticPatches, "updates", "Updates", "Automatic patches", {
     description: "Download patch updates automatically.",

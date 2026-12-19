@@ -17,6 +17,8 @@ beforeEach(() => localStorage.clear());
 
 it("uses the current application behavior as defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
+    shortcutHints: true,
+    keymap: {},
     appearance: "system",
     theme: "default",
     startupView: "last",
@@ -39,6 +41,7 @@ it("uses the current application behavior as defaults", () => {
     restoreWindow: false,
     font: "system",
     animationsEnabled: true,
+    repeatingDrag: "ask",
   });
 });
 
@@ -124,6 +127,34 @@ it("leaves the sidebar layout key untouched", () => {
   savePreferences(DEFAULT_PREFERENCES);
 
   expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('{"width":300}');
+});
+
+it("drops the removed pointer preferences and keeps everything else", () => {
+  const keymap = { vim: { "calendar.nextDay": ["Mod+j"] } };
+
+  localStorage.setItem(
+    PREFERENCES_STORAGE_KEY,
+    JSON.stringify({
+      version: PREFERENCES_VERSION,
+      keyboardOnly: true,
+      hidePointer: true,
+      vimEnabled: true,
+      shortcutHints: false,
+      keymap,
+    }),
+  );
+
+  const loaded = loadPreferences();
+
+  expect(loaded).not.toHaveProperty("keyboardOnly");
+  expect(loaded).not.toHaveProperty("hidePointer");
+  expect(loaded).toMatchObject({ vimEnabled: true, shortcutHints: false, keymap });
+
+  savePreferences(loaded);
+
+  expect(JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? "{}")).not.toHaveProperty(
+    "keyboardOnly",
+  );
 });
 
 it("defaults to automatic patch updates for existing preferences", () => {
@@ -224,6 +255,7 @@ it("enables animations for records written before the preference existed", () =>
   expect(parsePreferences({ version: 1, appearance: "dark" })).toMatchObject({
     appearance: "dark",
     animationsEnabled: true,
+    repeatingDrag: "ask",
   });
 });
 

@@ -1,4 +1,6 @@
-import { getStatusBarHints } from "../../../../app/keyboard/shortcutReference";
+import { useKeymap } from "../../../../app/keyboard/useKeymap";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import { getStandardHints, getStatusBarHints } from "../../../../app/keyboard/shortcutReference";
 import type { KeyboardContext, KeyboardMode } from "../../../../app/keyboard/keyboardEngine";
 
 interface CalendarStatusBarHintsProps {
@@ -16,6 +18,8 @@ export function CalendarStatusBarHints({
   eventHintsActive = false,
   eventActionsWritable = true,
 }: CalendarStatusBarHintsProps) {
+  const { profile, bindings } = useKeymap();
+  const { shortcutHints } = usePreferences().preferences;
   const hints = eventHintsActive
     ? [
         { keys: "Type", description: "label" },
@@ -36,9 +40,13 @@ export function CalendarStatusBarHints({
           { keys: "f", description: "Find" },
           { keys: "Esc", description: "Exit" },
         ]
-      : getStatusBarHints(mode, context);
+      : profile === "standard"
+        ? context === "calendar"
+          ? getStandardHints(bindings)
+          : []
+        : getStatusBarHints(mode, context);
 
-  if (hints.length === 0) {
+  if (hints.length === 0 || !shortcutHints) {
     return null;
   }
 

@@ -43,7 +43,7 @@ impl GoogleApi {
             .client
             .get(url)
             .bearer_auth(access_token)
-            .query(&[("maxResults", "250")]);
+            .query(&[("maxResults", "250"), ("showHidden", "true")]);
         if let Some(token) = page_token {
             request = request.query(&[("pageToken", token)]);
         }

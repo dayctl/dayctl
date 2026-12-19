@@ -79,6 +79,16 @@
       "file": "0016_recurring_workflows.sql",
       "sha256": "ecab3c8ac82dff5659c7a4b7d1f4969a1ad75ab4acd99b5674a42889c77992ad",
       "release": "v0.2.2"
+    },
+    {
+      "file": "0017_calendar_rename.sql",
+      "sha256": "d55603dafbe261fb7aa11f4c394ca3356e1bb144cd37566f71eaf0210b9119af",
+      "release": "v0.2.5"
+    },
+    {
+      "file": "0018_outbox_base_payload.sql",
+      "sha256": "e84306f1c7f69346adc1d38debe43e5af323d6da889d4a9d77db572e586a5069",
+      "release": "v0.2.5"
     }
   ]
 }

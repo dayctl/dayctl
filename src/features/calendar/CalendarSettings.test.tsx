@@ -57,7 +57,11 @@ function stubCompact() {
 }
 
 function press(key: string, init: KeyboardEventInit = {}, target: Element | Window = window) {
-  fireEvent.keyDown(target, { key, shiftKey: key !== key.toLowerCase(), ...init });
+  fireEvent.keyDown(target, {
+    key,
+    shiftKey: key.length === 1 && key !== key.toLowerCase(),
+    ...init,
+  });
 }
 
 async function choose(label: string, option: string) {
@@ -113,7 +117,7 @@ describe("sidebar panels", () => {
     ).toBe("page");
 
     section("Keyboard");
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
@@ -191,7 +195,7 @@ describe("sidebar panels", () => {
 
     for (const [name, region] of [
       ["settings", "Settings"],
-      ["help", "Keyboard shortcuts"],
+      ["help", "Other shortcuts"],
     ]) {
       press(":");
       fireEvent.change(screen.getByLabelText("Calendar command"), { target: { value: name } });
@@ -212,7 +216,7 @@ describe("sidebar panels", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Changelog" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
   });
 });
 
@@ -273,7 +277,7 @@ describe("preferences workspace", () => {
       ["General", "Date format"],
       ["Appearance", "Color mode"],
       ["Calendar", "Default calendar"],
-      ["Keyboard", "Vim mode"],
+      ["Keyboard", "Keymap"],
       ["About", null],
     ] as const) {
       section(name);
@@ -293,7 +297,7 @@ describe("preferences workspace", () => {
     section("Keyboard");
     const calendar = screen.getByRole("region", { name: "Month calendar" });
     const before = calendar.innerHTML;
-    const toggle = screen.getByRole("switch", { name: "Vim mode" });
+    const toggle = screen.getByRole("combobox", { name: "Keymap" });
 
     for (const key of ["l", "L", "a", ":", "V"]) press(key, {}, toggle);
 
@@ -509,21 +513,20 @@ describe("preferences in the interface", () => {
     expect(screen.getByRole("region", { name: "Month calendar" })).toBeTruthy();
   });
 
-  it("keeps the Vim switch and the status bar toggle in sync and persisted", async () => {
+  it("keeps the Keymap selector and the status bar toggle in sync and persisted", async () => {
     await setup();
     press(",", { ctrlKey: true });
     section("Keyboard");
-    const toggle = screen.getByRole("switch", { name: "Vim mode" });
-    expect(toggle.getAttribute("aria-checked")).toBe("true");
-
-    fireEvent.click(toggle);
-    expect(status()).toBe("Vim off");
-    expect(stored().vimEnabled).toBe(false);
+    const keymap = () => screen.getByRole("combobox", { name: "Keymap" }).textContent;
+    expect(keymap()).toContain("Vim");
 
     fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));
-    expect(screen.getByRole("switch", { name: "Vim mode" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    expect(status()).toBe("Vim off");
+    expect(stored().vimEnabled).toBe(false);
+    expect(keymap()).toContain("Standard");
+
+    fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));
+    expect(keymap()).toContain("Vim");
     expect(stored().vimEnabled).toBe(true);
   });
 
@@ -573,10 +576,10 @@ describe("compact layout", () => {
     expect(sidebarLayout().collapsed).toBe(true);
 
     section("Keyboard");
-    expect(screen.getAllByRole("region", { name: "Keyboard shortcuts" })).toHaveLength(1);
+    expect(screen.getAllByRole("region", { name: "Other shortcuts" })).toHaveLength(1);
 
     press("Escape");
-    expect(screen.queryByRole("region", { name: "Keyboard shortcuts" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Other shortcuts" })).toBeNull();
     expect(screen.getByRole("region", { name: "Month calendar" })).toBeTruthy();
   });
 

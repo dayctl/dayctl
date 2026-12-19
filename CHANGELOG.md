@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.5
+
+- **Added:** Standard and Vim keymaps with customizable shortcuts.
+- **Added:** Calendar renaming and event moves between supported calendars.
+- **Added:** Setting to move or resize a single repeating event without being asked.
+- **Improved:** Google Calendar moves recover automatically when provider identity, permissions and event state can be verified.
+- **Improved:** Independent changes to supported Google event fields can synchronize without a conflict when the original revision is known.
+- **Improved:** Keyboard navigation, shortcut settings and confirmations.
+- **Improved:** Drag-and-drop animations, short event readability and a compact choice for repeating events.
+- **Fixed:** Calendar name synchronization with Google Calendar and CalDAV.
+- **Fixed:** macOS application icon.
+
 ## 0.2.4
 
 - **Added:** CalDAV accounts on macOS with calendar synchronization and support for creating, editing, rescheduling and deleting one-time and repeating events. Invitations are shown read-only.

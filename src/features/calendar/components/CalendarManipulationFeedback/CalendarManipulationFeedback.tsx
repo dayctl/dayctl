@@ -14,6 +14,7 @@ interface CalendarManipulationFeedbackProps {
   manipulation: CalendarManipulationState | null;
   notice: RescheduleNotice | null;
   onUndo: () => void;
+  onRetry: () => void;
   onDismiss: () => void;
 }
 
@@ -98,6 +99,7 @@ export function CalendarManipulationFeedback({
   manipulation,
   notice,
   onUndo,
+  onRetry,
   onDismiss,
 }: CalendarManipulationFeedbackProps) {
   const timeFormat = useTimeFormat();
@@ -119,6 +121,11 @@ export function CalendarManipulationFeedback({
       {!manipulation && notice?.undo && (
         <Button size="compact" variant="neutral" onClick={onUndo}>
           Undo
+        </Button>
+      )}
+      {!manipulation && notice?.retry && (
+        <Button size="compact" variant="neutral" onClick={onRetry}>
+          Try again
         </Button>
       )}
       {!manipulation && (

@@ -68,7 +68,7 @@ export function SettingsAccountsCalDavDialog({
           <Button type="button" variant="quiet" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" variant="accent" primary disabled={busy}>
             {busy ? "Connecting…" : "Connect"}
           </Button>
         </div>

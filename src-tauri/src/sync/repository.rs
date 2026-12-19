@@ -8,6 +8,17 @@ use crate::database::{Error, Result};
 use crate::events::model::EventInput;
 use crate::providers::{ProviderAccountIdentity, ProviderId};
 
+mod moves;
+mod outbox;
+
+pub use moves::{check_move, complete_move, is_same_event};
+use moves::{is_arriving_move, queued_move};
+pub use outbox::{
+    advance_resource, claim_outbox, complete_outbox, fail_outbox, mark_reconnect_required,
+    pending_outbox, rebase_outbox, record_create_conflict, record_outbox_conflict,
+    release_conflicted_moves, retry_failed, save_progress,
+};
+
 #[derive(Clone, Debug)]
 pub struct SyncTarget {
     pub account_id: String,
@@ -58,6 +69,7 @@ pub struct OutboxItem {
     pub provider_event_id: Option<String>,
     pub operation: String,
     pub base_etag: Option<String>,
+    pub base_payload: Option<String>,
     pub mutation: String,
 
     pub progress: Option<String>,
@@ -199,7 +211,9 @@ pub fn persist_page(
             )
             .optional()?;
         if event.deleted {
-            if let Some((event_id, _current_etag)) = link {
+            if let Some((event_id, _current_etag)) = link
+                && queued_move(&transaction, &event_id)?.is_none()
+            {
                 let pending = has_pending(&transaction, target, &event_id)?;
                 if pending {
                     let base_etag: Option<String> = transaction.query_row(
@@ -232,7 +246,9 @@ pub fn persist_page(
         };
 
         let Some((event_id, current_etag)) = link else {
-            if has_unconfirmed_create(&transaction, target, &event.provider_event_id)? {
+            if has_unconfirmed_create(&transaction, target, &event.provider_event_id)?
+                || is_arriving_move(&transaction, target, &event)?
+            {
                 continue;
             }
             let event_id = Uuid::new_v4().to_string();
@@ -240,13 +256,18 @@ pub fn persist_page(
             changes.inserted += 1;
             continue;
         };
-        if has_pending(&transaction, target, &event_id)? {
+        if has_pending(&transaction, target, &event_id)?
+            && queued_move(&transaction, &event_id)? != Some(true)
+        {
             let base_etag: Option<String> = transaction.query_row(
                 "SELECT base_etag FROM sync_outbox WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3 ORDER BY created_at LIMIT 1",
                 params![target.account_id, target.calendar_id, event_id],
                 |row| row.get(0),
             ).optional()?.flatten();
-            if base_etag != event.etag {
+            if base_etag != event.etag
+                && !(target.provider == "google"
+                    && has_reconcilable_mutation(&transaction, target, &event_id)?)
+            {
                 record_conflict(&transaction, target, &event_id, Some(&event), &event.etag)?;
                 changes.updated += 1;
             }
@@ -259,6 +280,28 @@ pub fn persist_page(
     }
     transaction.commit()?;
     Ok(changes)
+}
+
+fn has_reconcilable_mutation(
+    connection: &Connection,
+    target: &SyncTarget,
+    event_id: &str,
+) -> Result<bool> {
+    connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sync_outbox o
+             WHERE o.account_id = ?1 AND o.calendar_id = ?2 AND o.event_id = ?3
+             AND o.operation = 'update' AND o.status IN ('pending', 'retry')
+             AND o.base_payload IS NOT NULL
+             AND json_extract(o.mutation, '$.mutation.kind') = 'upsert'
+             AND json_type(o.mutation, '$.mutation.changed') = 'array'
+             AND json_extract(o.mutation, '$.mutation.recurrence') IS NULL
+             AND json_extract(o.mutation, '$.mutation.series') IS NULL
+             AND json_extract(o.base_payload, '$.recurrence') IS NULL)",
+            params![target.account_id, target.calendar_id, event_id],
+            |row| row.get(0),
+        )
+        .map_err(Into::into)
 }
 
 fn retain_resource(
@@ -299,6 +342,9 @@ pub fn finish_sync(
             .collect::<rusqlite::Result<Vec<_>>>()?;
         drop(statement);
         for event_id in stale {
+            if queued_move(&transaction, &event_id)?.is_some() {
+                continue;
+            }
             if has_pending(&transaction, target, &event_id)? {
                 record_conflict(&transaction, target, &event_id, None, &None)?;
             } else {
@@ -390,295 +436,6 @@ pub fn set_retry_after(
         params![target.calendar_id, retry_at],
     )?;
     Ok(())
-}
-
-const HELD_BY_CONFLICT: &str = "EXISTS (SELECT 1 FROM sync_conflicts f
- WHERE f.account_id = o.account_id AND f.calendar_id = o.calendar_id AND f.event_id = o.event_id
- AND NOT (f.resolution_status = 'queued' AND f.resolution_event_id IS o.event_id))";
-
-/// A change to an occurrence of a new series waits until the series exists.
-const HELD_BY_CREATION: &str = "(json_extract(o.mutation, '$.mutation.kind') = 'occurrence'
- AND EXISTS (SELECT 1 FROM sync_outbox series WHERE series.event_id = o.event_id
- AND json_extract(series.mutation, '$.mutation.kind') = 'upsert'))";
-
-/// An unfinished split also holds changes to the occurrences of its replacement,
-/// whose ID is the outbox record's.
-const HELD_BY_SERIES: &str = "EXISTS (SELECT 1 FROM sync_outbox other
- JOIN external_event_links theirs ON theirs.event_id = other.event_id
- JOIN external_event_links mine ON mine.event_id = o.event_id
- WHERE other.account_id = o.account_id AND other.calendar_id = o.calendar_id
- AND other.event_id != o.event_id
- AND (json_extract(theirs.provider_payload, '$.recurringEventId')
-     = json_extract(mine.provider_payload, '$.recurringEventId')
-   OR json_extract(mine.provider_payload, '$.recurringEventId') = replace(other.id, '-', ''))
- AND (other.status IN ('pending', 'retry', 'processing', 'conflict')
-   OR (other.status = 'failed' AND json_extract(other.progress, '$.replaced')))
- AND (json_extract(other.mutation, '$.mutation.series') IS NOT NULL
-   OR json_extract(o.mutation, '$.mutation.series') IS NOT NULL)
- AND (other.status IN ('conflict', 'failed')
-   OR (other.created_at, other.rowid) < (o.created_at, o.rowid)))";
-
-pub fn pending_outbox(connection: &Connection, target: &SyncTarget) -> Result<Vec<OutboxItem>> {
-    let mut statement = connection.prepare(&format!(
-        "SELECT o.id, o.account_id, o.calendar_id, c.provider_calendar_id, c.source, o.event_id,
-         l.provider_event_id, o.operation, o.base_etag, o.mutation, o.attempt_count FROM sync_outbox o
-         JOIN calendars c ON c.id = o.calendar_id LEFT JOIN external_event_links l ON l.event_id = o.event_id
-         WHERE o.account_id = ?1 AND o.calendar_id = ?2 AND o.status IN ('pending', 'retry')
-         AND (o.retry_after IS NULL OR o.retry_after <= ?3) AND NOT {HELD_BY_CONFLICT}
-         AND NOT {HELD_BY_CREATION}
-         ORDER BY o.created_at, o.rowid"
-    ))?;
-    statement
-        .query_map(
-            params![target.account_id, target.calendar_id, now()],
-            |row| {
-                Ok(OutboxItem {
-                    id: row.get(0)?,
-                    account_id: row.get(1)?,
-                    calendar_id: row.get(2)?,
-                    provider_calendar_id: row.get(3)?,
-                    provider: row.get(4)?,
-                    event_id: row.get(5)?,
-                    provider_event_id: row.get(6)?,
-                    operation: row.get(7)?,
-                    base_etag: row.get(8)?,
-                    mutation: row.get(9)?,
-                    progress: None,
-                    attempt_count: row.get(10)?,
-                })
-            },
-        )?
-        .collect::<rusqlite::Result<_>>()
-        .map_err(Into::into)
-}
-
-pub fn complete_outbox(
-    connection: &mut Connection,
-    item: &OutboxItem,
-    remote: Option<&RemoteEvent>,
-) -> Result<()> {
-    let transaction = connection.transaction()?;
-    if let Some(remote) = remote {
-        let event_id = item.event_id.as_str();
-        insert_link(
-            &transaction,
-            &SyncTarget {
-                account_id: item.account_id.clone(),
-                calendar_id: item.calendar_id.clone(),
-                provider_calendar_id: item.provider_calendar_id.clone(),
-                provider: item.provider.clone(),
-                access_level: "writer".to_owned(),
-                sync_token: None,
-                generation: 0,
-                retry_after: None,
-            },
-            0,
-            event_id,
-            remote,
-        )?;
-    }
-    transaction.execute("DELETE FROM sync_outbox WHERE id = ?1", [&item.id])?;
-
-    if let Some(remote) = remote {
-        transaction.execute(
-            "UPDATE sync_outbox SET base_etag = ?3 WHERE event_id = ?1 AND base_etag IS ?2
-             AND status IN ('pending', 'retry')",
-            params![item.event_id, item.base_etag, remote.etag],
-        )?;
-    }
-    transaction.execute(
-        "DELETE FROM sync_conflicts WHERE account_id = ?1 AND calendar_id = ?2
-         AND resolution_status = 'queued' AND resolution_event_id = ?3",
-        params![item.account_id, item.calendar_id, item.event_id],
-    )?;
-
-    if remote.is_some_and(|remote| remote.recurrence.is_some()) {
-        // Changes to single occurrences keep the link: it names the series to them.
-        let (queued, occurrences): (i64, i64) = transaction.query_row(
-            "SELECT count(*), count(*) FILTER (WHERE
-             json_extract(mutation, '$.mutation.kind') = 'occurrence')
-             FROM sync_outbox WHERE event_id = ?1",
-            [&item.event_id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )?;
-        if queued == occurrences {
-            if queued == 0 {
-                transaction.execute(
-                    "DELETE FROM external_event_links WHERE event_id = ?1",
-                    [&item.event_id],
-                )?;
-            }
-            transaction.execute(
-                "UPDATE events SET deleted_at = COALESCE(deleted_at, ?2) WHERE id = ?1",
-                params![item.event_id, now()],
-            )?;
-        }
-    }
-    transaction.commit()?;
-    Ok(())
-}
-
-/// One CalDAV resource holds every occurrence under one ETag, so a write by this
-/// client moves the revision its other occurrences and queued changes rest on.
-pub fn advance_resource(
-    connection: &Connection,
-    item: &OutboxItem,
-    next: Option<&str>,
-) -> Result<()> {
-    let (Some(previous), Some(next), Some(id), "caldav") = (
-        item.base_etag.as_deref(),
-        next,
-        item.provider_event_id.as_deref(),
-        item.provider.as_str(),
-    ) else {
-        return Ok(());
-    };
-    let name = id.split_once('#').map_or(id, |(name, _)| name);
-    let members = "SELECT event_id FROM external_event_links WHERE calendar_id = ?1
-         AND (provider_event_id = ?2 OR substr(provider_event_id, 1, length(?2) + 1) = ?2 || '#')";
-
-    connection.execute(
-        &format!(
-            "UPDATE sync_outbox SET base_etag = ?4 WHERE base_etag = ?3 AND event_id IN ({members})"
-        ),
-        params![item.calendar_id, name, previous, next],
-    )?;
-    connection.execute(
-        &format!(
-            "UPDATE external_event_links SET etag = ?4 WHERE etag = ?3 AND event_id IN ({members})"
-        ),
-        params![item.calendar_id, name, previous, next],
-    )?;
-    Ok(())
-}
-
-pub fn claim_outbox(connection: &Connection, item: &OutboxItem) -> Result<Option<OutboxItem>> {
-    let claimed = connection.execute(
-        &format!(
-            "UPDATE sync_outbox AS o SET status = 'processing', updated_at = ?2 WHERE o.id = ?1
-             AND o.status IN ('pending', 'retry') AND (o.retry_after IS NULL OR o.retry_after <= ?2)
-             AND NOT {HELD_BY_CONFLICT}
-             AND NOT EXISTS (SELECT 1 FROM sync_outbox earlier WHERE earlier.account_id = o.account_id
-               AND earlier.calendar_id = o.calendar_id AND earlier.event_id = o.event_id
-               AND earlier.status IN ('pending', 'retry', 'processing')
-               AND (earlier.created_at, earlier.rowid) < (o.created_at, o.rowid))
-             AND NOT {HELD_BY_SERIES} AND NOT {HELD_BY_CREATION}"
-        ),
-        params![item.id, now()],
-    )?;
-    if claimed != 1 {
-        return Ok(None);
-    }
-    let mut current = item.clone();
-    (
-        current.provider_event_id,
-        current.base_etag,
-        current.mutation,
-        current.progress,
-    ) = connection.query_row(
-        "SELECT l.provider_event_id, o.base_etag, o.mutation, o.progress FROM sync_outbox o
-         LEFT JOIN external_event_links l ON l.event_id = o.event_id WHERE o.id = ?1",
-        [&item.id],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-    )?;
-    Ok(Some(current))
-}
-
-pub fn fail_outbox(
-    connection: &Connection,
-    item: &OutboxItem,
-    status: &str,
-    retry_after: Option<Duration>,
-) -> Result<()> {
-    let base = 2_u64.pow(item.attempt_count.min(8)).min(300);
-    let jitter = (OffsetDateTime::now_utc()
-        .unix_timestamp_nanos()
-        .unsigned_abs() as u64)
-        % (base / 4 + 1);
-    let delay = retry_after.unwrap_or_else(|| Duration::from_secs((base + jitter).min(300)));
-    let retry_at = (status == "retry").then(|| {
-        format_datetime(OffsetDateTime::now_utc() + time::Duration::seconds(delay.as_secs() as i64))
-    });
-    connection.execute(
-        "UPDATE sync_outbox SET status = ?2, attempt_count = attempt_count + 1,
-         retry_after = ?3, updated_at = ?4 WHERE id = ?1",
-        params![item.id, status, retry_at, now()],
-    )?;
-    if status == "failed" {
-        connection.execute(
-            "UPDATE sync_conflicts SET resolution_status = 'failed', revision = ?3, updated_at = ?2
-             WHERE resolution_status = 'queued' AND resolution_event_id = ?1",
-            params![item.event_id, now(), Uuid::new_v4().to_string()],
-        )?;
-    }
-    Ok(())
-}
-
-pub fn record_outbox_conflict(
-    connection: &mut Connection,
-    item: &OutboxItem,
-    remote: Option<&RemoteEvent>,
-) -> Result<()> {
-    let transaction = connection.transaction()?;
-    let target = SyncTarget {
-        account_id: item.account_id.clone(),
-        calendar_id: item.calendar_id.clone(),
-        provider_calendar_id: item.provider_calendar_id.clone(),
-        provider: item.provider.clone(),
-        access_level: "writer".to_owned(),
-        sync_token: None,
-        generation: 0,
-        retry_after: None,
-    };
-    record_conflict(
-        &transaction,
-        &target,
-        &item.event_id,
-        remote,
-        &remote.and_then(|event| event.etag.clone()),
-    )?;
-    transaction.commit()?;
-    Ok(())
-}
-
-pub fn save_progress(connection: &Connection, outbox_id: &str, progress: &str) -> Result<()> {
-    connection.execute(
-        "UPDATE sync_outbox SET progress = ?2 WHERE id = ?1",
-        params![outbox_id, progress],
-    )?;
-    Ok(())
-}
-
-pub fn record_create_conflict(
-    connection: &mut Connection,
-    item: &OutboxItem,
-    remote: &RemoteEvent,
-) -> Result<()> {
-    let transaction = connection.transaction()?;
-    let target = SyncTarget {
-        account_id: item.account_id.clone(),
-        calendar_id: item.calendar_id.clone(),
-        provider_calendar_id: item.provider_calendar_id.clone(),
-        provider: item.provider.clone(),
-        access_level: "writer".to_owned(),
-        sync_token: None,
-        generation: 0,
-        retry_after: None,
-    };
-    insert_link(&transaction, &target, 0, &item.event_id, remote)?;
-    record_conflict(
-        &transaction,
-        &target,
-        &item.event_id,
-        Some(remote),
-        &remote.etag,
-    )?;
-    transaction.commit()?;
-    Ok(())
-}
-
-pub fn mark_reconnect_required(connection: &Connection, account_id: &str) -> Result<()> {
-    crate::accounts::repository::update_status(connection, account_id, "revoked")
 }
 
 fn insert_event(
@@ -899,20 +656,4 @@ fn format_datetime(value: OffsetDateTime) -> String {
         value.second(),
         value.millisecond()
     )
-}
-
-pub fn retry_failed(connection: &mut Connection, account_id: &str) -> Result<()> {
-    let transaction = connection.transaction()?;
-    transaction.execute(
-        "UPDATE sync_conflicts SET resolution_status = 'queued' WHERE account_id = ?1
-         AND resolution_status = 'failed'",
-        [account_id],
-    )?;
-    transaction.execute(
-        "UPDATE sync_outbox SET status = 'pending', retry_after = NULL WHERE account_id = ?1
-         AND status = 'failed'",
-        [account_id],
-    )?;
-    transaction.commit()?;
-    Ok(())
 }

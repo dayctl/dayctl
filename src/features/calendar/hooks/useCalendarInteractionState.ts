@@ -59,10 +59,6 @@ export function useCalendarInteractionState({
     [visual.active, view, cursorPoint],
   );
 
-  if (!vimEnabled && focus.scope) {
-    focus.leaveScope();
-  }
-
   useEffect(() => {
     window.addEventListener("pointerdown", visual.clear, true);
 

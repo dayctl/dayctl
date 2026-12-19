@@ -40,6 +40,18 @@ pub(super) fn has_occurrence_changes(
         .map_err(Into::into)
 }
 
+pub(super) fn has_move(connection: &Connection, record: &ConflictRecord) -> Result<bool> {
+    connection
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sync_outbox WHERE account_id = ?1
+             AND calendar_id = ?2 AND event_id = ?3
+             AND json_extract(mutation, '$.mutation.kind') = 'move')",
+            params![record.account_id, record.calendar_id, record.event_id],
+            |row| row.get(0),
+        )
+        .map_err(Into::into)
+}
+
 pub(super) struct QueuedSeries {
     pub(super) scope: SeriesScope,
 
@@ -158,24 +170,38 @@ pub(super) fn queue_local(
         .unwrap_or_else(|| Uuid::new_v4().to_string());
     transaction.execute(
         "DELETE FROM sync_outbox WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3 AND id != ?4
-         AND COALESCE(json_extract(mutation, '$.mutation.kind'), '') != 'occurrence'",
+         AND COALESCE(json_extract(mutation, '$.mutation.kind'), '') NOT IN ('occurrence', 'move')",
         params![record.account_id, record.calendar_id, record.event_id, outbox_id],
     )?;
     transaction.execute(
-        "UPDATE sync_outbox SET status = 'pending', retry_after = NULL
+        "UPDATE sync_outbox SET status = 'pending', retry_after = NULL,
+         base_etag = IIF(json_extract(mutation, '$.mutation.kind') = 'move', ?4, base_etag)
          WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3
-         AND json_extract(mutation, '$.mutation.kind') = 'occurrence'",
-        params![record.account_id, record.calendar_id, record.event_id],
+         AND json_extract(mutation, '$.mutation.kind') IN ('occurrence', 'move')",
+        params![
+            record.account_id,
+            record.calendar_id,
+            record.event_id,
+            remote.and_then(|event| event.etag.as_deref())
+        ],
     )?;
+    if operation == "create" {
+        transaction.execute(
+            "DELETE FROM sync_outbox WHERE event_id = ?1
+             AND json_extract(mutation, '$.mutation.kind') = 'move'",
+            [&record.event_id],
+        )?;
+    }
     transaction.execute(
         "INSERT INTO sync_outbox (id, account_id, calendar_id, event_id, operation, base_etag,
-         mutation, status, attempt_count, retry_after, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', 0, NULL, ?8, ?8)
+         mutation, status, attempt_count, retry_after, created_at, updated_at, base_payload)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', 0, NULL, ?8, ?8, ?9)
          ON CONFLICT(id) DO UPDATE SET operation = excluded.operation, base_etag = excluded.base_etag,
          mutation = excluded.mutation, status = 'pending', retry_after = NULL, progress = NULL,
-         updated_at = excluded.updated_at",
+         updated_at = excluded.updated_at, base_payload = excluded.base_payload",
         params![outbox_id, record.account_id, record.calendar_id, record.event_id, operation,
-            remote.and_then(|event| event.etag.as_deref()), mutation, repository::now()],
+            remote.and_then(|event| event.etag.as_deref()), mutation, repository::now(),
+            remote.map(|event| event.payload.as_str())],
     )?;
     Ok(())
 }

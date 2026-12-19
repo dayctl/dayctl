@@ -38,6 +38,30 @@ impl AccessLevel {
     }
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RenameScope {
+    Shared,
+    Personal,
+}
+
+impl RenameScope {
+    pub fn as_db(self) -> &'static str {
+        match self {
+            Self::Shared => "shared",
+            Self::Personal => "personal",
+        }
+    }
+
+    pub fn from_db(value: &str) -> Option<Self> {
+        match value {
+            "shared" => Some(Self::Shared),
+            "personal" => Some(Self::Personal),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Calendar {
@@ -50,6 +74,9 @@ pub struct Calendar {
     pub is_default: bool,
     pub account_id: Option<String>,
     pub account_email: Option<String>,
+    pub rename_scope: Option<RenameScope>,
+    pub rename_pending: bool,
+    pub rename_failed: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -58,6 +85,7 @@ pub struct ExternalCalendar {
     pub name: String,
     pub access_level: AccessLevel,
     pub color: Option<String>,
+    pub rename_scope: Option<RenameScope>,
 }
 
 #[derive(Debug, Deserialize)]

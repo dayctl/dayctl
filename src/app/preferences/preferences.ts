@@ -5,6 +5,8 @@ import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts"
 import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
+import { parseKeymap } from "../keyboard/keymap";
+import type { KeymapOverrides } from "../keyboard/keymap";
 
 export const PREFERENCES_STORAGE_KEY = "dayctl.preferences.v1";
 export const PREFERENCES_VERSION = 1;
@@ -17,12 +19,14 @@ export const STARTUP_VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month", "last"] as 
 export const VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month"] as const;
 export const CALENDAR_ZOOM_MODES = ["semantic", "time-grid"] as const;
 
+export const REPEATING_DRAG = ["ask", "occurrence"] as const;
 export type Appearance = (typeof APPEARANCES)[number];
 export type FirstDayOfWeek = (typeof FIRST_DAYS_OF_WEEK)[number];
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 export type EventDuration = (typeof EVENT_DURATIONS)[number];
 export type StartupView = (typeof STARTUP_VIEWS)[number];
 export type CalendarZoomMode = (typeof CALENDAR_ZOOM_MODES)[number];
+export type RepeatingDrag = (typeof REPEATING_DRAG)[number];
 
 export interface Preferences {
   appearance: Appearance;
@@ -43,6 +47,9 @@ export interface Preferences {
   restoreWindow: boolean;
   font: string;
   animationsEnabled: boolean;
+  shortcutHints: boolean;
+  keymap: KeymapOverrides;
+  repeatingDrag: RepeatingDrag;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -64,6 +71,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   restoreWindow: false,
   font: DEFAULT_FONT_ID,
   animationsEnabled: true,
+  shortcutHints: true,
+  keymap: {},
+  repeatingDrag: "ask",
 };
 
 function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
@@ -115,6 +125,9 @@ export function parsePreferences(value: unknown): Preferences {
     restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
     font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
     animationsEnabled: flag(data.animationsEnabled, DEFAULT_PREFERENCES.animationsEnabled),
+    shortcutHints: flag(data.shortcutHints, DEFAULT_PREFERENCES.shortcutHints),
+    keymap: parseKeymap(data.keymap),
+    repeatingDrag: pick(REPEATING_DRAG, data.repeatingDrag, DEFAULT_PREFERENCES.repeatingDrag),
   };
 }
 

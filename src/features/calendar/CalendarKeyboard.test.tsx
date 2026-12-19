@@ -273,14 +273,16 @@ describe("modes and safety", () => {
     expect(selectedDay()).toBe("2026-12-07");
   });
 
-  it("disables every binding but Escape when Vim mode is off", async () => {
+  it("keeps Vim letters inert and moves with arrows when Vim mode is off", async () => {
     await setup();
     fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));
     press("l");
 
     expect(selectedDay()).toBe("2026-12-07");
-    expect(document.querySelector(".time-grid__cursor")).toBeNull();
     expect(status()).toBe("Vim off");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(selectedDay()).toBe("2026-12-08");
   });
 
   it("lets Tab keep its native behaviour outside event focus", async () => {
@@ -783,27 +785,26 @@ describe("command line and help", () => {
     await setup();
 
     press("?");
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByText("Select whole days").length).toBeGreaterThan(0);
     press("Escape");
     await flush();
-    expect(screen.queryByRole("region", { name: "Keyboard shortcuts" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Other shortcuts" })).toBeNull();
 
     press(":");
     fireEvent.change(screen.getByLabelText("Calendar command"), { target: { value: "help" } });
     fireEvent.keyDown(screen.getByLabelText("Calendar command"), { key: "Enter" });
 
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
   });
 
   it("routes the help binding and command to Settings keyboard shortcuts", async () => {
     await setup();
     press("?");
 
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
-    expect(screen.getByText("Keyboard shortcuts", { selector: "h4" })).toBeTruthy();
 
     press("Escape");
     await flush();
@@ -812,7 +813,7 @@ describe("command line and help", () => {
     fireEvent.keyDown(screen.getByLabelText("Calendar command"), { key: "Enter" });
 
     expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
   });
 });
 

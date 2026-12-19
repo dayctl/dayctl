@@ -202,7 +202,7 @@ In Vim mode the menu shows single-key shortcuts and runs them against its own ta
 
 A copy keeps the calendar, title, description, location, duration and all-day status, and no identity or synchronization data. The menu and Vim commands share this clipboard. When the calendar is missing or not writable, the editor keeps the draft and refuses to create it until a writable calendar is chosen; the repository still authorizes every write.
 
-Actions run through `getTargetActions` and `runTarget`, which look the event up again and recheck availability before executing. The menu does not open during editing, manipulation, a pending reschedule, installation, search, the command line, sidebar resizing, or with an open event overlay, and it closes when availability, the view, or the period changes.
+Actions run through `getTargetActions` and `runTarget`, which look the event up again and recheck availability before executing. The menu does not open during editing, manipulation, a pending recurrence scope, installation, search, the command line, sidebar resizing, or with an open event overlay, and it closes when availability, the view, or the period changes.
 
 ### Manipulation
 
@@ -214,6 +214,8 @@ Move, resize, and creation share one preview lifecycle.
 4. Save once if the result is valid and changed.
 
 Timed manipulation uses 15-minute increments. Invalid, stale, unchanged, or cancelled gestures write nothing.
+
+Dropping or resizing a repeating event holds it at the proposed position and opens a popover beside it to choose the scope; choosing applies it, `Escape` or clicking outside restores the event. The **Repeating events** calendar setting can apply such drags to the single event without asking. Editing and deleting a series keep their own confirmation.
 
 A failed save restores the stored event. Ordinary rescheduling supports one guarded undo operation; recurring changes do not.
 
@@ -236,6 +238,8 @@ The keyboard system separates input resolution from calendar behavior.
 | Module                | Responsibility                                   |
 | --------------------- | ------------------------------------------------ |
 | `keyboardEngine.ts`   | Resolve sequences, modes, counts, and key repeat |
+| `keymap.ts`           | Command registry, profiles, overrides, conflicts |
+| `keymapDefaults.ts`   | Default Standard and Vim sequences per command   |
 | `keybindings.ts`      | Binding definitions and command metadata         |
 | `useKeyboard.ts`      | Keyboard listener and command dispatch           |
 | `useCalendarCommands` | Calendar command composition                     |
@@ -243,6 +247,22 @@ The keyboard system separates input resolution from calendar behavior.
 `resolveKey` is a pure function. Commands execute directly through registered handlers.
 
 Shortcut hints and reference documentation derive from the binding registry.
+
+### Profiles and customization
+
+Standard is the default profile. The Keymap selector in Settings > Keyboard (stored as `vimEnabled`) picks Standard or Vim; it is the only profile state. Both read one registry. User overrides live in the `keymap` preference as `{ standard?: { [command]: string[] }, vim?: { ... } }`. A missing command uses its default and an empty array disables it. Unknown commands and invalid sequences are dropped when preferences load.
+
+Standard bindings that have no modifier only run when focus is on the calendar workspace. F6 and Shift+F6 cycle the sidebar, toolbar, and workspace regions.
+
+Settings > Keyboard edits the active keymap and records shortcuts without running them; each profile keeps its own overrides. Settings search matches the effective shortcuts of both profiles and asks before switching to a result from the inactive keymap, and it is the only search input. Keybinding rows use one roving tab stop: Up/Down/Home/End move between rows and group headings, Left/Right collapse groups or move between a row's shortcuts, Enter edits, Delete removes. The Filter menu limits rows to customized or unassigned and the options menu resets the keymap after confirmation. Arrow keys move through the Settings sections, `/` focuses Settings search and Escape closes the innermost interaction.
+
+Reserved sequences (`Mod+Q`, `Mod+H`, `Mod+M`, and `Mod+W`) cannot be assigned.
+
+Fixed bindings are intentional and not editable: event editor Tab, Shift+Tab, Escape and Command/Ctrl+Enter, the Vim command line, the Settings search `/`, event-hint letters, native text-field editing, and control type-ahead such as menus and selects.
+
+### Primary action confirmation
+
+Command+Enter (Control+Enter elsewhere) confirms the active surface through `design-system/components/primaryAction.tsx`. A button marks itself with the `primary` prop of `Button`, which sets `data-primary` and shows the `⌘ ↵` hint when shortcut hints are on. `Dialog` and the event editor call `handlePrimaryAction`, which clicks the surface's enabled, non-busy primary button, so validation, permission and pending guards are the button's own. The innermost dialog owns the chord and it never reaches calendar or window listeners. Key repeat and IME composition are ignored, plain Enter keeps each control's behavior, and the Delete and Disconnect confirmations accept it only inside their confirmation step. Sync conflict choices and shortcut conflict choices are never confirmed by the chord alone.
 
 ### Modes
 

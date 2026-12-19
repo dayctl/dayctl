@@ -1,3 +1,4 @@
+import { useKeymap } from "../../app/keyboard/useKeymap";
 import { AppShell } from "../../app/layouts/AppShell";
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { CalendarEventOverlay } from "./components/CalendarEventOverlay/CalendarEventOverlay";
@@ -46,6 +47,7 @@ function CalendarScreenContent({
   calendarRepository: CalendarRepository;
   conflictRepository?: ConflictRepository;
 }) {
+  const { hint } = useKeymap();
   const {
     compact,
     update,
@@ -97,9 +99,9 @@ function CalendarScreenContent({
         <AppShell
           sidebarLayout={sidebar}
           sidebarWorkspace={sidebar.panel === "settings"}
-          sidebarResizeDisabled={manipulating || Boolean(reschedule.pending)}
+          sidebarResizeDisabled={manipulating || Boolean(reschedule.scopePrompt)}
           sidebarToggleDisabled={sidebarBusy}
-          sidebarToggleHint={vimEnabled ? "b" : undefined}
+          sidebarToggleHint={hint("sidebar.toggle")}
           sidebar={
             compact ? undefined : (
               <CalendarSidebarPanels
@@ -115,7 +117,7 @@ function CalendarScreenContent({
                   calendars: calendars.calendars,
                   calendarError: calendars.error,
                   calendarLoading: calendars.loading,
-                  vimEnabled,
+                  newEventHint: hint("event.create"),
                   selectedEventId: keyboard.selectedEventId,
                   createDisabled: manipulating,
                   sections: sidebar.layout.sections,
@@ -156,7 +158,6 @@ function CalendarScreenContent({
               visibleRange={visibleRange}
               view={view}
               scheduleOpen={scheduleOpen}
-              vimEnabled={vimEnabled}
               onSelectDate={navigation.setSelectedDate}
               onToggleSchedule={() => setScheduleOpen((open) => !open)}
               onOpenSettings={() => run("settings.open")}
@@ -192,7 +193,6 @@ function CalendarScreenContent({
             actions={actions}
             gestureRef={gestureRef}
             compact={compact}
-            vimEnabled={vimEnabled}
             scheduleOpen={scheduleOpen}
             onScheduleOpenChange={setScheduleOpen}
           />

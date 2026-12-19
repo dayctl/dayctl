@@ -8,6 +8,9 @@ export interface Calendar {
   isDefault: boolean;
   accountId: string | null;
   accountEmail: string | null;
+  renameScope?: "shared" | "personal" | null;
+  renamePending?: boolean;
+  renameFailed?: boolean;
 }
 
 export interface CalendarUpdate {

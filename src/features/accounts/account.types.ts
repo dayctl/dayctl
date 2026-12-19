@@ -124,6 +124,7 @@ export interface SyncConflict {
   canUseRemote: boolean;
   canUseGoogle?: boolean;
   canKeepBoth: boolean;
+  moveDestination?: string | null;
 
   seriesScope?: "following" | "series";
 

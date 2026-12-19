@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 
-import { isMotionEnabled } from "../../shared/motion";
 import { SidebarPanelHeader } from "../../app/layouts/SidebarPanelHeader";
 import { useUpdates } from "../../app/updates/useUpdates";
 import { IconButton } from "../../design-system/components";
@@ -12,10 +11,12 @@ import type { ConflictRepository } from "../accounts/conflictRepository";
 import { ChangelogPanel } from "../changelog/ChangelogPanel";
 import { SettingsPanelNavigation } from "./components/SettingsPanelNavigation";
 import { SettingsPanelSection } from "./components/SettingsPanelSection";
+import { revealSettingsTarget } from "./search/revealSettingsTarget";
 import { SETTINGS_SECTIONS } from "./settingsSections";
 import type { SettingsSectionId } from "./settingsSections";
 import { SettingsSearchView } from "./search/SettingsSearchView";
 import type { SettingsSearchResult } from "./search/settingsSearch.types";
+import { KEYMAP_TARGET_EVENT } from "./components/SettingsKeyboard/keymapEdits";
 
 import "./SettingsPanel.css";
 
@@ -47,6 +48,7 @@ export function SettingsPanel({
   const navigationRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const targetId = useRef<string | null>(null);
+  const keymapTarget = useRef<SettingsSearchResult["keymap"]>(undefined);
   const [targetRequest, setTargetRequest] = useState(0);
   const updates = useUpdates();
   const scope = `${section}:${navigationRevision ?? 0}`;
@@ -54,32 +56,34 @@ export function SettingsPanel({
   const title = SETTINGS_SECTIONS.find((item) => item.id === section)?.label;
 
   useEffect(() => {
+    const keymap = keymapTarget.current;
+    if (keymap) {
+      keymapTarget.current = undefined;
+      window.dispatchEvent(new CustomEvent(KEYMAP_TARGET_EVENT, { detail: keymap }));
+      return;
+    }
     const id = targetId.current;
     if (!id) return;
     targetId.current = null;
     const target = document.getElementById(id);
     if (!target) return;
-    if (typeof target.scrollIntoView === "function") {
-      target.scrollIntoView({
-        block: "center",
-        behavior: isMotionEnabled() ? "smooth" : "auto",
-      });
-    }
-    target.classList.add("settings-search-target");
-    const focusTarget = target.matches("button,a,input,[role='switch'],[role='combobox']")
-      ? target
-      : (target.querySelector<HTMLElement>("input:checked") ??
-        target.querySelector<HTMLElement>("button,a,input,[role='switch'],[role='combobox']") ??
-        target);
-    const hadTabIndex = focusTarget.hasAttribute("tabindex");
-    if (!hadTabIndex) focusTarget.setAttribute("tabindex", "-1");
-    focusTarget.focus({ preventScroll: true });
-    const timeout = window.setTimeout(() => {
-      target.classList.remove("settings-search-target");
-      if (!hadTabIndex) focusTarget.removeAttribute("tabindex");
-    }, 1400);
-    return () => window.clearTimeout(timeout);
+    return revealSettingsTarget(target);
   }, [targetRequest]);
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const navigation = navigationRef.current;
+    if (!navigation?.closest(".settings-panel")?.contains(opener)) {
+      navigation
+        ?.querySelector<HTMLElement>('[aria-current="page"]')
+        ?.focus({ preventScroll: true });
+    }
+
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const navigation = navigationRef.current;
@@ -97,7 +101,8 @@ export function SettingsPanel({
   }
 
   function openResult(result: SettingsSearchResult) {
-    targetId.current = result.id;
+    keymapTarget.current = result.keymap;
+    targetId.current = result.keymap ? null : result.id;
     setTargetRequest((request) => request + 1);
     setSubpageState({ scope: `${result.section}:${navigationRevision ?? 0}`, page: null });
     onSectionChange(result.section);

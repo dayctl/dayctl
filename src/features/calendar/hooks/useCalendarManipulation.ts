@@ -56,11 +56,11 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     cell?.setAttribute("data-drop-target", "true");
   }
 
-  function stop() {
+  function stop(outcome: "drop" | "cancel" = "cancel") {
     cancelAnimationFrame(frame.current);
     active.current = null;
 
-    dragOverlay.current?.dispose();
+    dragOverlay.current?.finish(outcome);
     dragOverlay.current = null;
 
     releaseActivity.current?.();
@@ -206,7 +206,7 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     const releasePoint = { ...position.current };
     const { events, enabled, onCommit, onSelectRange } = optionsRef.current;
 
-    stop();
+    stop(enabled && current && result && (result.input || result.selection) ? "drop" : "cancel");
 
     if (!enabled || !current || !result) {
       return;

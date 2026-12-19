@@ -350,6 +350,7 @@ fn item(
             },
             read_only: false,
             sync_state: None,
+            moving_to: None,
         },
         occurrence: Some(OccurrenceRef {
             id: format!("{}/{original_start}", series.id),

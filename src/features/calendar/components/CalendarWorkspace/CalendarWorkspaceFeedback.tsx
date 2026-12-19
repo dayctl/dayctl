@@ -26,11 +26,13 @@ export function CalendarWorkspaceFeedback({
         manipulation={manipulation.state}
         notice={reschedule.notice}
         onUndo={() => void reschedule.undo()}
+        onRetry={() => void reschedule.retry()}
         onDismiss={reschedule.dismiss}
       />
 
       {reschedule.scopePrompt && (
         <CalendarRescheduleScope
+          eventId={reschedule.scopePrompt.before.id}
           unavailable={rescheduleRestrictions(
             reschedule.scopePrompt.before,
             reschedule.scopePrompt.input,

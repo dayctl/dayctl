@@ -29,7 +29,7 @@ pub(super) fn queued_recurrence(
 
         match decoded {
             DecodedMutation::Versioned(mutation) => match *mutation {
-                StoredMutationV1::Occurrence { .. } => continue,
+                StoredMutationV1::Occurrence { .. } | StoredMutationV1::Move { .. } => continue,
                 StoredMutationV1::Upsert { recurrence, .. } => return Ok(recurrence),
                 StoredMutationV1::Delete { .. } => return Ok(None),
             },

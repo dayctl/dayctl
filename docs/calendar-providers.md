@@ -37,13 +37,17 @@ Errors carry a category, a reason code, the status and the retry delay, never UR
 
 Server certificates are verified by the operating system, so a private certificate authority trusted in the Keychain works. There is no option to skip verification. Google connections are unaffected.
 
+### Calendar names
+
+A calendar's name is read from `DAV:displayname` on every synchronization. Renaming a writable calendar in the app sets the name locally, then sends a `PROPPATCH` on the next synchronization; the name is confirmed only after the server answers successfully. A refused rename (403, or a failed property status) returns the calendar to its last confirmed name and says so in the edit dialog. A network or server failure keeps the rename pending and retries. Read-only calendars cannot be renamed.
+
 ### Accounts and discovery
 
 An account is a server address, a user name and a password, preferably an app password. The password is kept in the macOS Keychain under `app.dayctl.calendar:caldav:app-password`; the database holds only the address and user name. If the password cannot be saved, the account is marked for reconnection. Disconnecting removes the password and the cached data and changes nothing on the server.
 
 Discovery reads `current-user-principal` from the address, falling back to `/.well-known/caldav`, then `calendar-home-set`, then the collections in it. Only calendar collections that accept `VEVENT` are added. A calendar is writable when the server reports a write privilege and read-only otherwise.
 
-Every synchronization repeats discovery. It adds new calendars and updates names and permissions; a chosen colour is kept, and the calendar list in the app refreshes. A calendar missing from a successful discovery becomes read-only and stops synchronizing, with its events and queued changes kept. A discovery that fails or finds no calendar changes nothing and is reported as a partly failed synchronization. Connecting an address with no calendar is refused.
+Every synchronization repeats discovery. It adds new calendars and updates names and permissions (a calendar renamed in the app keeps its pending name until the server accepts it); a chosen colour is kept, and the calendar list in the app refreshes. A calendar missing from a successful discovery becomes read-only and stops synchronizing, with its events and queued changes kept. A discovery that fails or finds no calendar changes nothing and is reported as a partly failed synchronization. Connecting an address with no calendar is refused.
 
 Credentials are sent to the configured origin only. The one exception is iCloud: an account at `caldav.icloud.com` also uses hosts of the form `p<number>-caldav.icloud.com` over HTTPS on port 443. Any other server that keeps its calendars on another host is refused with the address to connect to, if the user trusts it.
 
@@ -73,7 +77,7 @@ The occurrences of a resource share one ETag. A change made by dayctl moves the 
 
 Creation uses `If-None-Match: *` and a resource name and `UID` derived from the event, so a retry after a lost response finds the first attempt instead of adding a second event. Updates and deletions use `If-Match` with the stored ETag; a different ETag becomes a conflict. A server must return a strong ETag for changes to work.
 
-Read-only: events with an organizer and events with floating time. Attendee scheduling is not implemented. Events cannot be moved between calendars.
+Read-only: events with an organizer and events with floating time. Attendee scheduling is not implemented. Events cannot be moved to or from CalDAV calendars.
 
 ### Compatibility
 
@@ -176,6 +180,6 @@ A conflicting series change keeps its scope. “Keep local” is unavailable for
 - A repeat rule cannot be removed, and rules the editor cannot express can only be changed in Google Calendar.
 - “This and following” Google operations are temporarily unavailable; Google offers no cross-resource precondition for exception changes.
 - A series Google does not have yet cannot have single occurrences changed.
-- Events cannot be moved between calendars.
+- Events cannot be moved to or from CalDAV calendars. Moving between local calendars is supported, and Google events move within one account (see [Google Calendar](google-calendar.md)); CalDAV moves and cross-account transfers are not yet implemented.
 - Creation recovery, conflict resolution and series changes have automated tests only; they have not been verified against a real Google account.
 - Platforms other than macOS report both providers as unavailable.

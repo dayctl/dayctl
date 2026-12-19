@@ -35,6 +35,8 @@ export function SearchResultRow({
       id={id}
       role="option"
       aria-selected={active}
+      aria-label={result.kind === "command" ? result.title : undefined}
+      aria-description={result.kind === "command" ? result.shortcut : undefined}
       className="search-dialog__result"
       data-active={active}
       onPointerMove={onActivate}

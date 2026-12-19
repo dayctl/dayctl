@@ -74,7 +74,7 @@ pub(crate) fn encode_mutation(raw: &str) -> Result<Value, ()> {
                 provider_event_id, ..
             } => serde_json::json!({"providerEventId": provider_event_id}),
             StoredMutationV1::Upsert { event, .. } => encode_new_event(&event, None),
-            StoredMutationV1::Occurrence { .. } => return Err(()),
+            StoredMutationV1::Occurrence { .. } | StoredMutationV1::Move { .. } => return Err(()),
         }),
     }
 }

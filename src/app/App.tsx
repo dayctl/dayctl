@@ -1,7 +1,9 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 
-import { PreferencesProvider } from "./preferences/PreferencesProvider";
+import { PreferencesProvider, usePreferences } from "./preferences/PreferencesProvider";
+import { PrimaryActionHintContext } from "../design-system/components";
 import { useWindowRestoreSync } from "./window/useWindowRestoreSync";
 import { SettingsAppearance } from "../features/settings/components/SettingsAppearance/SettingsAppearance";
 import { CalendarScreen } from "../features/calendar/CalendarScreen";
@@ -35,12 +37,20 @@ const calendarRepository =
 export default function App() {
   return (
     <PreferencesProvider>
-      <UpdateProvider>
-        <AppView />
-        <UpdateSnackbar />
-      </UpdateProvider>
+      <PrimaryActionHints>
+        <UpdateProvider>
+          <AppView />
+          <UpdateSnackbar />
+        </UpdateProvider>
+      </PrimaryActionHints>
     </PreferencesProvider>
   );
+}
+
+function PrimaryActionHints({ children }: { children: ReactNode }) {
+  const { shortcutHints } = usePreferences().preferences;
+
+  return <PrimaryActionHintContext value={shortcutHints}>{children}</PrimaryActionHintContext>;
 }
 
 function AppView() {

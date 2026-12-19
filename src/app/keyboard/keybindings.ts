@@ -1,6 +1,7 @@
 import { CALENDAR_VIEWS, getViewCommand } from "../../features/calendar/utils/calendarViews";
 import type { CommandId } from "../commands/command.types";
 import type { KeyBinding, KeyboardMode } from "./keyboardEngine";
+import { formatSequence } from "./sequenceFormat";
 
 export type CalendarKeyBinding = KeyBinding<CommandId>;
 
@@ -188,5 +189,7 @@ export const KEY_BINDINGS: readonly CalendarKeyBinding[] = [
 ];
 
 export function getBindingLabel(binding: Pick<CalendarKeyBinding, "keys">): string {
-  return binding.keys.join("");
+  return binding.keys.every((key) => key.length === 1)
+    ? binding.keys.join("")
+    : formatSequence(binding.keys.join(" "));
 }

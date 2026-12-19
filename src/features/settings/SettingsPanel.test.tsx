@@ -118,9 +118,9 @@ it("offers update controls where updates are supported", () => {
 it("shows keyboard preferences and shortcuts in the same section", () => {
   setup("keyboard");
 
-  expect(screen.getByRole("switch", { name: "Vim mode" })).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "Keymap" })).toBeTruthy();
 
-  expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+  expect(screen.getByText("Other shortcuts")).toBeTruthy();
 });
 
 it("searches setting aliases and opens the matching control", () => {
@@ -157,7 +157,7 @@ it("supports keyboard result navigation and a concise empty state", () => {
   expect(result.textContent).toContain("Go to today");
   fireEvent.keyDown(result, { key: "Enter" });
   expect(screen.getByRole("heading", { level: 3, name: "Keyboard" })).toBeTruthy();
-  expect(screen.getByRole("region", { name: "Keyboard shortcuts" })).toBeTruthy();
+  expect(screen.getByText("Other shortcuts")).toBeTruthy();
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), {
     target: { value: "no-such-setting" },

@@ -3,8 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CommandRegistry } from "../commands/command.types";
 import { KEY_BINDINGS } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
-import { isVimIgnoredTarget } from "./keyboardTargets";
-import { formatPendingKeys, getKeyToken, INITIAL_KEY_STATE, resolveKey } from "./keyboardEngine";
+import { isVimIgnoredTarget, isWorkspaceTarget } from "./keyboardTargets";
+import { formatPendingKeys, INITIAL_KEY_STATE, resolveKey } from "./keyboardEngine";
+import { getBindingToken } from "./keymap";
 import type { KeyboardMode } from "./keyboardEngine";
 
 interface UseKeyboardOptions {
@@ -12,6 +13,7 @@ interface UseKeyboardOptions {
   enabled: boolean;
   mode: KeyboardMode;
   bindings?: readonly CalendarKeyBinding[];
+  scoped?: boolean;
   isBlocked?: () => boolean;
   interceptKeyDown?: (event: KeyboardEvent) => boolean;
 }
@@ -21,6 +23,7 @@ export function useKeyboard({
   enabled,
   mode,
   bindings = KEY_BINDINGS,
+  scoped = false,
   isBlocked,
   interceptKeyDown,
 }: UseKeyboardOptions) {
@@ -30,6 +33,7 @@ export function useKeyboard({
     enabled,
     mode,
     bindings,
+    scoped,
     isBlocked,
     interceptKeyDown,
   });
@@ -40,6 +44,7 @@ export function useKeyboard({
       enabled,
       mode,
       bindings,
+      scoped,
       isBlocked,
       interceptKeyDown,
     };
@@ -57,7 +62,7 @@ export function useKeyboard({
 
     function handleKeyDown(event: KeyboardEvent) {
       const current = latest.current;
-      const token = getKeyToken(event);
+      const token = getBindingToken(event);
 
       if (
         event.defaultPrevented ||
@@ -83,9 +88,10 @@ export function useKeyboard({
 
       if (
         token === null ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
+        (current.scoped &&
+          token !== "Escape" &&
+          !/^(?:Mod|Ctrl|Alt|Meta)\+/.test(token) &&
+          !isWorkspaceTarget(event.target)) ||
         isVimIgnoredTarget(event.target, token)
       ) {
         if (state !== INITIAL_KEY_STATE) {

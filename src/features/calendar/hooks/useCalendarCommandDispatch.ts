@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import type { CommandId, CommandRegistry } from "../../../app/commands/command.types";
+import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useKeyboard } from "../../../app/keyboard/useKeyboard";
 import type { KeyboardMode } from "../../../app/keyboard/keyboardEngine";
 import type { CommandLineAction } from "../utils/calendarCommandLine";
@@ -9,7 +10,6 @@ import type { useCalendarEventHints } from "./useCalendarEventHints";
 
 interface CalendarCommandDispatchOptions {
   commands: CommandRegistry;
-  vimEnabled: boolean;
   editing: boolean;
   manipulating: boolean;
   installationLocked: boolean;
@@ -23,7 +23,6 @@ interface CalendarCommandDispatchOptions {
 
 export function useCalendarCommandDispatch({
   commands,
-  vimEnabled,
   editing,
   manipulating,
   installationLocked,
@@ -34,9 +33,12 @@ export function useCalendarCommandDispatch({
   setCommandLineOpen,
   navigation,
 }: CalendarCommandDispatchOptions) {
+  const keymap = useKeymap();
   const { pending } = useKeyboard({
     commands,
-    enabled: vimEnabled && !editing && !manipulating && !installationLocked && !searchOpen,
+    bindings: keymap.calendar,
+    scoped: keymap.profile === "standard",
+    enabled: !editing && !manipulating && !installationLocked && !searchOpen,
     mode,
     isBlocked: isResizing,
     interceptKeyDown: eventHints.handleKeyDown,

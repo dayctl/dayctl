@@ -34,7 +34,7 @@ export function SettingsAccountsDisconnectDialog({
         <Button variant="quiet" disabled={busy} onClick={() => onOpenChange(false)}>
           Cancel
         </Button>
-        <Button variant="danger" disabled={busy} onClick={onConfirm}>
+        <Button variant="danger" disabled={busy} onClick={onConfirm} primary>
           {busy ? "Disconnecting…" : "Disconnect"}
         </Button>
       </div>

@@ -5,9 +5,11 @@ import { Search, X } from "lucide-react";
 import { IconButton, Input } from "../../../design-system/components";
 import { SETTINGS_SECTIONS } from "../settingsSections";
 import { SETTINGS_SEARCH_SHORTCUT } from "../../../app/keyboard/applicationShortcuts";
+import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import type { SettingsSearchResult } from "./settingsSearch.types";
 import { searchSettings } from "./settingsSearch";
 import { getSettingsSearchEntries } from "./settingsSearchCatalog";
+import { KeymapSwitchDialog } from "./KeymapSwitchDialog";
 
 interface SettingsSearchProps {
   updatesSupported: boolean;
@@ -24,6 +26,9 @@ export function SettingsSearchView({
   onSelect,
   onEmptyEscape,
 }: SettingsSearchProps) {
+  const { preferences, update } = usePreferences();
+  const { vimEnabled, keymap } = preferences;
+  const [switching, setSwitching] = useState<SettingsSearchResult | null>(null);
   const [query, setQuery] = useState("");
   const [activeResult, setActiveResult] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -37,14 +42,23 @@ export function SettingsSearchView({
       }),
     [launchAtLoginSupported, restoreWindowSupported, updatesSupported],
   );
-  const results = useMemo(() => searchSettings(entries, query), [entries, query]);
+  const results = useMemo(
+    () => searchSettings(entries, query, keymap, vimEnabled ? "vim" : "standard"),
+    [entries, query, keymap, vimEnabled],
+  );
 
   function changeQuery(value: string) {
     setQuery(value);
     setActiveResult(0);
   }
 
-  function selectResult(result: SettingsSearchResult) {
+  function selectResult(result: SettingsSearchResult, confirmed = false) {
+    if (result.keymap && !confirmed && (result.keymap.profile === "vim") !== vimEnabled) {
+      return setSwitching(result);
+    }
+
+    if (result.keymap) update({ vimEnabled: result.keymap.profile === "vim" });
+    setSwitching(null);
     changeQuery("");
     onSelect(result);
   }
@@ -178,6 +192,12 @@ export function SettingsSearchView({
           )}
         </div>
       ) : null}
+
+      <KeymapSwitchDialog
+        result={switching}
+        onConfirm={(result) => selectResult(result, true)}
+        onCancel={() => setSwitching(null)}
+      />
     </>
   );
 }

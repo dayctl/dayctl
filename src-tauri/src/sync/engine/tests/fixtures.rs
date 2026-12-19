@@ -49,6 +49,7 @@ pub(super) fn add_google_calendar(
                 connection,
                 &account.id,
                 vec![crate::calendars::model::ExternalCalendar {
+                    rename_scope: None,
                     provider_calendar_id: provider_calendar_id.to_owned(),
                     name: provider_calendar_id.to_owned(),
                     access_level: crate::calendars::model::AccessLevel::Writer,

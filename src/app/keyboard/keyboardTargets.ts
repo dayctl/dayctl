@@ -27,12 +27,27 @@ export function isSettingsSearchIgnoredTarget(target: EventTarget | null): boole
   return target instanceof Element && target.closest(SETTINGS_SEARCH_TARGETS) !== null;
 }
 
+const CLOSED_SELECT = 'button[role="combobox"][aria-expanded="false"]';
+
 export function isVimIgnoredTarget(target: EventTarget | null, token: string): boolean {
+  if (token === "Escape" && target instanceof Element && target.closest(CLOSED_SELECT)) {
+    return target.parentElement?.closest(BLOCKING_TARGETS.join(",")) != null;
+  }
+
   return (
     target instanceof Element &&
     (target.closest(VIM_TARGETS) !== null ||
       (token !== "Escape" && target.closest("[data-keyboard-isolated]") !== null) ||
       (token === "Enter" && target.closest(ACTIVATABLE_TARGETS) !== null))
+  );
+}
+
+export function isWorkspaceTarget(target: EventTarget | null): boolean {
+  return (
+    !(target instanceof Element) ||
+    target === document.body ||
+    target === document.documentElement ||
+    target.closest('[data-keyboard-region="workspace"]') !== null
   );
 }
 

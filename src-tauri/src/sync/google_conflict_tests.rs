@@ -209,6 +209,8 @@ fn keeping_an_untitled_local_version_sends_no_placeholder() {
         .unwrap();
     let mut remote = fixture.google.event("untitled");
     remote["location"] = json!("Theirs");
+    remote["start"]["dateTime"] = json!("2026-12-14T15:00:00Z");
+    remote["end"]["dateTime"] = json!("2026-12-14T16:00:00Z");
     fixture.google.seed(remote);
     fixture.update(&id, input(None, "", 12));
     fixture.sync();

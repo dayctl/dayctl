@@ -4,12 +4,13 @@ use uuid::Uuid;
 
 use super::model::{
     AccessLevel, Calendar, CalendarSource, CalendarUpdate, ExternalCalendar, NewLocalCalendar,
+    RenameScope,
 };
 use crate::database::{Error, Result};
 
 pub fn list(connection: &mut Connection) -> Result<Vec<Calendar>> {
     let mut statement = connection.prepare(
-        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email
+        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email, c.rename_scope, c.pending_name IS NOT NULL, c.rename_failed
          FROM calendars c LEFT JOIN accounts a ON a.id = c.account_id ORDER BY c.source, a.email, c.name COLLATE NOCASE",
     )?;
     statement
@@ -26,7 +27,7 @@ pub fn create_local(connection: &mut Connection, input: NewLocalCalendar) -> Res
     let transaction = connection.transaction()?;
     let calendar = transaction.query_row(
         "INSERT INTO calendars (id, source, name, color, access_level, created_at, updated_at)
-         VALUES (?1, 'local', ?2, ?3, 'owner', ?4, ?4) RETURNING id, name, color, source, access_level, visible, is_default, account_id, NULL",
+         VALUES (?1, 'local', ?2, ?3, 'owner', ?4, ?4) RETURNING id, name, color, source, access_level, visible, is_default, account_id, NULL, NULL, 0, 0",
         params![id, name, color, now], read,
     )?;
     ensure_default_calendar(&transaction)?;
@@ -98,7 +99,7 @@ pub fn update_local(connection: &mut Connection, update: CalendarUpdate) -> Resu
     )?;
     ensure_default_calendar(&transaction)?;
     let calendar = transaction.query_row(
-        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email
+        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email, c.rename_scope, c.pending_name IS NOT NULL, c.rename_failed
          FROM calendars c LEFT JOIN accounts a ON a.id = c.account_id WHERE c.id = ?1",
         [&update.id],
         read,
@@ -113,6 +114,7 @@ pub fn discovered(calendar: crate::providers::ProviderCalendar) -> ExternalCalen
         name: calendar.name,
         access_level: calendar.access_level,
         color: calendar.color,
+        rename_scope: calendar.rename_scope,
     }
 }
 
@@ -137,7 +139,7 @@ pub fn sync_external(
     }
     let transaction = connection.transaction()?;
     let now = format_timestamp(OffsetDateTime::now_utc());
-    if provider == "caldav" && !calendars.is_empty() {
+    if !calendars.is_empty() {
         transaction.execute(
             "UPDATE calendars SET access_level = 'reader', sync_enabled = 0 WHERE account_id = ?1",
             [account_id],
@@ -149,18 +151,129 @@ pub fn sync_external(
             .as_deref()
             .and_then(valid_color)
             .unwrap_or_else(|| "#64748b".to_owned());
-        transaction.execute(
-            "INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?8, ?4, ?5, ?6, ?7, ?7)
-             ON CONFLICT(account_id, provider_calendar_id) DO UPDATE SET
-               name = excluded.name, access_level = excluded.access_level, sync_enabled = 1,
-               updated_at = excluded.updated_at",
+        let name = validate_name(&calendar.name)?;
+        let scope = calendar.rename_scope.map(RenameScope::as_db);
+        let inserted = transaction.execute(
+            "INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, remote_name, color, access_level, rename_scope, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7, ?8, ?9, ?9)
+             ON CONFLICT(account_id, provider_calendar_id) DO NOTHING",
             params![Uuid::new_v4().to_string(), account_id, calendar.provider_calendar_id,
-                validate_name(&calendar.name)?, color, calendar.access_level.as_db(), now, provider],
+                provider, name, color, calendar.access_level.as_db(), scope, now],
         )?;
+        if inserted == 0 {
+            reconcile_name(&transaction, account_id, &calendar, &name, scope, &now)?;
+        }
     }
     ensure_default_calendar(&transaction)?;
     transaction.commit()?;
+    Ok(())
+}
+
+fn reconcile_name(
+    transaction: &rusqlite::Transaction,
+    account_id: &str,
+    calendar: &ExternalCalendar,
+    remote: &str,
+    scope: Option<&str>,
+    now: &str,
+) -> Result<()> {
+    let (pending, known): (Option<String>, Option<String>) = transaction.query_row(
+        "SELECT pending_name, remote_name FROM calendars WHERE account_id = ?1 AND provider_calendar_id = ?2",
+        params![account_id, calendar.provider_calendar_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let keep_pending = pending
+        .as_deref()
+        .is_some_and(|pending| pending != remote && known.as_deref() == Some(remote));
+    transaction.execute(
+        "UPDATE calendars SET remote_name = ?3, access_level = ?4, rename_scope = ?5, sync_enabled = 1,
+           name = CASE WHEN ?6 THEN name ELSE ?3 END,
+           pending_name = CASE WHEN ?6 THEN pending_name ELSE NULL END,
+           rename_failed = CASE WHEN ?6 OR remote_name IS ?3 THEN rename_failed ELSE 0 END,
+           updated_at = ?7
+         WHERE account_id = ?1 AND provider_calendar_id = ?2",
+        params![account_id, calendar.provider_calendar_id, remote,
+            calendar.access_level.as_db(), scope, keep_pending, now],
+    )?;
+    Ok(())
+}
+
+fn rename_remote(transaction: &rusqlite::Transaction, id: &str, name: &str) -> Result<()> {
+    let name = validate_name(name)?;
+    let current: Option<(String, String, String, Option<String>)> = transaction
+        .query_row(
+            "SELECT source, access_level, name, rename_scope FROM calendars WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .optional()?;
+    let Some((source, access_level, current, scope)) = current else {
+        return Err(Error::NotFound);
+    };
+    let writable = matches!(access_level.as_str(), "owner" | "writer");
+    let allowed = match scope.as_deref().and_then(RenameScope::from_db) {
+        Some(RenameScope::Shared) => writable,
+        Some(RenameScope::Personal) => true,
+        None => false,
+    };
+    if source == "local" || !allowed {
+        return Err(Error::Invalid("This calendar cannot be renamed."));
+    }
+    if name != current {
+        transaction.execute(
+            "UPDATE calendars SET name = ?2, pending_name = ?2, rename_failed = 0, updated_at = ?3 WHERE id = ?1",
+            params![id, name, format_timestamp(OffsetDateTime::now_utc())],
+        )?;
+    }
+    Ok(())
+}
+
+pub struct PendingRename {
+    pub id: String,
+    pub provider_calendar_id: String,
+    pub scope: RenameScope,
+    pub name: String,
+}
+
+pub fn pending_renames(connection: &Connection, account_id: &str) -> Result<Vec<PendingRename>> {
+    let mut statement = connection.prepare(
+        "SELECT id, provider_calendar_id, rename_scope, pending_name FROM calendars
+         WHERE account_id = ?1 AND pending_name IS NOT NULL AND rename_scope IS NOT NULL",
+    )?;
+    let rows = statement.query_map([account_id], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+        ))
+    })?;
+    Ok(rows
+        .filter_map(|row| row.ok())
+        .filter_map(|(id, provider_calendar_id, scope, name)| {
+            RenameScope::from_db(&scope).map(|scope| PendingRename {
+                id,
+                provider_calendar_id,
+                scope,
+                name,
+            })
+        })
+        .collect())
+}
+
+pub fn confirm_rename(connection: &Connection, id: &str, name: &str) -> Result<()> {
+    connection.execute(
+        "UPDATE calendars SET remote_name = ?2, pending_name = NULL, rename_failed = 0 WHERE id = ?1 AND pending_name = ?2",
+        params![id, name],
+    )?;
+    Ok(())
+}
+
+pub fn reject_rename(connection: &Connection, id: &str, name: &str) -> Result<()> {
+    connection.execute(
+        "UPDATE calendars SET name = COALESCE(remote_name, name), pending_name = NULL, rename_failed = 1 WHERE id = ?1 AND pending_name = ?2",
+        params![id, name],
+    )?;
     Ok(())
 }
 
@@ -168,13 +281,11 @@ pub fn update_presentation(
     connection: &mut Connection,
     update: CalendarUpdate,
 ) -> Result<Calendar> {
-    if update.name.is_some() {
-        return Err(Error::Invalid(
-            "This calendar does not support that change.",
-        ));
-    }
     let color = update.color.as_deref().map(validate_color).transpose()?;
     let transaction = connection.transaction()?;
+    if let Some(name) = &update.name {
+        rename_remote(&transaction, &update.id, name)?;
+    }
     let current: Option<String> = transaction
         .query_row(
             "SELECT access_level FROM calendars WHERE id = ?1",
@@ -206,7 +317,7 @@ pub fn update_presentation(
     )?;
     ensure_default_calendar(&transaction)?;
     let calendar = transaction.query_row(
-        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email
+        "SELECT c.id, c.name, c.color, c.source, c.access_level, c.visible, c.is_default, c.account_id, a.email, c.rename_scope, c.pending_name IS NOT NULL, c.rename_failed
          FROM calendars c LEFT JOIN accounts a ON a.id = c.account_id WHERE c.id = ?1",
         [&update.id],
         read,
@@ -309,5 +420,11 @@ fn read(row: &rusqlite::Row) -> rusqlite::Result<Calendar> {
         is_default: row.get(6)?,
         account_id: row.get(7)?,
         account_email: row.get(8)?,
+        rename_scope: row
+            .get::<_, Option<String>>(9)?
+            .as_deref()
+            .and_then(RenameScope::from_db),
+        rename_pending: row.get(10)?,
+        rename_failed: row.get(11)?,
     })
 }

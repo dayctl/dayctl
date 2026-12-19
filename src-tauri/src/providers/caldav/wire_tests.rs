@@ -429,3 +429,43 @@ fn rejects_an_untrusted_certificate_before_sending_anything() {
     let rejection = server.join().unwrap().expect("handshake succeeded");
     assert!(rejection.contains("UnknownCA"), "{rejection}");
 }
+
+fn rename_with(reply: Reply) -> (Result<(), ProviderError>, Vec<Request>) {
+    let server = Server::start(vec![reply]);
+    let transport = transport(server.port, TOTAL_TIMEOUT);
+    let target = transport.endpoint().resolve("cal/").unwrap();
+    let result = super::super::super::xml::Login {
+        transport: &transport,
+        username: "martin",
+        password: "s3cret",
+    }
+    .set_displayname(&target, "Work & Home");
+    (result, server.finish())
+}
+
+#[test]
+fn renaming_a_collection_sends_an_escaped_displayname_proppatch() {
+    let (result, requests) = rename_with(Reply::new(
+        "207 Multi-Status",
+        "Content-Type: application/xml\r\n",
+        b"<multistatus xmlns=\"DAV:\"><response><propstat><prop><displayname/></prop><status>HTTP/1.1 200 OK</status></propstat></response></multistatus>",
+    ));
+
+    assert!(result.is_ok());
+    assert!(requests[0].line.starts_with("PROPPATCH "));
+    let body = String::from_utf8_lossy(&requests[0].body);
+    assert!(body.contains("<d:displayname>Work &amp; Home</d:displayname>"));
+}
+
+#[test]
+fn a_refused_property_update_is_not_reported_as_success() {
+    let (result, _) = rename_with(Reply::new(
+        "207 Multi-Status",
+        "Content-Type: application/xml\r\n",
+        b"<multistatus xmlns=\"DAV:\"><response><propstat><prop><displayname/></prop><status>HTTP/1.1 403 Forbidden</status></propstat></response></multistatus>",
+    ));
+
+    assert_eq!(result.unwrap_err().kind, ProviderErrorKind::Permission);
+    let (result, _) = rename_with(Reply::status("403 Forbidden"));
+    assert_eq!(result.unwrap_err().kind, ProviderErrorKind::Permission);
+}

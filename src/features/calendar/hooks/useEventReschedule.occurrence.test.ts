@@ -42,7 +42,7 @@ it("asks for a scope instead of writing when an occurrence is dropped", async ()
   await act(() => hook.result.current.reschedule(before, dropped));
 
   expect(hook.result.current.scopePrompt).toEqual({ before, input: dropped });
-  expect(hook.result.current.pending).toBeNull();
+  expect(hook.result.current.pending).toMatchObject({ id: before.id, ...dropped });
   expect(updateEvent).not.toHaveBeenCalled();
   expect(updateOccurrence).not.toHaveBeenCalled();
 });
@@ -90,4 +90,28 @@ it("does nothing for an occurrence when the repository cannot change series", as
   await act(() => hook.result.current.reschedule(before, dropped));
 
   expect(hook.result.current.scopePrompt).toBeNull();
+});
+
+it("changes only the dropped occurrence when that is the preference", async () => {
+  const updateOccurrence = vi.fn().mockResolvedValue(result);
+  const hook = renderHook(() =>
+    useEventReschedule([before], vi.fn(), updateOccurrence, "occurrence"),
+  );
+
+  await act(() => hook.result.current.reschedule(before, dropped));
+
+  expect(hook.result.current.scopePrompt).toBeNull();
+  expect(updateOccurrence.mock.calls[0][0]).toMatchObject({ scope: "occurrence" });
+});
+
+it("drops the question when the event disappears", async () => {
+  const hook = renderHook(({ events }) => useEventReschedule(events, vi.fn(), vi.fn()), {
+    initialProps: { events: [before] },
+  });
+  await act(() => hook.result.current.reschedule(before, dropped));
+
+  hook.rerender({ events: [] });
+
+  expect(hook.result.current.scopePrompt).toBeNull();
+  expect(hook.result.current.pending).toBeNull();
 });

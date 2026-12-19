@@ -120,7 +120,7 @@ pub(super) fn apply(connection: &Connection, events: &mut Vec<Event>, drawn: boo
             })
         };
         match &queued.mutation {
-            StoredMutationV1::Occurrence { .. } => {}
+            StoredMutationV1::Occurrence { .. } | StoredMutationV1::Move { .. } => {}
             StoredMutationV1::Delete { .. } => events.retain(|event| !affected(&event.id)),
             _ if series.rules.is_some() => events.retain(|event| !affected(&event.id)),
             StoredMutationV1::Upsert { event, changed, .. } => {

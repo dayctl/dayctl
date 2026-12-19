@@ -123,7 +123,7 @@ it("selects a custom day view by typing its two-key shortcut in the dropdown", a
   expect(screen.getByRole("region", { name: "4 day calendar" })).toBeTruthy();
 });
 
-it("hides and disables view shortcut hints when Vim mode is off", async () => {
+it("shows the effective Standard view shortcuts and ignores Vim letters when Vim mode is off", async () => {
   render(
     <PreferencesProvider>
       <CalendarScreen repository={createMemoryEventRepository()} />
@@ -132,11 +132,11 @@ it("hides and disables view shortcut hints when Vim mode is off", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));
   const trigger = screen.getByRole("combobox", { name: "Calendar view" });
-  expect(trigger.querySelector("kbd")).toBeNull();
 
   fireEvent.keyDown(trigger, { key: "Enter" });
   const menu = await screen.findByRole("listbox");
-  expect(menu.querySelector("kbd")).toBeNull();
+  expect(menu.querySelector("kbd")?.textContent).not.toBe("d");
+  expect(menu.querySelector("kbd")?.textContent).toMatch(/1/);
 
   fireEvent.keyDown(menu, { key: "w" });
   expect(screen.getByRole("listbox")).toBe(menu);

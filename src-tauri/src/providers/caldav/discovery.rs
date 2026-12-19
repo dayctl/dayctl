@@ -2,7 +2,7 @@ use reqwest::Url;
 
 use super::xml::{APPLE, CALDAV, DAV, Entry, Login, entries, parse};
 use super::{CalDavTransport, DavRequest, Depth};
-use crate::calendars::model::AccessLevel;
+use crate::calendars::model::{AccessLevel, RenameScope};
 use crate::providers::{ProviderCalendar, ProviderError, ProviderErrorKind, SyncReason};
 
 const PRINCIPAL: &str = "<d:current-user-principal/>";
@@ -185,6 +185,7 @@ fn calendar(entry: &Entry<'_, '_>, url: &Url) -> ProviderCalendar {
         } else {
             AccessLevel::Reader
         },
+        rename_scope: writable.then_some(RenameScope::Shared),
         color: entry
             .text(APPLE, "calendar-color")
             .and_then(|color| color.trim().get(..7).map(str::to_owned)),

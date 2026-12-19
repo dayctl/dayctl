@@ -50,6 +50,7 @@ impl Fixture {
                     connection,
                     &account.id,
                     vec![crate::calendars::model::ExternalCalendar {
+                        rename_scope: None,
                         provider_calendar_id: "provider-calendar".to_owned(),
                         name: "Work".to_owned(),
                         access_level: access,

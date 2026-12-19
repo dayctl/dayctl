@@ -3,7 +3,9 @@ import type { KeyboardEvent } from "react";
 import { ClipboardPaste, Copy, Maximize2, MoveVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { getBindingLabel, KEY_BINDINGS } from "../../../../app/keyboard/keybindings";
+import { getBindingLabel } from "../../../../app/keyboard/keybindings";
+import type { CalendarKeyBinding } from "../../../../app/keyboard/keybindings";
+import { useKeymap } from "../../../../app/keyboard/useKeymap";
 import {
   getKeyToken,
   INITIAL_KEY_STATE,
@@ -27,8 +29,8 @@ const ACTIONS: Record<TargetCommandId, { label: string; icon: LucideIcon }> = {
   "event.paste": { label: "Paste event", icon: ClipboardPaste },
 };
 
-function getMenuBindings(ids: readonly TargetCommandId[]) {
-  return KEY_BINDINGS.filter(
+function getMenuBindings(bindings: readonly CalendarKeyBinding[], ids: readonly TargetCommandId[]) {
+  return bindings.filter(
     (binding): binding is KeyBinding<TargetCommandId> =>
       ids.some((id) => id === binding.command) &&
       binding.modes.includes("normal") &&
@@ -42,16 +44,10 @@ interface CalendarContextMenuProps {
   touch: ReturnType<typeof useCalendarTouch>;
   events: readonly CalendarEvent[];
   view: ReturnType<typeof useCalendarNavigation>["view"];
-  vimEnabled: boolean;
 }
 
-export function CalendarContextMenu({
-  keyboard,
-  touch,
-  events,
-  view,
-  vimEnabled,
-}: CalendarContextMenuProps) {
+export function CalendarContextMenu({ keyboard, touch, events, view }: CalendarContextMenuProps) {
+  const { calendar } = useKeymap();
   const { menu, close } = touch.contextMenu;
 
   const sequence = useRef<{
@@ -64,8 +60,8 @@ export function CalendarContextMenu({
   const { id: menuId, target, input, open } = menu;
   const actions = keyboard.getTargetActions(target) ?? {};
   const ids = Object.keys(actions) as TargetCommandId[];
-  const shortcutsEnabled = vimEnabled && input !== "touch";
-  const bindings = shortcutsEnabled ? getMenuBindings(ids) : [];
+  const shortcutsEnabled = input !== "touch";
+  const bindings = shortcutsEnabled ? getMenuBindings(calendar, ids) : [];
 
   function runAction(id: TargetCommandId) {
     if (!open || !actions[id]) return;
@@ -121,7 +117,7 @@ export function CalendarContextMenu({
   }
 
   const items: ContextMenuItem[] = ids.map((id) => {
-    const binding = bindings.find((item) => item.command === id);
+    const binding = (input === "touch" ? [] : calendar).find((item) => item.command === id);
 
     return {
       id,

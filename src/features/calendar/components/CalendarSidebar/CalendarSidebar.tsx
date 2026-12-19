@@ -9,6 +9,7 @@ import { CalendarSidebarMiniCalendar } from "./CalendarSidebarMiniCalendar";
 import { CalendarSidebarSection } from "./CalendarSidebarSection";
 import type { Calendar, CalendarUpdate } from "../../../calendars/calendar.types";
 import { CalendarSidebarCalendars } from "./CalendarSidebarCalendars";
+import { canRenameCalendar } from "../../../calendars/calendarRename";
 import { CalendarSidebarCalendarDialog } from "./CalendarSidebarCalendarDialog";
 import "./CalendarSidebar.css";
 
@@ -23,7 +24,7 @@ export interface CalendarSidebarProps {
   calendarLoading: boolean;
   selectedEventId: string | null;
   createDisabled: boolean;
-  vimEnabled: boolean;
+  newEventHint?: string;
   sections: SidebarLayoutState["sections"];
   onToggleSection: (section: SidebarSection) => void;
   onSelectDate: (date: Date) => void;
@@ -47,7 +48,7 @@ export function CalendarSidebar({
   calendarLoading,
   selectedEventId,
   createDisabled,
-  vimEnabled,
+  newEventHint,
   sections,
   onToggleSection,
   onSelectDate,
@@ -61,13 +62,14 @@ export function CalendarSidebar({
   onToggleCalendarGroup,
 }: CalendarSidebarProps) {
   const addCalendarButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<
     { mode: "edit" | "delete"; calendar: Calendar } | { mode: "create" } | null
   >(null);
   const selectedCalendar = dialog?.mode === "create" ? null : (dialog?.calendar ?? null);
 
   return (
-    <div className="calendar-sidebar">
+    <div ref={sidebar} className="calendar-sidebar">
       <div className="flex min-h-[var(--toolbar-height)] shrink-0 items-center px-3">
         <Button
           variant="accent"
@@ -79,9 +81,9 @@ export function CalendarSidebar({
 
           <span>New event</span>
 
-          {vimEnabled && (
+          {newEventHint && (
             <kbd aria-hidden="true" className="ml-auto font-mono text-xs font-normal opacity-70">
-              a
+              {newEventHint}
             </kbd>
           )}
         </Button>
@@ -158,19 +160,25 @@ export function CalendarSidebar({
         onSave={(name, color) => {
           if (dialog?.mode === "create") return onCreateCalendar(name, color);
           if (!selectedCalendar) return Promise.resolve(false);
-          return onUpdateCalendar(
-            selectedCalendar,
-            selectedCalendar.source === "local"
-              ? { id: selectedCalendar.id, name, color }
-              : { id: selectedCalendar.id, color },
-          );
+          return onUpdateCalendar(selectedCalendar, {
+            id: selectedCalendar.id,
+            color,
+            ...(canRenameCalendar(selectedCalendar) && name !== selectedCalendar.name
+              ? { name }
+              : {}),
+          });
         }}
         onDelete={() =>
           selectedCalendar ? onDeleteCalendar(selectedCalendar.id) : Promise.resolve(false)
         }
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          addCalendarButton.current?.focus();
+          const origin = selectedCalendar
+            ? sidebar.current?.querySelector<HTMLElement>(
+                `[data-calendar-id="${selectedCalendar.id}"] .calendar-sidebar__calendar-actions`,
+              )
+            : null;
+          (origin ?? addCalendarButton.current)?.focus();
         }}
       />
     </div>

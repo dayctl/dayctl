@@ -31,7 +31,6 @@ interface CalendarWorkspaceProps {
   actions: CalendarEventActions;
   gestureRef: RefObject<HTMLDivElement | null>;
   compact: boolean;
-  vimEnabled: boolean;
   scheduleOpen: boolean;
   onScheduleOpenChange: (open: boolean) => void;
 }
@@ -47,7 +46,6 @@ export function CalendarWorkspace({
   actions,
   gestureRef,
   compact,
-  vimEnabled,
   scheduleOpen,
   onScheduleOpenChange,
 }: CalendarWorkspaceProps) {
@@ -57,7 +55,7 @@ export function CalendarWorkspace({
   const manipulating = Boolean(manipulation.state);
   const selection = manipulation.state?.selection ?? keyboard.selection;
   const cursorMinute =
-    vimEnabled && !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
+    !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
       ? keyboard.cursorMinute
       : null;
   const { active, prefix, targets } = keyboard.eventHints;
@@ -84,7 +82,11 @@ export function CalendarWorkspace({
   );
   const gridProps = {
     selectedDate,
-    events,
+    events: reschedule.pendingEvents.reduce<readonly (typeof events)[number][]>(
+      (current, pending) =>
+        current.map((event) => (event.id === pending.id ? { ...event, ...pending } : event)),
+      events,
+    ),
     selectedEventId: keyboard.selectedEventId,
     onSelectDate,
     onSelectEvent,
@@ -103,7 +105,7 @@ export function CalendarWorkspace({
           <EventHintsContext.Provider value={hintContext}>
             {view === "month" ? (
               <CalendarEventPreviewProvider
-                events={events}
+                events={gridProps.events}
                 disabled={Boolean(active) || manipulating}
                 resetKey={JSON.stringify([anchorDate, keyboard.selectedEventId])}
               >
@@ -131,7 +133,10 @@ export function CalendarWorkspace({
                 onCreateEvent={onCreateEvent}
                 onShowMore={onShowMoreDay}
                 dragPreview={manipulation.state?.preview ?? reschedule.pending}
-                draggingEventId={manipulation.state?.eventId ?? reschedule.pending?.id ?? null}
+                draggingEventId={
+                  manipulation.state?.eventId ??
+                  (reschedule.scopePrompt ? reschedule.pending?.id : null)
+                }
                 resizeEventId={touch.resizeEventId}
               />
             )}
@@ -159,13 +164,7 @@ export function CalendarWorkspace({
         manipulation={manipulation}
       />
 
-      <CalendarContextMenu
-        keyboard={keyboard}
-        touch={touch}
-        events={events}
-        view={view}
-        vimEnabled={vimEnabled}
-      />
+      <CalendarContextMenu keyboard={keyboard} touch={touch} events={events} view={view} />
     </div>
   );
 }

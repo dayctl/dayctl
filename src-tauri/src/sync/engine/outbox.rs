@@ -1,4 +1,5 @@
 mod dispatch;
+mod movement;
 mod results;
 
 use super::SyncEngine;
@@ -20,6 +21,9 @@ impl SyncEngine {
         if !matches!(target.access_level.as_str(), "owner" | "writer") {
             return Ok(());
         }
+        self.database.with(|connection| {
+            repository::release_conflicted_moves(connection, &target.account_id)
+        })?;
         let items = self
             .database
             .with(|connection| repository::pending_outbox(connection, target))?;
@@ -90,7 +94,9 @@ impl SyncEngine {
                 changed: None,
                 recurrence,
             }),
-            StoredMutationV1::Delete { .. } | StoredMutationV1::Occurrence { .. } => None,
+            StoredMutationV1::Delete { .. }
+            | StoredMutationV1::Occurrence { .. }
+            | StoredMutationV1::Move { .. } => None,
         })
     }
 }

@@ -72,11 +72,15 @@ pub async fn update_calendar_presentation(
     scheduler: State<'_, Arc<crate::sync::SyncScheduler>>,
     update: CalendarUpdate,
 ) -> std::result::Result<Calendar, IpcError> {
+    let renamed = update.name.is_some();
     let calendar = run_mutation(database, Arc::clone(&scheduler), move |connection| {
         repository::update_presentation(connection, update)
     })
     .await?;
     scheduler.notify_calendar_data_changed();
+    if renamed {
+        scheduler.schedule_all();
+    }
     Ok(calendar)
 }
 

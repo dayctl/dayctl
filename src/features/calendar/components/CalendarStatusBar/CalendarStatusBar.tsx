@@ -63,24 +63,22 @@ export function CalendarStatusBar({
           <div className="min-w-0 flex-1" />
 
           {vimEnabled && (
-            <>
-              <span
-                className="min-w-8 shrink-0 text-right font-mono text-xs font-medium text-primary"
-                aria-hidden="true"
-                data-keyboard-pending
-              >
-                {eventHintsActive ? eventHintsPrefix : pending}
-              </span>
-
-              <CalendarStatusBarHints
-                mode={mode}
-                context={context}
-                eventFocus={eventFocus}
-                eventHintsActive={eventHintsActive}
-                eventActionsWritable={eventActionsWritable}
-              />
-            </>
+            <span
+              className="min-w-8 shrink-0 text-right font-mono text-xs font-medium text-primary"
+              aria-hidden="true"
+              data-keyboard-pending
+            >
+              {eventHintsActive ? eventHintsPrefix : pending}
+            </span>
           )}
+
+          <CalendarStatusBarHints
+            mode={mode}
+            context={context}
+            eventFocus={eventFocus}
+            eventHintsActive={eventHintsActive}
+            eventActionsWritable={eventActionsWritable}
+          />
         </>
       )}
     </>

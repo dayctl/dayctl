@@ -98,12 +98,7 @@ pub async fn connect_google(
                         )
                         .map_err(Into::<IpcError>::into)?
                         .into_iter()
-                        .map(|calendar| crate::calendars::model::ExternalCalendar {
-                            provider_calendar_id: calendar.provider_calendar_id,
-                            name: calendar.name,
-                            access_level: calendar.access_level,
-                            color: calendar.color,
-                        })
+                        .map(crate::calendars::repository::discovered)
                         .collect();
                     let calendar_account_id = account.id.clone();
                     database

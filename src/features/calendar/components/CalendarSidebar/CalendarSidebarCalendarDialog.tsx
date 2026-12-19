@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { DialogContentProps } from "@radix-ui/react-dialog";
 import { Button, Dialog, Input } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
+import { canRenameCalendar } from "../../../calendars/calendarRename";
 
 interface CalendarSidebarCalendarDialogProps {
   calendar: Calendar | null;
@@ -29,8 +30,10 @@ export function CalendarSidebarCalendarDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const editing = calendar !== null && !deleting;
+  const renamable = calendar === null || canRenameCalendar(calendar);
 
   async function save() {
+    if (busy) return;
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > 80) {
       setError("Enter a name between 1 and 80 characters.");
@@ -44,6 +47,7 @@ export function CalendarSidebarCalendarDialog({
   }
 
   async function remove() {
+    if (busy) return;
     setBusy(true);
     const removed = await onDelete();
     setBusy(false);
@@ -60,7 +64,11 @@ export function CalendarSidebarCalendarDialog({
         deleting
           ? `This removes the local calendar${eventCount === null ? " and its events" : eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac. Google calendars are never deleted here.`
           : calendar && calendar.source !== "local"
-            ? "Choose a local display color for this account calendar."
+            ? calendar.renameScope === "personal"
+              ? "This name is only yours. The calendar keeps its name for everyone else."
+              : renamable
+                ? "Renaming changes the calendar name on the server."
+                : "Choose a local display color for this account calendar."
             : "Choose a name and display color for this local calendar."
       }
       showCloseButton={false}
@@ -73,7 +81,7 @@ export function CalendarSidebarCalendarDialog({
             <Input
               value={name}
               maxLength={80}
-              disabled={Boolean(calendar && calendar.source !== "local")}
+              disabled={!renamable}
               onChange={(event) => setName(event.target.value)}
             />
           </label>
@@ -88,6 +96,12 @@ export function CalendarSidebarCalendarDialog({
           </label>
         </div>
       )}
+      {editing && calendar.renamePending && (
+        <p className="mt-3 text-sm text-secondary">Rename waiting to sync.</p>
+      )}
+      {editing && calendar.renameFailed && (
+        <p className="mt-3 text-sm text-danger">The last rename was not accepted.</p>
+      )}
       {error && (
         <p className="mt-3 text-sm text-danger" role="alert">
           {error}
@@ -100,9 +114,10 @@ export function CalendarSidebarCalendarDialog({
         <Button
           variant={deleting ? "danger" : "accent"}
           disabled={busy}
+          primary
           onClick={() => void (deleting ? remove() : save())}
         >
-          {deleting ? "Delete" : "Save"}
+          {deleting ? "Delete" : calendar ? "Save" : "Create"}
         </Button>
       </div>
     </Dialog>

@@ -1,8 +1,5 @@
 use super::{defaults, schema, seed_v4};
-use crate::calendars::{
-    model::{AccessLevel, CalendarSource, ExternalCalendar},
-    repository as calendars,
-};
+use crate::calendars::repository as calendars;
 use crate::events::{model::EventInput, repository as events};
 use uuid::Uuid;
 
@@ -110,7 +107,7 @@ fn migration_repairs_missing_read_only_and_multiple_default_selections() {
 #[test]
 fn disconnecting_default_google_account_falls_back_to_personal() {
     let fixture = schema(4);
-    let mut connection = fixture.raw();
+    let connection = fixture.raw();
     let account_id = Uuid::new_v4().to_string();
     connection
         .execute(
@@ -119,33 +116,17 @@ fn disconnecting_default_google_account_falls_back_to_personal() {
             [&account_id],
         )
         .unwrap();
-    calendars::sync_external(
-        &mut connection,
-        &account_id,
-        vec![ExternalCalendar {
-            provider_calendar_id: "selected-calendar".to_owned(),
-            name: "Selected".to_owned(),
-            access_level: AccessLevel::Writer,
-            color: None,
-        }],
-    )
-    .unwrap();
-    let selected = calendars::list(&mut connection)
-        .unwrap()
-        .into_iter()
-        .find(|calendar| calendar.source == CalendarSource::Google)
+    let selected =
+        super::insert_google_calendar(&connection, &account_id, "selected-calendar", "Selected");
+    connection
+        .execute("UPDATE calendars SET is_default = 0", [])
         .unwrap();
-    calendars::update_presentation(
-        &mut connection,
-        crate::calendars::model::CalendarUpdate {
-            id: selected.id,
-            name: None,
-            color: None,
-            visible: None,
-            is_default: Some(true),
-        },
-    )
-    .unwrap();
+    connection
+        .execute(
+            "UPDATE calendars SET is_default = 1 WHERE id = ?1",
+            [&selected],
+        )
+        .unwrap();
     drop(connection);
 
     let database = fixture.open();
