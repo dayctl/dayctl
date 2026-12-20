@@ -63,7 +63,10 @@ function selection(font) {
       `  --font-family-${token}: "${font.family}", var(--font-family-system-${font.fallback});`,
   );
 
-  return [`:root[data-font="${font.id}"] {\n${declarations.join("\n")}\n}`];
+  return [
+    `:root[data-font="${font.id}"] {\n${declarations.join("\n")}\n}`,
+    `:root[data-calendar-font="${font.id}"] {\n  --font-family-calendar: "${font.family}", var(--font-family-system-${font.fallback});\n}`,
+  ];
 }
 
 export function generateFontStyles(root, manifest = readFontManifest(root)) {

@@ -10,7 +10,9 @@ afterEach(() => {
 it.each([
   ["on", false, true],
   ["off", false, false],
-  ["on", true, false],
+  ["on", true, true],
+  ["system", true, false],
+  ["system", false, true],
   ["off", true, false],
 ])("with data-motion %s and reduced motion %s is %s", (motion, reduced, expected) => {
   document.documentElement.dataset.motion = motion;

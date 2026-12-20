@@ -3,14 +3,12 @@
   --font-family-system-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-family-system-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --font-family-sans: var(--font-family-system-sans);
+  --font-family-calendar: var(--font-family-system-sans);
+  --ui-font-scale: 1;
+  --calendar-font-scale: 1;
+  --type-scale: var(--ui-font-scale);
 
   --font-family-mono: var(--font-family-system-mono);
-
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.8125rem;
-  --font-size-md: 0.875rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
 
   --line-height-tight: 1.25;
   --line-height-normal: 1.5;
@@ -28,11 +26,11 @@
   --space-10: 2.5rem;
   --ds-radius-sm: 0.25rem;
   --ds-radius-control: 0.375rem;
-  --ds-radius-panel: 0.5rem;
+  --ds-radius-panel: 0.625rem;
   --ds-radius-round: 9999px;
   --ds-radius-sheet: 1.125rem;
-  --control-compact: 2rem;
-  --control-regular: 2.25rem;
+  --control-compact: 1.75rem;
+  --control-regular: 2rem;
   --control-touch: 2.75rem;
   --switch-track-width: 2.25rem;
   --switch-track-height: 1.25rem;
@@ -50,6 +48,12 @@
   --calendar-event-hover-strength: 24%;
   --calendar-event-selected-strength: 36%;
 
+  --surface-pressed: color-mix(in srgb, var(--text-primary) 10%, var(--surface-hover));
+  --surface-selected: var(--accent-subtle);
+  --shadow-overlay:
+    0 2px 6px color-mix(in srgb, var(--overlay) 12%, transparent),
+    0 8px 24px color-mix(in srgb, var(--overlay) 25%, transparent);
+
   --focus-background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   --focus-foreground: var(--text-primary);
 
@@ -61,9 +65,16 @@
   --motion-duration-fast: 100ms;
   --motion-duration-normal: 150ms;
   --motion-duration-slow: 240ms;
-  --motion-duration-overlay: 120ms;
+  --motion-duration-overlay: 140ms;
+  --motion-duration-section: 180ms;
+  --motion-duration-panel: 200ms;
   --motion-duration-sheet: 160ms;
   --motion-duration-highlight: 1200ms;
+  --motion-duration-lift: 150ms;
+  --motion-duration-sort: 170ms;
+  --motion-duration-settle: 220ms;
+  --motion-duration-indicator: 180ms;
+  --motion-duration-page: 200ms;
   --motion-duration-menu-enter: 130ms;
   --motion-duration-menu-exit: 90ms;
 
@@ -71,25 +82,56 @@
   --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root,
+.calendar-type {
+  --font-size-2xs: calc(0.625rem * var(--type-scale));
+  --font-size-caption: calc(0.6875rem * var(--type-scale));
+  --font-size-xs: calc(0.75rem * var(--type-scale));
+  --font-size-sm: calc(0.8125rem * var(--type-scale));
+  --font-size-md: calc(0.875rem * var(--type-scale));
+  --font-size-lg: calc(1.125rem * var(--type-scale));
+  --font-size-xl: calc(1.25rem * var(--type-scale));
+}
+
+.calendar-type {
+  --type-scale: var(--calendar-font-scale);
+
+  font-family: var(--font-family-calendar);
+}
+
 :root[data-motion="off"] {
   --motion-duration-fast: 0ms;
   --motion-duration-normal: 0ms;
   --motion-duration-slow: 0ms;
   --motion-duration-overlay: 0ms;
+  --motion-duration-section: 0ms;
+  --motion-duration-panel: 0ms;
   --motion-duration-sheet: 0ms;
   --motion-duration-highlight: 0ms;
+  --motion-duration-lift: 0ms;
+  --motion-duration-sort: 0ms;
+  --motion-duration-settle: 0ms;
+  --motion-duration-indicator: 0ms;
+  --motion-duration-page: 0ms;
   --motion-duration-menu-enter: 0ms;
   --motion-duration-menu-exit: 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-motion="on"]) {
     --motion-duration-fast: 0ms !important;
     --motion-duration-normal: 0ms !important;
     --motion-duration-slow: 0ms !important;
     --motion-duration-overlay: 0ms !important;
+    --motion-duration-section: 0ms !important;
+    --motion-duration-panel: 0ms !important;
     --motion-duration-sheet: 0ms !important;
     --motion-duration-highlight: 0ms !important;
+    --motion-duration-lift: 0ms !important;
+    --motion-duration-sort: 0ms !important;
+    --motion-duration-settle: 0ms !important;
+    --motion-duration-indicator: 0ms !important;
+    --motion-duration-page: 0ms !important;
     --motion-duration-menu-enter: 0ms !important;
     --motion-duration-menu-exit: 0ms !important;
   }

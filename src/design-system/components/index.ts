@@ -26,3 +26,6 @@ export { TimePicker } from "./TimePicker/TimePicker";
 export type { TimePickerProps } from "./TimePicker/TimePicker";
 export { ContextMenu } from "./ContextMenu";
 export type { ContextMenuItem } from "./ContextMenu";
+export { SearchField } from "./SearchField";
+export { NavigationIndicator } from "./NavigationIndicator";
+export { ResizeHandle } from "./ResizeHandle";
