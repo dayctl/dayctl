@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Added:** `:new`, `:theme`, `:sync` and argument completion in the command line.
+- **Added:** Settings to hide the status bar, keyboard cursor and scheduled time.
+- **Added:** Shortcut search and a conflicting-shortcuts filter in Keyboard settings.
+- **Added:** Event indicators in the mini calendar and scheduled time in the calendar toolbar.
+- **Added:** Sidebar sections can be reordered by dragging, hidden and reset, and the Settings panel and its navigation can be resized.
+- **Added:** Synchronization state in the sidebar footer and license texts in About.
+- **Improved:** Redesigned Settings pages, account management and search.
+- **Improved:** One Add account button for every provider, and Month view lists a day's events from "more".
+- **Improved:** Event search and the command palette are separate, each with its own shortcut.
+- **Improved:** Sidebar search moved to the toolbar, and the timeline marks current and past events.
+- **Improved:** The keyboard cursor starts at the current time, and Month view shows as many events as its rows fit.
+- **Improved:** Redesigned light and dark appearance, event colors, calendar headers and all-day area.
+- **Improved:** The animation setting can follow the system or be turned on or off.
+- **Improved:** Smoother transitions across the sidebar, Settings and mini calendar.
+- **Improved:** Reduced rendering overhead when switching workspace panels.
+
 ## 0.2.5
 
 - **Added:** Standard and Vim keymaps with customizable shortcuts.

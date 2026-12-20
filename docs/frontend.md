@@ -254,11 +254,11 @@ Standard is the default profile. The Keymap selector in Settings > Keyboard (sto
 
 Standard bindings that have no modifier only run when focus is on the calendar workspace. F6 and Shift+F6 cycle the sidebar, toolbar, and workspace regions.
 
-Settings > Keyboard edits the active keymap and records shortcuts without running them; each profile keeps its own overrides. Settings search matches the effective shortcuts of both profiles and asks before switching to a result from the inactive keymap, and it is the only search input. Keybinding rows use one roving tab stop: Up/Down/Home/End move between rows and group headings, Left/Right collapse groups or move between a row's shortcuts, Enter edits, Delete removes. The Filter menu limits rows to customized or unassigned and the options menu resets the keymap after confirmation. Arrow keys move through the Settings sections, `/` focuses Settings search and Escape closes the innermost interaction.
+Settings > Keyboard edits the active keymap and records shortcuts without running them; each profile keeps its own overrides. Settings search matches the effective shortcuts of both profiles and asks before switching to a result from the inactive keymap, across pages. Keybinding rows use one roving tab stop: Up/Down/Home/End move between rows and group headings, Left/Right collapse groups or move between a row's shortcuts, Enter edits, Delete removes. A search field narrows rows by action or key, the Filter menu limits rows to customized, unassigned or conflicting, and the options menu resets the keymap after confirmation. Arrow keys move through the Settings sections, `/` focuses Settings search and Escape closes the innermost interaction.
 
 Reserved sequences (`Mod+Q`, `Mod+H`, `Mod+M`, and `Mod+W`) cannot be assigned.
 
-Fixed bindings are intentional and not editable: event editor Tab, Shift+Tab, Escape and Command/Ctrl+Enter, the Vim command line, the Settings search `/`, event-hint letters, native text-field editing, and control type-ahead such as menus and selects.
+Fixed bindings are intentional and not editable: event editor Tab, Shift+Tab, Escape and Command/Ctrl+Enter, the Vim command line keys, the Settings search `/`, event-hint letters, native text-field editing, and control type-ahead such as menus and selects.
 
 ### Primary action confirmation
 
@@ -304,15 +304,19 @@ A deduplication window prevents a native menu accelerator and its corresponding 
 
 Future custom bindings must reference registered commands and pass mode-aware conflict validation.
 
-## Global search
+## Search and command palette
 
-`app/search` reads the existing event library and command registry. Typing does not trigger IPC, repository, or network requests.
+`app/search` serves two modes of one dialog: event search (toolbar, `Mod+Shift+F`, Vim `/`) and the command palette (`Mod+K`). A user binding that claims one of these keys takes precedence over the default. Both read the existing event library and command registry. Typing does not trigger IPC, repository, or network requests.
 
 Hidden and read-only event calendars remain searchable. Removed calendars and free/busy-only calendars do not.
 
 Before executing a result, search revalidates the current event, calendar, or command.
 
 Search suspends calendar keyboard handling while open and restores focus on dismissal.
+
+## Command line
+
+`:new [date] [HH:mm[-HH:mm]] title [@calendar]` opens the event editor with the parsed draft, which is the preview: `Command/Ctrl+Enter` creates and `Escape` discards. Dates are `today`, `tomorrow`, `DD.MM[.YYYY]` or `YYYY-MM-DD`. A missing, ambiguous or read-only calendar is rejected. Without a time the draft is all-day. `:goto`, `:view`, `:theme` and `:sync` act directly. Tab completes theme, view and calendar names.
 
 ## Preferences
 
@@ -367,7 +371,7 @@ Desktop layouts use the sidebar for calendar and settings panels. Compact layout
 
 Sidebar width, collapsed state, and section expansion persist independently of the selected panel.
 
-While the sidebar is resized, `AppShellSidebarResize` writes the width at most once per animation frame and does not update React state. It persists the width when the pointer is released. The resize state is a ref: `useSidebarLayout` exposes it through the stable `isResizing()` callback. Keyboard commands, event hints, search, panel switching and sidebar toggling read it at the moment they run and ignore input while a drag is active. The workspace ignores pointer input during a drag, so no new gesture, wheel or touch session starts. Escape cancels the drag and stops there; the calendar never sees it. The separator ignores its own keyboard resizing while a pointer drag is active.
+While the sidebar is resized, `ResizeHandle` writes the width at most once per animation frame and does not update React state. It persists the width when the pointer is released. The resize state is a ref: `useSidebarLayout` exposes it through the stable `isResizing()` callback. Keyboard commands, event hints, search, panel switching and sidebar toggling read it at the moment they run and ignore input while a drag is active. The workspace ignores pointer input during a drag, so no new gesture, wheel or touch session starts. Escape cancels the drag and stops there; the calendar never sees it. The separator ignores its own keyboard resizing while a pointer drag is active.
 
 During a drag the shell also hides the content of pager pages that are neither current nor intersecting the viewport (`data-pager-visible="false"`), so only the visible pages are laid out. Partially visible pages are never hidden.
 
@@ -409,13 +413,14 @@ Database initialization failures remain explicit. The frontend never creates an 
 
 ## Dates and time zones
 
-| Module                       | Responsibility                          |
-| ---------------------------- | --------------------------------------- |
-| `shared/dateFormat.ts`       | Display formats and strict date parsing |
-| `shared/calendarDate.ts`     | Calendar-day arithmetic                 |
-| `shared/dateKeys.ts`         | Date-grid keyboard navigation           |
-| `events/utils/eventDate.ts`  | Timestamp and wall-clock validation     |
-| `events/utils/eventRange.ts` | Event range and ordering rules          |
+| Module                       | Responsibility                                                                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/interactions/`       | Drag threshold, pointer listeners, click suppression, drag overlay and vertical sorting, shared by calendar gestures and the sidebar. Date math, snapping and recurrence stay in the calendar. |
+| `shared/dateFormat.ts`       | Display formats and strict date parsing                                                                                                                                                        |
+| `shared/calendarDate.ts`     | Calendar-day arithmetic                                                                                                                                                                        |
+| `shared/dateKeys.ts`         | Date-grid keyboard navigation                                                                                                                                                                  |
+| `events/utils/eventDate.ts`  | Timestamp and wall-clock validation                                                                                                                                                            |
+| `events/utils/eventRange.ts` | Event range and ordering rules                                                                                                                                                                 |
 
 Date-only values, local wall-clock times, and absolute timestamps remain distinct.
 

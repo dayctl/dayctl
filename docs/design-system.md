@@ -4,7 +4,7 @@ The design system lives in `src/design-system`: tokens, global styles, shared co
 
 ## Tokens and theme
 
-`tokens.css` is the source of truth for type, spacing, radii, control sizes and motion. Colors come from `config/themes.json`, which holds a light and a dark palette for every theme: surfaces, text, borders, accent, status colors and event colors. `global.css` maps the tokens to Tailwind 4 with `@theme inline`. Use semantic utilities (`bg-background`, `text-primary`, `border-border`, `rounded-control`) and keep generated class names static so Tailwind can detect them.
+`tokens.css` is the source of truth for type, spacing, radii, control sizes, interaction states, overlay shadow and motion. Colors come from `config/themes.json`, which holds a light and a dark palette for every theme: surfaces, text, borders, accent, status colors and event colors. `global.css` maps the tokens to Tailwind 4 with `@theme inline`. Use semantic utilities (`bg-background`, `text-primary`, `border-border`, `rounded-control`) and keep generated class names static so Tailwind can detect them.
 
 ## Themes
 
@@ -29,9 +29,11 @@ The themes are Default, Dracula, Catppuccin, Nord, Gruvbox, Solarized and Tokyo 
 
 ## Motion
 
-Motion durations and easings are tokens (`--motion-duration-*`, `--motion-easing-*`). Every duration resolves to 0ms when `data-motion="off"` or under `prefers-reduced-motion`; the system setting wins over the `animationsEnabled` preference. `global.css` also removes animations and transitions that do not use a token. JavaScript-driven motion (pager settling, smooth scrolling) asks `shared/motion.ts`.
+Motion durations and easings are tokens (`--motion-duration-*`, `--motion-easing-*`). The `motion` preference is `system`, `on` or `off` and is written to `data-motion`. Every duration resolves to 0ms when it is `off`, or when it is `system` and `prefers-reduced-motion` is set; `on` overrides the system setting. `global.css` also removes animations and transitions that do not use a token. JavaScript-driven motion (pager settling, smooth scrolling) asks `shared/motion.ts`.
 
 New motion must use a token, and no action may wait for an animation to finish. Popovers fade in over `--motion-duration-overlay` and sheets slide in over `--motion-duration-sheet`. Neither has an exit animation.
+
+`SearchField`, `NavigationIndicator` and `ResizeHandle` are the shared controls for search, sliding selection and resizable panels. Exclusive choices use `Select`.
 
 ## Components
 
@@ -52,7 +54,7 @@ Use the typed components in `src/design-system/components`. Radix provides keybo
 
 - Controls have no visible border except in forced-colors mode. Only hour and week rows keep a line. Popovers use shadow, with a border in forced-colors mode.
 - Compact layout means `width <= 768px` or `height <= 500px`. It is defined in the `compact` variant in `global.css`, `shared/useCompactLayout.ts` and `AppShell.css`; change them together. Calendar density follows the calendar container width (600px).
-- While Settings is open the sidebar is 520px from 1100px window width. Narrower windows keep the sidebar width and show one Settings page at a time.
+- The sidebar is 200 to 380px wide (default 256). While Settings is open and the window is at least 1100px wide, it has its own width of 360 to 760px (default 540), always leaving 480px for the calendar. Both widths are stored separately; double-clicking the separator resets the visible one. Narrower windows keep the sidebar width and show one Settings page at a time.
 - Compact layouts show a 56px create button at the bottom right and reserve 80px of scroll space under content. Coarse-pointer utilities raise targets to the touch size.
 - On iOS the native shell disables WebView content inset adjustment, so `AppShell` is the only place that applies safe-area insets.
 - Hover must never be the only way to reach an action. Keep keyboard access, reduced-motion behavior and every theme in both variants working. Fonts and assets stay local.
@@ -62,7 +64,7 @@ Use the typed components in `src/design-system/components`. Radix provides keybo
 
 Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and persistence of gestures are in [frontend](frontend.md#calendar-interactions). The visual rules are:
 
-- `ds-event` is the shared event surface for the time grid, all-day row and month: a soft mix of the calendar color, a 2px calendar-color bar and primary text. Selected and focused events get a separate focus outline. The Timeline keeps a dot and a subtle selected background.
+- `ds-event` is the shared event surface for the time grid, all-day row and month. It derives fill and text from the calendar color in OKLCH with a fixed lightness per color mode, and falls back to a mix with the background and primary text where `oklch(from …)` or `light-dark()` is unsupported. Stored colors are never changed. Selected and focused events get a separate focus outline. The Timeline keeps a dot and a subtle selected background.
 - During a drag, the source is dimmed and the preview keeps the event's calendar color. An invalid drop target says it cannot be dropped. A completed move or resize does not open the event.
 - The draft block has a dashed focus outline over a light mix of the calendar color, with the live title and time range. It has one segment per visible day, and a dashed chip per week row in Month and the all-day row.
 - Week and 2 to 6 day views draw 1px `--border` day separators that take no layout space and no pointer events. Day view has none.
@@ -70,18 +72,24 @@ Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and pe
 - The editor is one compact column of icon rows. Event details show only filled fields.
 - After a save, a notice offers Undo. Failures are announced as alerts.
 
+- Sidebar sections can be reordered by dragging a header, with Alt+Arrow Up and Down on it, or from the sidebar context menu, which also hides, shows, collapses and resets sections. Settings does not repeat this list. A move among visible sections places the dragged one where the target was; hidden sections keep their order relative to the others.
+- The sidebar footer shows the synchronization state of connected accounts only when it is known, plus sidebar customization, Calendar and Settings.
+- The mini calendar shows up to three calendar-colored dots per day for visible calendars.
+- The toolbar shows the time covered by timed events in the visible days, counting overlaps once. It is hidden in Month and in windows narrower than 1180px.
+
 ## Keyboard interface
 
 - The status bar shows the mode label (`NORMAL`, `VISUAL`, `VISUAL LINE`, `INSERT`, `COMMAND`, plus `· EVENTS` inside event focus) in a button that toggles Vim mode, a fixed-width pending-key readout, and context hints derived from the binding registry. Hints are hidden on narrow screens.
 - The cursor is a `--focus-ring` outline over a faint accent fill: one 15-minute slot in timed views and an inset ring on the selected day in Month. It is `aria-hidden` and hidden when Vim mode is off or the editor is open. Keyboard selection reuses the dashed draft preview.
 - The command line replaces the hints, has a `:` prefix and monospace text, shows errors in `--danger` and suggestions in a listbox above the bar. Calendar input renders in the status bar and event-editor input in the overlay footer. Both use the typed `CommandLine` control with combobox and listbox semantics, and each feature owns its command definitions.
 - Settings → Keyboard lists shortcuts generated from calendar and editor bindings, application shortcuts and command definitions. Settings search preserves Vim key case, announces the result count and focuses the matching control.
-- Settings uses a 176px section navigation beside the section content. Accounts is a flat list with provider identity, status and actions in the shared dropdown; do not use account cards or status badges.
+- Settings is a split view: search and section navigation on the left (152 to 248px, default 188, resizable and stored separately), page title, description and grouped rows on the right. A single indicator slides to the selected section and the page enters with a short vertical slide. Search results replace the navigation list. Accounts separates accounts with dividers, each with provider, identity, synchronization state and actions, and has one Add account button.
+- About shows the application icon and version, update status where updates are supported, release notes, the repository and the bundled license texts.
 
 ## Overlays
 
 - The update snackbar is non-modal and appears only for minor and major releases that need approval. Settings owns check, download, progress, retry and install. Release notes render as plain text, and dismissal is scoped to the detected version.
-- Global search is a Radix Dialog with grouped, scrollable options and calendar-color markers. The active option stays in `aria-activedescendant` and arrow keys do not move DOM focus. Loading and store errors are announced without disabling command results. On compact layouts the result list accounts for safe-area and keyboard insets.
+- Event search and the command palette share one Radix Dialog with grouped, scrollable options and calendar-color markers. The active option stays in `aria-activedescendant` and arrow keys do not move DOM focus. Loading and store errors are announced without disabling command results. On compact layouts the result list accounts for safe-area and keyboard insets.
 
 ## Brand
 
