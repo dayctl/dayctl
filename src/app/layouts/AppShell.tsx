@@ -1,13 +1,23 @@
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-import { AppShellSidebarResize } from "./AppShellSidebarResize";
+import { SETTINGS_WIDTH, SIDEBAR_WIDTH } from "./sidebarLayout";
 import type { SidebarLayoutController } from "./useSidebarLayout";
 import { useKeyboardInset } from "./useKeyboardInset";
 import { isNativeMacOS } from "../../platform/tauri/nativePlatform";
 import { PanelLeftClose } from "lucide-react";
-import { IconButton } from "../../design-system/components";
+import { IconButton, ResizeHandle } from "../../design-system/components";
 import "./AppShell.css";
+
+function subscribeWindowFocus(notify: () => void) {
+  window.addEventListener("focus", notify);
+  window.addEventListener("blur", notify);
+
+  return () => {
+    window.removeEventListener("focus", notify);
+    window.removeEventListener("blur", notify);
+  };
+}
 
 interface AppShellProps {
   sidebar?: ReactNode;
@@ -42,22 +52,25 @@ export function AppShell({
 
   useKeyboardInset();
 
+  const windowActive = useSyncExternalStore(subscribeWindowFocus, () => document.hasFocus());
+
   const sidebarVisible = sidebar != null && !sidebarLayout?.layout.collapsed;
   const nativeMacOS = isNativeMacOS();
 
   function handleSidebarCollapse() {
-    sidebarLayout?.toggle();
-
-    requestAnimationFrame(() => {
-      shellRef.current
-        ?.querySelector<HTMLButtonElement>(".calendar-toolbar__sidebar-toggle")
-        ?.focus();
-    });
+    sidebarLayout?.toggle(() =>
+      requestAnimationFrame(() => {
+        shellRef.current
+          ?.querySelector<HTMLButtonElement>(".calendar-toolbar__sidebar-toggle")
+          ?.focus();
+      }),
+    );
   }
 
   return (
     <div
       data-native-macos={nativeMacOS}
+      data-window-active={windowActive}
       ref={shellRef}
       className="app-shell bg-background text-primary"
       data-sidebar-visible={sidebarVisible}
@@ -66,16 +79,20 @@ export function AppShell({
         sidebarLayout
           ? ({
               "--sidebar-width": `${sidebarLayout.layout.width}px`,
+              "--settings-width": `${sidebarLayout.layout.workspaceWidth}px`,
             } as CSSProperties)
           : undefined
       }
     >
-      {sidebarVisible && (
+      {sidebar && (
         <aside
           id="app-sidebar"
           data-keyboard-region="sidebar"
+          data-collapsed={!sidebarVisible}
           className="app-shell__sidebar min-h-0 min-w-0 flex-col bg-surface-muted"
           aria-label="Sidebar"
+          aria-hidden={!sidebarVisible}
+          inert={!sidebarVisible}
         >
           {nativeMacOS && (
             <div className="app-shell__window-controls">
@@ -98,12 +115,20 @@ export function AppShell({
 
           <div className="app-shell__sidebar-content">{sidebar}</div>
 
-          {sidebarLayout && !sidebarWorkspace && (
-            <AppShellSidebarResize
+          {sidebarLayout && (
+            <ResizeHandle
+              key={sidebarWorkspace ? "settings" : "sidebar"}
+              className="app-shell__sidebar-resize"
+              label={sidebarWorkspace ? "Resize settings" : "Resize sidebar"}
+              controls="app-sidebar"
               shellRef={shellRef}
-              width={sidebarLayout.layout.width}
+              width={
+                sidebarWorkspace ? sidebarLayout.layout.workspaceWidth : sidebarLayout.layout.width
+              }
+              limits={sidebarWorkspace ? SETTINGS_WIDTH : SIDEBAR_WIDTH}
+              property={sidebarWorkspace ? "--settings-width" : "--sidebar-width"}
               disabled={sidebarResizeDisabled}
-              onResize={sidebarLayout.setWidth}
+              onResize={sidebarWorkspace ? sidebarLayout.setSettingsWidth : sidebarLayout.setWidth}
               onResizingChange={sidebarLayout.setResizing}
             />
           )}
@@ -125,7 +150,7 @@ export function AppShell({
           id="main-content"
           data-keyboard-region="workspace"
           tabIndex={-1}
-          className="app-shell__main relative flex flex-col outline-none"
+          className="app-shell__main calendar-type relative flex flex-col outline-none"
           inert={page != null}
         >
           {children}

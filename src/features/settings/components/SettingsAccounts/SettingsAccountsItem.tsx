@@ -5,6 +5,14 @@ import { Button, DropdownMenu } from "../../../../design-system/components";
 import { SettingsAccountsStatus } from "./SettingsAccountsStatus";
 import { SettingsAccountsGoogleIcon } from "./SettingsAccountsGoogleIcon";
 
+function serverHost(url: string | null | undefined) {
+  try {
+    return url ? new URL(url).host : "";
+  } catch {
+    return "";
+  }
+}
+
 interface SettingsAccountsItemProps {
   account: CalendarAccount;
   operation: AccountOperation | null;
@@ -33,27 +41,29 @@ export function SettingsAccountsItem({
   const requiresReconnect = account.status === "revoked";
   const canReconnect = requiresReconnect || account.status === "attention";
 
+  const identity = account.displayName?.trim();
+  const host = serverHost(account.serverUrl);
+
   return (
     <article
-      className="grid min-w-0 grid-cols-[24px_minmax(0,1fr)] items-start gap-x-2 gap-y-2 py-3"
+      className="settings-account"
       aria-label={`${account.email} ${calDav ? "CalDAV" : "Google"} account`}
     >
-      <div className="flex items-center justify-center pt-0.5">
-        {calDav ? (
-          <Server className="size-icon-md text-secondary" aria-hidden="true" />
-        ) : (
-          <SettingsAccountsGoogleIcon />
-        )}
-      </div>
+      <header className="flex min-w-0 items-center gap-3">
+        <span className="settings-account__icon">
+          {calDav ? (
+            <Server className="size-icon-md text-secondary" aria-hidden="true" />
+          ) : (
+            <SettingsAccountsGoogleIcon />
+          )}
+        </span>
 
-      <div className="flex min-w-0 items-center gap-1">
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-sm font-medium leading-tight text-primary">
-            {calDav ? "CalDAV" : "Google Calendar"}
-          </p>
-
-          <p className="m-0 mt-0.5 truncate text-xs text-secondary" title={account.email}>
+          <p className="m-0 truncate text-sm font-semibold text-primary" title={account.email}>
             {account.email}
+          </p>
+          <p className="m-0 truncate text-xs text-secondary">
+            {[calDav ? "CalDAV" : "Google Calendar", identity, host].filter(Boolean).join(" · ")}
           </p>
         </div>
 
@@ -78,31 +88,19 @@ export function SettingsAccountsItem({
             },
           ]}
         />
-      </div>
+      </header>
 
-      <div className="col-start-2 grid min-w-0 gap-2">
-        <SettingsAccountsStatus
-          account={account}
-          syncing={syncing}
-          reconnecting={reconnecting}
-          disconnecting={disconnecting}
-        />
+      <SettingsAccountsStatus
+        account={account}
+        syncing={syncing}
+        reconnecting={reconnecting}
+        disconnecting={disconnecting}
+      />
 
-        {account.conflictCount > 0 && (
-          <Button
-            size="compact"
-            variant="quiet"
-            className="w-full !justify-start !px-0"
-            onClick={() => onReviewConflicts(account.id)}
-          >
-            Review conflicts ({account.conflictCount})
-          </Button>
-        )}
-
+      <div className="flex min-w-0 flex-wrap gap-2">
         <Button
           size="compact"
-          variant="quiet"
-          className="w-full !justify-start !px-0"
+          variant={requiresReconnect ? "accent" : "neutral"}
           disabled={busy}
           onClick={() => (requiresReconnect ? onReconnect(account.id) : onSync(account.id))}
         >
@@ -117,6 +115,12 @@ export function SettingsAccountsItem({
 
           {requiresReconnect ? "Reconnect" : syncing ? "Syncing…" : "Sync now"}
         </Button>
+
+        {account.conflictCount > 0 && (
+          <Button size="compact" onClick={() => onReviewConflicts(account.id)}>
+            Review conflicts ({account.conflictCount})
+          </Button>
+        )}
       </div>
     </article>
   );

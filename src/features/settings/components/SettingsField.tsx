@@ -19,23 +19,25 @@ export function SettingsField({
 }: SettingsFieldProps) {
   return (
     <div id={id} className="settings-field">
-      <span className="settings-field__label" aria-hidden="true">
-        {label}
-      </span>
+      <div className="settings-field__text">
+        <span className="settings-field__label" aria-hidden="true">
+          {label}
+        </span>
+
+        {description && (
+          <p id={descriptionId} className="settings-field__description">
+            {description}
+          </p>
+        )}
+
+        {error && (
+          <p className="settings-field__description text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
 
       <div className="settings-field__control">{children}</div>
-
-      {description && (
-        <p id={descriptionId} className="settings-field__description">
-          {description}
-        </p>
-      )}
-
-      {error && (
-        <p className="settings-field__description text-danger" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

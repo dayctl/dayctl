@@ -2,7 +2,9 @@ import {
   DATE_FORMAT_OPTIONS,
   TIME_FORMAT_OPTIONS,
   APPEARANCE_OPTIONS,
+  CALENDAR_FONT_SIZE_OPTIONS,
   FONT_OPTIONS,
+  INTERFACE_FONT_SIZE_OPTIONS,
   CALENDAR_ZOOM_OPTIONS,
   DURATION_OPTIONS,
   FIRST_DAY_OPTIONS,
@@ -11,37 +13,9 @@ import {
 import { THEMES } from "../../../design-system/themes/themes";
 import type { SettingsSearchEntry } from "./settingsSearch.types";
 import type { SettingsSectionId } from "../settingsSections";
+import { SETTINGS_SEARCH_IDS } from "./settingsSearchIds";
 
-export const SETTINGS_SEARCH_IDS = {
-  launchAtLogin: "settings-general-launch-at-login",
-  restoreSession: "settings-general-restore-session",
-  dateFormat: "settings-general-date-format",
-  timeFormat: "settings-general-time-format",
-  restoreWindow: "settings-general-restore-window",
-  colorMode: "settings-appearance-color-mode",
-  theme: "settings-appearance-theme",
-  fontFamily: "settings-appearance-font-family",
-  animations: "settings-appearance-animations",
-  defaultCalendar: "settings-calendar-default-calendar",
-  startupView: "settings-calendar-startup-view",
-  firstDay: "settings-calendar-first-day",
-  eventDuration: "settings-calendar-event-duration",
-  weekNumbers: "settings-calendar-week-numbers",
-  fullDay: "settings-calendar-full-day",
-  visibleFrom: "settings-calendar-visible-from",
-  visibleUntil: "settings-calendar-visible-until",
-  pinchGesture: "settings-calendar-pinch-gesture",
-  snapToPeriod: "settings-calendar-snap-to-period",
-  repeatingDrag: "settings-calendar-repeating-drag",
-  keymap: "settings-keyboard-keymap",
-  shortcutHints: "settings-keyboard-shortcut-hints",
-  automaticPatches: "settings-updates-automatic-patches",
-  releaseChannel: "settings-updates-release-channel",
-  checkUpdates: "settings-updates-check",
-  accounts: "settings-accounts-connect",
-  changelog: "settings-about-changelog",
-  repository: "settings-about-repository",
-} as const;
+export { SETTINGS_SEARCH_IDS };
 
 type SearchDefinition = Omit<SettingsSearchEntry, "section"> & { section: SettingsSectionId };
 
@@ -91,10 +65,35 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     options: [...new Set(THEMES.flatMap(({ label, names }) => [label, names.light, names.dark]))],
     keywords: ["palette", "colors", "color scheme"],
   }),
-  definition(SETTINGS_SEARCH_IDS.fontFamily, "appearance", "Typography", "Font family", {
+  definition(SETTINGS_SEARCH_IDS.fontFamily, "appearance", "Typography", "Interface font", {
     options: FONT_OPTIONS.map(({ label }) => label),
-    keywords: ["typeface", "system default", "jetbrains mono"],
+    keywords: ["font family", "typeface", "system default", "jetbrains mono"],
   }),
+  definition(SETTINGS_SEARCH_IDS.fontSize, "appearance", "Typography", "Interface font size", {
+    options: INTERFACE_FONT_SIZE_OPTIONS.map(({ label }) => label),
+    keywords: ["text size", "scale"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.calendarFont, "appearance", "Typography", "Calendar font", {
+    options: FONT_OPTIONS.map(({ label }) => label),
+    keywords: ["font family", "typeface", "grid", "events"],
+  }),
+  definition(
+    SETTINGS_SEARCH_IDS.calendarFontSize,
+    "appearance",
+    "Typography",
+    "Calendar font size",
+    {
+      options: CALENDAR_FONT_SIZE_OPTIONS.map(({ label }) => label),
+      keywords: ["text size", "event text", "time labels"],
+    },
+  ),
+  definition(
+    SETTINGS_SEARCH_IDS.activityIndicators,
+    "workspace",
+    "Sidebar",
+    "Activity indicators",
+    { keywords: ["dots", "mini calendar", "events"] },
+  ),
   definition(SETTINGS_SEARCH_IDS.animations, "appearance", "Motion", "Animations", {
     description: "Animate interface transitions and interactions.",
     keywords: ["motion", "transitions", "animation", "reduce motion"],
@@ -151,18 +150,30 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     options: ["Standard", "Vim"],
     keywords: ["keyboard navigation", "modal", "profile", "vim mode"],
   }),
-  definition(SETTINGS_SEARCH_IDS.shortcutHints, "keyboard", "Keyboard", "Shortcut hints", {
+  definition(SETTINGS_SEARCH_IDS.showScheduledTime, "workspace", "Toolbar", "Scheduled time", {
+    description: "Show the hours booked in the visible days.",
+    keywords: ["workload", "toolbar"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.showCursor, "workspace", "Calendar", "Keyboard cursor", {
+    description: "Highlight the day and time that keys act on.",
+    keywords: ["cursor visibility"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.showStatusBar, "workspace", "Status bar", "Status bar", {
+    description: "Keyboard mode and hints. The command line still opens.",
+    keywords: ["footer", "hide"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.shortcutHints, "workspace", "Status bar", "Shortcut hints", {
     description: "Show shortcuts in the status bar and tooltips.",
     keywords: ["tooltips", "status bar"],
   }),
-  definition(SETTINGS_SEARCH_IDS.automaticPatches, "updates", "Updates", "Automatic patches", {
+  definition(SETTINGS_SEARCH_IDS.automaticPatches, "about", "Updates", "Automatic patches", {
     description: "Download patch updates automatically.",
     keywords: ["automatic patch updates"],
   }),
-  definition(SETTINGS_SEARCH_IDS.releaseChannel, "updates", "Updates", "Release channel", {
+  definition(SETTINGS_SEARCH_IDS.releaseChannel, "about", "Updates", "Release channel", {
     keywords: ["stable"],
   }),
-  definition(SETTINGS_SEARCH_IDS.checkUpdates, "updates", "Updates", "Check for updates", {
+  definition(SETTINGS_SEARCH_IDS.checkUpdates, "about", "Updates", "Check for updates", {
     keywords: ["update"],
   }),
   definition(SETTINGS_SEARCH_IDS.accounts, "accounts", "Accounts", "Calendar accounts", {
@@ -173,6 +184,9 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
   }),
   definition(SETTINGS_SEARCH_IDS.repository, "about", "About", "GitHub repository", {
     keywords: ["source code", "project"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.licenses, "about", "About", "Licenses", {
+    keywords: ["legal", "third party", "notices"],
   }),
 ];
 
@@ -186,7 +200,7 @@ export function getSettingsSearchEntries(availability: {
   restoreWindow: boolean;
 }): SettingsSearchEntry[] {
   return SETTINGS_SEARCH_DEFINITIONS.filter((entry) => {
-    if (entry.section === "updates" && !availability.updates) return false;
+    if (entry.group === "Updates" && !availability.updates) return false;
     if (entry.id === SETTINGS_SEARCH_IDS.launchAtLogin && !availability.launchAtLogin) return false;
     if (entry.id === SETTINGS_SEARCH_IDS.restoreWindow && !availability.restoreWindow) return false;
     return true;

@@ -29,9 +29,9 @@
   gap: 6px;
   padding-inline: 6px;
   border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
   cursor: pointer;
   list-style: none;
 }
@@ -42,7 +42,7 @@
 
 .settings-keymap__heading::after {
   content: "›";
-  transition: transform 120ms;
+  transition: transform var(--motion-duration-fast);
 }
 
 .settings-keymap__group[open] > .settings-keymap__heading::after {
@@ -66,7 +66,7 @@
 .settings-keymap__row {
   display: grid;
   min-width: 0;
-  min-height: 28px;
+  min-height: 30px;
   grid-template-columns: minmax(0, 1fr) auto 34px;
   align-items: center;
   gap: 4px 4px;
@@ -247,4 +247,13 @@
   .settings-keymap * {
     transition: none;
   }
+}
+
+.settings-keymap__columns {
+  padding-top: var(--space-2);
+}
+
+.settings-section__content > .settings-keymap__group,
+.settings-section__content > .settings-keymap__empty {
+  padding-block: var(--space-1);
 }

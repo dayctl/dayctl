@@ -1,3 +1,6 @@
+import { formatLocalDate } from "../../../../shared/dateFormat";
+import { formatClockTime } from "../../../../shared/formatters";
+import { SettingsField } from "../SettingsField";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { SettingsSection } from "../SettingsSection";
 import { SettingsSelect } from "../SettingsSelect";
@@ -37,6 +40,12 @@ export function SettingsGeneral() {
           options={TIME_FORMAT_OPTIONS}
           onChange={(timeFormat) => update({ timeFormat })}
         />
+        <SettingsField label="Preview">
+          <span className="text-sm tabular-nums text-secondary">
+            {formatLocalDate(new Date(), preferences.dateFormat)},{" "}
+            {formatClockTime(new Date(), preferences.timeFormat)}
+          </span>
+        </SettingsField>
       </SettingsSection>
       <SettingsGeneralWindow />
     </>

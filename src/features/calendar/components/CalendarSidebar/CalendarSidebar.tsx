@@ -1,34 +1,36 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Plus } from "lucide-react";
 
 import type { SidebarLayoutState, SidebarSection } from "../../../../app/layouts/sidebarLayout";
-import { Button, IconButton } from "../../../../design-system/components";
+import { IconButton } from "../../../../design-system/components";
 import type { CalendarEvent } from "../../../events/event.types";
 import { Timeline } from "../Timeline/Timeline";
 import { CalendarSidebarMiniCalendar } from "./CalendarSidebarMiniCalendar";
 import { CalendarSidebarSection } from "./CalendarSidebarSection";
+import type { CalendarSidebarSectionMove } from "./CalendarSidebarSection";
 import type { Calendar, CalendarUpdate } from "../../../calendars/calendar.types";
 import { CalendarSidebarCalendars } from "./CalendarSidebarCalendars";
+import type { DayActivitySource } from "../../hooks/useBrowsedMonthEvents";
+import type { SidebarSectionId } from "../../../../app/preferences/sidebarSections";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
 import { CalendarSidebarCalendarDialog } from "./CalendarSidebarCalendarDialog";
+import { useCalendarSidebarSections } from "./useCalendarSidebarSections";
+import type { OpenSidebarMenu } from "./CalendarSidebarMenu";
 import "./CalendarSidebar.css";
 
 export interface CalendarSidebarProps {
   selectedDate: Date;
   events: readonly CalendarEvent[];
   onShowLaterOccurrences?: () => void;
-  /** Every event once loaded, otherwise null. */
   allEvents: readonly CalendarEvent[] | null;
   calendars: readonly Calendar[];
   calendarError: string | null;
   calendarLoading: boolean;
   selectedEventId: string | null;
-  createDisabled: boolean;
-  newEventHint?: string;
   sections: SidebarLayoutState["sections"];
   onToggleSection: (section: SidebarSection) => void;
   onSelectDate: (date: Date) => void;
-  onCreateEvent: () => void;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
   onToggleCalendar: (id: string, visible: boolean) => void;
   onCreateCalendar: (name: string, color: string) => Promise<boolean>;
@@ -36,6 +38,8 @@ export interface CalendarSidebarProps {
   onDeleteCalendar: (id: string) => Promise<boolean>;
   collapsedCalendarGroups: readonly string[];
   onToggleCalendarGroup: (id: string) => void;
+  activitySource?: DayActivitySource;
+  onOpenMenu?: OpenSidebarMenu;
 }
 
 export function CalendarSidebar({
@@ -47,12 +51,9 @@ export function CalendarSidebar({
   calendarError,
   calendarLoading,
   selectedEventId,
-  createDisabled,
-  newEventHint,
   sections,
   onToggleSection,
   onSelectDate,
-  onCreateEvent,
   onSelectEvent,
   onToggleCalendar,
   onCreateCalendar,
@@ -60,6 +61,8 @@ export function CalendarSidebar({
   onDeleteCalendar,
   collapsedCalendarGroups,
   onToggleCalendarGroup,
+  activitySource,
+  onOpenMenu,
 }: CalendarSidebarProps) {
   const addCalendarButton = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLDivElement>(null);
@@ -67,83 +70,89 @@ export function CalendarSidebar({
     { mode: "edit" | "delete"; calendar: Calendar } | { mode: "create" } | null
   >(null);
   const selectedCalendar = dialog?.mode === "create" ? null : (dialog?.calendar ?? null);
+  const body = useRef<HTMLDivElement>(null);
+  const { visibleSections, moveSection, announcement } = useCalendarSidebarSections(body);
 
+  const renderSection: Record<SidebarSectionId, (move: CalendarSidebarSectionMove) => ReactNode> = {
+    miniCalendar: (move) => (
+      <CalendarSidebarMiniCalendar
+        move={move}
+        events={events}
+        activitySource={activitySource}
+        calendars={calendars}
+        selectedDate={selectedDate}
+        expanded={sections.miniCalendar}
+        onToggle={() => onToggleSection("miniCalendar")}
+        onSelectDate={onSelectDate}
+      />
+    ),
+    timeline: (move) => (
+      <CalendarSidebarSection
+        move={move}
+        title="Timeline"
+        expanded={sections.timeline}
+        onToggle={() => onToggleSection("timeline")}
+        flexible
+      >
+        <Timeline
+          selectedDate={selectedDate}
+          events={events}
+          onShowLater={onShowLaterOccurrences}
+          selectedEventId={selectedEventId}
+          onSelectEvent={onSelectEvent}
+          showHeading={false}
+        />
+      </CalendarSidebarSection>
+    ),
+    calendars: (move) => (
+      <CalendarSidebarSection
+        move={move}
+        title="Calendars"
+        expanded={sections.calendars}
+        onToggle={() => onToggleSection("calendars")}
+        actions={
+          <IconButton
+            icon={Plus}
+            ref={addCalendarButton}
+            size="compact"
+            aria-label="Add local calendar"
+            onClick={() => setDialog({ mode: "create" })}
+          />
+        }
+      >
+        <CalendarSidebarCalendars
+          calendars={calendars}
+          error={calendarError}
+          loading={calendarLoading}
+          collapsedGroups={collapsedCalendarGroups}
+          onToggleGroup={onToggleCalendarGroup}
+          onToggleCalendar={onToggleCalendar}
+          onEditCalendar={(calendar) => setDialog({ mode: "edit", calendar })}
+          onDeleteCalendar={(calendar) => setDialog({ mode: "delete", calendar })}
+          onSetDefault={(calendar) =>
+            void onUpdateCalendar(calendar, { id: calendar.id, isDefault: true })
+          }
+        />
+      </CalendarSidebarSection>
+    ),
+  };
   return (
     <div ref={sidebar} className="calendar-sidebar">
-      <div className="flex min-h-[var(--toolbar-height)] shrink-0 items-center px-3">
-        <Button
-          variant="accent"
-          className="w-full justify-start"
-          disabled={createDisabled}
-          onClick={onCreateEvent}
-        >
-          <Plus className="size-icon-md" aria-hidden="true" />
-
-          <span>New event</span>
-
-          {newEventHint && (
-            <kbd aria-hidden="true" className="ml-auto font-mono text-xs font-normal opacity-70">
-              {newEventHint}
-            </kbd>
-          )}
-        </Button>
+      <div ref={body} className="calendar-sidebar__body">
+        {visibleSections.map((section, index) => (
+          <Fragment key={section.id}>
+            {renderSection[section.id]({
+              id: section.id,
+              index,
+              to: moveSection,
+              menu: onOpenMenu && ((origin) => onOpenMenu(origin, section.id)),
+            })}
+          </Fragment>
+        ))}
       </div>
-
-      <div className="calendar-sidebar__body">
-        <CalendarSidebarMiniCalendar
-          selectedDate={selectedDate}
-          expanded={sections.miniCalendar}
-          onToggle={() => onToggleSection("miniCalendar")}
-          onSelectDate={onSelectDate}
-        />
-
-        <CalendarSidebarSection
-          title="Timeline"
-          expanded={sections.timeline}
-          onToggle={() => onToggleSection("timeline")}
-          flexible
-        >
-          {sections.timeline && (
-            <Timeline
-              selectedDate={selectedDate}
-              events={events}
-              onShowLater={onShowLaterOccurrences}
-              selectedEventId={selectedEventId}
-              onSelectEvent={onSelectEvent}
-              showHeading={false}
-            />
-          )}
-        </CalendarSidebarSection>
-
-        <CalendarSidebarSection
-          title="Calendars"
-          expanded={sections.calendars}
-          onToggle={() => onToggleSection("calendars")}
-          actions={
-            <IconButton
-              icon={Plus}
-              ref={addCalendarButton}
-              size="compact"
-              aria-label="Add local calendar"
-              onClick={() => setDialog({ mode: "create" })}
-            />
-          }
-        >
-          <CalendarSidebarCalendars
-            calendars={calendars}
-            error={calendarError}
-            loading={calendarLoading}
-            collapsedGroups={collapsedCalendarGroups}
-            onToggleGroup={onToggleCalendarGroup}
-            onToggleCalendar={onToggleCalendar}
-            onEditCalendar={(calendar) => setDialog({ mode: "edit", calendar })}
-            onDeleteCalendar={(calendar) => setDialog({ mode: "delete", calendar })}
-            onSetDefault={(calendar) =>
-              void onUpdateCalendar(calendar, { id: calendar.id, isDefault: true })
-            }
-          />
-        </CalendarSidebarSection>
-      </div>
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
       <CalendarSidebarCalendarDialog
         key={`${dialog?.mode ?? "closed"}-${selectedCalendar?.id ?? "new"}`}
         calendar={selectedCalendar}

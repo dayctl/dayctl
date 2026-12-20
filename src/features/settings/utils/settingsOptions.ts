@@ -1,10 +1,16 @@
 import type { RepeatingDrag } from "../../../app/preferences/preferences";
 import { FONTS } from "../../../design-system/typography/fonts";
 import type { SelectItem } from "../../../design-system/components/Select/Select";
-import { EVENT_DURATIONS, STARTUP_VIEWS } from "../../../app/preferences/preferences";
+import {
+  CALENDAR_FONT_SIZES,
+  EVENT_DURATIONS,
+  INTERFACE_FONT_SIZES,
+  STARTUP_VIEWS,
+} from "../../../app/preferences/preferences";
 import { DATE_FORMATS } from "../../../shared/dateFormat";
 import type {
   Appearance,
+  MotionMode,
   CalendarZoomMode,
   EventDuration,
   FirstDayOfWeek,
@@ -16,6 +22,12 @@ export const APPEARANCE_OPTIONS: readonly SelectItem<Appearance>[] = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+];
+
+export const MOTION_OPTIONS: readonly SelectItem<MotionMode>[] = [
+  { value: "system", label: "System" },
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
 ];
 
 export const FIRST_DAY_OPTIONS: readonly SelectItem<FirstDayOfWeek>[] = [
@@ -32,6 +44,16 @@ export const FONT_OPTIONS: readonly SelectItem<string>[] = FONTS.map(({ id, labe
   value: id,
   label,
 }));
+
+const sizeOptions = (sizes: readonly number[]): SelectItem<string>[] =>
+  sizes.map((size) => ({ value: String(size), label: `${size} px` }));
+
+export const INTERFACE_FONT_SIZE_OPTIONS = sizeOptions(INTERFACE_FONT_SIZES);
+export const CALENDAR_FONT_SIZE_OPTIONS = sizeOptions(CALENDAR_FONT_SIZES);
+
+export function parseSize<T extends number>(sizes: readonly T[], value: string, fallback: T): T {
+  return sizes.find((size) => String(size) === value) ?? fallback;
+}
 
 export const CALENDAR_ZOOM_OPTIONS: readonly SelectItem<CalendarZoomMode>[] = [
   { value: "time-grid", label: "Time grid zoom" },

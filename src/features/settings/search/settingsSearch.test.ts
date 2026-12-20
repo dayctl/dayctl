@@ -36,14 +36,14 @@ describe("settings search", () => {
         .map(({ label }) => label);
 
     for (const query of ["mod k", "cmd+k", "Ctrl+K"]) {
-      expect(labels(query)).toContain("Search events and commands");
+      expect(labels(query)).toContain("Command palette");
     }
 
-    expect(labels("Mod+j", { standard: { "search.open": ["Mod+j"] } })).toContain(
-      "Search events and commands",
+    expect(labels("Mod+j", { standard: { "palette.open": ["Mod+j"] } })).toContain(
+      "Command palette",
     );
-    expect(labels("Mod+k", { standard: { "search.open": ["Mod+j"] } })).not.toContain(
-      "Search events and commands",
+    expect(labels("Mod+k", { standard: { "palette.open": ["Mod+j"] } })).not.toContain(
+      "Command palette",
     );
   });
 
@@ -76,7 +76,7 @@ describe("settings search", () => {
 
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.launchAtLogin);
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.restoreWindow);
-    expect(available.some(({ section }) => section === "updates")).toBe(false);
+    expect(available.some(({ group }) => group === "Updates")).toBe(false);
   });
 
   it("returns no settings for empty and unmatched queries", () => {
@@ -89,6 +89,9 @@ describe("settings search", () => {
       SETTINGS_SEARCH_IDS.colorMode,
       SETTINGS_SEARCH_IDS.theme,
       SETTINGS_SEARCH_IDS.fontFamily,
+      SETTINGS_SEARCH_IDS.fontSize,
+      SETTINGS_SEARCH_IDS.calendarFont,
+      SETTINGS_SEARCH_IDS.calendarFontSize,
       SETTINGS_SEARCH_IDS.animations,
     ]);
   });

@@ -1,4 +1,6 @@
 import {
+  findConflicts,
+  formatSequence,
   getCommandMeta,
   getDefaultSequences,
   getSequences,
@@ -9,7 +11,7 @@ import type { KeyboardProfile, KeymapOverrides } from "../../../../app/keyboard/
 
 export const KEYMAP_TARGET_EVENT = "dayctl:keymap-target";
 
-export type KeymapFilter = "all" | "customized" | "unassigned";
+export type KeymapFilter = "all" | "customized" | "unassigned" | "conflicting";
 
 export type Slot = number | "new";
 
@@ -95,15 +97,33 @@ export function groupCommands(
   profile: KeyboardProfile,
   keymap: KeymapOverrides,
   filter: KeymapFilter,
+  query = "",
 ): [string, string[]][] {
   const result = new Map<string, string[]>();
+  const needle = query.trim().toLowerCase();
 
   for (const id of KEYMAP_COMMAND_IDS) {
     const meta = getCommandMeta(id);
 
     if (!meta || !isApplicable(profile, id)) continue;
     if (filter === "customized" && keymap[profile]?.[id] === undefined) continue;
-    if (filter === "unassigned" && getSequences(profile, keymap, id).length > 0) continue;
+    const sequences = getSequences(profile, keymap, id);
+
+    if (filter === "unassigned" && sequences.length > 0) continue;
+    if (
+      filter === "conflicting" &&
+      !sequences.some((sequence) => findConflicts(profile, keymap, id, sequence).length > 0)
+    ) {
+      continue;
+    }
+    if (
+      needle &&
+      ![meta.description, ...sequences.map((sequence) => formatSequence(sequence))].some((text) =>
+        text.toLowerCase().includes(needle),
+      )
+    ) {
+      continue;
+    }
 
     result.set(meta.group, [...(result.get(meta.group) ?? []), id]);
   }

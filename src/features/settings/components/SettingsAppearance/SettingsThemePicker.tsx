@@ -12,7 +12,7 @@ export function SettingsThemePicker() {
       id={SETTINGS_SEARCH_IDS.theme}
       role="radiogroup"
       aria-label="Theme"
-      className="grid grid-cols-2 gap-3"
+      className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1 py-2"
     >
       {THEMES.map((theme) => {
         const selected = theme.id === preferences.theme;
@@ -20,7 +20,7 @@ export function SettingsThemePicker() {
         return (
           <label
             key={theme.id}
-            className="group flex min-w-0 cursor-pointer flex-col gap-2 rounded-panel p-2 hover:bg-surface-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary"
+            className="group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-panel p-1.5 hover:bg-surface-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-primary"
           >
             <input
               type="radio"
@@ -35,8 +35,8 @@ export function SettingsThemePicker() {
             </span>
             <span className="flex min-w-0 items-center gap-2">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium text-primary">{theme.label}</span>
-                <span className="truncate text-xs text-secondary">
+                <span className="truncate text-xs font-medium text-primary">{theme.label}</span>
+                <span className="truncate text-[11px] text-secondary">
                   {theme.names.light} / {theme.names.dark}
                 </span>
               </span>

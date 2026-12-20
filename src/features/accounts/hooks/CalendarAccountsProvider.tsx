@@ -27,3 +27,7 @@ export function useCalendarAccountsController() {
   if (!controller) throw new Error("CalendarAccountsProvider is missing.");
   return controller;
 }
+
+export function useOptionalCalendarAccounts() {
+  return useContext(CalendarAccountsContext);
+}

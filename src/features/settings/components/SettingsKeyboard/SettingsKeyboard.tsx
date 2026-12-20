@@ -1,7 +1,7 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import type { KeyboardProfile } from "../../../../app/keyboard/keymap";
+import { SettingsSection } from "../SettingsSection";
 import { SettingsSelect } from "../SettingsSelect";
-import { SettingsSwitch } from "../SettingsSwitch";
 import { SettingsKeymap } from "./SettingsKeymap";
 import { SettingsKeyboardShortcuts } from "./SettingsKeyboardShortcuts";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
@@ -17,24 +17,15 @@ export function SettingsKeyboard() {
 
   return (
     <>
-      <div className="settings-section">
-        <div className="settings-section__content">
-          <SettingsSelect<KeyboardProfile>
-            id={SETTINGS_SEARCH_IDS.keymap}
-            label="Keymap"
-            value={profile}
-            options={KEYMAPS}
-            onChange={(value) => update({ vimEnabled: value === "vim" })}
-          />
-
-          <SettingsSwitch
-            id={SETTINGS_SEARCH_IDS.shortcutHints}
-            label="Shortcut hints"
-            checked={preferences.shortcutHints}
-            onCheckedChange={(shortcutHints) => update({ shortcutHints })}
-          />
-        </div>
-      </div>
+      <SettingsSection title="Input">
+        <SettingsSelect<KeyboardProfile>
+          id={SETTINGS_SEARCH_IDS.keymap}
+          label="Keymap"
+          value={profile}
+          options={KEYMAPS}
+          onChange={(value) => update({ vimEnabled: value === "vim" })}
+        />
+      </SettingsSection>
 
       <SettingsKeymap key={profile} profile={profile} />
 
