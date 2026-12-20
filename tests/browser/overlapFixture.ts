@@ -16,6 +16,7 @@ interface FixtureOptions {
   animationsEnabled?: boolean;
   realTimeProfiling?: boolean;
   vimEnabled?: boolean;
+  holdCreate?: boolean;
 }
 
 const event = (id: string, title: string, day: string, start: string, end: string) => ({
@@ -52,6 +53,7 @@ export async function openOverlapCalendar(
     animationsEnabled = true,
     realTimeProfiling = false,
     vimEnabled = true,
+    holdCreate = false,
   }: FixtureOptions = {},
 ) {
   const fixtureDate = new Date("2026-01-05T08:00:00");
@@ -86,18 +88,26 @@ export async function openOverlapCalendar(
           ? { id, seriesId: `${id}-series`, originalStart: "1", revision: "1", modified: false }
           : undefined,
       }));
+      const createRequests: object[] = [];
+      let finishCreate: (() => void) | undefined;
       const handlers: Record<string, (args: never) => unknown> = {
         list_calendars: () => [calendar],
         list_events: () => stored.map((item) => item.event),
         list_event_range: () => ({ items: stored, failed: [] }),
         create_event: ({ input }: { input: object }) => {
-          const created = { id: `created-${stored.length}`, ...input };
-          stored.push({
-            event: created as (typeof stored)[number]["event"],
-            occurrence: undefined,
+          createRequests.push(input);
+          return new Promise((resolve) => {
+            const created = { id: `created-${stored.length}`, ...input };
+            finishCreate = () => {
+              stored.push({
+                event: created as (typeof stored)[number]["event"],
+                occurrence: undefined,
+              });
+              Object.assign(window, { created: input });
+              resolve(created);
+            };
+            if (!setup.holdCreate) finishCreate();
           });
-          Object.assign(window, { created: input });
-          return created;
         },
         list_accounts: () => [],
         delete_event: ({ id }: { id: string }) => {
@@ -117,6 +127,9 @@ export async function openOverlapCalendar(
       };
 
       Object.assign(window, {
+        createRequests,
+        eventStore: stored,
+        finishCreate: () => finishCreate?.(),
         isTauri: true,
         __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => undefined },
         __TAURI_INTERNALS__: {
@@ -146,10 +159,11 @@ export async function openOverlapCalendar(
         }),
       );
     },
-    { events, view, appearance, font, animationsEnabled, vimEnabled },
+    { events, view, appearance, font, animationsEnabled, vimEnabled, holdCreate },
   );
   await page.goto("/");
-  await page.locator('[data-pager-current] [data-gesture="event"]').first().waitFor();
+  if (events.length)
+    await page.locator('[data-pager-current] [data-gesture="event"]').first().waitFor();
 }
 
 export const eventBlock = (page: Page, id: string) =>
