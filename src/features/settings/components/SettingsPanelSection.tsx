@@ -5,17 +5,19 @@ import { SettingsAppearance } from "./SettingsAppearance/SettingsAppearance";
 import { SettingsCalendar } from "./SettingsCalendar/SettingsCalendar";
 import { SettingsGeneral } from "./SettingsGeneral/SettingsGeneral";
 import { SettingsKeyboard } from "./SettingsKeyboard/SettingsKeyboard";
-import { SettingsUpdates } from "./SettingsUpdates/SettingsUpdates";
+import { SettingsWorkspace } from "./SettingsWorkspace/SettingsWorkspace";
 
 interface SettingsPanelSectionProps {
   section: SettingsSectionId;
   onOpenChangelog: () => void;
+  onOpenLicenses: () => void;
   onReviewConflicts: (accountId: string) => void;
 }
 
 export function SettingsPanelSection({
   section,
   onOpenChangelog,
+  onOpenLicenses,
   onReviewConflicts,
 }: SettingsPanelSectionProps) {
   switch (section) {
@@ -29,9 +31,9 @@ export function SettingsPanelSection({
       return <SettingsKeyboard />;
     case "accounts":
       return <SettingsAccounts onReviewConflicts={onReviewConflicts} />;
-    case "updates":
-      return <SettingsUpdates />;
+    case "workspace":
+      return <SettingsWorkspace />;
     case "about":
-      return <SettingsAbout onOpenChangelog={onOpenChangelog} />;
+      return <SettingsAbout onOpenChangelog={onOpenChangelog} onOpenLicenses={onOpenLicenses} />;
   }
 }

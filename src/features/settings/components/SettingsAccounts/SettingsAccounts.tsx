@@ -1,9 +1,9 @@
-import { Plus } from "lucide-react";
+import { CloudOff } from "lucide-react";
 import { useState } from "react";
 
 import type { CalendarAccount } from "../../../accounts/account.types";
 import { useCalendarAccountsController } from "../../../accounts/hooks/CalendarAccountsProvider";
-import { Button, Separator } from "../../../../design-system/components";
+import { SettingsSection } from "../SettingsSection";
 import { SettingsAccountsCalDavDialog } from "./SettingsAccountsCalDavDialog";
 import { SettingsAccountsConnect } from "./SettingsAccountsConnect";
 import { SettingsAccountsDisconnectDialog } from "./SettingsAccountsDisconnectDialog";
@@ -31,23 +31,26 @@ export function SettingsAccounts({
   }
 
   return (
-    <div id={SETTINGS_SEARCH_IDS.accounts} className="grid min-w-0">
+    <div id={SETTINGS_SEARCH_IDS.accounts} className="grid min-w-0 gap-3">
       {controller.loading && controller.accounts.length === 0 && (
         <p className="m-0 py-2 text-xs text-secondary" role="status">
           Loading accounts…
         </p>
       )}
       {!controller.loading && controller.accounts.length === 0 && !controller.loadError && (
-        <p className="m-0 py-2 text-xs text-secondary">No accounts connected.</p>
+        <div className="settings-account justify-items-center text-center">
+          <CloudOff className="size-icon-lg text-tertiary" aria-hidden="true" />
+          <p className="m-0 text-sm font-medium text-primary">No accounts connected.</p>
+          <p className="m-0 text-xs text-secondary">Events stay on this device.</p>
+        </div>
       )}
       {controller.loadError && (
         <p className="m-0 py-2 text-xs text-danger" role="alert">
           {controller.loadError}
         </p>
       )}
-      {controller.accounts.map((account, index) => (
+      {controller.accounts.map((account) => (
         <div key={account.id} className="min-w-0">
-          {index > 0 && <Separator className="my-1" />}
           <SettingsAccountsItem
             account={account}
             operation={controller.operation}
@@ -78,27 +81,18 @@ export function SettingsAccounts({
           {controller.notice}
         </p>
       )}
-      <Separator className="my-1" />
-      <SettingsAccountsConnect
-        setup={controller.setup}
-        loading={controller.loading}
-        operation={controller.operation}
-        canceling={controller.canceling}
-        onConnect={() => void controller.connect()}
-        onCancel={() => void controller.cancel()}
-      />
-      {calDavAvailable && (
-        <Button
-          size="compact"
-          variant="quiet"
-          className="!justify-self-start !px-0"
-          disabled={controller.operation !== null}
-          onClick={() => setCalDavLogin({ url: "", username: "" })}
-        >
-          <Plus className="size-icon-md" aria-hidden="true" />
-          Add CalDAV account
-        </Button>
-      )}
+      <SettingsSection title="Connect">
+        <SettingsAccountsConnect
+          setup={controller.setup}
+          loading={controller.loading}
+          operation={controller.operation}
+          canceling={controller.canceling}
+          calDavAvailable={calDavAvailable}
+          onConnectGoogle={() => void controller.connect()}
+          onConnectCalDav={() => setCalDavLogin({ url: "", username: "" })}
+          onCancel={() => void controller.cancel()}
+        />
+      </SettingsSection>
       {calDavLogin && (
         <SettingsAccountsCalDavDialog
           initial={calDavLogin}

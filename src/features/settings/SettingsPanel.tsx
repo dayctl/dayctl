@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { SidebarPanelHeader } from "../../app/layouts/SidebarPanelHeader";
 import { useUpdates } from "../../app/updates/useUpdates";
-import { IconButton } from "../../design-system/components";
+import { IconButton, ResizeHandle } from "../../design-system/components";
 import { tauriLoginItem } from "../../platform/tauri/loginItem";
 import { tauriWindowRestore } from "../../platform/tauri/windowRestore";
-import { SyncConflictsPanel } from "../accounts/SyncConflictsPanel";
 import type { ConflictRepository } from "../accounts/conflictRepository";
-import { ChangelogPanel } from "../changelog/ChangelogPanel";
 import { SettingsPanelNavigation } from "./components/SettingsPanelNavigation";
+import { SettingsPanelSubpage } from "./components/SettingsPanelSubpage";
+import type { SettingsSubpage } from "./components/SettingsPanelSubpage";
 import { SettingsPanelSection } from "./components/SettingsPanelSection";
 import { revealSettingsTarget } from "./search/revealSettingsTarget";
 import { SETTINGS_SECTIONS } from "./settingsSections";
@@ -17,6 +18,11 @@ import type { SettingsSectionId } from "./settingsSections";
 import { SettingsSearchView } from "./search/SettingsSearchView";
 import type { SettingsSearchResult } from "./search/settingsSearch.types";
 import { KEYMAP_TARGET_EVENT } from "./components/SettingsKeyboard/keymapEdits";
+
+import {
+  SETTINGS_NAVIGATION_WIDTH,
+  useSettingsNavigationWidth,
+} from "./useSettingsNavigationWidth";
 
 import "./SettingsPanel.css";
 
@@ -30,7 +36,8 @@ interface SettingsPanelProps {
   onDetailOpenChange: (open: boolean) => void;
 }
 
-type Subpage = { id: "changelog" } | { id: "conflicts"; accountId: string } | null;
+type Subpage = SettingsSubpage | null;
+type EnterDirection = "up" | "down" | "forward" | "back";
 
 export function SettingsPanel({
   section,
@@ -46,6 +53,9 @@ export function SettingsPanel({
     page: null,
   });
   const navigationRef = useRef<HTMLElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const [navigationWidth, setNavigationWidth] = useSettingsNavigationWidth();
+  const [enter, setEnter] = useState<EnterDirection>("up");
   const contentRef = useRef<HTMLDivElement>(null);
   const targetId = useRef<string | null>(null);
   const keymapTarget = useRef<SettingsSearchResult["keymap"]>(undefined);
@@ -53,7 +63,7 @@ export function SettingsPanel({
   const updates = useUpdates();
   const scope = `${section}:${navigationRevision ?? 0}`;
   const subpage = subpageState.scope === scope ? subpageState.page : null;
-  const title = SETTINGS_SECTIONS.find((item) => item.id === section)?.label;
+  const current = SETTINGS_SECTIONS.find((item) => item.id === section);
 
   useEffect(() => {
     const keymap = keymapTarget.current;
@@ -97,6 +107,7 @@ export function SettingsPanel({
   }, [detailOpen]);
 
   function setSubpage(page: Subpage) {
+    setEnter(page ? "forward" : "back");
     setSubpageState({ scope, page });
   }
 
@@ -110,7 +121,9 @@ export function SettingsPanel({
   }
 
   function select(next: SettingsSectionId) {
-    setSubpage(null);
+    const order = SETTINGS_SECTIONS.map((item) => item.id);
+    setSubpageState({ scope, page: null });
+    setEnter(order.indexOf(next) < order.indexOf(section) ? "down" : "up");
     onSectionChange(next);
     onDetailOpenChange(true);
   }
@@ -123,70 +136,76 @@ export function SettingsPanel({
       data-keyboard-isolated
     >
       <div className="settings-panel__header">
-        <SidebarPanelHeader title="Settings" backLabel="Back to calendar" onBack={onBack} />
+        <SidebarPanelHeader title="Settings" backLabel="Close settings" onBack={onBack} close />
       </div>
 
-      <SettingsSearchView
-        key={scope}
-        updatesSupported={updates.supported}
-        launchAtLoginSupported={tauriLoginItem.supported()}
-        restoreWindowSupported={tauriWindowRestore.supported()}
-        onSelect={openResult}
-        onEmptyEscape={onBack}
-      />
-
-      <div className="settings-panel__columns">
-        <SettingsPanelNavigation
-          ref={navigationRef}
-          active={section}
-          updatesSupported={updates.supported}
-          onSelect={select}
-        />
+      <div
+        ref={columnsRef}
+        className="settings-panel__columns"
+        style={{ "--settings-navigation-width": `${navigationWidth}px` } as CSSProperties}
+      >
+        <div className="settings-panel__column">
+          <SettingsSearchView
+            resetKey={scope}
+            updatesSupported={updates.supported}
+            launchAtLoginSupported={tauriLoginItem.supported()}
+            restoreWindowSupported={tauriWindowRestore.supported()}
+            onSelect={openResult}
+            onEmptyEscape={onBack}
+          >
+            <SettingsPanelNavigation ref={navigationRef} active={section} onSelect={select} />
+          </SettingsSearchView>
+          <ResizeHandle
+            className="settings-panel__resize"
+            label="Resize settings navigation"
+            shellRef={columnsRef}
+            width={navigationWidth}
+            limits={SETTINGS_NAVIGATION_WIDTH}
+            property="--settings-navigation-width"
+            onResize={setNavigationWidth}
+          />
+        </div>
 
         <div ref={contentRef} className="settings-panel__content">
-          {subpage?.id === "changelog" ? (
-            <ChangelogPanel onBack={() => setSubpage(null)} />
-          ) : subpage?.id === "conflicts" ? (
-            conflictRepository ? (
-              <SyncConflictsPanel
-                repository={conflictRepository}
-                accountId={subpage.accountId}
+          <div
+            key={subpage?.id ?? section}
+            className="settings-panel__page ds-enter"
+            data-enter={enter}
+            data-subpage={subpage !== null}
+          >
+            {subpage ? (
+              <SettingsPanelSubpage
+                subpage={subpage}
+                conflictRepository={conflictRepository}
                 onBack={() => setSubpage(null)}
               />
             ) : (
-              <section className="min-w-0 flex-1">
-                <SidebarPanelHeader
-                  title="Synchronization issues"
-                  backLabel="Back to accounts"
-                  onBack={() => setSubpage(null)}
-                />
-                <p className="px-4 text-xs text-secondary">
-                  Synchronization issues are unavailable in this build.
-                </p>
-              </section>
-            )
-          ) : (
-            <>
-              <header className="settings-panel__heading">
-                <IconButton
-                  icon={ArrowLeft}
-                  size="compact"
-                  className="settings-panel__back"
-                  aria-label="Back to settings"
-                  title="Back to settings"
-                  onClick={() => onDetailOpenChange(false)}
-                />
-                <h3 className="m-0 min-w-0 truncate text-lg font-semibold text-primary">{title}</h3>
-              </header>
-              <div key={section} className="settings-panel__body">
-                <SettingsPanelSection
-                  section={section}
-                  onOpenChangelog={() => setSubpage({ id: "changelog" })}
-                  onReviewConflicts={(accountId) => setSubpage({ id: "conflicts", accountId })}
-                />
-              </div>
-            </>
-          )}
+              <>
+                <header className="settings-panel__heading">
+                  <IconButton
+                    icon={ArrowLeft}
+                    size="compact"
+                    className="settings-panel__back"
+                    aria-label="Back to settings"
+                    title="Back to settings"
+                    onClick={() => onDetailOpenChange(false)}
+                  />
+                  <div className="min-w-0">
+                    <h3 className="settings-panel__title">{current?.label}</h3>
+                    <p className="settings-panel__description">{current?.description}</p>
+                  </div>
+                </header>
+                <div className="settings-panel__body">
+                  <SettingsPanelSection
+                    section={section}
+                    onOpenChangelog={() => setSubpage({ id: "changelog" })}
+                    onOpenLicenses={() => setSubpage({ id: "licenses" })}
+                    onReviewConflicts={(accountId) => setSubpage({ id: "conflicts", accountId })}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </section>

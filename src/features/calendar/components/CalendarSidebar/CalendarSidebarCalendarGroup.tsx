@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ChevronRight, Ellipsis, Laptop, Mail } from "lucide-react";
+import { ChevronRight, Ellipsis, Laptop, Lock, Mail } from "lucide-react";
 import { DropdownMenu } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
@@ -66,9 +66,7 @@ export function CalendarSidebarCalendarGroup({
               onChange={(visible) => onToggleCalendar(calendar.id, visible)}
             />
 
-            <span className="min-w-0 truncate" title={calendar.name}>
-              {calendar.name}
-            </span>
+            <CalendarSidebarCalendarName calendar={calendar} />
             <DropdownMenu
               icon={Ellipsis}
               triggerAriaLabel={`${calendar.name} actions`}
@@ -108,5 +106,24 @@ export function CalendarSidebarCalendarGroup({
         ))}
       </div>
     </div>
+  );
+}
+
+function CalendarSidebarCalendarName({ calendar }: { calendar: Calendar }) {
+  const name = (
+    <span className="min-w-0 truncate" title={calendar.name}>
+      {calendar.name}
+    </span>
+  );
+
+  if (calendar.accessLevel === "owner" || calendar.accessLevel === "writer") return name;
+
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {name}
+      <span className="flex shrink-0 text-tertiary" role="img" aria-label="Read-only">
+        <Lock className="size-icon-sm" aria-hidden="true" />
+      </span>
+    </span>
   );
 }

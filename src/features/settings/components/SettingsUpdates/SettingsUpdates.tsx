@@ -23,7 +23,7 @@ export function SettingsUpdates() {
   const canCheck = !busy && state.status !== "ready" && state.status !== "installed";
 
   return (
-    <div className="grid min-w-0 gap-0.5">
+    <div className="settings-group">
       <SettingsSwitch
         id={SETTINGS_SEARCH_IDS.automaticPatches}
         label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.automaticPatches].label}
@@ -76,7 +76,9 @@ export function SettingsUpdates() {
         <p
           role="status"
           className={
-            state.status === "error" ? "m-0 text-xs text-danger" : "m-0 text-xs text-secondary"
+            state.status === "error"
+              ? "m-0 py-2 text-xs text-danger"
+              : "m-0 py-2 text-xs text-secondary"
           }
         >
           {getUpdateStatusLabel(state)}

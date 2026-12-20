@@ -62,7 +62,8 @@ export function ShortcutRecorder({ profile, label, onCommit, onCancel }: Shortcu
 
     if (!sequence) return setCandidate(token);
 
-    if (token === "Enter") return tokens.length > 0 ? onCommit(tokens.join(" ")) : undefined;
+    if (token === "Enter" || token === "Mod+Enter")
+      return tokens.length > 0 ? onCommit(tokens.join(" ")) : undefined;
 
     setTokens(token === "Backspace" ? tokens.slice(0, -1) : [...tokens, token]);
   }

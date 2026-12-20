@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { clampSidebarWidth, loadSidebarLayout, saveSidebarLayout } from "./sidebarLayout";
+import { clampPanelWidth } from "../../design-system/components/resizeLimits";
+import {
+  loadSidebarLayout,
+  saveSidebarLayout,
+  SETTINGS_WIDTH,
+  SIDEBAR_WIDTH,
+} from "./sidebarLayout";
 
 import type { SidebarSection } from "./sidebarLayout";
 import type { SettingsSectionId } from "../../features/settings/settingsSections";
@@ -58,7 +64,7 @@ export function useSidebarLayout(compact = false) {
     saveSidebarLayout(layout);
   }, [layout]);
 
-  const toggle = useCallback(() => {
+  const toggle = useCallback((after?: () => void) => {
     if (resizingRef.current) {
       return;
     }
@@ -67,13 +73,22 @@ export function useSidebarLayout(compact = false) {
       ...current,
       collapsed: !current.collapsed,
     }));
+    after?.();
   }, []);
 
   const setWidth = useCallback((width: number) => {
     setLayout((current) => {
-      const next = clampSidebarWidth(width);
+      const next = clampPanelWidth(width, SIDEBAR_WIDTH);
 
       return current.width === next ? current : { ...current, width: next };
+    });
+  }, []);
+
+  const setSettingsWidth = useCallback((width: number) => {
+    setLayout((current) => {
+      const next = clampPanelWidth(width, SETTINGS_WIDTH);
+
+      return current.workspaceWidth === next ? current : { ...current, workspaceWidth: next };
     });
   }, []);
 
@@ -109,6 +124,7 @@ export function useSidebarLayout(compact = false) {
     setResizing,
     toggle,
     setWidth,
+    setSettingsWidth,
     toggleSection,
     toggleCalendarGroup,
     openPanel,

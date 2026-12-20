@@ -108,7 +108,7 @@ it("manages accounts and returns from conflict review to Accounts", async () => 
 it("offers update controls where updates are supported", () => {
   setup("general");
 
-  fireEvent.click(screen.getByRole("button", { name: "Updates" }));
+  fireEvent.click(screen.getByRole("button", { name: "About" }));
   fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
 
   expect(check).toHaveBeenCalled();
@@ -128,11 +128,11 @@ it("searches setting aliases and opens the matching control", () => {
   const search = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" });
 
   fireEvent.change(search, { target: { value: "jetbrains mono" } });
-  expect(screen.getByRole("status").textContent).toContain("1 result");
+  expect(screen.getByRole("status").textContent).toContain("2 results");
   fireEvent.keyDown(search, { key: "Enter", isComposing: true });
   expect(screen.getByRole("heading", { level: 3, name: "General" })).toBeTruthy();
   expect(search.value).toBe("jetbrains mono");
-  const result = screen.getByRole("button", { name: /Font family.*Appearance/ });
+  const result = screen.getByRole("button", { name: /Interface font(?! size).*Appearance/ });
   fireEvent.click(result);
 
   expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" }).value).toBe(
@@ -167,4 +167,18 @@ it("supports keyboard result navigation and a concise empty state", () => {
   expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" }).value).toBe(
     "",
   );
+});
+
+it("keeps the navigation and its indicator mounted across sections and searches", () => {
+  setup("general");
+  const navigation = screen.getByRole("navigation", { name: "Settings sections" });
+  const indicator = navigation.querySelector(".ds-navigation-indicator");
+  const search = screen.getByLabelText("Search settings");
+
+  fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+  fireEvent.change(search, { target: { value: "time" } });
+  fireEvent.change(search, { target: { value: "" } });
+
+  expect(screen.getByRole("navigation", { name: "Settings sections" })).toBe(navigation);
+  expect(navigation.querySelector(".ds-navigation-indicator")).toBe(indicator);
 });

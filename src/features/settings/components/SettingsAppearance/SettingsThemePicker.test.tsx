@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
@@ -28,10 +28,13 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+const themeRadios = () =>
+  within(screen.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio");
+
 it("lists every theme as a radio with the default selected", () => {
   renderAppearance();
 
-  const radios = screen.getAllByRole("radio");
+  const radios = themeRadios();
   expect(radios).toHaveLength(THEMES.length);
   expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
   expect(screen.getByRole("radio", { name: /^Default/ })).toHaveProperty("checked", true);
@@ -52,9 +55,7 @@ it("applies and persists every theme immediately without touching other preferen
     expect(root.dataset.themeFamily).toBe(theme.id);
     expect(root.dataset.theme).toBe("dark");
     expect(stored()).toMatchObject({ theme: theme.id, appearance: "dark", font: "inter" });
-    expect(
-      screen.getAllByRole("radio").filter((radio) => (radio as HTMLInputElement).checked),
-    ).toHaveLength(1);
+    expect(themeRadios().filter((radio) => (radio as HTMLInputElement).checked)).toHaveLength(1);
   }
 });
 

@@ -5,6 +5,8 @@ import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts"
 import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
+import { DEFAULT_SIDEBAR_SECTIONS, parseSidebarSections } from "./sidebarSections";
+import type { SidebarSectionPreference } from "./sidebarSections";
 import { parseKeymap } from "../keyboard/keymap";
 import type { KeymapOverrides } from "../keyboard/keymap";
 
@@ -19,6 +21,9 @@ export const STARTUP_VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month", "last"] as 
 export const VIEWS = ["day", 2, 3, 4, 5, 6, "week", "month"] as const;
 export const CALENDAR_ZOOM_MODES = ["semantic", "time-grid"] as const;
 
+export const INTERFACE_FONT_SIZES = [12, 13, 14, 15] as const;
+export const CALENDAR_FONT_SIZES = [10, 11, 12, 13, 14] as const;
+export const MOTION_MODES = ["system", "on", "off"] as const;
 export const REPEATING_DRAG = ["ask", "occurrence"] as const;
 export type Appearance = (typeof APPEARANCES)[number];
 export type FirstDayOfWeek = (typeof FIRST_DAYS_OF_WEEK)[number];
@@ -26,6 +31,9 @@ export type TimeFormat = (typeof TIME_FORMATS)[number];
 export type EventDuration = (typeof EVENT_DURATIONS)[number];
 export type StartupView = (typeof STARTUP_VIEWS)[number];
 export type CalendarZoomMode = (typeof CALENDAR_ZOOM_MODES)[number];
+export type InterfaceFontSize = (typeof INTERFACE_FONT_SIZES)[number];
+export type CalendarFontSize = (typeof CALENDAR_FONT_SIZES)[number];
+export type MotionMode = (typeof MOTION_MODES)[number];
 export type RepeatingDrag = (typeof REPEATING_DRAG)[number];
 
 export interface Preferences {
@@ -46,8 +54,16 @@ export interface Preferences {
   restoreSession: boolean;
   restoreWindow: boolean;
   font: string;
-  animationsEnabled: boolean;
+  fontSize: InterfaceFontSize;
+  calendarFont: string;
+  calendarFontSize: CalendarFontSize;
+  motion: MotionMode;
+  activityIndicators: boolean;
+  sidebarSections: readonly SidebarSectionPreference[];
   shortcutHints: boolean;
+  showCursor: boolean;
+  showStatusBar: boolean;
+  showScheduledTime: boolean;
   keymap: KeymapOverrides;
   repeatingDrag: RepeatingDrag;
 }
@@ -70,8 +86,16 @@ export const DEFAULT_PREFERENCES: Preferences = {
   restoreSession: false,
   restoreWindow: false,
   font: DEFAULT_FONT_ID,
-  animationsEnabled: true,
+  fontSize: 13,
+  calendarFont: DEFAULT_FONT_ID,
+  calendarFontSize: 12,
+  motion: "system",
+  activityIndicators: true,
+  sidebarSections: DEFAULT_SIDEBAR_SECTIONS,
   shortcutHints: true,
+  showCursor: true,
+  showStatusBar: true,
+  showScheduledTime: true,
   keymap: {},
   repeatingDrag: "ask",
 };
@@ -124,8 +148,27 @@ export function parsePreferences(value: unknown): Preferences {
     restoreSession: flag(data.restoreSession, DEFAULT_PREFERENCES.restoreSession),
     restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
     font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
-    animationsEnabled: flag(data.animationsEnabled, DEFAULT_PREFERENCES.animationsEnabled),
+    fontSize: pick(INTERFACE_FONT_SIZES, data.fontSize, DEFAULT_PREFERENCES.fontSize),
+    calendarFont:
+      findFont(data.calendarFont)?.id ??
+      findFont(data.font)?.id ??
+      DEFAULT_PREFERENCES.calendarFont,
+    calendarFontSize: pick(
+      CALENDAR_FONT_SIZES,
+      data.calendarFontSize,
+      DEFAULT_PREFERENCES.calendarFontSize,
+    ),
+    motion: pick(
+      MOTION_MODES,
+      data.motion,
+      data.animationsEnabled === false ? "off" : DEFAULT_PREFERENCES.motion,
+    ),
+    activityIndicators: flag(data.activityIndicators, DEFAULT_PREFERENCES.activityIndicators),
+    sidebarSections: parseSidebarSections(data.sidebarSections),
     shortcutHints: flag(data.shortcutHints, DEFAULT_PREFERENCES.shortcutHints),
+    showCursor: flag(data.showCursor, DEFAULT_PREFERENCES.showCursor),
+    showStatusBar: flag(data.showStatusBar, DEFAULT_PREFERENCES.showStatusBar),
+    showScheduledTime: flag(data.showScheduledTime, DEFAULT_PREFERENCES.showScheduledTime),
     keymap: parseKeymap(data.keymap),
     repeatingDrag: pick(REPEATING_DRAG, data.repeatingDrag, DEFAULT_PREFERENCES.repeatingDrag),
   };

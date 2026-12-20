@@ -76,9 +76,25 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => applyFont(preferences.font), [preferences.font]);
 
+  useLayoutEffect(
+    () => applyFont(preferences.calendarFont, "calendarFont"),
+    [preferences.calendarFont],
+  );
+
   useLayoutEffect(() => {
-    document.documentElement.dataset.motion = preferences.animationsEnabled ? "on" : "off";
-  }, [preferences.animationsEnabled]);
+    const { style } = document.documentElement;
+    const scale = (size: number, base: number) => String(size / base);
+
+    style.setProperty("--ui-font-scale", scale(preferences.fontSize, DEFAULT_PREFERENCES.fontSize));
+    style.setProperty(
+      "--calendar-font-scale",
+      scale(preferences.calendarFontSize, DEFAULT_PREFERENCES.calendarFontSize),
+    );
+  }, [preferences.fontSize, preferences.calendarFontSize]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.motion = preferences.motion;
+  }, [preferences.motion]);
 
   const value = useMemo(() => ({ preferences, update }), [preferences, update]);
 

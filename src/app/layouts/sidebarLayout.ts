@@ -1,9 +1,18 @@
+import { clampPanelWidth } from "../../design-system/components/resizeLimits";
+
 export const SIDEBAR_STORAGE_KEY = "dayctl.sidebar.v1";
 
 export const SIDEBAR_WIDTH = {
-  default: 248,
-  min: 224,
-  max: 340,
+  default: 256,
+  min: 200,
+  max: 380,
+  step: 16,
+} as const;
+
+export const SETTINGS_WIDTH = {
+  default: 540,
+  min: 360,
+  max: 760,
   step: 16,
 } as const;
 
@@ -12,6 +21,7 @@ export type SidebarSection = "miniCalendar" | "timeline" | "calendars";
 export interface SidebarLayoutState {
   collapsed: boolean;
   width: number;
+  workspaceWidth: number;
   sections: Record<SidebarSection, boolean>;
   collapsedCalendarGroups: string[];
 }
@@ -19,6 +29,7 @@ export interface SidebarLayoutState {
 export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayoutState = {
   collapsed: false,
   width: SIDEBAR_WIDTH.default,
+  workspaceWidth: SETTINGS_WIDTH.default,
   sections: {
     miniCalendar: true,
     timeline: true,
@@ -26,14 +37,6 @@ export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayoutState = {
   },
   collapsedCalendarGroups: [],
 };
-
-export function clampSidebarWidth(width: number): number {
-  if (!Number.isFinite(width)) {
-    return SIDEBAR_WIDTH.default;
-  }
-
-  return Math.round(Math.max(SIDEBAR_WIDTH.min, Math.min(SIDEBAR_WIDTH.max, width)));
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -59,7 +62,8 @@ export function parseSidebarLayout(value: unknown): SidebarLayoutState {
 
   return {
     collapsed: data.collapsed === true,
-    width: typeof data.width === "number" ? clampSidebarWidth(data.width) : SIDEBAR_WIDTH.default,
+    width: clampPanelWidth(data.width, SIDEBAR_WIDTH),
+    workspaceWidth: clampPanelWidth(data.workspaceWidth, SETTINGS_WIDTH),
     sections: {
       miniCalendar: sections.miniCalendar !== false,
       timeline: sections.timeline !== false,

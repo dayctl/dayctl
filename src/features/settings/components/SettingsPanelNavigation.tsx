@@ -1,21 +1,16 @@
 import type { KeyboardEvent, Ref } from "react";
 
+import { NavigationIndicator } from "../../../design-system/components";
 import { SETTINGS_SECTIONS } from "../settingsSections";
 import type { SettingsSectionId } from "../settingsSections";
 
 interface SettingsPanelNavigationProps {
   ref?: Ref<HTMLElement>;
   active: SettingsSectionId;
-  updatesSupported: boolean;
   onSelect: (section: SettingsSectionId) => void;
 }
 
-export function SettingsPanelNavigation({
-  ref,
-  active,
-  updatesSupported,
-  onSelect,
-}: SettingsPanelNavigationProps) {
+export function SettingsPanelNavigation({ ref, active, onSelect }: SettingsPanelNavigationProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
@@ -34,20 +29,21 @@ export function SettingsPanelNavigation({
       aria-label="Settings sections"
       onKeyDown={handleKeyDown}
     >
-      {SETTINGS_SECTIONS.filter((section) => section.id !== "updates" || updatesSupported).map(
-        ({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className="settings-panel__navigation-item"
-            aria-current={id === active ? "page" : undefined}
-            onClick={() => onSelect(id)}
-          >
-            <Icon className="size-icon-md shrink-0" aria-hidden="true" />
-            <span className="truncate">{label}</span>
-          </button>
-        ),
-      )}
+      <NavigationIndicator active={active} />
+      {SETTINGS_SECTIONS.map(({ id, label, icon: Icon, secondary }) => (
+        <button
+          key={id}
+          type="button"
+          className="settings-panel__navigation-item"
+          data-secondary={secondary}
+          data-navigation-id={id}
+          aria-current={id === active ? "page" : undefined}
+          onClick={() => onSelect(id)}
+        >
+          <Icon className="size-icon-md shrink-0" aria-hidden="true" />
+          <span className="truncate">{label}</span>
+        </button>
+      ))}
     </nav>
   );
 }

@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { Search, X } from "lucide-react";
+import type { KeyboardEvent, ReactNode } from "react";
 
-import { IconButton, Input } from "../../../design-system/components";
+import { SearchField } from "../../../design-system/components";
 import { SETTINGS_SECTIONS } from "../settingsSections";
 import { SETTINGS_SEARCH_SHORTCUT } from "../../../app/keyboard/applicationShortcuts";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
@@ -12,25 +11,30 @@ import { getSettingsSearchEntries } from "./settingsSearchCatalog";
 import { KeymapSwitchDialog } from "./KeymapSwitchDialog";
 
 interface SettingsSearchProps {
+  resetKey: string;
   updatesSupported: boolean;
   launchAtLoginSupported: boolean;
   restoreWindowSupported: boolean;
   onSelect: (result: SettingsSearchResult) => void;
   onEmptyEscape: () => void;
+  children: ReactNode;
 }
 
 export function SettingsSearchView({
+  resetKey,
   updatesSupported,
   launchAtLoginSupported,
   restoreWindowSupported,
   onSelect,
   onEmptyEscape,
+  children,
 }: SettingsSearchProps) {
   const { preferences, update } = usePreferences();
   const { vimEnabled, keymap } = preferences;
   const [switching, setSwitching] = useState<SettingsSearchResult | null>(null);
   const [query, setQuery] = useState("");
   const [activeResult, setActiveResult] = useState(0);
+  const [seenResetKey, setSeenResetKey] = useState(resetKey);
   const searchRef = useRef<HTMLInputElement>(null);
   const resultRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const entries = useMemo(
@@ -46,6 +50,13 @@ export function SettingsSearchView({
     () => searchSettings(entries, query, keymap, vimEnabled ? "vim" : "standard"),
     [entries, query, keymap, vimEnabled],
   );
+
+  if (seenResetKey !== resetKey) {
+    setSeenResetKey(resetKey);
+    setQuery("");
+    setActiveResult(0);
+    setSwitching(null);
+  }
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -108,48 +119,25 @@ export function SettingsSearchView({
 
   return (
     <>
-      <div className="settings-panel__search-wrap" data-settings-search>
-        <Search className="settings-panel__search-icon" aria-hidden="true" />
-        <Input
+      <div className="settings-panel__search" data-settings-search>
+        <SearchField
           ref={searchRef}
-          type="search"
           aria-label="Search settings"
           aria-keyshortcuts={SETTINGS_SEARCH_SHORTCUT.key}
-          placeholder="Search settings..."
+          placeholder="Search settings"
+          clearLabel="Clear settings search"
+          shortcut={SETTINGS_SEARCH_SHORTCUT.key}
           value={query}
-          onChange={(event) => changeQuery(event.currentTarget.value)}
+          onValueChange={changeQuery}
           onKeyDown={handleInputKeyDown}
-          autoComplete="off"
-          spellCheck={false}
         />
-        {query && (
-          <IconButton
-            icon={X}
-            size="compact"
-            aria-label="Clear settings search"
-            title="Clear search"
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && query) {
-                event.preventDefault();
-                changeQuery("");
-                searchRef.current?.focus();
-              }
-            }}
-            onClick={() => {
-              changeQuery("");
-              searchRef.current?.focus();
-            }}
-          />
-        )}
-
-        {!query && (
-          <kbd className="settings-panel__search-hint" aria-hidden="true">
-            {SETTINGS_SEARCH_SHORTCUT.key}
-          </kbd>
-        )}
       </div>
 
-      {query ? (
+      <div className="contents" hidden={Boolean(query)}>
+        {children}
+      </div>
+
+      {query && (
         <div
           className="settings-panel__results"
           aria-label="Settings search results"
@@ -191,7 +179,7 @@ export function SettingsSearchView({
             <p className="settings-panel__empty">No matching settings</p>
           )}
         </div>
-      ) : null}
+      )}
 
       <KeymapSwitchDialog
         result={switching}

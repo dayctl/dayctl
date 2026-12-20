@@ -17,6 +17,9 @@ beforeEach(() => localStorage.clear());
 
 it("uses the current application behavior as defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
+    showCursor: true,
+    showStatusBar: true,
+    showScheduledTime: true,
     shortcutHints: true,
     keymap: {},
     appearance: "system",
@@ -40,7 +43,12 @@ it("uses the current application behavior as defaults", () => {
     restoreSession: false,
     restoreWindow: false,
     font: "system",
-    animationsEnabled: true,
+    fontSize: 13,
+    calendarFont: "system",
+    calendarFontSize: 12,
+    motion: "system",
+    activityIndicators: true,
+    sidebarSections: DEFAULT_PREFERENCES.sidebarSections,
     repeatingDrag: "ask",
   });
 });
@@ -254,19 +262,29 @@ it.each([undefined, "comic", 7, "Inter"])(
 it("enables animations for records written before the preference existed", () => {
   expect(parsePreferences({ version: 1, appearance: "dark" })).toMatchObject({
     appearance: "dark",
-    animationsEnabled: true,
+    motion: "system",
+    activityIndicators: true,
+    sidebarSections: DEFAULT_PREFERENCES.sidebarSections,
     repeatingDrag: "ask",
   });
 });
 
 it("replaces a malformed animation value without resetting other preferences", () => {
-  expect(
-    parsePreferences({ version: 1, appearance: "dark", animationsEnabled: "no" }),
-  ).toMatchObject({ appearance: "dark", animationsEnabled: true });
+  expect(parsePreferences({ version: 1, appearance: "dark", motion: "no" })).toMatchObject({
+    appearance: "dark",
+    motion: "system",
+  });
 });
 
 it("persists disabled animations", () => {
-  savePreferences({ ...DEFAULT_PREFERENCES, animationsEnabled: false });
+  savePreferences({ ...DEFAULT_PREFERENCES, motion: "off" });
 
-  expect(loadPreferences().animationsEnabled).toBe(false);
+  expect(loadPreferences().motion).toBe("off");
+  expect(parsePreferences({ version: 1, animationsEnabled: false }).motion).toBe("off");
+});
+
+it("carries a saved interface font over to the calendar", () => {
+  const stored = parsePreferences({ version: PREFERENCES_VERSION, font: "inter", fontSize: 99 });
+
+  expect(stored).toMatchObject({ calendarFont: "inter", fontSize: 13, calendarFontSize: 12 });
 });
