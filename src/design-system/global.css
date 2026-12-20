@@ -208,9 +208,7 @@
     border-radius: var(--ds-radius-panel);
     background-color: var(--surface);
     color: var(--text-primary);
-    box-shadow:
-      0 2px 6px color-mix(in srgb, var(--overlay) 12%, transparent),
-      0 8px 24px color-mix(in srgb, var(--overlay) 25%, transparent);
+    box-shadow: var(--shadow-overlay);
   }
 
   .ds-menu-item {
@@ -254,7 +252,7 @@
   }
 
   .ds-context-menu .ds-menu-item {
-    min-height: var(--control-compact);
+    min-height: var(--control-regular);
     border-radius: var(--ds-radius-sm);
   }
 
@@ -354,6 +352,38 @@
     filter: contrast(1.15);
   }
 
+  @supports (color: light-dark(red, red)) and (color: oklch(from red l c h)) {
+    .ds-event {
+      --event-base: var(--calendar-color, #64748b);
+      --event-fill: light-dark(
+        oklch(from var(--event-base) 0.935 min(c, 0.045) h),
+        oklch(from var(--event-base) 0.37 min(c, 0.065) h)
+      );
+      background-color: var(--event-fill);
+      color: light-dark(
+        oklch(from var(--event-base) 0.36 min(c, 0.1) h),
+        oklch(from var(--event-base) 0.9 min(c, 0.07) h)
+      );
+    }
+
+    @media (hover: hover) {
+      .ds-event:hover {
+        background-color: light-dark(
+          oklch(from var(--event-base) 0.91 min(c, 0.06) h),
+          oklch(from var(--event-base) 0.4 min(c, 0.075) h)
+        );
+      }
+    }
+
+    .ds-event[data-selected="true"],
+    .ds-event:focus-visible {
+      background-color: light-dark(
+        oklch(from var(--event-base) 0.86 min(c, 0.09) h),
+        oklch(from var(--event-base) 0.46 min(c, 0.1) h)
+      );
+    }
+  }
+
   .ds-event[data-sync-state] {
     border-style: dashed;
     border-color: var(--calendar-color, #64748b);
@@ -370,6 +400,7 @@
   @keyframes ds-overlay-enter {
     from {
       opacity: 0;
+      scale: 0.98;
       translate: 0 4px;
     }
   }
@@ -401,61 +432,60 @@
   cursor: not-allowed;
 }
 
-.calendar-drag-overlay {
+.ds-drag-overlay {
   position: fixed;
   inset: 0 auto auto 0;
   z-index: 9999;
   pointer-events: none;
   box-sizing: border-box;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 
-  border: 1px solid color-mix(in srgb, var(--calendar-color, #64748b) 35%, transparent);
-  border-radius: var(--ds-radius-sm);
-
-  padding: 4px 6px;
-  font-size: var(--font-size-xs);
-  font-weight: var(--ds-font-weight-semibold);
-  line-height: var(--line-height-tight);
-
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--calendar-color, #64748b) 28%, var(--background));
-
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 8%),
-    0 8px 24px rgb(0 0 0 / 12%);
-
-  scale: 1.025;
+  box-shadow: var(--ds-drag-shadow);
+  scale: var(--ds-drag-scale);
   transform-origin: var(--drag-origin-x, 50%) var(--drag-origin-y, 50%);
   will-change: translate;
   transition: none;
+  animation: ds-drag-lift var(--motion-duration-lift) var(--motion-easing-enter);
 
-  animation: calendar-drag-lift var(--motion-duration-normal) var(--motion-easing-enter);
+  --ds-drag-scale: 1.025;
+  --ds-drag-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 12%);
 }
 
-@keyframes calendar-drag-lift {
+@keyframes ds-drag-lift {
   from {
     scale: 1;
     box-shadow: none;
   }
 
   to {
-    scale: 1.025;
-    box-shadow:
-      0 2px 4px rgb(0 0 0 / 8%),
-      0 8px 24px rgb(0 0 0 / 12%);
+    scale: var(--ds-drag-scale);
+    box-shadow: var(--ds-drag-shadow);
   }
 }
 
-:root[data-motion="off"] .calendar-drag-overlay {
+:root[data-motion="off"] .ds-drag-overlay {
   scale: 1;
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .calendar-drag-overlay {
+  :root:not([data-motion="on"]) .ds-drag-overlay {
     scale: 1;
     animation: none;
   }
+}
+
+.calendar-drag-overlay {
+  border: 1px solid color-mix(in srgb, var(--calendar-color, #64748b) 35%, transparent);
+  border-radius: var(--ds-radius-sm);
+  padding: 4px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--ds-font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--calendar-color, #64748b) 28%, var(--background));
 }
 
 [data-gesture="event"][data-armed="true"] {
@@ -530,9 +560,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="on"]),
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -576,4 +607,173 @@
   .ds-date-picker__calendar {
     min-width: 252px;
   }
+}
+
+.ds-sortable-overlay {
+  border-radius: var(--ds-radius-panel);
+  background: var(--surface-muted);
+  outline: 1px solid var(--border-strong);
+  cursor: grabbing;
+}
+
+.ds-sortable-overlay * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.ds-sortable-placeholder {
+  position: absolute;
+  inset-inline: var(--space-1);
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--ds-radius-panel);
+  background: var(--accent-subtle);
+  pointer-events: none;
+}
+
+[data-sorting] {
+  cursor: grabbing;
+}
+
+[data-sorting] > [data-sortable-id],
+[data-sorting] > .ds-sortable-placeholder {
+  transition: translate var(--motion-duration-sort) var(--motion-easing-standard);
+}
+
+[data-sort-settling] > [data-sortable-id] {
+  transition: none;
+}
+
+[data-sortable-source] {
+  visibility: hidden;
+}
+
+.ds-search {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-compact);
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-control);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  padding-inline: var(--space-2) var(--space-1);
+  color: var(--text-tertiary);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+.ds-search:hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.ds-search:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  outline: 2px solid var(--accent-subtle);
+}
+
+.ds-search__icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex-shrink: 0;
+}
+
+.ds-search__input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  outline: none;
+}
+
+.ds-search__input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.ds-search__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.ds-search__clear.ds-search__clear {
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+}
+
+.ds-search__hint {
+  flex-shrink: 0;
+  padding-inline-end: var(--space-1);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-xs);
+}
+
+.ds-search:focus-within .ds-search__hint:not(:only-child) {
+  visibility: hidden;
+}
+
+@media (pointer: coarse) {
+  .ds-search {
+    min-height: var(--control-touch);
+    font-size: 1rem;
+  }
+
+  .ds-search__input + .ds-search__hint {
+    display: none;
+  }
+}
+
+.ds-navigation-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--ds-radius-control);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  pointer-events: none;
+}
+
+.ds-navigation-indicator[data-animate="true"] {
+  transition:
+    translate var(--motion-duration-indicator) var(--motion-easing-standard),
+    height var(--motion-duration-indicator) var(--motion-easing-standard);
+}
+
+.ds-enter {
+  animation: ds-enter var(--enter-duration, var(--motion-duration-page)) var(--motion-easing-enter);
+}
+
+.ds-enter[data-enter="up"] {
+  --enter-offset: 0 6px;
+}
+
+.ds-enter[data-enter="down"] {
+  --enter-offset: 0 -6px;
+}
+
+.ds-enter[data-enter="forward"] {
+  --enter-offset: 12px 0;
+}
+
+.ds-enter[data-enter="back"] {
+  --enter-offset: -12px 0;
+}
+
+@keyframes ds-enter {
+  from {
+    opacity: 0;
+    translate: var(--enter-offset, 0 0);
+  }
+}
+
+@media (pointer: coarse) {
+}
+
+@media (forced-colors: active) {
 }

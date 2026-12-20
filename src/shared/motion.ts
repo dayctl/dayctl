@@ -1,6 +1,7 @@
 export function isMotionEnabled(): boolean {
-  return (
-    document.documentElement.dataset.motion !== "off" &&
-    !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  );
+  const { motion } = document.documentElement.dataset;
+
+  if (motion === "off") return false;
+
+  return motion === "on" || !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }

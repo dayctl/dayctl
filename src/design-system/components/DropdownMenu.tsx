@@ -1,11 +1,13 @@
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactElement } from "react";
 import { Fragment } from "react";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 
 export interface DropdownMenuItem {
+  id?: string;
   label: string;
   onSelect?: () => void;
   disabled?: boolean;
@@ -17,9 +19,11 @@ type DropdownMenuProps = {
   items: DropdownMenuItem[];
   disabled?: boolean;
   triggerClassName?: string;
+  onCloseAutoFocus?: (event: Event) => void;
 } & (
-  | { label: string; icon?: never; triggerAriaLabel?: never }
-  | { label?: never; icon: LucideIcon; triggerAriaLabel: string }
+  | { label: string; icon?: never; triggerAriaLabel?: never; trigger?: never }
+  | { label?: never; icon: LucideIcon; triggerAriaLabel: string; trigger?: never }
+  | { label?: never; icon?: never; triggerAriaLabel?: never; trigger: ReactElement }
 );
 
 export function DropdownMenu(props: DropdownMenuProps) {
@@ -27,7 +31,9 @@ export function DropdownMenu(props: DropdownMenuProps) {
   return (
     <DropdownMenuPrimitive.Root>
       <DropdownMenuPrimitive.Trigger asChild>
-        {props.icon ? (
+        {props.trigger ? (
+          props.trigger
+        ) : props.icon ? (
           <IconButton
             icon={props.icon}
             aria-label={props.triggerAriaLabel}
@@ -44,11 +50,13 @@ export function DropdownMenu(props: DropdownMenuProps) {
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
-          className="z-30 min-w-40 rounded-panel bg-surface p-1 text-sm text-primary"
+          className="z-30 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-40 max-w-72 overflow-y-auto rounded-panel bg-surface p-1 text-sm text-primary"
           sideOffset={4}
+          collisionPadding={8}
+          onCloseAutoFocus={props.onCloseAutoFocus}
         >
           {items.map((item) => (
-            <Fragment key={item.label}>
+            <Fragment key={item.id ?? item.label}>
               {item.separatorBefore && (
                 <DropdownMenuPrimitive.Separator className="my-1 h-px bg-border" />
               )}
