@@ -167,6 +167,7 @@ describe("searchCommands", () => {
     expect(results[0]?.item).toEqual({
       id: "settings.open",
       label: "Open settings",
+      group: "Application",
     });
   });
 

@@ -26,11 +26,11 @@
 
 .time-grid__all-day {
   position: relative;
-  grid-template-rows: 76px;
+  grid-template-rows: max(24px, calc(var(--all-day-lanes, 0) * 24px + 4px));
 }
 
 .time-grid__all-day[data-overflow="true"] {
-  grid-template-rows: 96px;
+  grid-template-rows: calc(var(--all-day-lanes, 0) * 24px + 18px);
 }
 
 .time-grid__header {
@@ -63,7 +63,7 @@
   background: var(--background);
   padding: 0 2px;
   color: var(--text-secondary);
-  font-size: 0.625rem;
+  font-size: var(--font-size-2xs);
   line-height: 1;
 }
 
@@ -220,7 +220,7 @@
   );
   color: var(--text-primary);
   padding: 4px 6px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   line-height: 1.2;
   pointer-events: none;
 }
@@ -236,7 +236,7 @@
   background-color: var(--calendar-selection-background, var(--accent-subtle));
   color: var(--calendar-selection-foreground, var(--text-primary));
   padding: 4px 6px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   line-height: 1.2;
   pointer-events: none;
   scroll-margin-block: 128px 24px;
@@ -267,7 +267,7 @@
 .time-grid__selection[data-compact="true"] {
   gap: 0;
   padding: 0 2px;
-  font-size: 0.625rem;
+  font-size: var(--font-size-2xs);
   line-height: 14px;
 }
 
@@ -347,7 +347,7 @@
 @container (height >= 12px) and (height < 24px) {
   .time-grid__event-title {
     display: block;
-    font-size: min(0.6875rem, 90cqh);
+    font-size: min(var(--font-size-caption), 90cqh);
     line-height: 100cqh;
   }
   .time-grid__event-time,
@@ -419,7 +419,7 @@
 
   .time-grid__hour {
     padding-inline: 2px;
-    font-size: 0.6875rem;
+    font-size: var(--font-size-caption);
   }
 
   .time-grid__events {
@@ -428,7 +428,7 @@
 
   .time-grid__event {
     padding: 1px 2px;
-    font-size: 0.6875rem;
+    font-size: var(--font-size-caption);
   }
 
   .time-grid__event[data-clipped-start="true"] {
@@ -470,10 +470,11 @@
   border-radius: var(--ds-radius-sm);
   background: var(--calendar-cursor-background);
   color: var(--accent-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-caption);
   font-weight: var(--ds-font-weight-semibold);
   line-height: 1;
   white-space: nowrap;
+  transition: top var(--motion-duration-fast) var(--motion-easing-standard);
 }
 
 .time-grid__cursor[data-visible="false"] {

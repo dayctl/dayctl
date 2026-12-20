@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { getMinuteOfDay } from "../utils/timeGridLayout";
 import type { RefObject } from "react";
 
 import type { CommandRegistry } from "../../../app/commands/command.types";
@@ -146,6 +147,13 @@ export function useCalendarCommands({
   const commands: CommandRegistry = {
     ...navigation.commands,
     ...cursor.commands,
+    "calendar.today": {
+      label: "Go to today",
+      execute: () => {
+        navigation.commands["calendar.today"]?.execute();
+        cursor.setMinute(getMinuteOfDay(new Date()));
+      },
+    },
     ...createEventCommands({
       overlay,
       selectedEvent,
@@ -190,6 +198,7 @@ export function useCalendarCommands({
   };
   const { pending, run, executeCommandLine } = useCalendarCommandDispatch({
     commands,
+    overlay,
     editing,
     manipulating,
     installationLocked,

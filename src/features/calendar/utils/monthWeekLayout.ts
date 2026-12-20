@@ -2,7 +2,12 @@ import type { CalendarEvent } from "../../events/event.types";
 import { getDateKey } from "../../../shared/calendarDate";
 import { getAllDaySegment, type AllDayCalendarSelection } from "./calendarSelection";
 
-export const MONTH_MAX_EVENT_LANES = 3;
+export const MONTH_DEFAULT_EVENT_LANES = 3;
+const MORE_ROW_HEIGHT = 12;
+
+export function getMonthLaneCapacity(rowHeight: number, top: number, lane: number, gap: number) {
+  return Math.max(1, Math.floor((rowHeight - top - MORE_ROW_HEIGHT) / (lane + gap)));
+}
 
 export interface MonthWeekDay {
   date: Date;
@@ -25,7 +30,7 @@ export interface MonthWeekLayout {
 export function getMonthWeekLayout(
   days: readonly MonthWeekDay[],
   draft: AllDayCalendarSelection | null = null,
-  maxLanes = MONTH_MAX_EVENT_LANES,
+  maxLanes = MONTH_DEFAULT_EVENT_LANES,
 ): MonthWeekLayout {
   const candidates = new Map<string, MonthWeekEvent>();
 

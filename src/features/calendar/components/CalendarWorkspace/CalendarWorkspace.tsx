@@ -19,6 +19,7 @@ import { CalendarWorkspaceFeedback } from "./CalendarWorkspaceFeedback";
 import { EventHintsContext, getEventHintKey } from "../../context/eventHintsContext";
 import { EventPreviewSuppressedContext } from "../../context/eventPreviewContext";
 import { CalendarEventPreviewProvider } from "../CalendarEventPreview/CalendarEventPreviewProvider";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 
 interface CalendarWorkspaceProps {
   navigation: ReturnType<typeof useCalendarNavigation>;
@@ -54,8 +55,9 @@ export function CalendarWorkspace({
   const { editing, state } = overlay;
   const manipulating = Boolean(manipulation.state);
   const selection = manipulation.state?.selection ?? keyboard.selection;
+  const { showCursor } = usePreferences().preferences;
   const cursorMinute =
-    !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
+    showCursor && !editing && !keyboard.eventFocusScope && !keyboard.eventHints.active
       ? keyboard.cursorMinute
       : null;
   const { active, prefix, targets } = keyboard.eventHints;

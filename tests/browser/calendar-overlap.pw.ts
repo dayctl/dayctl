@@ -358,7 +358,7 @@ for (const [name, reducedMotion, animationsEnabled] of [
 
     await hover(page, "same-2");
 
-    expect(await frontEvent(page, "same-2")).toBe("event:same-2");
+    await expect.poll(() => frontEvent(page, "same-2")).toBe("event:same-2");
     const state = await paint(eventBlock(page, "same-2"));
     expect(state.shadow).not.toBe("none");
     expect(state.transition).toBeLessThanOrEqual(0.00001);
@@ -376,14 +376,15 @@ test("the depth change is animated briefly by default and Settings turns motion 
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  const toggle = page.getByRole("switch", { name: "Animations" });
-  await toggle.click();
+  const motion = page.getByRole("combobox", { name: "Animations" });
+  await motion.click();
+  await page.getByRole("option", { name: "Off" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
-  await expect(toggle).not.toBeChecked();
+  await expect(motion).toHaveText(/Off/);
   expect(await duration()).toBeLessThanOrEqual(0.00001);
   await page.keyboard.press("Escape");
-  await expect(toggle).toBeHidden();
+  await expect(motion).toBeHidden();
 });
 
 test.describe("touch", () => {

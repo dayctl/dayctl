@@ -5,6 +5,7 @@ import type { SearchMatch } from "./search.types";
 import { rankSearchFields } from "./searchRanking";
 import { tokenizeSearchQuery } from "./searchText";
 import { SEARCHABLE_COMMANDS } from "./searchableCommands";
+import type { CommandGroup } from "./searchableCommands";
 
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 50;
@@ -17,6 +18,7 @@ const FIELD_WEIGHT = {
 export interface CommandSearchItem {
   id: CommandId;
   label: string;
+  group: CommandGroup;
 }
 
 export function searchCommands(
@@ -70,6 +72,7 @@ export function searchCommands(
       item: {
         id: definition.id,
         label: command.label,
+        group: definition.group,
       },
       score,
     });

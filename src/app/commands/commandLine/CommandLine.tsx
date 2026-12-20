@@ -30,6 +30,7 @@ export function CommandLine<TAction>({
   const current = suggestions[Math.min(active, suggestions.length - 1)];
   const hasSuggestions = suggestions.length > 0;
   const listId = `${id}-list`;
+  const optionId = (name: string) => `${id}-${name.replace(/\s+/g, "-")}`;
 
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({
@@ -107,7 +108,7 @@ export function CommandLine<TAction>({
         aria-autocomplete="list"
         aria-expanded={hasSuggestions}
         aria-controls={hasSuggestions ? listId : undefined}
-        aria-activedescendant={current ? `${id}-${current.name}` : undefined}
+        aria-activedescendant={current ? optionId(current.name) : undefined}
         aria-invalid={error !== null}
         aria-describedby={error ? `${id}-error` : undefined}
         autoComplete="off"
@@ -138,7 +139,7 @@ export function CommandLine<TAction>({
                 <li
                   key={entry.name}
                   ref={selected ? activeRef : undefined}
-                  id={`${id}-${entry.name}`}
+                  id={optionId(entry.name)}
                   role="option"
                   aria-selected={selected}
                   className="command-line__option"

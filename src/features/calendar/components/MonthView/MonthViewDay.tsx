@@ -12,6 +12,7 @@ import { formatFullCalendarDate } from "../../../../shared/formatters";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
+import { MonthViewMore } from "./MonthViewMore";
 
 interface MonthViewDayProps {
   date: Date;
@@ -27,6 +28,7 @@ interface MonthViewDayProps {
   onSelectDate: (date: Date) => void;
   onCreateEvent: (date: Date) => void;
   onShowMore: () => void;
+  onSelectEvent: (event: CalendarEvent, date: Date) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
 }
 
@@ -40,6 +42,7 @@ function MonthViewDayContent({
   cursorEnabled,
   weekNumber,
   onSelectDate,
+  onSelectEvent,
   onCreateEvent,
   onShowMore,
   onKeyDown,
@@ -48,7 +51,6 @@ function MonthViewDayContent({
   const today = isSameDay(date, getToday());
   const outside = !isSameMonth(date, displayMonth);
   const key = getDateKey(date);
-  const remaining = hiddenCount;
 
   return (
     <div
@@ -94,19 +96,15 @@ function MonthViewDayContent({
       )}
 
       <div className="month-view__more-row">
-        {remaining > 0 && (
-          <button
-            type="button"
-            className="min-h-5 cursor-pointer self-start rounded-control border-0 bg-transparent px-1 text-left text-xs text-secondary hover:bg-surface-hover hover:text-primary focus-visible:bg-focus-background"
-            aria-label={`${remaining} more events on ${formatFullCalendarDate(date, dateFormat)}`}
-            onDoubleClick={(click) => click.stopPropagation()}
-            onClick={() => {
-              onSelectDate(date);
-              onShowMore();
-            }}
-          >
-            +{remaining} more
-          </button>
+        {hiddenCount > 0 && (
+          <MonthViewMore
+            date={date}
+            events={events}
+            hiddenCount={hiddenCount}
+            onSelectDate={onSelectDate}
+            onSelectEvent={onSelectEvent}
+            onShowDay={onShowMore}
+          />
         )}
       </div>
     </div>

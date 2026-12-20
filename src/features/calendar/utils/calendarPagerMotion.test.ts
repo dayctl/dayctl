@@ -17,9 +17,9 @@ describe("getSwipeDirection", () => {
     expect(getSwipeDirection(-200, 0.8, 390)).toBe(0);
   });
 
-  it("keeps settling between 160 and 260 ms", () => {
+  it("keeps settling between 160 and 220 ms", () => {
     expect(getSettleDuration(10, 3)).toBe(160);
-    expect(getSettleDuration(390, 0)).toBe(260);
+    expect(getSettleDuration(390, 0)).toBe(220);
   });
 });
 

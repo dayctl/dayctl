@@ -24,6 +24,7 @@ const RESULTS: readonly SearchResult[] = [
     kind: "command",
     id: "settings.open",
     title: "Open settings",
+    group: "Application",
     shortcut: "⌘,",
   },
 ];
@@ -31,6 +32,7 @@ const RESULTS: readonly SearchResult[] = [
 function setup(overrides: Partial<SearchDialogProps> = {}) {
   const props: SearchDialogProps = {
     open: true,
+    mode: "search",
     query: "",
     results: RESULTS,
     onQueryChange: vi.fn(),
@@ -92,7 +94,7 @@ describe("SearchDialog", () => {
 
     expect(
       screen.getByRole("dialog", {
-        name: "Global search",
+        name: "Search events",
       }),
     ).toBeTruthy();
 
@@ -112,7 +114,7 @@ describe("SearchDialog", () => {
 
     expect(screen.getByRole("group", { name: "Events" })).toBeTruthy();
 
-    expect(screen.getByRole("group", { name: "Commands" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Application" })).toBeTruthy();
   });
 
   it("selects the first result by default", () => {

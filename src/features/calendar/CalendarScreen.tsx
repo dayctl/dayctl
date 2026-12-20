@@ -1,4 +1,5 @@
 import { useKeymap } from "../../app/keyboard/useKeymap";
+import { usePreferences } from "../../app/preferences/PreferencesProvider";
 import { AppShell } from "../../app/layouts/AppShell";
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { CalendarEventOverlay } from "./components/CalendarEventOverlay/CalendarEventOverlay";
@@ -48,6 +49,7 @@ function CalendarScreenContent({
   conflictRepository?: ConflictRepository;
 }) {
   const { hint } = useKeymap();
+  const { showStatusBar } = usePreferences().preferences;
   const {
     compact,
     update,
@@ -75,7 +77,6 @@ function CalendarScreenContent({
     actions,
     touch,
     settingsShortcut,
-    searchShortcut,
     search,
     searchLoading,
     library,
@@ -110,6 +111,7 @@ function CalendarScreenContent({
                 disabled={sidebarBusy}
                 settingsShortcut={settingsShortcut}
                 calendar={{
+                  activitySource: { repository, revision: store.revision },
                   selectedDate,
                   events: timelineEvents,
                   onShowLaterOccurrences,
@@ -117,15 +119,12 @@ function CalendarScreenContent({
                   calendars: calendars.calendars,
                   calendarError: calendars.error,
                   calendarLoading: calendars.loading,
-                  newEventHint: hint("event.create"),
                   selectedEventId: keyboard.selectedEventId,
-                  createDisabled: manipulating,
                   sections: sidebar.layout.sections,
                   collapsedCalendarGroups: sidebar.layout.collapsedCalendarGroups,
                   onToggleSection: sidebar.toggleSection,
                   onToggleCalendarGroup: sidebar.toggleCalendarGroup,
                   onSelectDate: navigation.setSelectedDate,
-                  onCreateEvent: () => run("event.create"),
                   onSelectEvent: actions.showTimelineEvent,
                   onToggleCalendar: (id, visible) => void calendars.update({ id, visible }),
                   onCreateCalendar: calendars.create,
@@ -162,7 +161,6 @@ function CalendarScreenContent({
               onToggleSchedule={() => setScheduleOpen((open) => !open)}
               onOpenSettings={() => run("settings.open")}
               onOpenSearch={() => search.onOpenChange(true)}
-              searchShortcut={searchShortcut}
               searchDisabled={searchBlocked}
               onViewChange={(next) => run(getViewCommand(next))}
               onPrevious={() => run("calendar.previousPeriod")}
@@ -170,16 +168,22 @@ function CalendarScreenContent({
               onToday={() => run("calendar.today")}
               sidebarCollapsed={sidebar.layout.collapsed}
               sidebarToggleDisabled={sidebarBusy}
-              onToggleSidebar={sidebar.toggle}
+              onToggleSidebar={() => sidebar.toggle()}
+              onCreateEvent={() => run("event.create")}
+              createDisabled={manipulating}
+              events={visibleStore.events}
             />
           }
           statusbarActive={statusbarActive}
           statusbar={
-            <CalendarScreenStatusbar
-              vimEnabled={vimEnabled}
-              keyboard={keyboard}
-              onToggleVim={() => update({ vimEnabled: !vimEnabled })}
-            />
+            showStatusBar || statusbarActive ? (
+              <CalendarScreenStatusbar
+                vimEnabled={vimEnabled}
+                keyboard={keyboard}
+                calendars={calendars.calendars}
+                onToggleVim={() => update({ vimEnabled: !vimEnabled })}
+              />
+            ) : undefined
           }
         >
           <CalendarWorkspace

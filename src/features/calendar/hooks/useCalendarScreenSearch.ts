@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { formatSequence } from "../../../app/keyboard/sequenceFormat";
 import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useGlobalSearch } from "../../../app/search/hooks/useGlobalSearch";
+import type { SearchMode } from "../../../app/search/components/SearchDialog/searchDialog.types";
 import type { CommandId } from "../../../app/commands/command.types";
 import type { CalendarEventActions } from "./useCalendarEventActions";
 import type { useCalendarCommands } from "./useCalendarCommands";
@@ -17,8 +18,8 @@ import { formatSearchEventDate } from "../utils/formatSearchEventDate";
 import { useCalendarApplicationCommands } from "./useCalendarApplicationCommands";
 
 interface CalendarScreenSearchOptions {
-  open: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
+  mode: SearchMode | null;
+  setMode: Dispatch<SetStateAction<SearchMode | null>>;
   blocked: boolean;
   isResizing: () => boolean;
   keyboard: ReturnType<typeof useCalendarCommands>;
@@ -28,18 +29,22 @@ interface CalendarScreenSearchOptions {
   dateFormat: DateFormat;
   timeFormat: TimeFormat;
   run: (id: CommandId) => void;
+  dismissSettings: () => boolean;
 }
 
 export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
-  const { open, setOpen, blocked, isResizing, keyboard, actions, library, calendars, run } =
+  const { mode, setMode, blocked, isResizing, keyboard, actions, library, calendars, run } =
     options;
-  const application = useCalendarApplicationCommands((id) => {
-    if (id === "search.open") {
-      if (!blocked && !isResizing()) setOpen(true);
-      return;
-    }
-    run(id);
-  });
+  const application = useCalendarApplicationCommands(
+    (id) => {
+      if (id === "search.open" || id === "palette.open") {
+        if (!blocked && !isResizing()) setMode(id === "search.open" ? "search" : "palette");
+        return;
+      }
+      run(id);
+    },
+    (id) => id === "settings.open" && options.dismissSettings(),
+  );
   const { bindings } = useKeymap();
   const shortcuts = useMemo(() => {
     const map: Record<string, string> = {};
@@ -52,11 +57,15 @@ export function useCalendarScreenSearch(options: CalendarScreenSearchOptions) {
   }, [bindings]);
   const search = useGlobalSearch({
     shortcuts,
-    open,
-    onOpenChange: setOpen,
+    mode,
+    onModeChange: setMode,
     events: library.events,
     calendars: calendars.calendars,
-    commands: { ...keyboard.commands, ...application.commands },
+    commands: {
+      ...keyboard.commands,
+      ...application.commands,
+      "search.open": { label: "Search events", execute: () => setMode("search") },
+    },
     blocked,
     formatEventDate: (event) =>
       formatSearchEventDate(event, options.dateFormat, options.timeFormat),

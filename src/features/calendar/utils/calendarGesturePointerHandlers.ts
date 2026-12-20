@@ -3,7 +3,7 @@ import type { CalendarGestureHandlers, CalendarDragPhase } from "./calendarGestu
 import { LONG_PRESS_MS } from "./calendarGestureConfig";
 import { decideGesture } from "./calendarGestureMachine";
 import { getGestureTarget, getManipulation, isReservedStart } from "./calendarGestureTarget";
-import type { createClickSuppressor } from "./calendarClickSuppressor";
+import type { createClickSuppressor } from "../../../shared/interactions/clickSuppressor";
 import type { createEdgePager } from "./calendarEdgePaging";
 import type { createCalendarPagerController } from "./calendarPagerController";
 import type { attachCalendarWheelPaging } from "./calendarWheelPaging";

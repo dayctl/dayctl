@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { getDateKey, getToday } from "../../shared/calendarDate";
@@ -19,6 +19,11 @@ import {
   selectCalendarView,
   stubCompactLayout,
 } from "./CalendarScreen.testSupport";
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(new Date().setHours(9, 0, 0, 0)));
+});
 
 it("creates an all-day event, opens it across views, edits it, and confirms deletion", async () => {
   const repository = createMemoryEventRepository();

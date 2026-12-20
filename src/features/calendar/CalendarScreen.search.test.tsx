@@ -27,8 +27,8 @@ it("opens hidden calendar events from search without changing calendar visibilit
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events and commands" })[0]);
-  fireEvent.change(screen.getByRole("combobox", { name: "Search events and commands" }), {
+  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
+  fireEvent.change(screen.getByRole("combobox", { name: "Search events" }), {
     target: { value: "project" },
   });
   fireEvent.click(await screen.findByRole("option", { name: /Project review.*Hidden calendar/ }));
@@ -50,13 +50,13 @@ it("executes a searchable calendar command through the application command path"
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events and commands" })[0]);
-  fireEvent.change(screen.getByRole("combobox", { name: "Search events and commands" }), {
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  fireEvent.change(screen.getByRole("combobox", { name: "Command palette" }), {
     target: { value: "settings" },
   });
   fireEvent.click(await screen.findByRole("option", { name: "Settings" }));
 
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Global search" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull());
   expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
 });
 
@@ -73,12 +73,12 @@ it("reopens search after Settings and completes 50 independent command sessions"
   fireEvent.change(await screen.findByRole("combobox"), { target: { value: "settings" } });
   fireEvent.click(await screen.findByRole("option", { name: "Settings" }));
   expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Back to calendar" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close settings" }));
 
   for (let index = 0; index < 50; index += 1) {
     if (index > 0) time += 301;
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    const input = await screen.findByRole("combobox", { name: "Search events and commands" });
+    const input = await screen.findByRole("combobox", { name: "Command palette" });
     fireEvent.change(input, { target: { value: "settings" } });
     if (index % 2) {
       fireEvent.keyDown(input, { key: "ArrowDown" });
@@ -87,14 +87,16 @@ it("reopens search after Settings and completes 50 independent command sessions"
     } else {
       fireEvent.click(await screen.findByRole("option", { name: "Settings" }));
     }
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Global search" })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull(),
+    );
     expect(
       screen.getByRole("region", { name: index % 2 ? "Other shortcuts" : "Settings" }),
     ).toBeTruthy();
   }
 }, 60_000);
 
-it("opens Keyboard shortcuts from toolbar search with Vim disabled", async () => {
+it("opens Keyboard shortcuts from the command palette with Vim disabled", async () => {
   localStorage.setItem(
     PREFERENCES_STORAGE_KEY,
     JSON.stringify({ version: PREFERENCES_VERSION, vimEnabled: false }),
@@ -105,8 +107,8 @@ it("opens Keyboard shortcuts from toolbar search with Vim disabled", async () =>
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events and commands" })[0]);
-  const input = await screen.findByRole("combobox", { name: "Search events and commands" });
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  const input = await screen.findByRole("combobox", { name: "Command palette" });
   fireEvent.change(input, { target: { value: "shortcuts" } });
   fireEvent.keyDown(input, { key: "Enter" });
 
@@ -121,10 +123,10 @@ it("opens from the platform application shortcut and closes back to calendar foc
   );
 
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-  const dialog = await screen.findByRole("dialog", { name: "Global search" });
+  const dialog = await screen.findByRole("dialog", { name: "Command palette" });
   fireEvent.keyDown(within(dialog).getByRole("combobox"), { key: "Escape" });
 
-  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Global search" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull());
   expect(document.activeElement).toBe(screen.getByRole("main"));
 });
 
@@ -136,13 +138,13 @@ it("keeps toolbar search available on compact layouts without a keyboard", async
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events and commands" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
 
-  expect(await screen.findByRole("dialog", { name: "Global search" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "Search events" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Close search" })).toBeTruthy();
 });
 
-it("blocks global search while an event editor is open", () => {
+it("blocks the palette while an event editor is open", () => {
   render(
     <PreferencesProvider>
       <CalendarScreen repository={createMemoryEventRepository()} />
@@ -152,6 +154,26 @@ it("blocks global search while an event editor is open", () => {
   fireEvent.keyDown(window, { key: "a" });
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 
-  expect(screen.queryByRole("dialog", { name: "Global search" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Command palette" })).toBeNull();
   expect(screen.getByLabelText("Event title")).toBeTruthy();
+});
+
+it("toggles Settings with its shortcut and ignores a duplicate event", () => {
+  let time = 1000;
+  vi.spyOn(performance, "now").mockImplementation(() => time);
+  render(
+    <PreferencesProvider>
+      <CalendarScreen repository={createMemoryEventRepository()} />
+    </PreferencesProvider>,
+  );
+  const press = () => fireEvent.keyDown(window, { key: ",", ctrlKey: true });
+  const panel = () => screen.queryByRole("region", { name: "Settings" });
+
+  press();
+  press();
+  expect(panel()).toBeTruthy();
+
+  time += 400;
+  press();
+  expect(panel()).toBeNull();
 });

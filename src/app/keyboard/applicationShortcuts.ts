@@ -12,10 +12,10 @@ export const SETTINGS_SHORTCUT: ApplicationShortcut = {
   description: "Open settings",
 };
 
-export const SEARCH_SHORTCUT: ApplicationShortcut = {
-  command: "search.open",
+export const PALETTE_SHORTCUT: ApplicationShortcut = {
+  command: "palette.open",
   key: "k",
-  description: "Search events and commands",
+  description: "Command palette",
 };
 
 export const CALENDAR_SHORTCUT: ApplicationShortcut = {
@@ -31,7 +31,7 @@ export const SETTINGS_SEARCH_SHORTCUT = {
 
 export const APPLICATION_SHORTCUTS: readonly ApplicationShortcut[] = [
   SETTINGS_SHORTCUT,
-  SEARCH_SHORTCUT,
+  PALETTE_SHORTCUT,
   CALENDAR_SHORTCUT,
 ];
 

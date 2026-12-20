@@ -6,8 +6,7 @@ import type { CalendarView } from "../calendar.types";
 import { moveCursor } from "../utils/calendarCursor";
 import type { CursorAxis, CursorMotion } from "../utils/calendarCursor";
 import { FULL_DAY_RANGE, snapGridMinute } from "../utils/timeGridGeometry";
-
-const DEFAULT_CURSOR_MINUTE = 540;
+import { getMinuteOfDay } from "../utils/timeGridLayout";
 
 interface CalendarCursorOptions {
   selectedDate: Date;
@@ -23,7 +22,7 @@ export function useCalendarCursor({
   selectVisibleDate,
 }: CalendarCursorOptions) {
   const { startMinute, endMinute } = useVisibleHours();
-  const [storedMinute, setMinuteState] = useState(DEFAULT_CURSOR_MINUTE);
+  const [storedMinute, setMinuteState] = useState(() => getMinuteOfDay(new Date()));
 
   const axis: CursorAxis = view === "month" || lineWise ? "week" : "time";
 

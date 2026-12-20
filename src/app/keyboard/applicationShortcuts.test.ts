@@ -4,7 +4,7 @@ import {
   APPLICATION_SHORTCUTS,
   formatApplicationShortcut,
   matchesApplicationShortcut,
-  SEARCH_SHORTCUT,
+  PALETTE_SHORTCUT,
 } from "./applicationShortcuts";
 
 const key = (overrides: Partial<KeyboardEvent>) => ({
@@ -39,16 +39,16 @@ it("labels shortcuts for the platform", () => {
 });
 
 it("labels search with the conventional uppercase key", () => {
-  expect(formatApplicationShortcut(SEARCH_SHORTCUT, true)).toBe("⌘K");
-  expect(formatApplicationShortcut(SEARCH_SHORTCUT, false)).toBe("Ctrl+K");
+  expect(formatApplicationShortcut(PALETTE_SHORTCUT, true)).toBe("⌘K");
+  expect(formatApplicationShortcut(PALETTE_SHORTCUT, false)).toBe("Ctrl+K");
 });
 
 it("opens search with Caps-Lock-safe platform modifiers", () => {
   expect(matchesApplicationShortcut(key({ key: "K", metaKey: true }), true)?.command).toBe(
-    "search.open",
+    "palette.open",
   );
   expect(matchesApplicationShortcut(key({ key: "K", ctrlKey: true }), false)?.command).toBe(
-    "search.open",
+    "palette.open",
   );
   expect(
     matchesApplicationShortcut(key({ key: "k", metaKey: true, ctrlKey: true }), true),

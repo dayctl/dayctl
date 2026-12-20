@@ -2,6 +2,8 @@ import { memo, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import "./MiniCalendar.css";
+import { usePageSlide } from "../../../../shared/usePageSlide";
+import type { DayActivity } from "../../utils/dayActivity";
 import { getDateForKey } from "../../../../shared/dateKeys";
 import { formatFullCalendarDate } from "../../../../shared/formatters";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
@@ -19,12 +21,14 @@ import { getIsoWeek } from "../../../../shared/isoWeek";
 import { useMonthNavigationGesture } from "../../../../design-system/components/DatePicker/useMonthNavigationGesture";
 import { addMonths } from "../../../../shared/calendarDate";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import { NavigationIndicator } from "../../../../design-system/components";
 
 interface MiniCalendarProps {
   selectedDate: Date;
   displayedMonth: Date;
   onDisplayedMonthChange: (date: Date) => void;
   onSelectDate: (date: Date) => void;
+  activity?: ReadonlyMap<string, DayActivity>;
 }
 
 export const MiniCalendar = memo(function MiniCalendar({
@@ -32,6 +36,7 @@ export const MiniCalendar = memo(function MiniCalendar({
   displayedMonth,
   onDisplayedMonthChange,
   onSelectDate,
+  activity,
 }: MiniCalendarProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const keyboardMoveRef = useRef(false);
@@ -41,6 +46,7 @@ export const MiniCalendar = memo(function MiniCalendar({
   const dateFormat = useDateFormat();
   const today = getToday();
   const days = getMonthDays(displayedMonth, weekStart);
+  usePageSlide(gridRef, displayedMonth.getFullYear() * 12 + displayedMonth.getMonth());
   useMonthNavigationGesture(gridRef, (direction) =>
     onDisplayedMonthChange(addMonths(displayedMonth, direction)),
   );
@@ -95,6 +101,10 @@ export const MiniCalendar = memo(function MiniCalendar({
         role="group"
         aria-label="Choose a date"
       >
+        <NavigationIndicator
+          active={getDateKey(selectedDate)}
+          className="mini-calendar__selection-indicator"
+        />
         {Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)).flatMap(
           (week) => [
             ...(showWeekNumbers
@@ -115,22 +125,34 @@ export const MiniCalendar = memo(function MiniCalendar({
               const selected = isSameDay(date, selectedDate);
               const currentDay = isSameDay(date, today);
               const outside = !isSameMonth(date, displayedMonth);
+              const day = activity?.get(getDateKey(date));
 
               return (
                 <button
                   key={getDateKey(date)}
                   type="button"
-                  className="relative grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-sm tabular-nums text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[outside=true]:text-tertiary data-[today=true]:bg-accent-subtle data-[today=true]:font-semibold aria-pressed:!bg-accent aria-pressed:font-semibold aria-pressed:text-accent-foreground"
+                  className="relative z-[1] grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-sm tabular-nums text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[outside=true]:text-tertiary data-[today=true]:bg-accent-subtle data-[today=true]:font-semibold aria-pressed:font-semibold aria-pressed:text-accent-foreground"
                   data-outside={outside}
                   data-today={currentDay}
+                  data-navigation-id={getDateKey(date)}
                   aria-pressed={selected}
                   aria-current={currentDay ? "date" : undefined}
                   aria-label={formatFullCalendarDate(date, dateFormat)}
+                  aria-description={
+                    day && `${day.eventCount} ${day.eventCount === 1 ? "event" : "events"}`
+                  }
                   tabIndex={selected ? 0 : -1}
                   onClick={() => onSelectDate(date)}
                   onKeyDown={(event) => handleDayKeyDown(event, date)}
                 >
                   {date.getDate()}
+                  {day && (
+                    <span className="mini-calendar__activity" aria-hidden="true">
+                      {day.eventColors.map((color) => (
+                        <span key={color} style={{ background: color }} />
+                      ))}
+                    </span>
+                  )}
                 </button>
               );
             }),

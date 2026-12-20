@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "dayctl",
-        "width": 800,
-        "height": 600
+        "dragDropEnabled": false,
+        "width": 1280,
+        "height": 800
       }
     ],
     "security": {

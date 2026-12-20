@@ -28,7 +28,7 @@ for (const view of ["week", "month"] as const) {
     await page.mouse.down();
     await page.mouse.move(x + 60, y, { steps: 4 });
 
-    await expect(handle).toHaveAttribute("aria-valuenow", "308");
+    await expect(handle).toHaveAttribute("aria-valuenow", "316");
     expect(await visibleNeighbours()).toBe(0);
     expect(
       await page
@@ -41,7 +41,7 @@ for (const view of ["week", "month"] as const) {
 
     await page.mouse.up();
 
-    await expect(handle).toHaveAttribute("aria-valuenow", "308");
+    await expect(handle).toHaveAttribute("aria-valuenow", "316");
     expect(await visibleNeighbours()).toBeGreaterThan(0);
     await expect(heading).toHaveText(title ?? "");
 
@@ -67,7 +67,7 @@ test("restores the starting width and neighbouring pages when Escape cancels a r
   await page.keyboard.press("Escape");
   await page.mouse.up();
 
-  await expect(handle).toHaveAttribute("aria-valuenow", "248");
+  await expect(handle).toHaveAttribute("aria-valuenow", "256");
   await expect(page.locator(".app-shell")).not.toHaveAttribute("data-sidebar-resizing", "true");
 });
 
@@ -91,10 +91,10 @@ test("ignores calendar commands during a drag and accepts them afterwards", asyn
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(heading).toHaveText(title ?? "");
-  await expect(page.getByRole("button", { name: "Back to calendar" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Close settings" })).toHaveCount(0);
 
   await page.mouse.up();
-  await expect(handle).toHaveAttribute("aria-valuenow", "288");
+  await expect(handle).toHaveAttribute("aria-valuenow", "296");
   await expect(heading).toHaveText(title ?? "");
   await expect(handle).toBeVisible();
 

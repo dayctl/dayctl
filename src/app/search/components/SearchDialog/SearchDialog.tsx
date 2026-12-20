@@ -9,8 +9,18 @@ import { SearchDialogResults } from "./SearchDialogResults";
 import { SearchDialogFooter } from "./SearchDialogFooter";
 import "./SearchDialog.css";
 
+const COPY = {
+  search: { title: "Search events", placeholder: "Search events...", empty: "Search for an event" },
+  palette: {
+    title: "Command palette",
+    placeholder: "Type a command...",
+    empty: "No commands available",
+  },
+} as const;
+
 export function SearchDialog({
   open,
+  mode,
   query,
   results,
   loading = false,
@@ -26,6 +36,7 @@ export function SearchDialog({
   const panelFocusRef = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const copy = COPY[mode];
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const selectedIndex = results.findIndex((result) => getSearchResultKey(result) === activeKey);
   const activeIndex = selectedIndex >= 0 ? selectedIndex : results.length ? 0 : -1;
@@ -127,7 +138,7 @@ export function SearchDialog({
             if (event.target !== inputRef.current) event.stopPropagation();
           }}
         >
-          <Dialog.Title className="search-dialog__sr-only">Global search</Dialog.Title>
+          <Dialog.Title className="search-dialog__sr-only">{copy.title}</Dialog.Title>
           <div className="search-dialog__header">
             <Search aria-hidden="true" className="search-dialog__search-icon" strokeWidth={1.7} />
             <input
@@ -135,7 +146,7 @@ export function SearchDialog({
               className="search-dialog__input"
               type="text"
               role="combobox"
-              aria-label="Search events and commands"
+              aria-label={copy.title}
               aria-autocomplete="list"
               aria-expanded={open}
               aria-controls={listId}
@@ -143,7 +154,7 @@ export function SearchDialog({
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="Search events and commands..."
+              placeholder={copy.placeholder}
               value={query}
               onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={handleKeyDown}
@@ -191,7 +202,7 @@ export function SearchDialog({
           )}
           {!loading && !error && !results.length && (
             <div role="status" className="search-dialog__empty">
-              {query.trim() ? "No results found" : "Search for an event or command"}
+              {query.trim() ? "No results found" : copy.empty}
             </div>
           )}
           <SearchDialogFooter />

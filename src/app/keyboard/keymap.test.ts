@@ -124,3 +124,10 @@ it("formats sequences per platform", () => {
   expect(formatSequence("Mod+k", false)).toBe("Ctrl+K");
   expect(formatSequence("g g", false)).toBe("g g");
 });
+
+it("lets a user's binding keep a key that a newer default would take", () => {
+  const overrides = { standard: { "event.create": ["Mod+k"] } };
+
+  expect(getSequences("standard", overrides, "palette.open")).toEqual([]);
+  expect(getSequences("standard", {}, "palette.open")).toEqual(["Mod+k"]);
+});

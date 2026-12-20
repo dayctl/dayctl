@@ -1,5 +1,7 @@
 import { useContext, useMemo } from "react";
 
+import type { CSSProperties } from "react";
+
 import type { CalendarEvent } from "../../../events/event.types";
 import { getDateKey } from "../../../../shared/calendarDate";
 import { formatFullCalendarDate } from "../../../../shared/formatters";
@@ -51,6 +53,11 @@ export function TimeGridAllDayRow({
           return segment ? [{ index, segment }] : [];
         })
       : [];
+  const lanes = Math.max(
+    0,
+    ...layout.events.map((event) => event.lane + 1),
+    layout.draftLane === null ? 0 : layout.draftLane + 1,
+  );
   const draftFirst = draftSegments[0];
   const draftLast = draftSegments[draftSegments.length - 1];
 
@@ -58,6 +65,7 @@ export function TimeGridAllDayRow({
     <div
       className="time-grid__all-day"
       data-overflow={layout.hiddenCounts.some(Boolean)}
+      style={{ "--all-day-lanes": lanes } as CSSProperties}
       aria-label="All-day events"
     >
       {days.map((date, index) => (

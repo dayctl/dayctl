@@ -103,3 +103,43 @@ test("focus returns to the workspace after the palette, the editor, a delete and
   await expect(page.getByRole("region", { name: "Settings" })).toBeHidden();
   expect(await region(page)).toBe("workspace");
 });
+
+test("the palette, event search and command line each do their own job", async ({ page }) => {
+  await open(page, { vimEnabled: true });
+
+  await page.keyboard.press(`${mod}+Shift+F`);
+  await expect(page.getByRole("dialog", { name: "Search events" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press(`${mod}+k`);
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.keyboard.press(":");
+  const command = page.getByRole("combobox", { name: "Calendar command" });
+  await command.fill("new 09:30-10:15 Standup");
+  await command.press("Enter");
+  await expect(page.getByLabel("Event title")).toHaveValue("Standup");
+  await page.keyboard.press(`${mod}+Enter`);
+
+  await expect(page.getByText("Standup").first()).toBeVisible();
+});
+
+test("the toolbar keeps the whole date range beside the open Settings panel", async ({ page }) => {
+  await open(page);
+  const heading = page.getByRole("button", { name: /go to date/ });
+  const fits = () =>
+    heading.evaluate(
+      (element) =>
+        element.getBoundingClientRect().width > 100 &&
+        [...element.querySelectorAll("*")].every(
+          (node) => node.scrollWidth <= node.clientWidth + 1,
+        ),
+    );
+
+  expect(await fits()).toBe(true);
+  await page.keyboard.press(`${mod}+,`);
+  await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
+  expect(await fits()).toBe(true);
+});

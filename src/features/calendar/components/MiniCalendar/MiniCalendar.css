@@ -7,6 +7,15 @@
   touch-action: pan-y;
 }
 
+.mini-calendar__selection-indicator {
+  z-index: 0;
+  background: var(--accent);
+}
+
+.mini-calendar__selection-indicator[data-animate="true"] {
+  transition-duration: var(--motion-duration-normal);
+}
+
 .mini-calendar__grid[data-week-numbers="false"] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -67,4 +76,25 @@
   background: var(--accent);
   color: var(--accent-foreground);
   font-weight: var(--ds-font-weight-semibold);
+}
+
+.mini-calendar__activity {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 2px;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.mini-calendar__activity > span {
+  width: 4px;
+  height: 4px;
+  border-radius: var(--ds-radius-round);
+}
+
+.mini-calendar__grid button {
+  transition:
+    background-color var(--motion-duration-normal) var(--motion-easing-standard),
+    color var(--motion-duration-normal) var(--motion-easing-standard);
 }

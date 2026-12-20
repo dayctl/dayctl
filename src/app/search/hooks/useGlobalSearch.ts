@@ -2,15 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CommandId, CommandRegistry } from "../../commands/command.types";
 import type { CalendarEvent } from "../../../features/events/event.types";
-import type { SearchResult } from "../components/SearchDialog/searchDialog.types";
+import type { SearchMode, SearchResult } from "../components/SearchDialog/searchDialog.types";
 import type { SearchCalendar } from "../searchResultAdapters";
 
 import { buildSearchResults } from "../searchResultAdapters";
 import { SEARCHABLE_COMMANDS } from "../searchableCommands";
 
+const RECENT_LIMIT = 4;
+
 interface GlobalSearchOptions {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  mode: SearchMode | null;
+  onModeChange: (mode: SearchMode | null) => void;
   events: readonly CalendarEvent[];
   calendars: readonly SearchCalendar[];
   commands: CommandRegistry;
@@ -22,8 +24,8 @@ interface GlobalSearchOptions {
 }
 
 export function useGlobalSearch({
-  open,
-  onOpenChange,
+  mode,
+  onModeChange,
   events,
   calendars,
   commands,
@@ -35,18 +37,23 @@ export function useGlobalSearch({
 }: GlobalSearchOptions) {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [recent, setRecent] = useState<readonly CommandId[]>([]);
+  const [shownMode, setShownMode] = useState<SearchMode>(mode ?? "search");
+  const open = mode !== null;
   const selected = useRef(false);
-  const wasOpen = useRef(open);
+  const previousMode = useRef(mode);
+
+  if (mode && mode !== shownMode) setShownMode(mode);
 
   useEffect(() => {
-    if (open && !wasOpen.current) {
+    if (mode && mode !== previousMode.current) {
       selected.current = false;
       setQuery("");
       setNotice(null);
     }
 
-    wasOpen.current = open;
-  }, [open]);
+    previousMode.current = mode;
+  }, [mode]);
 
   const results = useMemo(
     () =>
@@ -56,15 +63,28 @@ export function useGlobalSearch({
             calendars,
             commands,
             query,
+            mode: shownMode,
+            recent,
             formatEventDate,
             shortcuts,
           })
         : [],
-    [open, blocked, events, calendars, commands, query, formatEventDate, shortcuts],
+    [
+      open,
+      blocked,
+      events,
+      calendars,
+      commands,
+      query,
+      shownMode,
+      recent,
+      formatEventDate,
+      shortcuts,
+    ],
   );
 
   function close() {
-    onOpenChange(false);
+    onModeChange(null);
     setQuery("");
     setNotice(null);
   }
@@ -79,7 +99,7 @@ export function useGlobalSearch({
       setQuery("");
       setNotice(null);
       selected.current = false;
-      onOpenChange(true);
+      onModeChange(shownMode);
     }
   }
 
@@ -120,9 +140,11 @@ export function useGlobalSearch({
     }
 
     selected.current = true;
+    setRecent((ids) => [result.id, ...ids.filter((id) => id !== result.id)].slice(0, RECENT_LIMIT));
     close();
     onExecuteCommand(result.id);
     return [
+      "search.open",
       "event.create",
       "event.edit",
       "help.open",
@@ -133,6 +155,7 @@ export function useGlobalSearch({
 
   return {
     open: open && !blocked,
+    mode: shownMode,
     query,
     results,
     notice,
