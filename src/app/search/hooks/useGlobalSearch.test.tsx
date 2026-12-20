@@ -31,15 +31,15 @@ interface Props {
   commands: CommandRegistry;
 }
 
-function renderSearch(props: Props) {
-  const onOpenChange = vi.fn();
+function renderSearch(props: Props, mode: "search" | "palette" = "search") {
+  const onModeChange = vi.fn();
   const onSelectEvent = vi.fn();
   const onExecuteCommand = vi.fn();
   const hook = renderHook(
     (current: Props) =>
       useGlobalSearch({
-        open: true,
-        onOpenChange,
+        mode,
+        onModeChange,
         events: current.events,
         calendars: current.calendars,
         commands: current.commands,
@@ -51,7 +51,7 @@ function renderSearch(props: Props) {
     { initialProps: props },
   );
 
-  return { ...hook, onOpenChange, onSelectEvent, onExecuteCommand };
+  return { ...hook, onModeChange, onSelectEvent, onExecuteCommand };
 }
 
 describe("useGlobalSearch", () => {
@@ -67,7 +67,7 @@ describe("useGlobalSearch", () => {
 
     expect(setup.result.current.notice).toBe("This event is no longer available.");
     expect(setup.onSelectEvent).not.toHaveBeenCalled();
-    expect(setup.onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(setup.onModeChange).not.toHaveBeenCalledWith(null);
   });
 
   it("opens hidden read-only events without changing their calendar state", () => {
@@ -84,16 +84,19 @@ describe("useGlobalSearch", () => {
     });
 
     expect(setup.onSelectEvent).toHaveBeenCalledWith(event);
-    expect(setup.onOpenChange).toHaveBeenCalledWith(false);
+    expect(setup.onModeChange).toHaveBeenCalledWith(null);
   });
 
   it("revalidates command availability before dispatch", () => {
     const enabled = { label: "Settings", execute: vi.fn() };
-    const setup = renderSearch({
-      events: [],
-      calendars: [],
-      commands: { "settings.open": enabled },
-    });
+    const setup = renderSearch(
+      {
+        events: [],
+        calendars: [],
+        commands: { "settings.open": enabled },
+      },
+      "palette",
+    );
     const result = setup.result.current.results[0];
 
     setup.rerender({

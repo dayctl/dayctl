@@ -1,3 +1,4 @@
+import { useCompactLayout } from "../../../../shared/useCompactLayout";
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { DatePicker } from "../../../../design-system/components";
@@ -8,6 +9,11 @@ import { getVisibleDays } from "../../utils/calendarPeriod";
 import { getIsoWeek } from "../../../../shared/isoWeek";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import type { CalendarVisibleRange } from "../../utils/calendarViewport";
+import type { CalendarEvent } from "../../../events/event.types";
+import { addDays } from "../../../../shared/calendarDate";
+import { formatScheduledTime, getScheduledMinutes } from "../../utils/scheduledTime";
+
+const shortRangeFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
 
 interface CalendarToolbarHeadingProps {
   selectedDate: Date;
@@ -15,6 +21,7 @@ interface CalendarToolbarHeadingProps {
   visibleRange: CalendarVisibleRange | null;
   view: CalendarView;
   onSelectDate: (date: Date) => void;
+  events: readonly CalendarEvent[];
 }
 
 const rangeFormatter = new Intl.DateTimeFormat("en", {
@@ -29,9 +36,10 @@ export function CalendarToolbarHeading({
   visibleRange,
   view,
   onSelectDate,
+  events,
 }: CalendarToolbarHeadingProps) {
   const weekStart = useWeekStart();
-  const { showWeekNumbers } = usePreferences().preferences;
+  const { showWeekNumbers, showScheduledTime } = usePreferences().preferences;
   const dateFormat = useDateFormat();
   const label =
     view === "month" && visibleRange
@@ -42,6 +50,14 @@ export function CalendarToolbarHeading({
             new Date(`${visibleRange.endDate}T00:00`),
           )
         : getCalendarPeriodLabel(periodDate, view, weekStart);
+  const compact = useCompactLayout();
+  const displayValue =
+    compact && view !== "month" && visibleRange
+      ? shortRangeFormatter.formatRange(
+          new Date(`${visibleRange.startDate}T00:00`),
+          new Date(`${visibleRange.endDate}T00:00`),
+        )
+      : label;
   const weeks =
     view === "month"
       ? []
@@ -57,6 +73,17 @@ export function CalendarToolbarHeading({
         : `W${String(firstWeek.week).padStart(2, "0")}–${String(lastWeek.week).padStart(2, "0")}`
       : "";
 
+  const scheduled =
+    showScheduledTime && view !== "month" && visibleRange
+      ? formatScheduledTime(
+          getScheduledMinutes(
+            events,
+            calendarDateToLocalDate(visibleRange.startDate).getTime(),
+            addDays(calendarDateToLocalDate(visibleRange.endDate), 1).getTime(),
+          ),
+        )
+      : null;
+
   return (
     <h1
       className="m-0 flex min-w-0 items-center gap-2 text-primary short:flex-1"
@@ -68,12 +95,19 @@ export function CalendarToolbarHeading({
         showWeekNumbers={showWeekNumbers}
         dateFormat={dateFormat}
         label={`${label}, go to date`}
-        displayValue={label}
+        displayValue={displayValue}
         value={getDateKey(selectedDate)}
         onChange={(value) => onSelectDate(calendarDateToLocalDate(value))}
       />
       {view !== "month" && showWeekNumbers && (
-        <span className="shrink-0 text-xs tabular-nums text-tertiary">{weekLabel}</span>
+        <span className="shrink-0 text-xs tabular-nums text-tertiary @max-[640px]:hidden">
+          {weekLabel}
+        </span>
+      )}
+      {scheduled && (
+        <span className="shrink-0 text-xs font-normal tabular-nums text-tertiary @max-[760px]:hidden">
+          {scheduled}
+        </span>
       )}
     </h1>
   );

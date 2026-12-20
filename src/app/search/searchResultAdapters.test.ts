@@ -38,11 +38,34 @@ function results(events: readonly CalendarEvent[], calendars: readonly Calendar[
     calendars,
     commands,
     query: "project",
+    mode: "search",
     formatEventDate: () => "03.01.2027, 10:00–11:00",
   });
 }
 
 describe("buildSearchResults", () => {
+  it("keeps events out of the palette and lists recent commands first", () => {
+    const commands: CommandRegistry = {
+      "event.create": { label: "New event", execute: vi.fn() },
+      "settings.open": { label: "Settings", execute: vi.fn() },
+    };
+
+    const found = buildSearchResults({
+      events: [event],
+      calendars: [calendar("work")],
+      commands,
+      query: "",
+      mode: "palette",
+      recent: ["settings.open"],
+      formatEventDate: () => "",
+    });
+
+    expect(found.map((result) => [result.kind === "command" && result.group, result.id])).toEqual([
+      ["Recent", "settings.open"],
+      ["Events", "event.create"],
+    ]);
+  });
+
   it("lists each pending occurrence separately and says it is not synchronized", () => {
     const occurrences = ["20270103T100000", "20270110T100000"].map((originalStart) => ({
       ...event,

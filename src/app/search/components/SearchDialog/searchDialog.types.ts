@@ -12,13 +12,17 @@ export interface CommandSearchResult {
   kind: "command";
   id: CommandId;
   title: string;
+  group: string;
   shortcut?: string;
 }
 
 export type SearchResult = EventSearchResult | CommandSearchResult;
 
+export type SearchMode = "search" | "palette";
+
 export interface SearchDialogProps {
   open: boolean;
+  mode: SearchMode;
   query: string;
   results: readonly SearchResult[];
   loading?: boolean;

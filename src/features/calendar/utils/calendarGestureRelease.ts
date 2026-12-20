@@ -1,7 +1,7 @@
 import type { CalendarGesture } from "./calendarGestureSession";
 import { getGestureVelocity } from "./calendarGestureSession";
 import type { createCalendarPagerController } from "./calendarPagerController";
-import type { createClickSuppressor } from "./calendarClickSuppressor";
+import type { createClickSuppressor } from "../../../shared/interactions/clickSuppressor";
 
 interface ReleaseHandlers {
   onSwipe: (direction: -1 | 1, count?: number) => void;

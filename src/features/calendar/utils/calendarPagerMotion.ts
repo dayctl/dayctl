@@ -6,7 +6,7 @@ const SWIPE = {
   flickDistance: 32,
   settleVelocity: 1.8,
   minimumSettleMs: 160,
-  maximumSettleMs: 260,
+  maximumSettleMs: 220,
 } as const;
 
 export function getSwipeDirection(dx: number, velocity: number, width: number): -1 | 0 | 1 {

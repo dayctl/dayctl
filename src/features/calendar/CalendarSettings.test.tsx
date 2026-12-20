@@ -11,7 +11,7 @@ import { CalendarScreen } from "./CalendarScreen";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12));
+  vi.setSystemTime(new Date(2026, 11, 7, 9));
 });
 
 afterEach(() => {
@@ -95,7 +95,7 @@ describe("sidebar panels", () => {
       calendarScrollSnap: true,
       showWeekNumbers: false,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     expect(document.querySelectorAll(".month-view__week-number")).toHaveLength(0);
   });
 
@@ -120,7 +120,7 @@ describe("sidebar panels", () => {
     expect(screen.getByRole("region", { name: "Other shortcuts" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     expect(screen.getByRole("region", { name: "Mini calendar" })).toBeTruthy();
   });
 
@@ -140,7 +140,7 @@ describe("sidebar panels", () => {
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
     await choose("Date format", "YYYY-MM-DD");
     expect(stored().dateFormat).toBe("YYYY-MM-DD");
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     press("a");
     expect(screen.getByLabelText<HTMLInputElement>("Starts date").value).toBe("2026-12-07");
   });
@@ -285,7 +285,7 @@ describe("preferences workspace", () => {
       if (control) expect(screen.getByLabelText(control)).toBeTruthy();
     }
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
     fireEvent.click(within(nav()).getByRole("button", { name: "Settings" }));
     expect(current()).toBe("About");
     expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).not.toContain("about");
@@ -337,7 +337,7 @@ describe("preferences workspace", () => {
     press(",", { ctrlKey: true });
     expect(shell().dataset.sidebarWorkspace).toBe("true");
     expect(screen.queryByRole("separator", { name: "Resize sidebar" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
 
     expect(shell().dataset.sidebarWorkspace).toBe("false");
     expect(screen.getByRole("region", { name: "Week calendar" })).toBe(calendar);
@@ -402,7 +402,7 @@ describe("interface font", () => {
     press(",", { ctrlKey: true });
     section("Appearance");
 
-    await choose("Font family", "JetBrains Mono");
+    await choose("Interface font", "JetBrains Mono");
 
     expect(document.documentElement.dataset.font).toBe("jetbrains-mono");
     expect(document.documentElement.dataset.theme).toBe("dark");
@@ -418,17 +418,17 @@ describe("preferences in the interface", () => {
   it("applies and persists disabled animations without touching other appearance", async () => {
     store({ appearance: "dark", font: "jetbrains-mono" });
     await setup();
-    expect(document.documentElement.dataset.motion).toBe("on");
+    expect(document.documentElement.dataset.motion).toBe("system");
 
     press(",", { ctrlKey: true });
     section("Appearance");
-    fireEvent.click(screen.getByRole("switch", { name: "Animations" }));
+    await choose("Animations", "Off");
 
     expect(document.documentElement.dataset.motion).toBe("off");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.dataset.font).toBe("jetbrains-mono");
     expect(stored()).toMatchObject({
-      animationsEnabled: false,
+      motion: "off",
       appearance: "dark",
       font: "jetbrains-mono",
     });
@@ -590,7 +590,7 @@ describe("compact layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("main", { hidden: true })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back to calendar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
 
     expect(screen.getByRole("region", { name: "Month calendar" })).toBe(calendar);
   });

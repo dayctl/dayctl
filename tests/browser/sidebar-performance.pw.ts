@@ -378,9 +378,10 @@ async function getDomStats(page: Page) {
   });
 }
 
-async function resizeSidebar(page: Page) {
+async function resizeSidebar(page: Page, label = "Resize sidebar") {
   const handle = page.getByRole("separator", {
-    name: "Resize sidebar",
+    name: label,
+    exact: true,
   });
 
   await expect(handle).toBeVisible();
@@ -431,6 +432,102 @@ async function resizeSidebar(page: Page) {
   await page.mouse.move(start, y);
 }
 
+test("profiles independent Settings and event interactions", async ({ page }) => {
+  test.setTimeout(60_000);
+  await instrument(page);
+  await openOverlapCalendar(page, OVERLAP_WEEK, { view: "week", realTimeProfiling: true });
+  await settle(page);
+
+  const settingsOpen = await measure(page, async () => {
+    await page.getByRole("button", { name: "Settings", exact: true }).first().click();
+  });
+  await page.waitForTimeout(220);
+
+  const settingsNavigation = await measure(page, async () => {
+    const navigation = page.getByRole("navigation", { name: "Settings sections" });
+    for (const section of ["Appearance", "Keyboard", "General", "Appearance"]) {
+      await navigation.getByRole("button", { name: section, exact: true }).click();
+      await nextFrame(page);
+    }
+  });
+
+  const settingsResize = await measure(page, () => resizeSidebar(page, "Resize settings"));
+  const settingsNavigationResize = await measure(page, () =>
+    resizeSidebar(page, "Resize settings navigation"),
+  );
+
+  const settingsClose = await measure(page, async () => {
+    await page.getByRole("button", { name: "Close settings" }).click();
+  });
+  await page.waitForTimeout(220);
+
+  const collapse = await measure(page, async () => {
+    await page.getByRole("button", { name: "Hide sidebar" }).first().click();
+  });
+  await page.waitForTimeout(220);
+  const expand = await measure(page, async () => {
+    await page.getByRole("button", { name: "Show sidebar" }).click();
+  });
+  await page.waitForTimeout(220);
+
+  const event = page.locator('[data-pager-current] [data-gesture="event"][data-event-id="alone"]');
+  const drag = await measure(page, async () => {
+    const bounds = await event.boundingBox();
+    if (!bounds) throw new Error("Event has no bounding box");
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 8, y + 36, { steps: 6 });
+    await page.mouse.up();
+  });
+
+  const resize = await measure(page, async () => {
+    const handle = page.locator(
+      '[data-pager-current] [data-gesture="resize"][data-event-id="alone"][data-edge="end"]',
+    );
+    const bounds = await handle.boundingBox();
+    if (!bounds) throw new Error("Event resize handle has no bounding box");
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 24, { steps: 5 });
+    await page.mouse.up();
+  });
+
+  console.info(
+    "INTERACTION_PROFILE",
+    JSON.stringify({
+      fixtureEvents: OVERLAP_WEEK.length,
+      viewport: page.viewportSize(),
+      settingsOpen,
+      settingsNavigation,
+      settingsResize,
+      settingsNavigationResize,
+      settingsClose,
+      collapse,
+      expand,
+      drag,
+      resize,
+    }),
+  );
+
+  for (const result of [
+    settingsOpen,
+    settingsNavigation,
+    settingsResize,
+    settingsNavigationResize,
+    settingsClose,
+    collapse,
+    expand,
+    drag,
+    resize,
+  ]) {
+    expect(result.frames).toBeGreaterThan(0);
+  }
+});
+
 async function navigateMiniCalendar(page: Page) {
   const next = page.getByRole("button", {
     name: "Next month",
@@ -457,7 +554,7 @@ async function switchPanelsAndCollapse(page: Page) {
 
     await nextFrame(page);
 
-    await page.getByRole("button", { name: "Back to calendar" }).click();
+    await page.getByRole("button", { name: "Close settings" }).click();
 
     await nextFrame(page);
 

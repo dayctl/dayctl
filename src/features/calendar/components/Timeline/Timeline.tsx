@@ -6,7 +6,8 @@ import { TimelineEvent } from "./TimelineEvent";
 import { Button } from "../../../../design-system/components";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 
-import { groupTimelineEvents } from "./timelineEvents";
+import { getTimelineState, groupTimelineEvents } from "./timelineEvents";
+import { useCurrentTime } from "../../hooks/useCurrentTime";
 import { formatTimelineDay } from "./timelineFormat";
 
 import { TimelineWindow } from "./TimelineWindow";
@@ -50,6 +51,7 @@ export const Timeline = memo(function Timeline({
   const items = useMemo(() => buildTimelineItems(groups), [groups]);
   const windowed = items.length > TIMELINE_WINDOW_THRESHOLD;
   const dateFormat = useDateFormat();
+  const now = useCurrentTime();
 
   return (
     <section
@@ -64,6 +66,7 @@ export const Timeline = memo(function Timeline({
         <TimelineWindow
           items={items}
           selectedEventId={selectedEventId}
+          now={now}
           onSelectEvent={onSelectEvent}
         />
       ) : (
@@ -81,6 +84,7 @@ export const Timeline = memo(function Timeline({
                       event={event}
                       occurrenceDate={occurrenceDate}
                       selected={event.id === selectedEventId}
+                      state={getTimelineState(event, now)}
                       onSelect={onSelectEvent}
                     />
                   </li>

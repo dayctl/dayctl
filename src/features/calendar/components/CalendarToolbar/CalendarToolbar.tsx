@@ -1,8 +1,10 @@
-import { ListTodo, PanelLeftClose, PanelLeftOpen, Search, Settings } from "lucide-react";
+import { ListTodo, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from "lucide-react";
 
 import { useKeymap } from "../../../../app/keyboard/useKeymap";
 import { IconButton } from "../../../../design-system/components";
+import { useCompactLayout } from "../../../../shared/useCompactLayout";
 import type { CalendarView } from "../../calendar.types";
+import type { CalendarEvent } from "../../../events/event.types";
 import { CalendarToolbarHeading } from "./CalendarToolbarHeading";
 import { CalendarToolbarNavigation } from "./CalendarToolbarNavigation";
 import { CalendarToolbarViewSelect } from "./CalendarToolbarViewSelect";
@@ -22,11 +24,13 @@ interface CalendarToolbarProps {
   onToggleSchedule: () => void;
   onOpenSettings: () => void;
   onOpenSearch: () => void;
-  searchShortcut: string;
   searchDisabled: boolean;
   sidebarCollapsed: boolean;
   sidebarToggleDisabled: boolean;
   onToggleSidebar: () => void;
+  onCreateEvent: () => void;
+  createDisabled: boolean;
+  events: readonly CalendarEvent[];
 }
 
 export function CalendarToolbar({
@@ -43,16 +47,22 @@ export function CalendarToolbar({
   onToggleSchedule,
   onOpenSettings,
   onOpenSearch,
-  searchShortcut,
   searchDisabled,
   sidebarCollapsed,
   sidebarToggleDisabled,
   onToggleSidebar,
+  onCreateEvent,
+  createDisabled,
+  events,
 }: CalendarToolbarProps) {
-  const sidebarHint = useKeymap().hint("sidebar.toggle");
+  const compact = useCompactLayout();
+  const { hint } = useKeymap();
+  const sidebarHint = hint("sidebar.toggle");
+  const createHint = hint("event.create");
+  const searchHint = hint("search.open");
 
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 compact:gap-y-1 short:flex min-[769px]:flex">
+    <div className="@container grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 compact:gap-y-1 short:flex min-[769px]:flex">
       <div className="calendar-toolbar__leading flex min-w-0 items-center gap-2 min-[769px]:flex-1">
         <div className="calendar-toolbar__sidebar-toggle shrink-0 compact:hidden">
           <IconButton
@@ -73,6 +83,7 @@ export function CalendarToolbar({
           visibleRange={visibleRange}
           view={view}
           onSelectDate={onSelectDate}
+          events={events}
         />
       </div>
 
@@ -82,8 +93,8 @@ export function CalendarToolbar({
         <IconButton
           icon={Search}
           size="touch"
-          aria-label="Search events and commands"
-          title="Search events and commands"
+          aria-label="Search events"
+          title="Search events"
           disabled={searchDisabled}
           onClick={onOpenSearch}
         />
@@ -100,18 +111,30 @@ export function CalendarToolbar({
       </div>
 
       <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 compact:col-span-2 compact:justify-between compact:gap-1">
-        <IconButton
-          icon={Search}
-          size="compact"
-          aria-label="Search events and commands"
-          title={`Search events and commands (${searchShortcut})`}
-          disabled={searchDisabled}
-          onClick={onOpenSearch}
-          className="compact:hidden"
-        />
+        {!compact && (
+          <IconButton
+            icon={Search}
+            size="compact"
+            aria-label="Search events"
+            title={searchHint ? `Search events (${searchHint})` : "Search events"}
+            disabled={searchDisabled}
+            onClick={onOpenSearch}
+          />
+        )}
         <CalendarToolbarNavigation onPrevious={onPrevious} onNext={onNext} onToday={onToday} />
 
         <CalendarToolbarViewSelect view={view} onViewChange={onViewChange} />
+
+        {!compact && (
+          <IconButton
+            icon={Plus}
+            size="compact"
+            aria-label="New event"
+            title={createHint ? `New event (${createHint})` : "New event"}
+            disabled={createDisabled}
+            onClick={onCreateEvent}
+          />
+        )}
       </div>
     </div>
   );

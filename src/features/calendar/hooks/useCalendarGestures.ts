@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-
-import { createClickSuppressor } from "../utils/calendarClickSuppressor";
+import { attachPointerListeners } from "../../../shared/interactions/pointerListeners";
+import { createClickSuppressor } from "../../../shared/interactions/clickSuppressor";
 import type { CalendarDragPhase, CalendarGestureHandlers } from "../utils/calendarGesture.types";
 import { LONG_PRESS_MS } from "../utils/calendarGestureConfig";
 import { createEdgePager } from "../utils/calendarEdgePaging";
 import { createCalendarPagerController } from "../utils/calendarPagerController";
-import { attachGestureListeners } from "../utils/calendarGestureListeners";
 import { createCalendarGesturePointerHandlers } from "../utils/calendarGesturePointerHandlers";
 import { settleGesture } from "../utils/calendarGestureRelease";
 import { attachCalendarWheelPaging } from "../utils/calendarWheelPaging";
@@ -204,7 +203,7 @@ export function useCalendarGestures(
 
     root.addEventListener("calendar:pinch-end", () => clicks.suppress(), { signal });
 
-    const detach = attachGestureListeners(root, {
+    const detach = attachPointerListeners(root, {
       down: (event) => {
         if (!pinching()) pointer.down(event);
       },
@@ -215,7 +214,11 @@ export function useCalendarGestures(
       cancel: handleCancel,
       interrupt,
       escape: cancel,
-      current: () => gesture,
+      ownsEscape: () => gesture !== null && gesture.phase !== "pending",
+      ownsScroll: () =>
+        gesture !== null &&
+        (gesture.phase !== "pending" || Boolean(gesture.manipulation?.kind.startsWith("resize"))),
+      ownsContextMenu: () => gesture !== null && gesture.pointerType !== "mouse",
     });
 
     return () => {

@@ -55,7 +55,7 @@ it("runs different commands independently and skips handled or composing events"
   expect(run).toHaveBeenCalledTimes(2);
 });
 
-it("dispatches search from the platform shortcut and ignores repeats", () => {
+it("dispatches the palette from the platform shortcut and ignores repeats", () => {
   const run = vi.fn();
   render(<Probe run={run} />);
   const apple = isApplePlatform();
@@ -64,7 +64,7 @@ it("dispatches search from the platform shortcut and ignores repeats", () => {
   fireEvent.keyDown(window, { key: "k", metaKey: apple, ctrlKey: !apple, repeat: true });
 
   expect(run).toHaveBeenCalledTimes(1);
-  expect(run).toHaveBeenCalledWith("search.open");
+  expect(run).toHaveBeenCalledWith("palette.open");
 });
 
 it("registers one menu subscription and removes it on unmount", () => {

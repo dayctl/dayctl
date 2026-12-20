@@ -13,14 +13,26 @@ const PREFERENCE_COMMANDS: Partial<Record<CommandId, [string, Partial<Preference
   "keyboard.vim": ["Use Vim keyboard profile", { vimEnabled: true }],
 };
 
+const TOGGLE_COMMANDS: Partial<Record<CommandId, [string, "showStatusBar" | "showCursor"]>> = {
+  "view.toggleStatusBar": ["Toggle status bar", "showStatusBar"],
+  "view.toggleCursor": ["Toggle keyboard cursor", "showCursor"],
+};
+
 const SETTINGS_JUMPS: Partial<Record<CommandId, [string, string]>> = {
   "keyboard.customize": ["Customize keyboard shortcuts", '[data-keymap-nav][tabindex="0"]'],
 };
 
-export function useCalendarApplicationCommands(run: (id: CommandId) => void) {
+export function useCalendarApplicationCommands(
+  run: (id: CommandId) => void,
+  dismiss: (id: CommandId) => boolean,
+) {
   const updates = useUpdates();
   const installationLocked = useApplicationOperationLock();
-  const { update } = usePreferences();
+  const { preferences, update } = usePreferences();
+
+  function toggle(key: "showStatusBar" | "showCursor") {
+    update({ [key]: !preferences[key] });
+  }
 
   const commands: CommandRegistry = {
     ...Object.fromEntries(
@@ -33,6 +45,12 @@ export function useCalendarApplicationCommands(run: (id: CommandId) => void) {
       Object.entries(PREFERENCE_COMMANDS).map(([id, [label, patch]]) => [
         id,
         { label, execute: () => update(patch) },
+      ]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(TOGGLE_COMMANDS).map(([id, [label, key]]) => [
+        id,
+        { label, execute: () => toggle(key) },
       ]),
     ),
     "updates.check": {
@@ -52,6 +70,8 @@ export function useCalendarApplicationCommands(run: (id: CommandId) => void) {
       setTimeout(() => document.querySelector<HTMLElement>(jump[1])?.focus(), 50);
     } else if (preference) {
       update(preference[1]);
+    } else if (TOGGLE_COMMANDS[id]) {
+      toggle(TOGGLE_COMMANDS[id][1]);
     } else if (id === "updates.check") {
       void updates.check();
     } else if (id === "application.quit") {
@@ -59,7 +79,7 @@ export function useCalendarApplicationCommands(run: (id: CommandId) => void) {
     } else {
       run(id);
     }
-  });
+  }, dismiss);
 
   return { commands, dispatch };
 }

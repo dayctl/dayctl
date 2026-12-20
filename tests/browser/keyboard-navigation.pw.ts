@@ -41,7 +41,7 @@ test("Standard profile: navigate, create, save and persist without the mouse", a
   await expect(page.getByText("Keyboard review").first()).toBeVisible();
 
   await page.keyboard.press(`${mod}+k`);
-  await page.getByRole("combobox", { name: "Search events and commands" }).fill("dark");
+  await page.getByRole("combobox", { name: "Command palette" }).fill("dark");
   await expect(page.getByRole("option", { name: "Use dark appearance" })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

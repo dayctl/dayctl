@@ -7,6 +7,9 @@ import type { KeyboardMode } from "../../../app/keyboard/keyboardEngine";
 import type { CommandLineAction } from "../utils/calendarCommandLine";
 import type { useCalendarNavigation } from "./useCalendarNavigation";
 import type { useCalendarEventHints } from "./useCalendarEventHints";
+import { usePreferences } from "../../../app/preferences/PreferencesProvider";
+import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
+import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 
 interface CalendarCommandDispatchOptions {
   commands: CommandRegistry;
@@ -19,6 +22,7 @@ interface CalendarCommandDispatchOptions {
   eventHints: ReturnType<typeof useCalendarEventHints>;
   setCommandLineOpen: Dispatch<SetStateAction<boolean>>;
   navigation: ReturnType<typeof useCalendarNavigation>;
+  overlay: EventOverlayController;
 }
 
 export function useCalendarCommandDispatch({
@@ -32,8 +36,15 @@ export function useCalendarCommandDispatch({
   eventHints,
   setCommandLineOpen,
   navigation,
+  overlay,
 }: CalendarCommandDispatchOptions) {
   const keymap = useKeymap();
+  const { update } = usePreferences();
+  const accounts = useOptionalCalendarAccounts();
+
+  async function synchronize() {
+    for (const account of accounts?.accounts ?? []) await accounts?.synchronize(account.id);
+  }
   const { pending } = useKeyboard({
     commands,
     bindings: keymap.calendar,
@@ -60,10 +71,19 @@ export function useCalendarCommandDispatch({
     eventHints.cancel();
     setCommandLineOpen(false);
 
-    if (action.type === "goto") {
-      navigation.selectVisibleDate(action.date);
-    } else {
-      run(action.id);
+    switch (action.type) {
+      case "goto":
+        return navigation.selectVisibleDate(action.date);
+      case "create":
+        if (installationLocked || isResizing()) return;
+        navigation.selectVisibleDate(action.draft.date);
+        return overlay.create(action.draft);
+      case "theme":
+        return update({ theme: action.theme });
+      case "sync":
+        return void synchronize();
+      case "command":
+        return run(action.id);
     }
   }
 

@@ -1,10 +1,11 @@
-import type { CommandRegistry } from "../commands/command.types";
+import type { CommandId, CommandRegistry } from "../commands/command.types";
 import type { CalendarEvent } from "../../features/events/event.types";
 import type { Calendar } from "../../features/calendars/calendar.types";
 
 import type {
   CommandSearchResult,
   EventSearchResult,
+  SearchMode,
 } from "./components/SearchDialog/searchDialog.types";
 
 import { searchCommands } from "./searchCommands";
@@ -17,11 +18,15 @@ export type SearchCalendar = Pick<
   "id" | "name" | "color" | "visible" | "accessLevel" | "source" | "accountEmail"
 >;
 
+const COMMAND_LIMIT = 50;
+
 interface SearchResultOptions {
   events: readonly CalendarEvent[];
   calendars: readonly SearchCalendar[];
   commands: CommandRegistry;
   query: string;
+  mode: SearchMode;
+  recent?: readonly CommandId[];
   formatEventDate: (event: CalendarEvent) => string;
   shortcuts?: Readonly<Record<string, string>>;
 }
@@ -31,9 +36,13 @@ export function buildSearchResults({
   calendars,
   commands,
   query,
+  mode,
+  recent = [],
   formatEventDate,
   shortcuts,
 }: SearchResultOptions) {
+  if (mode === "palette") return buildCommandResults(commands, query, recent, shortcuts);
+
   const calendarMap = new Map(calendars.map((calendar) => [calendar.id, calendar]));
   const nameCounts = new Map<string, number>();
   for (const calendar of calendars) {
@@ -46,7 +55,7 @@ export function buildSearchResults({
     return calendar !== undefined && calendar.accessLevel !== "freeBusyReader";
   });
 
-  const eventResults: EventSearchResult[] = searchEvents(availableEvents, query).map(({ item }) => {
+  return searchEvents(availableEvents, query).map(({ item }): EventSearchResult => {
     const calendar = calendarMap.get(item.calendarId ?? "local-personal");
 
     return {
@@ -69,13 +78,26 @@ export function buildSearchResults({
       color: calendar?.color,
     };
   });
+}
 
-  const commandResults: CommandSearchResult[] = searchCommands(commands, query).map(({ item }) => ({
-    kind: "command",
-    id: item.id,
-    title: item.label,
-    shortcut: shortcuts?.[item.id],
-  }));
+function buildCommandResults(
+  commands: CommandRegistry,
+  query: string,
+  recent: readonly CommandId[],
+  shortcuts?: Readonly<Record<string, string>>,
+): CommandSearchResult[] {
+  const results = searchCommands(commands, query, COMMAND_LIMIT).map(
+    ({ item }): CommandSearchResult => ({
+      kind: "command",
+      id: item.id,
+      title: item.label,
+      group: !query.trim() && recent.includes(item.id) ? "Recent" : item.group,
+      shortcut: shortcuts?.[item.id],
+    }),
+  );
+  const groups = [...new Set(results.map((result) => result.group))].sort(
+    (left, right) => Number(right === "Recent") - Number(left === "Recent"),
+  );
 
-  return [...eventResults, ...commandResults];
+  return groups.flatMap((group) => results.filter((result) => result.group === group));
 }

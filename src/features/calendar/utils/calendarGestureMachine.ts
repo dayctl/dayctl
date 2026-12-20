@@ -1,4 +1,5 @@
 import { CALENDAR_GESTURE as config } from "./calendarGestureConfig";
+import { exceedsDragThreshold } from "../../../shared/interactions/dragThreshold";
 
 export type CalendarGestureDecision = "wait" | "manipulate" | "swipe" | "abandon";
 
@@ -21,7 +22,7 @@ export function decideGesture({
 }: GestureMovement): CalendarGestureDecision {
   const mouse = pointerType === "mouse";
 
-  if (Math.hypot(dx, dy) < (mouse ? config.mouseSlop : config.slop)) {
+  if (!exceedsDragThreshold(dx, dy, pointerType)) {
     return "wait";
   }
 

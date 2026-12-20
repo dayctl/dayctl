@@ -17,7 +17,7 @@ import type { CalendarRepository } from "../calendars/calendarRepository";
 beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 11, 7, 12));
+  vi.setSystemTime(new Date(2026, 11, 7, 9));
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -904,4 +904,23 @@ describe("interaction ownership", () => {
     await flush();
     expect(update).toHaveBeenCalledTimes(2);
   });
+});
+
+it("starts the cursor at the current time and returns it there with Today", () => {
+  vi.setSystemTime(new Date(2026, 11, 7, 14, 37));
+  render(
+    <PreferencesProvider>
+      <CalendarScreen repository={createMemoryEventRepository()} />
+    </PreferencesProvider>,
+  );
+  const label = () => document.querySelector(".time-grid__cursor-label")?.textContent;
+
+  fireEvent.keyDown(window, { key: "w" });
+  expect(label()).toBe("14:30");
+  fireEvent.keyDown(window, { key: "k" });
+  expect(label()).toBe("14:15");
+
+  vi.setSystemTime(new Date(2026, 11, 7, 16, 5));
+  fireEvent.keyDown(window, { key: "t" });
+  expect(label()).toBe("16:00");
 });

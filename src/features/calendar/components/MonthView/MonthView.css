@@ -67,7 +67,7 @@
   .month-view__event {
     gap: 0;
     padding: 1px 2px;
-    font-size: 0.625rem;
+    font-size: var(--font-size-2xs);
   }
 
   .month-view__day:has(.month-view__draft-placeholder) > div > button[aria-label*=" more events"] {
@@ -116,7 +116,7 @@
   --month-cell-padding: 6px;
   --month-day-header-height: 26px;
   --month-day-gap: 4px;
-  --month-draft-height: 20px;
+  --month-draft-height: calc(20px * var(--calendar-font-scale, 1));
 }
 
 .month-view__week {
@@ -142,7 +142,7 @@
   height: var(--month-day-header-height);
   align-items: center;
   color: var(--text-tertiary);
-  font-size: 0.625rem;
+  font-size: var(--font-size-2xs);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   pointer-events: none;
@@ -181,7 +181,7 @@
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(3, var(--month-draft-height));
+  grid-template-rows: repeat(var(--month-lanes, 3), var(--month-draft-height));
   gap: var(--month-day-gap) 0;
   pointer-events: none;
 }
@@ -208,7 +208,7 @@
 }
 
 .month-view__more-row {
-  margin-top: calc(3 * (var(--month-draft-height) + var(--month-day-gap)));
+  margin-top: calc(var(--month-lanes, 3) * (var(--month-draft-height) + var(--month-day-gap)));
 }
 
 .month-view__draft-layer > .month-view__draft {
@@ -236,12 +236,12 @@
     --month-cell-padding: 2px;
     --month-day-header-height: 26px;
     --month-day-gap: 2px;
-    --month-draft-height: 14px;
+    --month-draft-height: calc(14px * var(--calendar-font-scale, 1));
   }
 
   .month-view__draft-layer > .month-view__draft {
     padding-inline: 2px;
-    font-size: 0.625rem;
+    font-size: var(--font-size-2xs);
   }
 }
 
@@ -252,6 +252,6 @@
   place-items: start center;
   padding-top: var(--month-cell-padding);
   color: var(--text-tertiary);
-  font-size: 0.625rem;
+  font-size: var(--font-size-2xs);
   font-variant-numeric: tabular-nums;
 }

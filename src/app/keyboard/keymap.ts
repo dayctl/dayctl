@@ -12,8 +12,11 @@ export type KeymapOverrides = Partial<Record<KeyboardProfile, Record<string, rea
 export const APPLICATION_COMMANDS: ReadonlySet<CommandId> = new Set([
   "settings.open",
   "search.open",
+  "palette.open",
   "calendar.open",
 ]);
+
+const YIELDING_COMMANDS: ReadonlySet<string> = new Set(["search.open", "palette.open"]);
 
 const MAX_SEQUENCE = 4;
 const NAMED_KEYS = new Set([
@@ -153,7 +156,15 @@ export function getSequences(
   overrides: KeymapOverrides,
   id: string,
 ): readonly string[] {
-  return overrides[profile]?.[id] ?? getDefaultSequences(profile, id);
+  const own = overrides[profile]?.[id];
+  const defaults = getDefaultSequences(profile, id);
+
+  if (own) return own;
+  if (!YIELDING_COMMANDS.has(id)) return defaults;
+
+  const taken = new Set(Object.values(overrides[profile] ?? {}).flat());
+
+  return defaults.filter((sequence) => !taken.has(sequence));
 }
 
 export function buildBindings(

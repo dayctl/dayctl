@@ -6,7 +6,8 @@ import type { CalendarKeyBinding } from "./keybindings";
 
 export const SHARED_DEFAULTS: Record<string, readonly string[]> = {
   "settings.open": ["Mod+,"],
-  "search.open": ["Mod+k"],
+  "search.open": ["Mod+Shift+f"],
+  "palette.open": ["Mod+k"],
   "calendar.open": ["Mod+1"],
 };
 
@@ -55,9 +56,12 @@ for (const [command, sequences] of Object.entries(SHARED_DEFAULTS)) {
   VIM_DEFAULTS[command] = [...sequences];
 }
 
+VIM_DEFAULTS["search.open"].push("/");
+
 const SHARED_META: Record<string, [string, string]> = {
   "settings.open": ["Application", "Open settings"],
-  "search.open": ["Application", "Search events and commands"],
+  "search.open": ["Application", "Search events"],
+  "palette.open": ["Application", "Command palette"],
   "calendar.open": ["Application", "Open calendar"],
 };
 

@@ -1,6 +1,11 @@
 import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
 import type { CalendarEvent } from "../../../events/event.types";
-import { compareEvents, eventOccursOnDate, getEventStart } from "../../../events/utils/eventRange";
+import {
+  compareEvents,
+  eventOccursOnDate,
+  getEventEnd,
+  getEventStart,
+} from "../../../events/utils/eventRange";
 
 export function groupTimelineEvents(events: readonly CalendarEvent[], selectedDate: Date) {
   const selectedKey = getDateKey(selectedDate);
@@ -28,4 +33,12 @@ export function groupTimelineEvents(events: readonly CalendarEvent[], selectedDa
       date: calendarDateToLocalDate(key),
       events: events.sort(compareEvents),
     }));
+}
+
+export type TimelineEventState = "past" | "current" | "upcoming";
+
+export function getTimelineState(event: CalendarEvent, now: Date): TimelineEventState {
+  if (getEventEnd(event) <= now) return "past";
+
+  return getEventStart(event) <= now ? "current" : "upcoming";
 }

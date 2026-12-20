@@ -78,8 +78,8 @@ it("finds an event far outside the loaded range through search and opens it", as
   await settle();
   expect(listRange.mock.calls.every(([range]) => range.endDate < "2031-01-01")).toBe(true);
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events and commands" })[0]);
-  fireEvent.change(screen.getByRole("combobox", { name: "Search events and commands" }), {
+  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
+  fireEvent.change(screen.getByRole("combobox", { name: "Search events" }), {
     target: { value: "anniversary" },
   });
   fireEvent.click(await screen.findByRole("option", { name: /Anniversary dinner/ }));

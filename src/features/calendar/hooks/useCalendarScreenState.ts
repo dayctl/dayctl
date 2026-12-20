@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   formatApplicationShortcut,
-  SEARCH_SHORTCUT,
   SETTINGS_SHORTCUT,
 } from "../../../app/keyboard/applicationShortcuts";
 import { isApplePlatform } from "../../../shared/platform";
@@ -30,6 +29,7 @@ import { useCalendarUpdateSafety } from "./useCalendarUpdateSafety";
 import { selectionToDraft } from "../utils/calendarSelection";
 import { useCalendarZoom } from "./useCalendarZoom";
 import { useCalendarViewport } from "./useCalendarViewport";
+import type { SearchMode } from "../../../app/search/components/SearchDialog/searchDialog.types";
 import { useCalendarScreenSearch } from "./useCalendarScreenSearch";
 
 export function useCalendarScreenState(
@@ -40,7 +40,8 @@ export function useCalendarScreenState(
   const { preferences, update } = usePreferences();
   const { vimEnabled } = preferences;
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<SearchMode | null>(null);
+  const searchOpen = searchMode !== null;
   const gestureRef = useRef<HTMLDivElement>(null);
   const navigation = useCalendarSessionNavigation(preferences);
   const { selectedDate, anchorDate, visibleRange, view, selectVisibleDate } = navigation;
@@ -91,7 +92,7 @@ export function useCalendarScreenState(
     timelineEvents,
     writableCalendarIds,
     reschedule,
-    toggleSidebar: sidebar.toggle,
+    toggleSidebar: () => sidebar.toggle(),
     sidebarAvailable: !compact,
     manipulating,
     panelOpen,
@@ -108,7 +109,7 @@ export function useCalendarScreenState(
     keyboard.commandLine.open ||
     keyboard.installationLocked ||
     keyboard.mode !== "normal";
-  if (searchBlocked && searchOpen) setSearchOpen(false);
+  if (searchBlocked && searchOpen) setSearchMode(null);
   const actions = useCalendarEventActions({ navigation, keyboard, overlay, manipulating });
   const navigationEnabled =
     overlay.state.mode === "closed" &&
@@ -147,8 +148,8 @@ export function useCalendarScreenState(
     onTransitionStart: keyboard.eventHints.cancel,
   });
   const search = useCalendarScreenSearch({
-    open: searchOpen,
-    setOpen: setSearchOpen,
+    mode: searchMode,
+    setMode: setSearchMode,
     blocked: searchBlocked,
     isResizing: sidebar.isResizing,
     keyboard,
@@ -158,6 +159,11 @@ export function useCalendarScreenState(
     dateFormat: preferences.dateFormat,
     timeFormat: preferences.timeFormat,
     run: keyboard.run,
+    dismissSettings: () => {
+      const open = sidebar.panel === "settings" && !sidebar.layout.collapsed;
+      if (open) sidebar.closePanel();
+      return open;
+    },
   });
   usePanelFocusRestore(sidebar.panel);
   useEffect(() => update({ lastView: view }), [update, view]);
@@ -189,7 +195,6 @@ export function useCalendarScreenState(
     actions,
     touch,
     settingsShortcut: formatApplicationShortcut(SETTINGS_SHORTCUT, isApplePlatform()),
-    searchShortcut: formatApplicationShortcut(SEARCH_SHORTCUT, isApplePlatform()),
     statusbarActive:
       vimEnabled &&
       (keyboard.context === "eventEditor" ||

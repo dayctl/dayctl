@@ -4,6 +4,7 @@ import type { CSSProperties, FocusEvent, KeyboardEvent, ReactNode } from "react"
 import type { CalendarEvent } from "../../../events/event.types";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { TimelineEvent } from "./TimelineEvent";
+import { getTimelineState } from "./timelineEvents";
 import { formatTimelineDay } from "./timelineFormat";
 import { useTimelineWindow } from "./useTimelineWindow";
 import type { TimelineItem } from "./timelineLayout";
@@ -11,6 +12,7 @@ import type { TimelineItem } from "./timelineLayout";
 interface TimelineWindowProps {
   items: readonly TimelineItem[];
   selectedEventId: string | null;
+  now: Date;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
 }
 
@@ -48,7 +50,12 @@ function getEventKey(target: EventTarget | null) {
     .timelineEvent;
 }
 
-export function TimelineWindow({ items, selectedEventId, onSelectEvent }: TimelineWindowProps) {
+export function TimelineWindow({
+  items,
+  selectedEventId,
+  now,
+  onSelectEvent,
+}: TimelineWindowProps) {
   const dateFormat = useDateFormat();
   const { containerRef, layout, rendered, observe, rememberFocus, focusItem, indices } =
     useTimelineWindow(items, selectedEventId);
@@ -151,6 +158,7 @@ export function TimelineWindow({ items, selectedEventId, onSelectEvent }: Timeli
                       event={row.row.event}
                       occurrenceDate={row.row.occurrenceDate}
                       selected={row.row.event.id === selectedEventId}
+                      state={getTimelineState(row.row.event, now)}
                       onSelect={onSelectEvent}
                     />
                   </TimelineWindowItem>

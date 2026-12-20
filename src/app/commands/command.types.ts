@@ -39,6 +39,7 @@ export type CommandId =
   | "sidebar.toggle"
   | "commandLine.open"
   | "search.open"
+  | "palette.open"
   | "help.open"
   | "settings.open"
   | "updates.check"
@@ -48,6 +49,8 @@ export type CommandId =
   | "keyboard.standard"
   | "keyboard.vim"
   | "keyboard.customize"
+  | "view.toggleStatusBar"
+  | "view.toggleCursor"
   | "application.quit";
 
 export interface Command {

@@ -1,5 +1,5 @@
-import { memo, useMemo } from "react";
-import type { KeyboardEvent } from "react";
+import { memo, useMemo, useRef } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
 import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
@@ -10,6 +10,7 @@ import { MonthViewDay } from "./MonthViewDay";
 import { MonthViewDraft } from "./MonthViewDraft";
 import { getMonthWeekLayout } from "../../utils/monthWeekLayout";
 import { useCalendarPeriodEvents } from "../../hooks/useCalendarPeriodEvents";
+import { useMonthLaneCapacity } from "../../hooks/useMonthLaneCapacity";
 import { MonthViewWeekEvents } from "./MonthViewWeekEvents";
 import { getIsoWeek } from "../../../../shared/isoWeek";
 import { addDays } from "../../../../shared/calendarDate";
@@ -41,6 +42,8 @@ function MonthViewPageContent({
   const { showWeekNumbers } = usePreferences().preferences;
   const active = useCalendarDraft(dayProps.selection);
   const draft = active?.kind === "all-day" ? active : null;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const lanes = useMonthLaneCapacity(gridRef, periodKey);
 
   const weeks = useMemo(() => {
     const indexedDays = days.map((date) => ({
@@ -53,8 +56,8 @@ function MonthViewPageContent({
     );
   }, [days, eventIndex]);
   const layouts = useMemo(
-    () => weeks.map((week) => getMonthWeekLayout(week, draft)),
-    [weeks, draft],
+    () => weeks.map((week) => getMonthWeekLayout(week, draft, lanes)),
+    [weeks, draft, lanes],
   );
   const weekDays = useMemo(() => weeks.map((week) => week.map((day) => day.date)), [weeks]);
   const dayStyles = useMemo(
@@ -64,6 +67,8 @@ function MonthViewPageContent({
 
   return (
     <div
+      ref={gridRef}
+      style={{ "--month-lanes": lanes } as CSSProperties}
       className="month-view__grid grid min-h-0 min-w-0 flex-1 overflow-y-auto"
       data-weeks={weeks.length}
       role="group"

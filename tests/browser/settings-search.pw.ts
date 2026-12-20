@@ -35,10 +35,12 @@ test("Settings search navigates controls and remains usable at narrow widths", a
 
   const search = page.getByRole("searchbox", { name: "Search settings" });
   await search.fill("jetbrains mono");
-  await expect(page.getByRole("button", { name: /Font family.*Appearance/ })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: "General" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /Interface font(?! size).*Appearance/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
   await page.screenshot({ path: join(screenshotDirectory, "settings-results.png") });
-  await page.getByRole("button", { name: /Font family.*Appearance/ }).click();
+  await page.getByRole("button", { name: /Interface font(?! size).*Appearance/ }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Appearance" })).toBeVisible();
   await expect(page.locator("#settings-appearance-font-family")).toHaveClass(
     /settings-search-target/,
@@ -56,12 +58,12 @@ test("Settings search navigates controls and remains usable at narrow widths", a
   await page.getByRole("combobox", { name: "Color mode" }).click();
   await page.getByRole("option", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("combobox", { name: "Font family" }).click();
+  await page.getByRole("combobox", { name: "Interface font", exact: true }).click();
   await page.getByRole("option", { name: "JetBrains Mono" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-font", "jetbrains-mono");
   await page.screenshot({ path: join(screenshotDirectory, "settings-dark-mono.png") });
 
-  await page.getByRole("combobox", { name: "Font family" }).click();
+  await page.getByRole("combobox", { name: "Interface font", exact: true }).click();
   await page.getByRole("option", { name: "System Default" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-font", "system");
 
