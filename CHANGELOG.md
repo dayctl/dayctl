@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.6
+
 - **Added:** `:new`, `:theme`, `:sync` and argument completion in the command line.
 - **Added:** Settings to hide the status bar, keyboard cursor and scheduled time.
 - **Added:** Shortcut search and a conflicting-shortcuts filter in Keyboard settings.
