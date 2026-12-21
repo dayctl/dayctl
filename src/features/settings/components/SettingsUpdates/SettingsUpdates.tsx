@@ -72,6 +72,17 @@ export function SettingsUpdates() {
         </button>
       )}
 
+      {state.status === "installed" && state.activationPending && (
+        <button
+          type="button"
+          className="settings-action"
+          onClick={() => void updates.retryActivation()}
+        >
+          <span>Retry update activation</span>
+          <RefreshCw className="size-icon-sm shrink-0 text-secondary" aria-hidden="true" />
+        </button>
+      )}
+
       {state.status !== "idle" && (
         <p
           role="status"

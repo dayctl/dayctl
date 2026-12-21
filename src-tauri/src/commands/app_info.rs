@@ -1,4 +1,8 @@
 use serde::Serialize;
+use std::sync::Arc;
+use tauri::State;
+
+use crate::sync::SyncScheduler;
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,15 +39,22 @@ pub fn get_app_info() -> Result<AppInfo, IpcError> {
 }
 
 #[tauri::command]
-pub fn restart_application(app: tauri::AppHandle) -> Result<(), IpcError> {
+pub fn restart_application(
+    app: tauri::AppHandle,
+    scheduler: State<'_, Arc<SyncScheduler>>,
+) -> Result<(), IpcError> {
     #[cfg(target_os = "macos")]
     {
+        scheduler.reserve_shutdown(true)?;
         app.request_restart();
+
         Ok(())
     }
+
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = app;
+        let _ = (app, scheduler);
+
         Err(IpcError {
             code: "UNSUPPORTED_PLATFORM".to_owned(),
             message: "Application restart is supported on macOS only".to_owned(),
@@ -53,19 +64,14 @@ pub fn restart_application(app: tauri::AppHandle) -> Result<(), IpcError> {
 }
 
 #[tauri::command]
-pub fn acknowledge_native_quit(
-    pending: tauri::State<'_, std::sync::Arc<std::sync::atomic::AtomicBool>>,
-) {
-    pending.store(false, std::sync::atomic::Ordering::SeqCst);
-}
-
-#[tauri::command]
 pub fn quit_application(
     app: tauri::AppHandle,
-    pending: tauri::State<'_, std::sync::Arc<std::sync::atomic::AtomicBool>>,
-) {
-    pending.store(false, std::sync::atomic::Ordering::SeqCst);
+    scheduler: State<'_, Arc<SyncScheduler>>,
+    after_update: Option<bool>,
+) -> Result<(), IpcError> {
+    scheduler.reserve_shutdown(after_update.unwrap_or(false))?;
     app.exit(0);
+    Ok(())
 }
 
 #[cfg(test)]

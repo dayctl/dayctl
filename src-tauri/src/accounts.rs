@@ -1,4 +1,6 @@
 pub mod commands;
+pub(crate) mod disconnect;
+pub(crate) mod disconnect_diagnostics;
 pub(crate) mod repository;
 
 #[cfg(target_os = "macos")]

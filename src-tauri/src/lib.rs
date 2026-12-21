@@ -75,7 +75,6 @@ pub fn run() {
             #[cfg(desktop)]
             window_state::set_window_restore,
             commands::app_info::restart_application,
-            commands::app_info::acknowledge_native_quit,
             commands::app_info::quit_application,
             commands::repository::open_repository,
             events::commands::list_events,
@@ -92,13 +91,14 @@ pub fn run() {
             calendars::commands::delete_local_calendar,
             calendars::commands::update_local_calendar,
             calendars::commands::update_calendar_presentation,
-            accounts::commands::list_accounts,
-            accounts::commands::google_setup_status,
-            accounts::commands::connect_google,
-            accounts::commands::connect_caldav,
-            accounts::commands::reconnect_google,
-            accounts::commands::cancel_google_authorization,
-            accounts::commands::disconnect_account,
+            accounts::commands::common::list_accounts,
+            accounts::commands::google::google_setup_status,
+            accounts::commands::google::connect_google,
+            accounts::commands::caldav::connect_caldav,
+            accounts::commands::reconnect::reconnect_google,
+            accounts::commands::google::cancel_google_authorization,
+            accounts::commands::disconnect::disconnect_account,
+            accounts::commands::disconnect::cancel_disconnect_account,
             sync::commands::synchronize_account,
             sync::commands::list_calendar_providers,
             sync::commands::get_account_sync_status,
@@ -120,6 +120,14 @@ pub fn run() {
                 scheduler.shutdown();
             }
         }
+        #[cfg(desktop)]
+        if let tauri::RunEvent::ExitRequested { code, api, .. } = &event
+            && code.is_none()
+            && let Some(scheduler) = app_handle.try_state::<Arc<sync::SyncScheduler>>()
+            && scheduler.reserve_shutdown(false).is_err()
+        {
+            api.prevent_exit();
+        }
     });
 }
 
@@ -136,7 +144,7 @@ fn start_services(app: &tauri::App, directory: &std::path::Path) {
     app.manage(database);
     app.manage(scheduler);
     app.manage(Arc::new(accounts::AuthState::default()));
-    app.manage(Arc::new(std::sync::atomic::AtomicBool::new(false)));
+    app.manage(Arc::new(accounts::disconnect::DisconnectRegistry::default()));
 }
 
 #[cfg(desktop)]

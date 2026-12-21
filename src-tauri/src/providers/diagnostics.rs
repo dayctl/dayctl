@@ -18,6 +18,7 @@ pub enum SyncReason {
     MissingSyncCursor,
     CursorExpired,
     CredentialRejected,
+    CredentialRemovalFailed,
     PermissionDenied,
     RateLimited,
     NotFound,
@@ -51,6 +52,7 @@ impl SyncReason {
             Self::MissingSyncCursor => "missing_sync_cursor",
             Self::CursorExpired => "cursor_expired",
             Self::CredentialRejected => "credential_rejected",
+            Self::CredentialRemovalFailed => "credential_removal_failed",
             Self::PermissionDenied => "permission_denied",
             Self::RateLimited => "rate_limited",
             Self::NotFound => "not_found",
@@ -69,6 +71,7 @@ impl SyncReason {
 
     const fn stage(self) -> &'static str {
         match self {
+            Self::CredentialRemovalFailed => "remove_local_credential",
             Self::ResponseTooLarge | Self::InvalidJson | Self::InvalidXml => "decode_response",
             Self::MissingEventId | Self::MissingStart | Self::MissingEnd => "normalize_event",
             Self::InvalidTimestamp | Self::InvalidDateRange | Self::ProviderContentLimit => {

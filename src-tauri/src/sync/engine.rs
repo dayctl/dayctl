@@ -10,6 +10,7 @@ use crate::providers::{
 
 mod accounts;
 mod conflict_actions;
+mod disconnect;
 mod errors;
 mod model;
 mod occurrences;

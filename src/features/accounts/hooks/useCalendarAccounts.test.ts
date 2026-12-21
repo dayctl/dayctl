@@ -39,7 +39,12 @@ function makeRepository() {
   const subscribe = vi
     .fn<(onChange: () => void) => Promise<() => void>>()
     .mockResolvedValue(() => undefined);
-  const disconnect = vi.fn<(id: string) => Promise<boolean>>().mockResolvedValue(true);
+  const disconnect = vi
+    .fn<(id: string, operationId: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
+  const cancelDisconnect = vi
+    .fn<(operationId: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
   const synchronize = vi
     .fn<(id: string) => Promise<CalendarSyncReport>>()
     .mockResolvedValue(makeReport("successful"));
@@ -52,10 +57,12 @@ function makeRepository() {
     reconnect: vi.fn().mockResolvedValue(account),
     cancelGoogle: vi.fn().mockResolvedValue(undefined),
     disconnect,
+    cancelDisconnect,
+    subscribeDisconnect: vi.fn().mockResolvedValue(() => undefined),
     synchronize,
     subscribe,
   };
-  return { repository, list, subscribe, disconnect, synchronize };
+  return { repository, list, subscribe, disconnect, cancelDisconnect, synchronize };
 }
 
 it("registers the status subscription before loading accounts and refreshes on changes", async () => {
@@ -104,6 +111,23 @@ it("keeps operation errors separate from successful account refreshes", async ()
   await act(async () => result.current.refresh());
   expect(result.current.operationError).toContain("Pending changes");
   expect(result.current.accounts).toEqual([account]);
+});
+
+it("cancels disconnect through native state while waiting for completion", async () => {
+  const { repository, disconnect, cancelDisconnect } = makeRepository();
+  disconnect.mockReturnValue(new Promise<boolean>(() => undefined));
+  const { result } = renderHook(() => useCalendarAccounts(repository));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  act(() => void result.current.disconnect(account.id));
+  const operation = result.current.operation;
+  expect(operation?.kind).toBe("disconnect");
+  if (operation?.kind !== "disconnect") throw new Error("Disconnect did not start.");
+
+  await act(async () => {
+    expect(await result.current.cancelDisconnect()).toBe(true);
+  });
+  expect(cancelDisconnect).toHaveBeenCalledWith(operation.operationId);
 });
 
 it("refreshes the last successful synchronization timestamp", async () => {

@@ -19,6 +19,7 @@ interface SettingsAccountsItemProps {
   onSync: (accountId: string) => void;
   onReconnect: (accountId: string) => void;
   onDisconnect: (account: CalendarAccount) => void;
+  onCancelDisconnect: () => void;
   onReviewConflicts: (accountId: string) => void;
 }
 
@@ -28,6 +29,7 @@ export function SettingsAccountsItem({
   onSync,
   onReconnect,
   onDisconnect,
+  onCancelDisconnect,
   onReviewConflicts,
 }: SettingsAccountsItemProps) {
   const syncing = operation?.kind === "sync" && operation.accountId === account.id;
@@ -95,6 +97,12 @@ export function SettingsAccountsItem({
         syncing={syncing}
         reconnecting={reconnecting}
         disconnecting={disconnecting}
+        disconnectStage={
+          operation?.kind === "disconnect" && operation.accountId === account.id
+            ? operation.stage
+            : undefined
+        }
+        onCancelDisconnect={onCancelDisconnect}
       />
 
       <div className="flex min-w-0 flex-wrap gap-2">

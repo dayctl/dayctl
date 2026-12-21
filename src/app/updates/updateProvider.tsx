@@ -1,33 +1,57 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useLayoutEffect,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReactNode } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-
+import { createUpdateCheckScheduler } from "./updateCheckScheduler";
+import type { UpdateCheckScheduler } from "./updateCheckScheduler";
 import { usePreferences } from "../preferences/PreferencesProvider";
 import { getAppInfo } from "../../platform/tauri/appInfo";
-import { acknowledgeNativeQuit, quitApplication } from "../../platform/tauri/lifecycle";
+import { quitApplication } from "../../platform/tauri/lifecycle";
+import { createUpdateQuitController } from "./updateQuitController";
 import { tauriUpdateBackend } from "../../platform/tauri/updater";
 import { supportsAutomaticUpdates } from "./updatePolicy";
 import { UpdateContext } from "./updateContext";
 import { createUpdateManager } from "./updateManager";
 
-const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
-
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const { preferences } = usePreferences();
   const [supported, setSupported] = useState(false);
   const [manager] = useState(() => createUpdateManager(tauriUpdateBackend));
+  const [quitController] = useState(() => createUpdateQuitController(manager, quitApplication));
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const automatic = useRef(preferences.automaticPatchUpdates);
   const installSafety = useRef<(() => (() => void) | null) | null>(null);
+  const scheduler = useRef<UpdateCheckScheduler | null>(null);
   const state = useSyncExternalStore(
     (listener) => manager.subscribe(listener),
     () => manager.getSnapshot(),
     () => manager.getSnapshot(),
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     automatic.current = preferences.automaticPatchUpdates;
   }, [preferences.automaticPatchUpdates]);
+
+  useEffect(() => {
+    if (!supported || !preferences.automaticPatchUpdates || state.status !== "available") {
+      return;
+    }
+
+    let active = true;
+
+    void manager.downloadAutomaticPatch(() => active && automatic.current);
+
+    return () => {
+      active = false;
+    };
+  }, [supported, preferences.automaticPatchUpdates, state.status, manager]);
 
   useEffect(() => {
     const native = isTauri();
@@ -46,14 +70,10 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     };
   }, [manager]);
 
-  const check = useCallback(async () => {
-    if (supported) await manager.check(() => automatic.current);
-  }, [manager, supported]);
-
   const manualCheck = useCallback(async () => {
     setDismissedVersion(null);
-    await check();
-  }, [check]);
+    await scheduler.current?.request("manual");
+  }, []);
 
   const download = useCallback(async () => {
     if (supported) {
@@ -63,30 +83,22 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   }, [manager, supported]);
 
   const install = useCallback(
-    () => manager.install(() => installSafety.current?.() ?? null),
-    [manager],
+    () =>
+      quitController.isPending()
+        ? Promise.resolve(false)
+        : manager.install(() => installSafety.current?.() ?? null),
+    [manager, quitController],
   );
 
-  const requestQuit = useCallback(async () => {
-    try {
-      await acknowledgeNativeQuit();
-    } catch {
-      return;
-    }
-    if (state.status === "installing") return;
-    if (supported && manager.isAutomaticPatchReady() && automatic.current) {
-      if (
-        await manager.install(
-          () => installSafety.current?.() ?? null,
-          true,
-          () => automatic.current,
-        )
-      ) {
-        return;
-      }
-    }
-    await quitApplication().catch(() => undefined);
-  }, [manager, state.status, supported]);
+  const requestQuit = useCallback(
+    () =>
+      quitController.request({
+        supported,
+        automaticPatchUpdates: () => automatic.current,
+        acquireLock: () => installSafety.current?.() ?? null,
+      }),
+    [quitController, supported],
+  );
 
   const registerInstallSafety = useCallback((guard: () => (() => void) | null) => {
     installSafety.current = guard;
@@ -97,13 +109,43 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supported) return;
-    const initial = window.setTimeout(() => void check(), 3_000);
-    const interval = window.setInterval(() => void check(), CHECK_INTERVAL);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(interval);
+
+    const checks = createUpdateCheckScheduler(manager, () => automatic.current);
+
+    scheduler.current = checks;
+
+    const onFocus = () => {
+      void checks.request("focus");
     };
-  }, [supported, check]);
+
+    const onOnline = () => {
+      void checks.request("online");
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void checks.request("focus");
+      }
+    };
+
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      checks.dispose();
+
+      if (scheduler.current === checks) {
+        scheduler.current = null;
+      }
+
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [supported, manager]);
 
   const version = "update" in state ? state.update.version : null;
   const dismiss = useCallback(() => setDismissedVersion(version), [version]);
@@ -115,6 +157,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       check: manualCheck,
       download,
       install,
+      retryActivation: () => manager.retryActivation(),
       requestQuit,
       registerInstallSafety,
       dismiss,
@@ -127,6 +170,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       manualCheck,
       download,
       install,
+      manager,
       requestQuit,
       registerInstallSafety,
       dismiss,

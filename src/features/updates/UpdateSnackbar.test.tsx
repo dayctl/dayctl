@@ -15,6 +15,7 @@ function renderAvailable(notes: string | null, kind: "patch" | "minor" | "major"
     check: vi.fn(() => Promise.resolve()),
     download: vi.fn(() => Promise.resolve()),
     install: vi.fn(() => Promise.resolve(false)),
+    retryActivation: vi.fn(() => Promise.resolve(false)),
     registerInstallSafety: vi.fn(() => () => undefined),
     requestQuit: vi.fn(() => Promise.resolve()),
     dismiss: vi.fn(),

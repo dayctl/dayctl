@@ -1,5 +1,5 @@
+use crate::sync::SyncScheduler;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{
     AboutMetadataBuilder, Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder,
 };
@@ -103,20 +103,19 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     let id = event.id().as_ref();
 
     if id == QUIT_ITEM {
-        let pending = app.state::<Arc<AtomicBool>>().inner().clone();
-        pending.store(true, Ordering::SeqCst);
-        if app.emit_to("main", MENU_ACTION_EVENT, id).is_err() {
-            pending.store(false, Ordering::SeqCst);
-            app.exit(0);
+        if app.get_webview_window("main").is_none() {
+            if let Some(scheduler) = app.try_state::<Arc<SyncScheduler>>()
+                && scheduler.reserve_shutdown(false).is_ok()
+            {
+                app.exit(0);
+            }
+
             return;
         }
-        let handle = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(2));
-            if pending.swap(false, Ordering::SeqCst) {
-                handle.exit(0);
-            }
-        });
+
+        if let Err(error) = app.emit_to("main", MENU_ACTION_EVENT, id) {
+            eprintln!("[dayctl] Unable to request application quit: {error}");
+        }
     } else if id == REPOSITORY_ITEM {
         let _ = open_repository_page();
     } else if is_action(id) {

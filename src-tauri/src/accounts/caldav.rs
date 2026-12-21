@@ -45,7 +45,10 @@ pub(crate) fn save(
 }
 
 pub(crate) fn forget(account: &ProviderAccountIdentity) -> Result<(), ProviderError> {
-    MacKeychain
-        .remove_for(&of(account))
-        .map_err(|_| unavailable())
+    MacKeychain.remove_for(&of(account)).map_err(|_| {
+        ProviderError::new(
+            ProviderErrorKind::Unavailable,
+            SyncReason::CredentialRemovalFailed,
+        )
+    })
 }

@@ -1,7 +1,7 @@
 import { check } from "@tauri-apps/plugin-updater";
 import { invoke } from "@tauri-apps/api/core";
 
-import { restartApplication } from "./lifecycle";
+import { quitApplication, restartApplication } from "./lifecycle";
 import type { UpdateBackend, UpdateCandidate } from "../../app/updates/update.types";
 
 export const tauriUpdateBackend: UpdateBackend = {
@@ -56,12 +56,20 @@ export const tauriUpdateBackend: UpdateBackend = {
 
       async install() {
         await invoke("begin_update_install");
+
         try {
           await update.install();
-          await restartApplication();
         } catch (error) {
           await invoke("finish_update_install").catch(() => undefined);
           throw error;
+        }
+      },
+
+      async activate(mode) {
+        if (mode === "quit") {
+          await quitApplication(true);
+        } else {
+          await restartApplication();
         }
       },
 

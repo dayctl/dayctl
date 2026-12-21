@@ -39,6 +39,8 @@ const accounts: AccountRepository = {
   reconnect: () => Promise.resolve(account),
   cancelGoogle: () => Promise.resolve(),
   disconnect: () => Promise.resolve(true),
+  cancelDisconnect: () => Promise.resolve(true),
+  subscribeDisconnect: () => Promise.resolve(() => undefined),
   synchronize,
   subscribe: () => Promise.resolve(() => undefined),
 };
@@ -57,6 +59,7 @@ const updates: UpdateController = {
   check,
   download: () => Promise.resolve(),
   install: () => Promise.resolve(false),
+  retryActivation: () => Promise.resolve(false),
   registerInstallSafety: () => () => undefined,
   requestQuit: () => Promise.resolve(),
   dismiss: () => undefined,
