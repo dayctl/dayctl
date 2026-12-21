@@ -397,9 +397,15 @@ Repository links use a fixed native command rather than a generic URL opener.
 
 Window dragging, session restoration, login items, and updater controls appear only where supported.
 
+## Updates
+
+On supported production macOS builds, update checks start three seconds after launch and repeat every 30 minutes. Returning to the app or restoring network connectivity can trigger a throttled check. Failed checks retry after one, five, fifteen and thirty minutes. Stable patch updates download automatically when enabled and install on a safe quit without forcing a restart. Minor and major updates remain available for explicit download and installation. Bundle installation holds the native lifecycle guard; activation is a separate quit or restart request, and failed activation can be retried without reinstalling.
+
 ## Calendars and accounts
 
 Calendar visibility and color affect presentation without removing events.
+
+Disconnecting an account waits for active synchronization and can be cancelled while waiting or preparing. Once provider revocation or local credential removal starts, the account row shows progress and the workspace remains available. Pending local changes and unresolved conflicts must be resolved first. If credential or database cleanup fails, the account remains marked for recovery so disconnect can be retried; no remote calendars or events are deleted.
 
 Local calendars support creation, editing, and deletion. External calendars expose actions according to provider capabilities.
 

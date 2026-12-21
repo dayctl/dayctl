@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Improved:** macOS patch updates download in the background and install safely when quitting; minor and major updates still require approval.
+- **Fixed:** Account disconnection runs outside the native UI thread and reports synchronization or cleanup failures.
+
 ## 0.2.6
 
 - **Added:** `:new`, `:theme`, `:sync` and argument completion in the command line.
