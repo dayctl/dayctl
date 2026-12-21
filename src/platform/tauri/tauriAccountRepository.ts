@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   CalendarAccount,
   CalendarProviderInfo,
+  DisconnectProgress,
   GoogleSetupStatus,
 } from "../../features/accounts/account.types";
 import type { AccountRepository } from "../../features/accounts/accountRepository";
@@ -93,8 +94,18 @@ export const tauriAccountRepository: AccountRepository = {
       ? invokeAccount("cancel_google_authorization", undefined, "Unable to cancel authorization.")
       : Promise.resolve(),
 
-  disconnect: (id) =>
-    invokeAccount("disconnect_account", { id }, "Unable to disconnect this account."),
+  disconnect: (id, operationId) =>
+    invokeAccount("disconnect_account", { id, operationId }, "Unable to disconnect this account."),
+
+  cancelDisconnect: (operationId) =>
+    invokeAccount("cancel_disconnect_account", { operationId }, "Unable to cancel disconnection."),
+
+  subscribeDisconnect: (onProgress) =>
+    isTauri()
+      ? listen<DisconnectProgress>("dayctl://account-disconnect-progress", (event) =>
+          onProgress(event.payload),
+        )
+      : Promise.resolve(() => undefined),
 
   synchronize: (id) =>
     invokeAccount(

@@ -3,6 +3,7 @@ import type {
   CalendarAccount,
   CalendarProviderInfo,
   CalendarSyncReport,
+  DisconnectProgress,
   GoogleSetupStatus,
 } from "./account.types";
 
@@ -14,7 +15,9 @@ export interface AccountRepository {
   connectCalDav(login: CalDavLogin): Promise<CalendarAccount>;
   reconnect(id: string): Promise<CalendarAccount>;
   cancelGoogle(): Promise<void>;
-  disconnect(id: string): Promise<boolean>;
+  disconnect(id: string, operationId: string): Promise<boolean>;
+  cancelDisconnect(operationId: string): Promise<boolean>;
+  subscribeDisconnect(onProgress: (progress: DisconnectProgress) => void): Promise<() => void>;
   synchronize(id: string): Promise<CalendarSyncReport>;
   subscribe(onChange: () => void): Promise<() => void>;
 }

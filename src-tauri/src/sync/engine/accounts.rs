@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use rusqlite::OptionalExtension;
 
 use super::super::repository::{self, EventChanges};
@@ -36,40 +34,6 @@ impl SyncEngine {
         provider
             .discover_calendars(&mut credential)
             .map_err(provider_error)
-    }
-
-    pub fn disconnect_account(&self, account_id: &str) -> Result<(bool, bool)> {
-        let account_lock = {
-            let mut locks = self
-                .account_locks
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            Arc::clone(locks.entry(account_id.to_owned()).or_default())
-        };
-        let _guard = account_lock
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let (identity, has_calendars) = self.database.with(|connection| {
-            crate::accounts::repository::prepare_disconnect(connection, account_id)
-        })?;
-        let provider = self.providers.resolve(&identity).map_err(provider_error)?;
-        if provider.id() != identity.provider {
-            return Err(Error::Provider(ProviderError::new(
-                ProviderErrorKind::Unavailable,
-                SyncReason::Unavailable,
-            )));
-        }
-        let revoked = provider.disconnect(&identity).map_err(provider_error)?;
-        if let Err(error) = self
-            .database
-            .with(|connection| crate::accounts::repository::disconnect(connection, account_id))
-        {
-            let _ = self.database.with(|connection| {
-                crate::accounts::repository::update_status(connection, account_id, "revoked")
-            });
-            return Err(error);
-        }
-        Ok((revoked, has_calendars))
     }
 
     pub fn sync_calendar_id(&self, calendar_id: &str) -> Result<SyncReport> {

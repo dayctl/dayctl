@@ -1,13 +1,12 @@
 import { classifyUpdate, shouldDownloadAutomatically } from "./updatePolicy";
 import type { UpdateBackend, UpdateCandidate, UpdateInfo, UpdateState } from "./update.types";
+import { createUpdateInstaller } from "./updateInstaller";
 
 type Listener = () => void;
-type ReleaseLock = () => void;
 
 export function createUpdateManager(backend: UpdateBackend) {
   let state: UpdateState = { status: "idle" };
   let candidate: UpdateCandidate | null = null;
-  let automaticDownload = false;
   let busy = false;
   let generation = 0;
   let activeWork: Promise<unknown> = Promise.resolve();
@@ -21,7 +20,6 @@ export function createUpdateManager(backend: UpdateBackend) {
   async function releaseCandidate() {
     const previous = candidate;
     candidate = null;
-    automaticDownload = false;
     if (previous) await previous.dispose();
   }
 
@@ -33,10 +31,9 @@ export function createUpdateManager(backend: UpdateBackend) {
     }
   }
 
-  async function downloadCandidate(update: UpdateInfo, isAutomatic: boolean) {
+  async function downloadCandidate(update: UpdateInfo) {
     if (!candidate) return;
     const current = candidate;
-    automaticDownload = isAutomatic;
     publish({ status: "downloading", update, progress: { type: "indeterminate" } });
 
     try {
@@ -90,7 +87,7 @@ export function createUpdateManager(backend: UpdateBackend) {
       };
 
       if (shouldDownloadAutomatically(kind, automaticPatchUpdates())) {
-        await downloadCandidate(update, true);
+        await downloadCandidate(update);
       } else {
         publish({ status: "available", update });
       }
@@ -112,48 +109,25 @@ export function createUpdateManager(backend: UpdateBackend) {
     if (busy || state.status !== "available" || !candidate) return;
     busy = true;
     try {
-      await downloadCandidate(state.update, false);
+      await downloadCandidate(state.update);
     } finally {
       busy = false;
     }
   }
 
-  async function performInstall(
-    acquireLock: () => ReleaseLock | null,
-    automatic = false,
-    automaticPatchUpdates: () => boolean = () => true,
-  ) {
-    if (busy || !candidate || state.status !== "ready") return false;
-    if (automatic && (!isAutomaticPatchReady() || !automaticPatchUpdates())) return false;
-    const release = acquireLock();
-    if (!release) return false;
-    busy = true;
-    const current = candidate;
-    const update = state.update;
-    publish({ status: "installing", update });
-
-    try {
-      await current.install();
-      publish({ status: "installed", update });
-      await discardCandidate();
-      return true;
-    } catch {
-      await discardCandidate();
-      publish({
-        status: "error",
-        operation: "install",
-        message: "Unable to install the update. Try again later.",
-      });
-      return false;
-    } finally {
-      busy = false;
-      release();
-    }
-  }
-
-  function isAutomaticPatchReady() {
-    return automaticDownload && state.status === "ready" && state.update.kind === "patch";
-  }
+  const installer = createUpdateInstaller({
+    getState: () => state,
+    getCandidate: () => candidate,
+    isBusy: () => busy,
+    setBusy: (next) => {
+      busy = next;
+    },
+    publish,
+    discardCandidate,
+    setActiveWork: (work) => {
+      activeWork = work;
+    },
+  });
 
   function check(automaticPatchUpdates: () => boolean) {
     if (busy || state.status === "ready" || state.status === "installed") {
@@ -171,18 +145,18 @@ export function createUpdateManager(backend: UpdateBackend) {
     return operation;
   }
 
-  function install(
-    acquireLock: () => ReleaseLock | null,
-    automatic = false,
-    automaticPatchUpdates: () => boolean = () => true,
-  ) {
-    if (busy || !candidate || state.status !== "ready") return Promise.resolve(false);
-    if (automatic && (!isAutomaticPatchReady() || !automaticPatchUpdates())) {
-      return Promise.resolve(false);
+  async function downloadAutomaticPatch(enabled: () => boolean) {
+    if (!enabled() || state.status !== "available" || state.update.kind !== "patch") {
+      return;
     }
-    const operation = performInstall(acquireLock, automatic, automaticPatchUpdates);
-    activeWork = operation.catch(() => undefined);
-    return operation;
+
+    if (busy) await activeWork;
+
+    if (!enabled() || state.status !== "available" || state.update.kind !== "patch") {
+      return;
+    }
+
+    await download();
   }
 
   async function dispose() {
@@ -201,8 +175,10 @@ export function createUpdateManager(backend: UpdateBackend) {
     },
     check,
     download,
-    install,
-    isAutomaticPatchReady,
+    downloadAutomaticPatch,
+    install: installer.install,
+    retryActivation: installer.retryActivation,
+    isAutomaticPatchReady: installer.isAutomaticPatchReady,
     dispose,
   };
 }

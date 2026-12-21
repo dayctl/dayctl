@@ -29,6 +29,7 @@ function show(changes: Partial<CalendarAccount>) {
       syncing={false}
       reconnecting={false}
       disconnecting={false}
+      onCancelDisconnect={() => undefined}
     />,
   );
 }

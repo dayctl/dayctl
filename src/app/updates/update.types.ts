@@ -1,5 +1,7 @@
 import type { UpdateKind } from "./updatePolicy";
 
+export type UpdateInstallMode = "restart" | "quit";
+
 export interface UpdateInfo {
   currentVersion: string;
   version: string;
@@ -29,7 +31,7 @@ export type UpdateState =
     }
   | { status: "ready"; update: UpdateInfo }
   | { status: "installing"; update: UpdateInfo }
-  | { status: "installed"; update: UpdateInfo }
+  | { status: "installed"; update: UpdateInfo; activationPending?: boolean }
   | {
       status: "error";
       operation: UpdateOperation;
@@ -44,6 +46,7 @@ export interface UpdateCandidate {
   download: (onProgress: (progress: UpdateProgress) => void) => Promise<void>;
 
   install: () => Promise<void>;
+  activate: (mode: UpdateInstallMode) => Promise<void>;
 
   dispose: () => Promise<void>;
 }

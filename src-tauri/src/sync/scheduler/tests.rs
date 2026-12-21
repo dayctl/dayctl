@@ -3,7 +3,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::run_gate::{Refused, admit};
-use super::{LifecycleGate, LifecycleState, RunGate, is_stale};
+use super::work::is_stale;
+use super::{LifecycleGate, LifecycleState, RunGate};
 
 #[test]
 fn focus_threshold_uses_the_last_success_not_the_last_attempt() {
@@ -54,6 +55,33 @@ fn installation_waits_for_active_work_and_blocks_new_work_until_released() {
     lifecycle.finish_install();
     assert!(lifecycle.enter().is_ok());
     worker.join().unwrap();
+}
+
+#[test]
+fn cancelled_exclusive_wait_releases_its_reservation() {
+    let lifecycle = Arc::new(LifecycleGate {
+        state: Mutex::new(LifecycleState::default()),
+        changed: std::sync::Condvar::new(),
+    });
+    let active = lifecycle.enter().unwrap();
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let (started_tx, started_rx) = mpsc::channel();
+    let worker_gate = Arc::clone(&lifecycle);
+    let worker_cancelled = Arc::clone(&cancelled);
+    let worker = thread::spawn(move || {
+        started_tx.send(()).unwrap();
+        worker_gate
+            .begin_exclusive_with_cancel(|| {
+                worker_cancelled.load(std::sync::atomic::Ordering::SeqCst)
+            })
+            .is_ok()
+    });
+    started_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
+    lifecycle.changed.notify_all();
+    assert!(!worker.join().unwrap());
+    drop(active);
+    assert!(lifecycle.enter().is_ok());
 }
 
 #[test]
@@ -136,4 +164,162 @@ fn a_paused_manual_recovery_is_refused_instead_of_becoming_a_generic_follow_up()
 
     gates.0.finish_install();
     assert!(admit(&gates.0, &gates.1, true).is_ok());
+}
+
+#[test]
+fn installation_timeout_releases_lifecycle_gate() {
+    let gates = gates();
+    let active = gates.0.enter().unwrap();
+
+    let result = gates
+        .0
+        .begin_install_with_timeout(Duration::from_millis(20));
+
+    assert!(result.is_err());
+    assert!(gates.0.enter().is_ok());
+
+    drop(active);
+
+    assert!(gates.0.begin_install().is_ok());
+    gates.0.finish_install();
+
+    assert!(gates.0.enter().is_ok());
+}
+
+#[test]
+fn exclusive_timeout_releases_lifecycle_gate() {
+    let gates = gates();
+    let active = gates.0.enter().unwrap();
+
+    let result = gates
+        .0
+        .begin_exclusive_with_timeout(Duration::from_millis(20));
+
+    assert!(result.is_err());
+    assert!(gates.0.enter().is_ok());
+
+    drop(active);
+
+    let exclusive = gates.0.begin_exclusive().unwrap();
+
+    assert!(gates.0.enter().is_err());
+
+    drop(exclusive);
+
+    assert!(gates.0.enter().is_ok());
+}
+
+#[test]
+fn duplicate_installation_is_refused() {
+    let gates = gates();
+
+    gates.0.begin_install().unwrap();
+
+    assert!(gates.0.begin_install().is_err());
+    assert!(gates.0.enter().is_err());
+
+    gates.0.finish_install();
+
+    assert!(gates.0.enter().is_ok());
+}
+
+#[test]
+fn shutdown_reservation_is_idempotent_for_same_exit_mode() {
+    let gates = gates();
+
+    gates.0.reserve_shutdown(false).unwrap();
+    gates.0.reserve_shutdown(false).unwrap();
+    assert!(gates.0.reserve_shutdown(true).is_err());
+    assert!(gates.0.enter().is_err());
+}
+
+#[test]
+fn installation_is_refused_during_exclusive_activity() {
+    let gates = gates();
+    let exclusive = gates.0.begin_exclusive().unwrap();
+
+    assert!(gates.0.begin_install().is_err());
+
+    drop(exclusive);
+
+    gates.0.begin_install().unwrap();
+    gates.0.finish_install();
+}
+
+#[test]
+fn exclusive_activity_is_refused_during_installation() {
+    let gates = gates();
+
+    gates.0.begin_install().unwrap();
+
+    assert!(gates.0.begin_exclusive().is_err());
+
+    gates.0.finish_install();
+
+    assert!(gates.0.begin_exclusive().is_ok());
+}
+
+#[test]
+fn shutdown_blocks_new_activity() {
+    let gates = gates();
+
+    assert!(gates.0.reserve_shutdown(false).is_ok());
+    assert!(gates.0.enter().is_err());
+    assert!(gates.0.begin_install().is_err());
+    assert!(gates.0.begin_exclusive().is_err());
+}
+
+#[test]
+fn shutdown_is_refused_during_active_work() {
+    let gates = gates();
+    let active = gates.0.enter().unwrap();
+
+    assert!(gates.0.reserve_shutdown(false).is_err());
+
+    drop(active);
+
+    assert!(gates.0.reserve_shutdown(false).is_ok());
+}
+
+#[test]
+fn ordinary_shutdown_is_refused_during_installation() {
+    let gates = gates();
+
+    gates.0.begin_install().unwrap();
+
+    assert!(gates.0.reserve_shutdown(false).is_err());
+
+    gates.0.finish_install();
+
+    assert!(gates.0.reserve_shutdown(false).is_ok());
+}
+
+#[test]
+fn installation_can_request_shutdown() {
+    let gates = gates();
+
+    gates.0.begin_install().unwrap();
+
+    assert!(gates.0.reserve_shutdown(true).is_ok());
+    assert!(gates.0.enter().is_err());
+}
+
+#[test]
+fn update_shutdown_requires_an_installation() {
+    let gates = gates();
+
+    assert!(gates.0.reserve_shutdown(true).is_err());
+    assert!(gates.0.enter().is_ok());
+}
+
+#[test]
+fn shutdown_is_refused_during_exclusive_activity() {
+    let gates = gates();
+    let exclusive = gates.0.begin_exclusive().unwrap();
+
+    assert!(gates.0.reserve_shutdown(false).is_err());
+
+    drop(exclusive);
+
+    assert!(gates.0.reserve_shutdown(false).is_ok());
 }

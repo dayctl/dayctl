@@ -1,6 +1,7 @@
 mod execution;
 mod lifecycle;
 mod run_gate;
+mod work;
 
 #[cfg(test)]
 mod tests;
@@ -13,13 +14,13 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use tauri::{AppHandle, Emitter};
 
 use super::config::CONFIG;
 use super::{SyncEngine, SyncReport};
-use crate::database::{Error, Result};
+use crate::database::Result;
 
 #[derive(Clone, Copy)]
 enum Trigger {
@@ -134,10 +135,6 @@ impl SyncScheduler {
         })?
     }
 
-    pub fn disconnect_account(self: &Arc<Self>, account_id: &str) -> Result<(bool, bool)> {
-        self.with_exclusive_activity(|| self.engine.disconnect_account(account_id))?
-    }
-
     pub fn account_status(&self, account_id: &str) -> Result<Vec<super::engine::SyncStatus>> {
         self.engine.account_status(account_id)
     }
@@ -173,99 +170,4 @@ impl SyncScheduler {
         let _ = self.app.emit("dayctl://sync-status-changed", ());
         Ok(result)
     }
-
-    fn with_sync_serialized<T>(
-        self: &Arc<Self>,
-        operation: impl FnOnce() -> Result<T>,
-    ) -> Result<T> {
-        let _activity = self
-            .lifecycle
-            .enter()
-            .map_err(|_| Error::Invalid("Synchronization is paused for an application update."))?;
-        let guard = self.gate.enter().map_err(|_| Error::Busy)?;
-        let result = operation();
-        drop(guard);
-        self.schedule_followup();
-        result
-    }
-
-    pub fn notify_calendar_data_changed(&self) {
-        let _ = self.app.emit("dayctl://calendar-data-changed", ());
-        let _ = self.app.emit("dayctl://sync-status-changed", ());
-    }
-
-    pub fn schedule_all(self: &Arc<Self>) {
-        self.spawn_all(Trigger::Mutation);
-    }
-
-    pub fn schedule_calendar(self: &Arc<Self>, calendar_id: String) {
-        let scheduler = Arc::clone(self);
-        thread::spawn(move || {
-            let _ = scheduler.run(Trigger::Mutation, || {
-                scheduler.engine.sync_calendar_id(&calendar_id)
-            });
-        });
-    }
-
-    pub fn shutdown(&self) {
-        self.stopping.store(true, Ordering::SeqCst);
-        self.lifecycle.stop();
-    }
-
-    pub fn begin_install(&self) -> Result<()> {
-        self.lifecycle.begin_install()
-    }
-
-    pub fn finish_install(self: &Arc<Self>) {
-        self.lifecycle.finish_install();
-        if self.gate.take_pending() {
-            self.spawn_all(Trigger::Poll);
-        }
-    }
-
-    pub fn with_mutation<T>(&self, operation: impl FnOnce() -> Result<T>) -> Result<T> {
-        self.with_activity(operation)?
-    }
-
-    pub fn with_activity<T>(&self, operation: impl FnOnce() -> T) -> Result<T> {
-        let _guard = self.lifecycle.enter().map_err(|_| {
-            Error::Invalid("Calendar changes are paused for an application update.")
-        })?;
-        Ok(operation())
-    }
-
-    pub fn with_exclusive_activity<T>(
-        self: &Arc<Self>,
-        operation: impl FnOnce() -> T,
-    ) -> Result<T> {
-        let guard = self.lifecycle.begin_exclusive()?;
-        let result = operation();
-        drop(guard);
-        if self.gate.take_pending() && !self.stopping.load(Ordering::SeqCst) {
-            self.spawn_all(Trigger::FollowUp);
-        }
-        Ok(result)
-    }
-
-    fn spawn_all(self: &Arc<Self>, trigger: Trigger) {
-        let scheduler = Arc::clone(self);
-        thread::spawn(move || {
-            let _ = scheduler.sync_all(trigger);
-        });
-    }
-
-    fn is_stale(&self, threshold: Duration) -> bool {
-        is_stale(
-            *self
-                .last_success
-                .lock()
-                .unwrap_or_else(|error| error.into_inner()),
-            Instant::now(),
-            threshold,
-        )
-    }
-}
-
-fn is_stale(last_success: Option<Instant>, now: Instant, threshold: Duration) -> bool {
-    last_success.is_none_or(|instant| now.duration_since(instant) >= threshold)
 }

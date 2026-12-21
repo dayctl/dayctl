@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 
 import type { AccountOperation, CalDavLogin, CalendarSyncReport } from "../account.types";
@@ -20,6 +20,29 @@ export function useCalendarAccountActions(
   const operationRef = useRef<AccountOperation | null>(null);
   const cancelingRef = useRef(false);
 
+  useEffect(() => {
+    let disposed = false;
+    let dispose: (() => void) | undefined;
+    void repository
+      .subscribeDisconnect((progress) => {
+        const current = operationRef.current;
+        if (current?.kind === "disconnect" && current.operationId === progress.operationId) {
+          const next = { ...current, stage: progress.stage };
+          operationRef.current = next;
+          if (active.current) setOperation(next);
+        }
+      })
+      .then((unsubscribe) => {
+        if (disposed) unsubscribe();
+        else dispose = unsubscribe;
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      dispose?.();
+    };
+  }, [repository, active]);
+
   async function runOperation(
     next: AccountOperation,
     task: () => Promise<void | boolean>,
@@ -30,14 +53,26 @@ export function useCalendarAccountActions(
     setOperation(next);
     setOperationError(null);
     setNotice(null);
+    let outcome = "ok";
     try {
       return (await task()) !== false;
     } catch (reason) {
+      outcome = "failed";
       setOperationError(errorMessage(reason, fallback));
       return false;
     } finally {
       try {
-        if (active.current) await refresh();
+        if (active.current) {
+          const started = performance.now();
+          await refresh();
+          if (next.kind === "disconnect") {
+            performance.measure("dayctl.account_disconnect.account_refresh", {
+              start: started,
+              end: performance.now(),
+              detail: { outcome },
+            });
+          }
+        }
       } finally {
         operationRef.current = null;
         if (active.current) setOperation(null);
@@ -111,15 +146,28 @@ export function useCalendarAccountActions(
   }
 
   function disconnect(accountId: string) {
+    const operationId = crypto.randomUUID();
     return runOperation(
-      { kind: "disconnect", accountId },
+      { kind: "disconnect", accountId, operationId, stage: "waitingForSynchronization" },
       async () => {
-        const revoked = await repository.disconnect(accountId);
+        const revoked = await repository.disconnect(accountId, operationId);
         if (!revoked)
           setNotice("Provider revocation could not be confirmed on other installations.");
       },
       "Resolve pending changes or conflicts before disconnecting this account.",
     );
+  }
+
+  async function cancelDisconnect() {
+    const current = operationRef.current;
+    if (current?.kind !== "disconnect") return false;
+    const cancelled = await repository.cancelDisconnect(current.operationId);
+    if (!cancelled) {
+      const next = { ...current, stage: "disconnecting" as const };
+      operationRef.current = next;
+      if (active.current) setOperation(next);
+    }
+    return cancelled;
   }
 
   return {
@@ -133,5 +181,6 @@ export function useCalendarAccountActions(
     cancel,
     synchronize,
     disconnect,
+    cancelDisconnect,
   };
 }

@@ -9,6 +9,7 @@ export interface UpdateController {
   check: () => Promise<void>;
   download: () => Promise<void>;
   install: () => Promise<boolean>;
+  retryActivation: () => Promise<boolean>;
   registerInstallSafety: (guard: () => (() => void) | null) => () => void;
   requestQuit: () => Promise<void>;
   dismiss: () => void;
@@ -21,6 +22,7 @@ export const UpdateContext = createContext<UpdateController>({
   check: () => Promise.resolve(),
   download: () => Promise.resolve(),
   install: () => Promise.resolve(false),
+  retryActivation: () => Promise.resolve(false),
   registerInstallSafety: () => () => undefined,
   requestQuit: () => Promise.resolve(),
   dismiss: () => undefined,

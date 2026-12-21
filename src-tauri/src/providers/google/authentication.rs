@@ -120,8 +120,18 @@ impl GoogleProvider {
             crate::accounts::google::revoke_refresh_token(&identity.subject).map_err(|_| {
                 ProviderError::new(ProviderErrorKind::Unavailable, SyncReason::Unavailable)
             })?;
-        crate::accounts::google::remove_refresh_token(&identity.subject).map_err(|_| {
-            ProviderError::new(ProviderErrorKind::Unavailable, SyncReason::Unavailable)
+        let started = std::time::Instant::now();
+        let removed = crate::accounts::google::remove_refresh_token(&identity.subject);
+        crate::accounts::disconnect_diagnostics::stage(
+            "keychain_removal",
+            started,
+            if removed.is_ok() { "ok" } else { "failed" },
+        );
+        removed.map_err(|_| {
+            ProviderError::new(
+                ProviderErrorKind::Unavailable,
+                SyncReason::CredentialRemovalFailed,
+            )
         })?;
         self.invalidate_credentials(identity);
         Ok(revoked)

@@ -46,7 +46,26 @@ export type AccountOperation =
   | { kind: "connectCalDav" }
   | { kind: "reconnect"; accountId: string }
   | { kind: "sync"; accountId: string }
-  | { kind: "disconnect"; accountId: string };
+  | {
+      kind: "disconnect";
+      accountId: string;
+      operationId: string;
+      stage: DisconnectStage;
+    };
+
+export type DisconnectStage =
+  | "waitingForSynchronization"
+  | "preparingDisconnect"
+  | "disconnecting"
+  | "removingLocalCredentialsAndData"
+  | "completed"
+  | "cancelled"
+  | "failed";
+
+export interface DisconnectProgress {
+  operationId: string;
+  stage: DisconnectStage;
+}
 
 export interface CalendarAccountsController {
   accounts: CalendarAccount[];
@@ -66,6 +85,7 @@ export interface CalendarAccountsController {
   cancel: () => Promise<void>;
   synchronize: (accountId: string) => Promise<boolean>;
   disconnect: (accountId: string) => Promise<boolean>;
+  cancelDisconnect: () => Promise<boolean>;
 }
 
 export interface CalendarSyncStatus {

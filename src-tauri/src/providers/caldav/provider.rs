@@ -391,7 +391,16 @@ impl CalendarProvider for CalDavProvider {
 
     fn disconnect(&self, identity: &ProviderAccountIdentity) -> Result<bool, ProviderError> {
         #[cfg(target_os = "macos")]
-        crate::accounts::caldav::forget(identity)?;
+        {
+            let started = std::time::Instant::now();
+            let result = crate::accounts::caldav::forget(identity);
+            crate::accounts::disconnect_diagnostics::stage(
+                "keychain_removal",
+                started,
+                if result.is_ok() { "ok" } else { "failed" },
+            );
+            result?;
+        }
         #[cfg(not(target_os = "macos"))]
         let _ = identity;
 

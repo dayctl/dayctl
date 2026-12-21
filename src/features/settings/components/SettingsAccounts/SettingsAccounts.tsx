@@ -25,9 +25,10 @@ export function SettingsAccounts({
     controller.operation?.kind === "disconnect" &&
     controller.operation.accountId === disconnectingAccount?.id;
 
-  async function confirmDisconnect() {
+  function confirmDisconnect() {
     if (!disconnectingAccount) return;
-    if (await controller.disconnect(disconnectingAccount.id)) setDisconnectingAccount(null);
+    setDisconnectingAccount(null);
+    void controller.disconnect(disconnectingAccount.id);
   }
 
   return (
@@ -61,6 +62,7 @@ export function SettingsAccounts({
               else void controller.reconnect(id);
             }}
             onDisconnect={setDisconnectingAccount}
+            onCancelDisconnect={() => void controller.cancelDisconnect()}
             onReviewConflicts={onReviewConflicts}
           />
         </div>
@@ -106,10 +108,16 @@ export function SettingsAccounts({
         provider={disconnectingAccount?.provider}
         open={disconnectingAccount !== null}
         busy={Boolean(disconnecting)}
+        cancellable={
+          controller.operation?.kind === "disconnect" &&
+          (controller.operation.stage === "waitingForSynchronization" ||
+            controller.operation.stage === "preparingDisconnect")
+        }
         onOpenChange={(open) => {
           if (!open) setDisconnectingAccount(null);
         }}
         onConfirm={() => void confirmDisconnect()}
+        onCancel={() => void controller.cancelDisconnect()}
       />
     </div>
   );

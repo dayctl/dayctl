@@ -4,12 +4,15 @@ import type { CalendarAccount } from "../../../accounts/account.types";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { formatLastSync, formatLastSyncTimestamp } from "../../utils/formatLastSync";
+import { Button } from "../../../../design-system/components";
 
 interface SettingsAccountsStatusProps {
   account: CalendarAccount;
   syncing: boolean;
   reconnecting: boolean;
   disconnecting: boolean;
+  disconnectStage?: string;
+  onCancelDisconnect: () => void;
 }
 
 function partialNextStep({ status, conflictCount, failedChangeCount }: CalendarAccount) {
@@ -24,6 +27,8 @@ export function SettingsAccountsStatus({
   syncing,
   reconnecting,
   disconnecting,
+  disconnectStage,
+  onCancelDisconnect,
 }: SettingsAccountsStatusProps) {
   const dateFormat = useDateFormat();
   const timeFormat = useTimeFormat();
@@ -48,7 +53,13 @@ export function SettingsAccountsStatus({
   const operationLabel = reconnecting
     ? "Reconnecting…"
     : disconnecting
-      ? "Disconnecting…"
+      ? disconnectStage === "waitingForSynchronization"
+        ? "Waiting for synchronization…"
+        : disconnectStage === "preparingDisconnect"
+          ? "Preparing disconnect…"
+          : disconnectStage === "removingLocalCredentialsAndData"
+            ? "Removing account data…"
+            : "Disconnecting…"
       : syncing
         ? "Synchronizing…"
         : null;
@@ -103,6 +114,14 @@ export function SettingsAccountsStatus({
           <span>{operationLabel}</span>
         </p>
       )}
+
+      {disconnecting &&
+        (disconnectStage === "waitingForSynchronization" ||
+          disconnectStage === "preparingDisconnect") && (
+          <Button size="compact" variant="quiet" onClick={onCancelDisconnect}>
+            Cancel disconnect
+          </Button>
+        )}
 
       {pending > 0 && (
         <p className="m-0 text-xs text-secondary">
