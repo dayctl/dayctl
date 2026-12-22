@@ -32,7 +32,7 @@ cargo install cargo-deny --version 0.20.2 --locked
 cargo install cargo-about --version 0.9.3 --features cli --locked
 ```
 
-For universal macOS builds:
+Release validation builds both macOS architectures:
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -73,6 +73,25 @@ Use the development identifier to keep test data separate from your installed ap
 For synchronization tests, use a dedicated Google test account and calendars. Separate application identifiers do not isolate changes made to the same remote Google Calendar.
 
 See [Google Calendar configuration](google-calendar.md) for OAuth setup.
+
+### Packaging
+
+`pnpm tauri dev` and `pnpm tauri build` target the host architecture. To package one architecture:
+
+```sh
+pnpm tauri build --target x86_64-apple-darwin --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+The output is in `src-tauri/target/<target>/release/bundle/`. Inspect it:
+
+```sh
+APP=src-tauri/target/x86_64-apple-darwin/release/bundle/macos/dayctl.app
+lipo -archs "$APP/Contents/MacOS/dayctl"
+codesign --verify --deep --strict "$APP"
+ls "$APP/Contents/Resources/licenses"
+```
+
+`./deploy build` does this for both architectures and keeps the results in `artifacts/<commit-sha>/aarch64/` and `x64/`. For recovering a failed release, see [release](release.md#failed-releases).
 
 ## Checks
 
@@ -152,9 +171,9 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 
 | Command                                            | Description                                                                                          |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `./deploy doctor`                                  | Check pinned runtimes, license tools, Xcode, SDK, universal targets, Git and disk space.             |
+| `./deploy doctor`                                  | Check pinned runtimes, license tools, Xcode, SDK, both macOS targets, Git and disk space.            |
 | `./deploy check`                                   | Validate the committed HEAD in an isolated worktree.                                                 |
-| `./deploy build`                                   | Run checks, then build and verify the universal `.app` and DMG without production signing.           |
+| `./deploy build`                                   | Run checks, then build and verify both architecture `.app`s and DMGs, unsigned.                      |
 | `./deploy`                                         | Require a clean tree, run `build`, then ask for confirmation before pushing the exact SHA.           |
 | `./deploy status`                                  | Show the local validation record, exact-SHA CI status and tag status. Unavailable data is `unknown`. |
 | `./deploy hooks install` / `uninstall`             | Manage only dayctl's `core.hooksPath` setting. Installation refuses to replace a different path.     |
@@ -192,7 +211,7 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
 
-`./deploy build` runs the shared checks once, then builds the unsigned universal app with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
+`./deploy build` runs the shared checks once, then builds both unsigned architecture packages with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
 
 Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
