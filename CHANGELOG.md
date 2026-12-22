@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Improved:** macOS downloads and updates are now built separately for Apple Silicon and Intel, so each is smaller; installed versions move to the matching build through the normal updater.
 - **Improved:** macOS patch updates download in the background and install safely when quitting; minor and major updates still require approval.
 - **Fixed:** Account disconnection runs outside the native UI thread and reports synchronization or cleanup failures.
 

@@ -6,10 +6,7 @@ import type { UpdateBackend, UpdateCandidate } from "../../app/updates/update.ty
 
 export const tauriUpdateBackend: UpdateBackend = {
   async check(): Promise<UpdateCandidate | null> {
-    const update = await check({
-      timeout: 15_000,
-      target: "darwin-universal",
-    });
+    const update = await check({ timeout: 15_000 });
 
     if (!update) {
       return null;
