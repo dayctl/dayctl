@@ -4,62 +4,17 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { main } from "./cli.mjs";
 import { expectedNode, expectedPnpm, expectedRust } from "./environment.mjs";
-import { git, pipelineIdentity } from "./git.mjs";
+import { git, pipelineIdentity, pipelineFiles } from "./git.mjs";
 import { parseRefUpdates, verifyPushedRefs } from "./hook.mjs";
 import { withWorktree } from "./workspace.mjs";
 import { runStageSequence } from "./pipeline.mjs";
 const fixtures = new Set();
 const stateDir = process.env.DAYCTL_STATE_DIR;
 const sourceRoot = process.cwd();
-const identityFiles = [
-  "package.json",
-  "pnpm-lock.yaml",
-  "rust-toolchain.toml",
-  ".node-version",
-  ".githooks/pre-push",
-  ".github/workflows/ci.yml",
-  ".github/workflows/release.yml",
-  ".github/workflows/homebrew.yml",
-  ".github/actions/setup/action.yml",
-  ".github/actions/rust/action.yml",
-  "scripts/ci/cache.mjs",
-  "scripts/ci/tools.mjs",
-  "scripts/ci/aggregate.mjs",
-  "vite.config.ts",
-  "scripts/ci/cli.mjs",
-  "scripts/ci/pipeline.mjs",
-  "scripts/ci/migrations.mjs",
-  "scripts/ci/environment.mjs",
-  "scripts/ci/process.mjs",
-  "scripts/ci/git.mjs",
-  "scripts/ci/workspace.mjs",
-  "scripts/ci/artifacts.mjs",
-  "scripts/ci/verification.mjs",
-  "scripts/ci/release.mjs",
-  "scripts/ci/validate-tag.mjs",
-  "scripts/ci/require-ci.mjs",
-  "scripts/ci/commands.mjs",
-  "scripts/ci/lock.mjs",
-  "scripts/ci/preflight.mjs",
-  "scripts/ci/hook.mjs",
-  "scripts/ci/release-tag.mjs",
-  "playwright.config.ts",
-  "src-tauri/Cargo.toml",
-  "src-tauri/Cargo.lock",
-  "src-tauri/build.rs",
-  "src-tauri/tauri.conf.json",
-  "scripts/licenses/generate-all.mjs",
-  "scripts/licenses/generate-node.mjs",
-  "scripts/licenses/check.mjs",
-  "scripts/release/prepare.mjs",
-  "scripts/release/validate-release.mjs",
-  "scripts/release/verify-release.mjs",
-  "scripts/release/updaterSignature.mjs",
-];
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), "dayctl-ci-test-"));
   fixtures.add(root);
-  for (const file of identityFiles) {
+  for (const file of pipelineFiles) {
     const destination = path.join(root, file);
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, await readFile(path.join(sourceRoot, file)));
@@ -75,7 +30,9 @@ afterEach(async () => {
   if (stateDir === undefined) delete process.env.DAYCTL_STATE_DIR;
   else process.env.DAYCTL_STATE_DIR = stateDir;
   await Promise.all(
-    [...fixtures].map((directory) => rm(directory, { recursive: true, force: true })),
+    [...fixtures].map((directory) =>
+      rm(directory, { recursive: true, force: true, maxRetries: 5 }),
+    ),
   );
   fixtures.clear();
   vi.restoreAllMocks();

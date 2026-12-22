@@ -8,6 +8,7 @@ import { withWorktree } from "./workspace.mjs";
 import { withPreflightCache } from "./cache.mjs";
 import { ensureCargoTools } from "./tools.mjs";
 import { writeVerification } from "./verification.mjs";
+import { localBuildStages, writeLocalBuildConfig } from "./nativeBuild.mjs";
 
 async function stage(name, action) {
   const start = Date.now();
@@ -83,45 +84,20 @@ async function validate(root, profile, target, cache) {
       throw error;
     }
     if (profile === "release-equivalent") {
-      const config = path.join(temp, "tauri-local.json");
-      await import("node:fs/promises").then(({ writeFile }) =>
-        writeFile(
-          config,
-          JSON.stringify({
-            build: { beforeBuildCommand: null },
-            bundle: { createUpdaterArtifacts: false, macOS: { signingIdentity: "-" } },
-          }),
-        ),
-      );
-      await stage("Universal macOS build", async () => {
-        const result = await run(
-          "pnpm",
-          [
-            "tauri",
-            "build",
-            "--target",
-            "universal-apple-darwin",
-            "--bundles",
-            "app,dmg",
-            "--config",
-            config,
-            "--",
-            "--locked",
-          ],
-          { cwd: worktree, env },
-        );
-        if (result.code !== 0) throw new Error("Universal Tauri build failed.");
-      });
+      const config = await writeLocalBuildConfig(path.join(temp, "tauri-local.json"));
+      for (const [name, action] of localBuildStages({ config, cwd: worktree, env }))
+        await stage(name, action);
       let artifacts;
       await stage("Artifact verification", async () => {
         const { verifyNativeArtifacts } = await import("./artifacts.mjs");
         const manifest = JSON.parse(await readFile(path.join(worktree, "package.json"), "utf8"));
         artifacts = await verifyNativeArtifacts(worktree, manifest.version, env.CARGO_TARGET_DIR);
         const retained = path.join(root, "artifacts", target.sha);
-        await mkdir(retained, { recursive: true });
-        await cp(path.dirname(path.dirname(artifacts.app)), path.join(retained, "bundle"), {
-          recursive: true,
-        });
+        for (const { suffix, bundle } of artifacts) {
+          const destination = path.join(retained, suffix);
+          await mkdir(destination, { recursive: true });
+          await cp(bundle, destination, { recursive: true });
+        }
         artifacts.retained = retained;
       });
       await writeVerification(worktree, target.sha, profile);

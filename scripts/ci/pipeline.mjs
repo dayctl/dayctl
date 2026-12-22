@@ -1,10 +1,11 @@
-import { writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import path from "node:path";
 import { inspectEnvironment } from "./environment.mjs";
 import { repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
 import { verifyNativeArtifacts } from "./artifacts.mjs";
+import { localBuildStages, writeLocalBuildConfig } from "./nativeBuild.mjs";
 import { runMigrationHistoryCheck } from "./migrations.mjs";
 import { writeVerification } from "./verification.mjs";
 
@@ -126,42 +127,12 @@ export async function executePipeline(root, profile = "checks", env = process.en
       path.dirname(env.CARGO_TARGET_DIR ?? root),
       "dayctl-tauri-local.json",
     );
-    await writeFile(
-      override,
-      JSON.stringify({
-        build: { beforeBuildCommand: null },
-        bundle: { createUpdaterArtifacts: false, macOS: { signingIdentity: "-" } },
-      }),
-    );
-    stages.push([
-      "Universal macOS build",
-      () =>
-        command(
-          root,
-          "pnpm",
-          [
-            "tauri",
-            "build",
-            "--target",
-            "universal-apple-darwin",
-            "--bundles",
-            "app,dmg",
-            "--config",
-            override,
-            "--",
-            "--locked",
-          ],
-          env,
-        ),
-    ]);
+    await writeLocalBuildConfig(override);
+    stages.push(...localBuildStages({ config: override, cwd: root, env }));
     stages.push([
       "Artifact verification",
       async () => {
-        const { version } = JSON.parse(
-          await (
-            await import("node:fs/promises")
-          ).readFile(path.join(root, "package.json"), "utf8"),
-        );
+        const { version } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
         artifacts = await verifyNativeArtifacts(root, version, env.CARGO_TARGET_DIR);
       },
     ]);
@@ -170,7 +141,7 @@ export async function executePipeline(root, profile = "checks", env = process.en
   await runStageSequence(stages);
   if (native)
     console.log(
-      `Artifacts: ${artifacts.app}\n           ${artifacts.dmg}\nSigning: unsigned local validation; updater signatures not tested.`,
+      `Artifacts: ${artifacts.map((item) => `${item.app}\n           ${item.dmg}`).join("\n           ")}\nSigning: unsigned local validation; updater signatures not tested.`,
     );
 
   const current = await repositoryState(root);
