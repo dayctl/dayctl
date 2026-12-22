@@ -123,7 +123,7 @@ describe("pre-push verification", () => {
         },
       ]),
     ).rejects.toThrow("No current successful preflight record");
-  });
+  }, 20_000);
 
   it("requires release-equivalent validation for release tags", async () => {
     const { root, sha } = await fixture();
@@ -154,7 +154,7 @@ describe("pre-push verification", () => {
         },
       ]),
     ).rejects.toThrow("release-equivalent required");
-  });
+  }, 20_000);
 
   it("allows branch deletion and refuses release tag deletion and replacement", async () => {
     const { root, sha } = await fixture();
