@@ -93,6 +93,22 @@ describe("workflows", () => {
     expect(workflow).toContain("cancel-in-progress: true");
   });
 
+  it("runs Rust validation on macos-26 and WebKit on xcode-27", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const section = (name, next) =>
+      workflow.slice(workflow.indexOf(`\n  ${name}:\n`), workflow.indexOf(`\n  ${next}:\n`));
+    expect(section("rust", "webkit")).toContain("runs-on: macos-26");
+    expect(section("webkit", "checks")).toContain("runs-on: xcode-27");
+  });
+
+  it("diagnoses unsuccessful jobs before aggregating, read-only and non-fatal", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const checks = workflow.slice(workflow.indexOf("\n  checks:\n"));
+    expect(checks).toContain("actions: read");
+    expect(checks.indexOf("diagnose-run")).toBeLessThan(checks.indexOf("cli.mjs aggregate"));
+    expect(checks).toMatch(/diagnose-run.*\|\| true/);
+  });
+
   it("pins every external action to a commit", async () => {
     for (const file of [
       ".github/workflows/ci.yml",

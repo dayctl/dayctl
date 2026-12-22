@@ -12,6 +12,7 @@ import { parseRefUpdates, verifyPushedRefs } from "./hook.mjs";
 import { licenseToolsFingerprint, toolchainFingerprint } from "./cache.mjs";
 import { ensureCargoTools } from "./tools.mjs";
 import { assertAggregate } from "./aggregate.mjs";
+import { diagnoseRun } from "./runnerDiagnostics.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const isolatedPreflight = (profile) => isolated(root, profile);
@@ -102,6 +103,17 @@ export async function main(args = process.argv.slice(2)) {
       `fingerprint=${await toolchainFingerprint()}\nlicense_fingerprint=${await licenseToolsFingerprint()}`,
     );
   if (command === "aggregate" && args.length === 1) return assertAggregate(process.env.NEEDS);
+  if (command === "diagnose-run" && args.length === 1) {
+    const [owner, repo] = (process.env.GITHUB_REPOSITORY || "").split("/");
+    const lines = await diagnoseRun({
+      owner,
+      repo,
+      runId: process.env.GITHUB_RUN_ID,
+      token: process.env.GH_TOKEN,
+    });
+    for (const line of lines) console.log(line);
+    return;
+  }
   if (command === "hook-check" && args.length === 1) {
     const input = await new Promise((resolve) => {
       let value = "";

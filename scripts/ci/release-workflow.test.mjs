@@ -41,6 +41,11 @@ describe("release workflow", () => {
     expect(validate).toContain('require-ci.mjs "${GITHUB_SHA}" "${GITHUB_REF_NAME}"');
   });
 
+  it("keeps release packaging on xcode-27, independent of CI's Rust runner", () => {
+    expect(workflow.jobs.build["runs-on"]).toBe("xcode-27");
+    expect(workflow.jobs.release["runs-on"]).toBe("xcode-27");
+  });
+
   it("builds both architectures in parallel from the shared catalog", () => {
     expect(workflow.jobs.build.needs).toBe("validate");
     expect(workflow.jobs.build["runs-on"]).toBe("xcode-27");

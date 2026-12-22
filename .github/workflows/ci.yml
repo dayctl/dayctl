@@ -61,7 +61,7 @@ jobs:
 
   rust:
     name: rust
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: "0"
@@ -132,10 +132,19 @@ jobs:
     needs: [migrations, frontend, rust, webkit, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           persist-credentials: false
+
+      - name: Diagnose unsuccessful jobs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/cli.mjs diagnose-run >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Require every validation job
         env:

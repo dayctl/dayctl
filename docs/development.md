@@ -227,7 +227,13 @@ CI stages are named in the output. Inspect the failing stage before rerunning.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 - **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
 
-CI runs on the GitHub-hosted `xcode-27` arm64 image, which receives patch updates over time. Your SDK patch version may differ, but native builds need the same major Xcode version.
+`ubuntu-26.04`, `macos-26` and `xcode-27` are standard GitHub-hosted arm64 runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust validation runs on `macos-26` (currently Xcode 26.6) — ordinary Rust CI doesn't check the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so it isn't coupled to a specific Xcode release. WebKit validation, and both architecture release builds in `release.yml`, stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+
+### Runner allocation failures
+
+A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and zero steps. This means GitHub never assigned the job a runner at all — the job never started, so it's not a code, test, or toolchain failure, and rerunning the exact same commit without code changes is the correct first response, not a workflow change. The cause behind a specific occurrence (shared image demand, a transient platform issue, something else) isn't something this repository's workflow configuration can observe or control.
+
+The `checks` job's "Diagnose unsuccessful jobs" step (`node scripts/ci/cli.mjs diagnose-run`) calls the Jobs API for the current run and names this failure mode explicitly in the step summary, instead of leaving a bare `cancelled` to be read as an ordinary failure.
 
 ## File size exceptions
 
