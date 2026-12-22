@@ -1,8 +1,8 @@
 name: Release
 
-# Linux validates the tag and the exact-commit CI result. One macOS job then builds the
-# signed universal release once, uploads it as a draft and verifies the uploaded bytes.
-# Publishing the draft stays manual.
+# Linux validates the tag and the exact-commit CI result. Two macOS jobs build the signed
+# Apple Silicon and Intel releases in parallel. One job assembles the draft and verifies
+# the uploaded bytes. Publishing the draft stays manual.
 
 on:
   push:
@@ -21,6 +21,8 @@ jobs:
     name: release-checks
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -53,14 +55,18 @@ jobs:
           test -n "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD"
           test -n "$GOOGLE_OAUTH_CLIENT_ID"
 
-  release:
-    name: signed-draft
+      - name: List release targets
+        id: targets
+        run: node scripts/release/macosArtifacts.mjs >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build-${{ matrix.suffix }}
     needs: validate
     runs-on: xcode-27
-    timeout-minutes: 60
-    permissions:
-      contents: write
-      actions: read
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.validate.outputs.matrix) }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
@@ -68,7 +74,7 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Install universal Rust targets
+      - name: Install macOS Rust targets
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
       - uses: ./.github/actions/rust
@@ -79,46 +85,91 @@ jobs:
       - name: Fetch locked Rust dependencies
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 
-      - name: Validate release notes
-        id: notes
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: node scripts/release/validate-release.mjs "$RELEASE_TAG"
-
       - name: Build frontend and license resources
         run: pnpm build && pnpm licenses:generate
 
       - name: Skip the second frontend build
         run: echo '{"build":{"beforeBuildCommand":null}}' > "$RUNNER_TEMP/tauri-release.json"
 
-      - name: Build and upload signed draft release
-        id: build
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f
+      - name: Build signed application, DMG and updater archive
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          TARGET: ${{ matrix.target }}
+        run: pnpm tauri build --target "$TARGET" --bundles app,dmg --config "$RUNNER_TEMP/tauri-release.json" -- --locked
+
+      - name: Verify and record the built files
+        env:
+          TARGET: ${{ matrix.target }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/release
+        run: node scripts/release/collectArtifacts.mjs
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: dayctl ${{ github.ref_name }}
-          releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: true
-          prerelease: false
-          uploadUpdaterJson: true
-          uploadUpdaterSignatures: true
-          tauriScript: pnpm tauri
-          args: --target universal-apple-darwin --bundles app,dmg --config ${{ runner.temp }}/tauri-release.json -- --locked
+          name: release-${{ matrix.suffix }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: signed-draft
+    needs: [validate, build]
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: release-*
+          path: ${{ runner.temp }}/artifacts
+
+      - name: Validate release notes
+        id: notes
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/release/validate-release.mjs "$RELEASE_TAG"
+
+      - name: Create the universal updater bridge
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          ARTIFACTS_DIRECTORY: ${{ runner.temp }}/artifacts
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/bridge
+        run: node scripts/release/bridgeArtifact.mjs
+
+      - name: Assemble and upload the draft release
+        id: draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          EXPECTED_NOTES: ${{ steps.notes.outputs.body }}
+          EXPECTED_VERSION: ${{ steps.notes.outputs.version }}
+          ARTIFACTS_DIRECTORY: ${{ runner.temp }}/artifacts
+          BRIDGE_DIRECTORY: ${{ runner.temp }}/bridge
+          OUTPUT_DIRECTORY: ${{ runner.temp }}/staged
+        run: node scripts/release/publishDraft.mjs
 
       - name: Verify the uploaded draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_ID: ${{ steps.build.outputs.releaseId }}
+          RELEASE_ID: ${{ steps.draft.outputs.release-id }}
           RELEASE_TAG: ${{ github.ref_name }}
           EXPECTED_NOTES: ${{ steps.notes.outputs.body }}
           EXPECTED_VERSION: ${{ steps.notes.outputs.version }}
+          STAGED_DIRECTORY: ${{ runner.temp }}/staged
         run: node scripts/release/verify-release.mjs
 
       - name: Summarize stage durations

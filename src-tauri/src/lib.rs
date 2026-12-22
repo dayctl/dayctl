@@ -23,11 +23,7 @@ pub fn run() {
 
     #[cfg(target_os = "macos")]
     let builder = builder
-        .plugin(
-            tauri_plugin_updater::Builder::new()
-                .target("darwin-universal")
-                .build(),
-        )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .menu(menu::build)
         .on_menu_event(menu::handle_event);
 

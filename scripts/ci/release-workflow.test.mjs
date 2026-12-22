@@ -1,15 +1,28 @@
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
+import { MACOS_TARGETS } from "../release/macosArtifacts.mjs";
 
 const release = await readFile(".github/workflows/release.yml", "utf8");
 const ci = await readFile(".github/workflows/ci.yml", "utf8");
 const rust = await readFile(".github/actions/rust/action.yml", "utf8");
-const job = (name) => release.slice(release.indexOf(`\n  ${name}:\n`) + 1);
-const validate = release.slice(
-  release.indexOf("\n  validate:\n"),
-  release.indexOf("\n  release:\n"),
+const workflow = JSON.parse(
+  execFileSync(
+    "ruby",
+    ["-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.safe_load(STDIN.read))"],
+    { encoding: "utf8", input: release },
+  ),
 );
-const build = job("release");
+const section = (from, to) =>
+  release.slice(release.indexOf(`\n  ${from}:\n`), to && release.indexOf(`\n  ${to}:\n`));
+const validate = section("validate", "build");
+const build = section("build", "release");
+const assemble = section("release");
+const steps = (name) => workflow.jobs[name].steps;
+const withSecrets = (name) =>
+  steps(name)
+    .filter((step) => JSON.stringify(step.env ?? {}).includes("secrets."))
+    .map((step) => step.name);
 
 describe("release workflow", () => {
   it("validates on Linux without macOS tooling or build steps", () => {
@@ -28,29 +41,47 @@ describe("release workflow", () => {
     expect(validate).toContain('require-ci.mjs "${GITHUB_SHA}" "${GITHUB_REF_NAME}"');
   });
 
-  it("builds on one macOS job that waits for validation", () => {
-    expect(build).toContain("needs: validate");
-    expect(build).toContain("runs-on: xcode-27");
-    expect(release.match(/runs-on: xcode/g)).toHaveLength(1);
-    expect(release.match(/tauri-apps\/tauri-action@/g)).toHaveLength(1);
+  it("keeps release packaging on xcode-27, independent of CI's Rust runner", () => {
+    expect(workflow.jobs.build["runs-on"]).toBe("xcode-27");
+    expect(workflow.jobs.release["runs-on"]).toBe("xcode-27");
   });
 
-  it("never repeats the full validation pipeline or an unsigned universal build", () => {
+  it("builds both architectures in parallel from the shared catalog", () => {
+    expect(workflow.jobs.build.needs).toBe("validate");
+    expect(workflow.jobs.build["runs-on"]).toBe("xcode-27");
+    expect(workflow.jobs.build.strategy).toEqual({
+      "fail-fast": false,
+      matrix: "${{ fromJSON(needs.validate.outputs.matrix) }}",
+    });
+    expect(release).not.toMatch(/apple-darwin.*--bundles|universal-apple-darwin/);
+    const output = execFileSync("node", ["scripts/release/macosArtifacts.mjs"], {
+      encoding: "utf8",
+    });
+    expect(JSON.parse(output.slice("matrix=".length)).include).toEqual(
+      MACOS_TARGETS.map(({ target, suffix }) => ({ target, suffix })),
+    );
+  });
+
+  it("never repeats the validation pipeline or the frontend build inside Tauri", () => {
     expect(release).not.toContain("./deploy");
     expect(release).not.toContain("pipeline");
-    expect(release.match(/universal-apple-darwin/g)).toHaveLength(1);
     expect(release.match(/pnpm build/g)).toHaveLength(1);
     expect(build.indexOf("pnpm build && pnpm licenses:generate")).toBeLessThan(
-      build.indexOf("tauri-apps/tauri-action"),
+      build.indexOf("pnpm tauri build"),
     );
     expect(build).toContain('"beforeBuildCommand":null');
     expect(build).toContain("-- --locked");
   });
 
-  it("keeps secrets out of install, cache, license and frontend steps", () => {
-    const signed = build.indexOf("tauri-apps/tauri-action");
-    expect(build.slice(0, signed)).not.toMatch(/secrets\./);
-    expect(build.slice(0, signed)).not.toMatch(/TAURI_SIGNING|GOOGLE_OAUTH_CLIENT_SECRET/);
+  it("scopes signing secrets to the signing steps", () => {
+    expect(withSecrets("build")).toEqual(["Build signed application, DMG and updater archive"]);
+    expect(withSecrets("release")).toEqual([
+      "Create the universal updater bridge",
+      "Assemble and upload the draft release",
+      "Verify the uploaded draft",
+    ]);
+    for (const step of steps("release").slice(-3))
+      expect(JSON.stringify(step.env)).not.toContain("TAURI_SIGNING");
     expect(validate).not.toMatch(/GOOGLE_OAUTH_CLIENT_SECRET/);
   });
 
@@ -63,24 +94,27 @@ describe("release workflow", () => {
     expect(ci).toContain("./.github/actions/rust");
   });
 
-  it("fails the workflow when draft verification fails, using the draft it built", () => {
-    const verify = build.slice(build.indexOf("Verify the uploaded draft"));
-    expect(verify).toContain("node scripts/release/verify-release.mjs");
-    expect(verify).toContain("steps.build.outputs.releaseId");
-    expect(verify.slice(0, verify.indexOf("Summarize"))).not.toMatch(/continue-on-error|\|\| true/);
-    expect(release).not.toMatch(/continue-on-error/);
+  it("assembles one draft only after every build succeeds", () => {
+    expect(workflow.jobs.release.needs).toEqual(["validate", "build"]);
+    expect(workflow.jobs.release.if).toBeUndefined();
+    expect(release.match(/publishDraft\.mjs/g)).toHaveLength(1);
+    expect(release).not.toMatch(/tauri-action|continue-on-error|\|\| true/);
+    expect(assemble.indexOf("publishDraft.mjs")).toBeLessThan(
+      assemble.indexOf("verify-release.mjs"),
+    );
   });
 
-  it("keeps drafts manual, serialized, uncancelled and write access scoped to the build", () => {
-    expect(release).toContain("releaseDraft: true");
-    expect(release).toMatch(/cancel-in-progress: false/);
-    expect(release).toMatch(/^permissions:\n {2}contents: read/m);
+  it("keeps runs serialized and write access scoped to the assembly job", () => {
+    expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
+    expect(workflow.permissions).toEqual({ contents: "read", actions: "read" });
+    expect(workflow.jobs.build.permissions).toBeUndefined();
     expect(release.match(/contents: write/g)).toHaveLength(1);
-    expect(validate).not.toContain("contents: write");
+    expect(assemble).toContain("contents: write");
   });
 
   it("pins every action by commit", () => {
-    for (const [, action] of release.matchAll(/uses: (\S+)/g))
-      expect(action).toMatch(/^(\.\/|[\w./-]+@[0-9a-f]{40})/);
+    for (const job of Object.values(workflow.jobs))
+      for (const { uses } of job.steps)
+        if (uses) expect(uses).toMatch(/^(\.\/|[\w./-]+@[0-9a-f]{40}$)/);
   });
 });

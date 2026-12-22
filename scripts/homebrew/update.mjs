@@ -12,8 +12,9 @@ import {
   newCask,
   parseAssetDigest,
   repository,
+  releaseChecksum,
   requirePublishedRelease,
-  selectUniversalDmg,
+  selectReleaseDmgs,
   updateCaskText,
   validateGeneratedCask,
   versionFromTag,
@@ -125,9 +126,13 @@ export async function updateFromRelease({ tag, token, tapDirectory, dryRun = fal
   versionFromTag(tag);
   const release = await fetchRelease(tag, token);
   const version = requirePublishedRelease(release, tag);
-  const asset = selectUniversalDmg(release, version);
-  const checksum = await checksumAsset(asset, token);
-  console.log(`Release ${tag}: ${asset.name} sha256 ${checksum}`);
+  const entries = selectReleaseDmgs(release, version);
+  const checksums = new Map();
+  for (const { asset } of entries) {
+    checksums.set(asset, await checksumAsset(asset, token));
+    console.log(`Release ${tag}: ${asset.name} sha256 ${checksums.get(asset)}`);
+  }
+  const checksum = releaseChecksum(entries, (asset) => checksums.get(asset));
   const changed = await updateCask(tapDirectory, version, checksum, { write: !dryRun });
   return { version, checksum, changed };
 }

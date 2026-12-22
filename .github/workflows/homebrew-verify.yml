@@ -74,7 +74,9 @@ jobs:
 
       - name: Fetch artifact and verify checksum
         timeout-minutes: 8
-        run: brew fetch --cask dayctl/tap/dayctl
+        run: |
+          brew fetch --cask --arch=arm dayctl/tap/dayctl
+          brew fetch --cask --arch=intel dayctl/tap/dayctl
 
       - name: Install and verify bundle version
         timeout-minutes: 8
@@ -86,4 +88,5 @@ jobs:
           cask="$(brew info --cask --json=v2 dayctl/tap/dayctl | ruby -rjson -e 'puts JSON.parse(STDIN.read)["casks"][0]["version"]')"
           echo "installed=$installed cask=$cask expected=${EXPECTED_VERSION:-any}"
           test "$installed" = "$cask"
+          lipo /Applications/dayctl.app/Contents/MacOS/dayctl -verify_arch "$(uname -m)"
           test -z "$EXPECTED_VERSION" || test "$installed" = "$EXPECTED_VERSION"

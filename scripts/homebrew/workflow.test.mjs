@@ -48,7 +48,8 @@ describe("Homebrew workflows", () => {
     expect(verify).toMatch(/runs-on: macos-/);
     expect(verify).toContain("brew trust --cask dayctl/tap/dayctl");
     expect(verify).toContain("brew audit --cask --strict dayctl/tap/dayctl");
-    expect(verify).toContain("brew fetch --cask dayctl/tap/dayctl");
+    for (const arch of ["arm", "intel"])
+      expect(verify).toContain(`brew fetch --cask --arch=${arch} dayctl/tap/dayctl`);
     expect(verify).toContain("CFBundleShortVersionString");
     expect(verify).not.toMatch(/HOMEBREW_TAP_TOKEN|contents: write/);
     expect(verify).not.toMatch(/xattr|quarantine/);

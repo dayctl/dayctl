@@ -1,11 +1,13 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import {
   parseAssetDigest,
   readCaskVersionAndChecksum,
   repository,
+  releaseChecksum,
   requirePublishedRelease,
-  selectUniversalDmg,
+  selectReleaseDmgs,
   tapRepository,
 } from "./cask.mjs";
 
@@ -25,8 +27,11 @@ export async function verifyRemoteCask(tag, token) {
     )
   ).json();
   const version = requirePublishedRelease(release, tag);
-  const digest = parseAssetDigest(selectUniversalDmg(release, version));
-  if (!digest) throw new Error("GitHub published no digest for the DMG; compare manually.");
+  const digest = releaseChecksum(selectReleaseDmgs(release, version), (asset) => {
+    const value = parseAssetDigest(asset);
+    if (!value) throw new Error("GitHub published no digest for the DMG; compare manually.");
+    return value;
+  });
   const source = await (
     await get(
       `https://api.github.com/repos/${tapRepository}/contents/Casks/dayctl.rb?ref=main`,
@@ -35,9 +40,9 @@ export async function verifyRemoteCask(tag, token) {
     )
   ).text();
   const cask = readCaskVersionAndChecksum(source);
-  if (cask.version !== version || cask.sha256 !== digest) {
+  if (cask.version !== version || !isDeepStrictEqual(cask.sha256, digest)) {
     throw new Error(
-      `Remote cask serves ${cask.version} (${cask.sha256}); expected ${version} (${digest}).`,
+      `Remote cask serves ${cask.version} (${JSON.stringify(cask.sha256)}); expected ${version} (${JSON.stringify(digest)}).`,
     );
   }
   return { version, sha256: digest };
@@ -46,7 +51,9 @@ export async function verifyRemoteCask(tag, token) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const result = await verifyRemoteCask(process.argv[2] ?? "", process.env.GITHUB_TOKEN);
-    console.log(`Remote cask serves ${result.version} with sha256 ${result.sha256}.`);
+    console.log(
+      `Remote cask serves ${result.version} with sha256 ${JSON.stringify(result.sha256)}.`,
+    );
   } catch (error) {
     console.error(`Homebrew verification failed: ${error.message}`);
     process.exitCode = 1;
