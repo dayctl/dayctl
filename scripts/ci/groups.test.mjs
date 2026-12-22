@@ -30,10 +30,13 @@ describe("validation groups", () => {
     expect(new Set(groups.flatMap((group) => names(group)))).toEqual(new Set(names()));
   });
 
-  it("builds the frontend before anything that reads the bundle", () => {
+  it("builds the frontend once before Rust license generation", () => {
     const rust = names("rust");
-    for (const dependent of ["License policy and resources", "Rust Clippy", "Rust tests"])
-      expect(rust.indexOf("Production frontend build")).toBeLessThan(rust.indexOf(dependent));
+    expect(rust.filter((name) => name === "Production frontend build")).toHaveLength(1);
+    expect(rust.indexOf("Production frontend build")).toBeLessThan(
+      rust.indexOf("License policy and resources"),
+    );
+    expect(names("frontend")).not.toContain("Production frontend build");
   });
 
   it("rejects unknown groups and partial release validation", async () => {
@@ -79,7 +82,6 @@ describe("aggregate check", () => {
 describe("workflows", () => {
   it("runs every group and aggregates it under the required check name", async () => {
     const workflow = await read(".github/workflows/ci.yml");
-    expect(requiredJobs).toEqual(groups);
     for (const group of groups) {
       expect(workflow).toContain(`\n  ${group}:\n`);
       expect(workflow).toContain(`node scripts/ci/cli.mjs pipeline checks ${group}`);
@@ -100,5 +102,33 @@ describe("workflows", () => {
     ])
       for (const [, action] of (await read(file)).matchAll(/uses: (\S+)/g))
         expect(action).toMatch(/^(\.\/|[\w./-]+@[0-9a-f]{40}$)/);
+  });
+
+  it("runs independent validation jobs concurrently", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+
+    for (const group of groups) {
+      const job = workflow.match(new RegExp(`^  ${group}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
+
+      expect(job).toBeDefined();
+      expect(job).not.toMatch(/^\s+needs:/m);
+    }
+
+    expect(workflow).toMatch(/^\s+max-parallel: 2$/m);
+  });
+
+  it("includes dependency review in the fail-closed aggregate", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    expect(requiredJobs).toContain("dependency-review");
+    expect(workflow).toContain("needs: [migrations, frontend, rust, webkit, dependency-review]");
+    expect(workflow).toContain("if: github.event_name == 'pull_request'");
+  });
+
+  it("keeps pnpm cache inputs pinned and lockfile-based", async () => {
+    const setup = await read(".github/actions/setup/action.yml");
+    expect(setup).toContain("node-version: 24.24.0");
+    expect(setup).toContain("pnpm12.25.1");
+    expect(setup).toContain("hashFiles('pnpm-lock.yaml')");
+    expect(setup).not.toContain("hashFiles('pnpm-lock.yaml', 'package.json')");
   });
 });

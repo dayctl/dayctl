@@ -181,15 +181,16 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 `ci.yml` runs the groups as separate jobs. Each job installs from the lockfiles on a fresh runner.
 
-| Job          | Runner | Stages                                                                          |
-| ------------ | ------ | ------------------------------------------------------------------------------- |
-| `migrations` | Linux  | Migration history                                                               |
-| `frontend`   | macOS  | Lint, formatting, types, Vitest, production build                               |
-| `rust`       | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests      |
-| `webkit`     | macOS  | Browser tests, in two shards                                                    |
-| `checks`     | Linux  | Fails unless every job above succeeded. This is the required `CI / checks` name |
+| Job                 | Runner | Stages                                                                     |
+| ------------------- | ------ | -------------------------------------------------------------------------- |
+| `migrations`        | Linux  | Migration history                                                          |
+| `frontend`          | Linux  | Lint, formatting, types and Vitest                                         |
+| `rust`              | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
+| `webkit`            | macOS  | Browser tests, in two shards                                               |
+| `dependency-review` | Linux  | Pull request dependency review; included in the aggregate gate             |
+| `checks`            | Linux  | Fails unless every validation and dependency review job succeeded.         |
 
-CI caches the pnpm store, the Cargo registry, the license tools, the browser and `src-tauri/target`. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
+CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
 
 `./deploy build` runs the shared checks once, then builds the unsigned universal app with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
 
