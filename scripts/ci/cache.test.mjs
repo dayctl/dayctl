@@ -2,7 +2,12 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cacheEligible, fingerprintOf, withPreflightCache } from "./cache.mjs";
+import {
+  cacheEligible,
+  fingerprintOf,
+  licenseToolsFingerprintOf,
+  withPreflightCache,
+} from "./cache.mjs";
 import { cargoTools, cleanEnvironment } from "./environment.mjs";
 import { tryLock } from "./lock.mjs";
 import { ensureCargoTools } from "./tools.mjs";
@@ -79,6 +84,24 @@ describe("preflight cache", () => {
     expect(fingerprintOf(parts)).toMatch(/^[0-9a-f]{16}$/);
     expect(fingerprintOf({ ...parts, arch: "x64" })).not.toBe(fingerprintOf(parts));
     expect(fingerprintOf({ ...parts, outputs: ["rustc 1.98.0"] })).not.toBe(fingerprintOf(parts));
+  });
+
+  it("keeps license tool keys independent from application build settings", () => {
+    const host = {
+      platform: "darwin",
+      arch: "arm64",
+      release: "27.0.0",
+      outputs: ["rustc", "cargo"],
+    };
+    expect(licenseToolsFingerprintOf({ ...host, buildDebug: "0" })).toBe(
+      licenseToolsFingerprintOf({ ...host, buildDebug: "1" }),
+    );
+    expect(licenseToolsFingerprintOf({ ...host, arch: "x64" })).not.toBe(
+      licenseToolsFingerprintOf(host),
+    );
+    expect(licenseToolsFingerprintOf({ ...host, outputs: ["rustc-new", "cargo"] })).not.toBe(
+      licenseToolsFingerprintOf(host),
+    );
   });
 
   it("redirects only dependency and build directories, never HOME or secrets", () => {

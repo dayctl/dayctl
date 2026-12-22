@@ -5,6 +5,9 @@ outputs:
   fingerprint:
     description: Toolchain fingerprint for dependent cache keys.
     value: ${{ steps.toolchain.outputs.fingerprint }}
+  license-fingerprint:
+    description: Host toolchain fingerprint for pinned license executables.
+    value: ${{ steps.toolchain.outputs.license_fingerprint }}
 
 runs:
   using: composite
@@ -29,7 +32,7 @@ runs:
           ~/.cargo/bin/cargo-deny
           ~/.cargo/bin/cargo-about
           ~/.cargo/dayctl-tools.json
-        key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}
+        key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.license_fingerprint }}
 
     - name: Install pinned license tools
       shell: bash

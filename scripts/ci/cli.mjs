@@ -9,7 +9,7 @@ import { hooks, status, doctor } from "./commands.mjs";
 import { createReleaseTag } from "./release-tag.mjs";
 import { prepareRelease } from "./release.mjs";
 import { parseRefUpdates, verifyPushedRefs } from "./hook.mjs";
-import { toolchainFingerprint } from "./cache.mjs";
+import { licenseToolsFingerprint, toolchainFingerprint } from "./cache.mjs";
 import { ensureCargoTools } from "./tools.mjs";
 import { assertAggregate } from "./aggregate.mjs";
 
@@ -98,7 +98,9 @@ export async function main(args = process.argv.slice(2)) {
     return executePipeline(process.cwd(), subcommand, process.env, args[2]);
   if (command === "tools" && args.length === 1) return ensureCargoTools();
   if (command === "cache-key" && args.length === 1)
-    return console.log(`fingerprint=${await toolchainFingerprint()}`);
+    return console.log(
+      `fingerprint=${await toolchainFingerprint()}\nlicense_fingerprint=${await licenseToolsFingerprint()}`,
+    );
   if (command === "aggregate" && args.length === 1) return assertAggregate(process.env.NEEDS);
   if (command === "hook-check" && args.length === 1) {
     const input = await new Promise((resolve) => {
