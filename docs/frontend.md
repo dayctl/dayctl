@@ -164,11 +164,23 @@ Selection, keyboard focus, touch resize mode, and mouse hover can change stackin
 
 Event previews use one shared provider and close during editing, manipulation, keyboard hints, and calendar navigation.
 
+### Month view layout
+
+A month page renders exactly as many weeks as the month's grid needs (5 or 6), from `getMonthGridDays`, not a fixed six. The page's `--month-week-count` custom property is set from the actual rendered week count so the CSS grid always allocates one explicit row per week.
+
+`useMonthLaneCapacity` measures the real height of a week row and of the "+N more" control (always mounted, invisible when there is nothing hidden) through a `ResizeObserver`, and derives how many event lanes fit. Capacity never comes from a hardcoded pixel assumption.
+
+Navigation keeps `selectedDate` and `anchorDate` distinct: `selectedDate` is whatever event or day the user last interacted with; `anchorDate` is the navigated-to period. Selecting a day or event that is already visible in the current grid (including an adjacent month's day shown at the edges) moves `selectedDate` only — the visible period, and `anchorDate`, stay put. `anchorDate` only moves when the target falls outside the actually rendered grid.
+
 ### Paging
 
 `CalendarPager` renders previous, current, and next periods. Only the current page accepts interaction; neighbouring pages remain inert and hidden from assistive technology.
 
 Pointer movement updates transforms directly. The controller commits the selected period after the transition and applies reduced-motion preferences.
+
+The "Snap to period" preference governs whether a pointer or wheel release settles to the nearest page edge or keeps whatever free offset the gesture ended at. Month view always snaps — a swipe or wheel gesture can never leave Month resting between two months — regardless of that preference; Week, Day and custom views respect it. `calendarWheelPaging` reads the snap decision through a `getSnap()` callback evaluated at release time, not a value captured when the gesture listener was attached, so a view switch or a live preference change takes effect on the very next release.
+
+`CalendarPager` tracks each page's visibility (for `inert`/`aria-hidden` and `data-pager-visible`) from both an `IntersectionObserver` and a `transitionend` listener on the track. The observer alone is not reliable for compositor-only `transform` animations in WebKit, which can skip the final callback right as a swipe settles and leave a neighbouring page marked visible indefinitely; the `transitionend` listener forces one more geometry-based recheck when the settling transition actually finishes.
 
 ### Gestures
 

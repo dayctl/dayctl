@@ -4,6 +4,7 @@ import type { TimeGridView } from "../calendar.types";
 import { getDateKey } from "../../../shared/calendarDate";
 import {
   getCalendarPeriodLabel,
+  getPeriodDays,
   getPeriodPages,
   getVisibleDays,
   movePeriod,
@@ -92,5 +93,25 @@ describe("calendar periods", () => {
     expect(sunday).toHaveLength(7);
     expect(getVisibleDays(anchor, 3, 0).map(getDateKey)[0]).toBe("2026-12-09");
     expect(movePeriod(anchor, "week", 1)).toEqual(new Date(2026, 11, 16));
+  });
+
+  it("generates exactly five weeks for a short month grid", () => {
+    const days = getPeriodDays("2026-02-01", "month", 1);
+
+    expect(days).toHaveLength(35);
+  });
+
+  it("generates exactly six weeks for a month grid that needs it", () => {
+    const days = getPeriodDays("2026-03-01", "month", 1);
+
+    expect(days).toHaveLength(42);
+  });
+
+  it("keeps month pager page metadata consistent with the actual rendered week count", () => {
+    const februaryPages = getPeriodPages(new Date(2026, 1, 1), new Date(2026, 1, 1), "month", 1);
+    const marchPages = getPeriodPages(new Date(2026, 2, 1), new Date(2026, 2, 1), "month", 1);
+
+    expect(februaryPages[1].dayCount).toBe(35);
+    expect(marchPages[1].dayCount).toBe(42);
   });
 });

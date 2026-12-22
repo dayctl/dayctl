@@ -63,7 +63,7 @@ export function useCalendarGestures(
       canNavigate: () => canNavigate() && !pinching(),
       isPointerActive: () => gesture !== null,
       onNavigationStart: () => handlersRef.current.onNavigationStart?.(),
-      snap: handlersRef.current.snap ?? false,
+      getSnap: () => handlersRef.current.snap ?? false,
       onSwipe,
     });
 

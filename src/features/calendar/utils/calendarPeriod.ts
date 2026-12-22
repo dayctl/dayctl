@@ -5,7 +5,7 @@ import {
   addMonths,
   calendarDateToLocalDate,
   getDateKey,
-  getMonthDays,
+  getMonthGridDays,
   startOfMonth,
   startOfWeek,
 } from "../../../shared/calendarDate";
@@ -44,7 +44,9 @@ export function getVisibleDays(anchor: Date, view: TimeGridView, weekStart: Week
 
 export function getPeriodDays(key: string, view: CalendarView, weekStart: WeekStart = 1): Date[] {
   const date = calendarDateToLocalDate(key);
-  return view === "month" ? getMonthDays(date, weekStart) : getVisibleDays(date, view, weekStart);
+  return view === "month"
+    ? getMonthGridDays(date, weekStart)
+    : getVisibleDays(date, view, weekStart);
 }
 
 export function movePeriod(date: Date, view: CalendarView, direction: -1 | 1): Date {
@@ -88,7 +90,9 @@ export function getPeriodPages(
           : anchor;
 
     const days =
-      view === "month" ? getMonthDays(anchor, weekStart) : getVisibleDays(anchor, view, weekStart);
+      view === "month"
+        ? getMonthGridDays(anchor, weekStart)
+        : getVisibleDays(anchor, view, weekStart);
 
     return {
       offset,

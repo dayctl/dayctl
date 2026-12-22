@@ -96,16 +96,14 @@ function MonthViewDayContent({
       )}
 
       <div className="month-view__more-row">
-        {hiddenCount > 0 && (
-          <MonthViewMore
-            date={date}
-            events={events}
-            hiddenCount={hiddenCount}
-            onSelectDate={onSelectDate}
-            onSelectEvent={onSelectEvent}
-            onShowDay={onShowMore}
-          />
-        )}
+        <MonthViewMore
+          date={date}
+          events={events}
+          hiddenCount={hiddenCount}
+          onSelectDate={onSelectDate}
+          onSelectEvent={onSelectEvent}
+          onShowDay={onShowMore}
+        />
       </div>
     </div>
   );

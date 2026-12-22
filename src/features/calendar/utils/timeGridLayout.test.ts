@@ -65,6 +65,52 @@ describe("layoutDayEvents", () => {
     expect(layoutDayEvents(date, events).map((item) => item.columnCount)).toEqual([2, 2]);
   });
 
+  it("splits two identical time ranges into equal columns", () => {
+    const date = new Date(2026, 11, 5);
+    const events: CalendarEvent[] = [
+      {
+        id: "a",
+        title: "A",
+        startsAt: new Date(2026, 11, 5, 9).toISOString(),
+        endsAt: new Date(2026, 11, 5, 10).toISOString(),
+      },
+      {
+        id: "b",
+        title: "B",
+        startsAt: new Date(2026, 11, 5, 9).toISOString(),
+        endsAt: new Date(2026, 11, 5, 10).toISOString(),
+      },
+    ];
+
+    expect(
+      layoutDayEvents(date, events).map(({ event, column, columnCount, columnSpan }) => ({
+        id: event.id,
+        column,
+        columnCount,
+        columnSpan,
+      })),
+    ).toEqual([
+      { id: "a", column: 0, columnCount: 2, columnSpan: 1 },
+      { id: "b", column: 1, columnCount: 2, columnSpan: 1 },
+    ]);
+  });
+
+  it("gives three or more fully overlapping events predictable, equal-width columns", () => {
+    const date = new Date(2026, 11, 5);
+    const events: CalendarEvent[] = ["a", "b", "c", "d"].map((id) => ({
+      id,
+      title: id,
+      startsAt: new Date(2026, 11, 5, 9).toISOString(),
+      endsAt: new Date(2026, 11, 5, 10).toISOString(),
+    }));
+
+    const layout = layoutDayEvents(date, events);
+
+    expect(layout.map(({ column }) => column)).toEqual([0, 1, 2, 3]);
+    expect(layout.every(({ columnCount }) => columnCount === 4)).toBe(true);
+    expect(layout.every(({ columnSpan }) => columnSpan === 1)).toBe(true);
+  });
+
   it("keeps hidden events out of visible overlap layout", () => {
     const date = new Date(2026, 11, 5);
     const events: CalendarEvent[] = [
