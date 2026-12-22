@@ -19,7 +19,7 @@ Recommended repository settings (not verified by this document): require pull re
 3. Commit the prepared metadata and merge it through the normal pull request flow.
 4. After the exact `main` commit passes CI, optionally run `./deploy build` and inspect the local app and DMG.
 5. On clean `main`, run `./deploy release tag`. It verifies the version files, notes, local validation, exact-commit CI and tag absence, then asks before it creates and pushes the annotated tag.
-6. The release workflow validates the tag and exact-commit CI on Linux, then builds the signed universal release once on macOS into a GitHub draft and verifies the uploaded files.
+6. The release workflow validates the tag and exact-commit CI on Linux, then builds the signed universal release once on macOS into a GitHub draft and verifies the uploaded files. If verification or publication workflow steps fail, rerun the same tag workflow; it reuses that tag's draft and replaces same-name assets before verification.
 7. Review the DMG, updater archive and signature, `latest.json`, notes and release identity. Publish the draft manually. Publishing starts the Homebrew workflow.
 
 A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, skipped, cancelled, inaccessible or unrelated runs do not count. The aggregate `checks` job fails unless every required job succeeded, so a skipped job fails the run.
@@ -56,7 +56,7 @@ The release does not repeat the Vitest, Rust, license-policy or WebKit suites. T
 - The Ed25519 updater signature, including its trusted comment, verifies the archive bytes against the public key embedded in `tauri.macos.conf.json` (`node:crypto` only; no signing key is involved).
 - The archive has the license resources. The DMG mounts and its `dayctl.app` has identifier `app.dayctl.calendar`, the tagged version, executable `dayctl`, arm64 and x86_64, passes `codesign --verify --deep --strict` and has the license resources.
 
-A failed check fails the workflow, and the draft stays unpublished. Rerun only when the tagged commit contains the fix; otherwise release a new patch version.
+A failed check fails the workflow, and the draft stays unpublished. A same-tag retry is safe because the pinned Tauri action finds the existing draft and replaces same-name assets. Never rerun after publication; published releases are immutable. If the tagged commit contains a build defect, release a new patch version.
 
 ### Timings
 
