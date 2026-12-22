@@ -71,9 +71,16 @@ describe("release publication guard", () => {
     await expect(requireUnpublishedRelease("/repo", "v1.2.3")).resolves.toBeUndefined();
   });
 
-  it("refuses an existing release and an unavailable API", async () => {
-    Object.assign(gh, { code: 0, stdout: "{}" });
+  it("allows retrying a matching draft and refuses published releases", async () => {
+    Object.assign(gh, { code: 0, stdout: JSON.stringify({ tag_name: "v1.2.3", draft: true }) });
+    await expect(requireUnpublishedRelease("/repo", "v1.2.3")).resolves.toBeUndefined();
+    Object.assign(gh, { stdout: JSON.stringify({ tag_name: "v1.2.3", draft: false }) });
     await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("immutable");
+  });
+
+  it("refuses mismatched or unavailable release state", async () => {
+    Object.assign(gh, { code: 0, stdout: JSON.stringify({ tag_name: "v9.9.9", draft: true }) });
+    await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("different tag");
     Object.assign(gh, { code: 1, stderr: "HTTP 502" });
     await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("unavailable");
   });

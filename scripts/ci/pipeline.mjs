@@ -58,7 +58,7 @@ export function validationStages(root, env = process.env, group = null) {
     ["Formatting", ["frontend"], () => runPnpm(["format:check"])],
     ["TypeScript", ["frontend"], () => runPnpm(["typecheck"])],
     ["Vitest", ["frontend"], () => runPnpm(["test"])],
-    ["Production frontend build", ["frontend", "rust"], () => runPnpm(["build"])],
+    ["Production frontend build", ["rust"], () => runPnpm(["build"])],
     ["Rust dependency preparation", ["rust"], () => cargo(["fetch", "--locked", ...manifest])],
     ["License policy and resources", ["rust"], () => runPnpm(["licenses:generate"])],
     ["Rust formatting", ["rust"], () => cargo(["fmt", ...manifest, "--", "--check"])],

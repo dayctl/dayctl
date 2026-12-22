@@ -44,6 +44,37 @@ export async function toolchainFingerprint(env = process.env) {
   });
 }
 
+export async function licenseToolsFingerprint(env = process.env) {
+  const outputs = await Promise.all(
+    [
+      ["rustc", ["-vV"]],
+      ["cargo", ["--version"]],
+    ].map(([command, args]) =>
+      run(command, args, { env, inherit: false }).then(
+        (result) => (result.code === 0 ? result.stdout.trim() : "absent"),
+        () => "absent",
+      ),
+    ),
+  );
+  return licenseToolsFingerprintOf({
+    platform: os.platform(),
+    arch: os.arch(),
+    release: os.release(),
+    outputs,
+  });
+}
+
+export function licenseToolsFingerprintOf({ platform, arch, release, outputs }) {
+  return fingerprintOf({
+    platform,
+    arch,
+    release,
+    cargoTools,
+    features: { "cargo-about": ["cli"] },
+    outputs,
+  });
+}
+
 export async function withPreflightCache(profile, callback, { root, fingerprint } = {}) {
   if (!cacheEligible(profile)) return callback(null);
   const directory = root ?? cacheRoot();

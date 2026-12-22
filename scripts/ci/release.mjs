@@ -54,8 +54,20 @@ export async function requireUnpublishedRelease(root, tag) {
     cwd: root,
     inherit: false,
   });
-  if (result.code === 0)
-    throw new Error(`Release ${tag} is already published; published releases are immutable.`);
+  if (result.code === 0) {
+    let release;
+    try {
+      release = JSON.parse(result.stdout);
+    } catch {
+      throw new Error("GitHub release status unreadable; refusing to build.");
+    }
+    if (release.tag_name !== tag)
+      throw new Error("GitHub returned a release for a different tag; refusing to build.");
+    if (release.draft === true) return;
+    if (release.draft === false)
+      throw new Error(`Release ${tag} is already published; published releases are immutable.`);
+    throw new Error("GitHub release status unreadable; refusing to build.");
+  }
   if (!/HTTP 404/.test(result.stderr))
     throw new Error("GitHub release status unavailable; refusing to build.");
 }

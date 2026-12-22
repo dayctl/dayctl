@@ -19,12 +19,12 @@ env:
 jobs:
   dependency-review:
     name: dependency-review
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.event_name == 'pull_request'
         with:
           fail-on-severity: moderate
 
@@ -47,7 +47,7 @@ jobs:
 
   frontend:
     name: frontend
-    runs-on: xcode-27
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
@@ -61,7 +61,6 @@ jobs:
 
   rust:
     name: rust
-    needs: frontend
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -96,12 +95,11 @@ jobs:
 
   webkit:
     name: webkit
-    needs: rust
     runs-on: xcode-27
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         shard: [1, 2]
     steps:
@@ -131,7 +129,7 @@ jobs:
   checks:
     name: checks
     if: always()
-    needs: [migrations, frontend, rust, webkit]
+    needs: [migrations, frontend, rust, webkit, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
