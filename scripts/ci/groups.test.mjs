@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { aggregateFailures, assertAggregate, requiredJobs } from "./aggregate.mjs";
-import { executePipeline, groups, mayRecord, validationStages } from "./pipeline.mjs";
+import { executePipeline, groups, validationStages } from "./pipeline.mjs";
 
 const read = (file) => readFile(path.join(process.cwd(), file), "utf8");
 const names = (group) => validationStages(process.cwd(), {}, group).map(([name]) => name);
@@ -45,17 +45,8 @@ describe("validation groups", () => {
       ["release-equivalent", "frontend"],
     ])
       await expect(executePipeline(process.cwd(), profile, {}, group)).rejects.toThrow(
-        "Unknown validation group",
+        /Unknown (validation group|pipeline profile)/,
       );
-  });
-
-  it("records only a complete run of an unchanged clean commit", () => {
-    const clean = { sha: "a", dirty: false };
-    expect(mayRecord(null, clean, clean)).toBe(true);
-    expect(mayRecord("rust", clean, clean)).toBe(false);
-    expect(mayRecord(null, { ...clean, dirty: true }, clean)).toBe(false);
-    expect(mayRecord(null, clean, { ...clean, dirty: true })).toBe(false);
-    expect(mayRecord(null, clean, { ...clean, sha: "b" })).toBe(false);
   });
 });
 

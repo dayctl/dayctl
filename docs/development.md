@@ -96,7 +96,7 @@ ls "$APP/Contents/Resources/licenses"
 ### CI
 
 Frontend, migrations and dependency review run independently on Linux.
-Rust and WebKit validation share one macOS 26 runner and a common setup.
+Rust and WebKit validation share one macOS 15 runner and a common setup.
 
 All validation jobs must succeed before the aggregate check passes.
 Release packaging uses Xcode 27.
@@ -118,7 +118,7 @@ The pipeline runs with `CI=true` and `TZ=UTC` and covers:
 - Rust formatting, Clippy and tests
 - Playwright WebKit tests
 
-A run for a pushed commit can be limited to one group with `pnpm check <group>`: `migrations`, `frontend`, `rust` or `webkit`. A group run never writes a validation record. The browser tests start their own server on a free port, so a running development server does not block them.
+`pnpm check <group>` limits a run to `migrations`, `frontend`, `rust` or `webkit`. `pnpm check` runs in the working tree and never writes a validation record; see [test runner](#test-runner). The browser tests start their own server on a free port, so a running development server does not block them.
 
 Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
@@ -141,9 +141,7 @@ pnpm test:browser
 
 Browser tests use WebKit, Vite's development app, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they do not cover native WKWebView behavior, trackpad momentum or iOS gestures.
 
-Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server — increasing workers would not reintroduce the cross-test data contamination that shape of fixture could otherwise cause. CI still runs each shard with `--workers=1`: two duration-balanced shards already bring WebKit validation to roughly 2.5 minutes per shard, under the 3–4 minute target, so added worker-level parallelism isn't needed to hit it, and its effect on two concurrent WebKit instances contending for CPU on the actual CI runner (not this guide's development machine) is unverified. Revisit this only with a measured reason to.
-
-`scripts/ci/webkitShards.mjs` assigns specific files to each of the two shards, balanced by measured duration rather than Playwright's default file-count split — `sidebar-performance.pw.ts` alone is close to a third of the suite's total time, so a count-based split reliably put it in the same half as several other mid-sized files and made that shard the slow one. Regenerate the table by running `pnpm exec playwright test --project=webkit --workers=1 --reporter=json`, summing each file's test durations, and greedily rebalancing; `webkitShards.test.mjs` fails if the table and the actual `tests/browser/*.pw.ts` files fall out of sync.
+Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. Rust and WebKit validation run sequentially in one `native` job (see [Continuous integration](#continuous-integration)); Validation runs them with one worker and fails on a test that passes only after a retry.
 
 ### Native testing
 
@@ -154,6 +152,8 @@ Use the macOS application to verify behavior that browser tests cannot reproduce
 - Nested dialogs, menus, and editor interactions.
 - Window state, application lifecycle, and native integrations.
 - Synchronization, offline changes, and conflict recovery.
+
+None of this is automated; see [isolation](#isolation).
 
 ## Benchmarks
 
@@ -194,6 +194,65 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 | `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery).      |
 | `./deploy help`                                    | Show usage and side effects.                                                                         |
 
+## Test runner
+
+| Command          | Behavior                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `./test`         | Interactive menu. Off a terminal it prints usage and exits 1.                            |
+| `./test quick`   | Migrations and frontend checks in the working tree. Never authorizes a push.             |
+| `./test ci`      | Full checks for committed HEAD in an isolated checkout. Same engine as `./deploy check`. |
+| `./test stress`  | Repeated, contended and shuffled tests.                                                  |
+| `./test release` | Checks plus both architecture packages. Same engine as `./deploy build`.                 |
+| `./test report`  | The latest run. `--json` prints it as JSON.                                              |
+| `./test retry`   | Reruns the failed stages of the latest run in the working tree. Never records success.   |
+| `./test doctor`  | Same as `./deploy doctor`.                                                               |
+
+Exit codes are 0 for passed, 1 for failed or flaky, 2 for blocked by the toolchain and 130 for cancelled. After a run in a terminal, `r` retries failed stages, `l` opens the log and `o` opens the HTML report. `NO_COLOR` removes color; without a terminal the output is plain lines.
+
+### Daily workflow
+
+Use `./test quick` while editing. Commit, run `./test ci`, then push. `./deploy hooks install` enables the pre-push check.
+
+### Pre-push requirements
+
+Each pushed ref's tip commit needs a validation record. Release tags need one from `./test release`. A record is accepted only when all of these match: commit, tree, record schema, pipeline files, every required stage, tool versions, operating system, architecture and checksum.
+
+`./test ci` reuses a matching record instead of running again; `--force` reruns. Starting a run removes the earlier record, so a failed, flaky or interrupted run leaves the commit blocked. Only `./test ci` and `./test release` write records.
+
+Beyond the CI stages, `./test ci` runs `actionlint` when it is installed and repeats `calendar-overlap` three times without retries.
+
+### Stress testing
+
+```sh
+./test stress
+./test stress --repeat 10
+./test stress --filter calendar-overlap --filter settings-search
+./test stress --seed 4211
+./test stress --tree
+```
+
+The browser tests run once with one worker and once with four fully parallel workers, both without retries, followed by the unit tests in shuffled order. The default repeat is 5. The seed is printed and recorded; Playwright has no seeded order. A test that both passes and fails is `flaky`. `--tree` tests the working tree instead of committed HEAD.
+
+### Reproducing a failure
+
+The report lists each failed browser test with its error and a command:
+
+```sh
+pnpm exec playwright test tests/browser/<file>:<line> --project=webkit --retries=0 --repeat-each=10
+```
+
+### Artifacts and retention
+
+Each run writes `~/.cache/dayctl/test-runs/<run-id>/` (`DAYCTL_REPORTS_DIR` overrides the root): `manifest.json`, `environment.json`, `summary.json`, `report.html`, `logs/run.log` and Playwright results, screenshots and traces. Traces hold console and network activity of fixture data. Common credential shapes are redacted from logs and errors. The newest 20 runs are kept. A forcibly killed run can leave a `dayctl-preflight-*` directory in the system temporary directory and a worktree entry; `git worktree prune` removes the entry.
+
+### Isolation
+
+An isolated run uses a detached worktree, a temporary home directory and an allow-listed environment, so credentials in your shell are not inherited. A worktree isolates source, not access: tests still run as your user and can reach your Keychain and network. Automated native runtime validation is blocked until application data, Keychain items, the updater and the network can be isolated and verified.
+
+### Local versus remote validation
+
+A local record is a developer safeguard, not a security boundary: `git push --no-verify` skips it and the files can be edited. GitHub's required `checks` status is the enforcement. A local pass does not predict a remote one: dependency review runs only on GitHub, the Linux jobs run on macOS locally, and hosted runner allocation is outside local control.
+
 `./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, home directory and test output are removed afterwards. `cargo-deny` and `cargo-about` are installed in the run's Cargo home instead of changing your global tools.
 
 ### Preflight cache
@@ -205,6 +264,7 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 - A license tool is reused only if it has the recorded checksum and reports the pinned version.
 - While another run holds the cache, a run uses an empty temporary one.
 - `./deploy build`, and therefore `./deploy` and release tags, never read the cache.
+- Caches never carry test results; only a validation record does.
 
 The cache is trusted as far as your user account is: a check of a commit you do not trust can write to it. Delete the directory to start over.
 
@@ -212,20 +272,19 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 `ci.yml` runs the groups as separate jobs. Each job installs from the lockfiles on a fresh runner.
 
-| Job                 | Runner | Stages                                                                     |
-| ------------------- | ------ | -------------------------------------------------------------------------- |
-| `migrations`        | Linux  | Migration history                                                          |
-| `frontend`          | Linux  | Lint, formatting, types and Vitest                                         |
-| `rust`              | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
-| `webkit`            | macOS  | Browser tests, in two shards                                               |
-| `dependency-review` | Linux  | Pull request dependency review; included in the aggregate gate             |
-| `checks`            | Linux  | Fails unless every validation and dependency review job succeeded.         |
+| Job                 | Runner | Stages                                                                                                            |
+| ------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `migrations`        | Linux  | Migration history                                                                                                 |
+| `frontend`          | Linux  | Lint, formatting, types and Vitest                                                                                |
+| `native`            | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests, then WebKit browser tests, one runner |
+| `dependency-review` | Linux  | Pull request dependency review; included in the aggregate gate                                                    |
+| `checks`            | Linux  | Fails unless every validation and dependency review job succeeded.                                                |
 
 CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
 
 `./deploy build` runs the shared checks once, then builds both unsigned architecture packages with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
 
-Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
+Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records from isolated runs stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
 See [release](release.md) for publishing and distribution.
 
@@ -239,7 +298,9 @@ CI stages are named in the output. Inspect the failing stage before rerunning.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 - **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
 
-`ubuntu-26.04`, `macos-26` and `xcode-27` are standard GitHub-hosted arm64 runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust and WebKit validation both run on `macos-26` (currently Xcode 26.6) — neither checks the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+`ubuntu-26.04`, `macos-15` and `xcode-27` are standard GitHub-hosted runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust and WebKit validation share the `native` job on `macos-15` — neither checks the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+
+Rust and WebKit used to run as separate jobs, with WebKit further split into shards; they now run sequentially in one `native` job on a single runner. Runner-allocation failures (below) still recur on this single job, so consolidating jobs has not been confirmed to reduce them — do not assume job count is the cause before changing it again. If job-level parallelism across `rust` and `webkit` is reintroduced, update this table and `scripts/ci/groups.test.mjs`'s workflow assertions together.
 
 ### Runner allocation failures
 

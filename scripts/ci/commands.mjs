@@ -1,7 +1,7 @@
-import { readFile, readdir } from "node:fs/promises";
-import { git, pipelineIdentity, repositoryState } from "./git.mjs";
+import { readFile } from "node:fs/promises";
+import { git, repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
-import { verificationDirectory } from "./verification.mjs";
+import { findVerification } from "./verification.mjs";
 import { inspectEnvironment } from "./environment.mjs";
 
 export async function doctor() {
@@ -24,17 +24,7 @@ export async function doctor() {
 export async function status(root) {
   const state = await repositoryState(root);
   const packageJson = JSON.parse(await readFile(`${root}/package.json`, "utf8"));
-  const files = await readdir(verificationDirectory()).catch(() => []);
-  const identity = await pipelineIdentity(root, state.sha).catch(() => null);
-  const matches = [];
-  for (const file of files.filter(
-    (entry) => entry.startsWith(`${state.sha}-`) && entry.endsWith(".json"),
-  )) {
-    const record = JSON.parse(await readFile(`${verificationDirectory()}/${file}`, "utf8"));
-    if (record.successful && record.pipelineIdentity === identity && record.sha === state.sha)
-      matches.push(record);
-  }
-  const local = matches.sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
+  const local = await findVerification(root, state.sha).catch(() => null);
   console.log(
     `Branch: ${state.branch}\nCommit: ${state.sha}\nWorking tree: ${state.dirty ? "dirty" : "clean"}\nVersion: ${packageJson.version}`,
   );

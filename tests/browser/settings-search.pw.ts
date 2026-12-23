@@ -1,12 +1,8 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test } from "@playwright/test";
 
-const screenshotDirectory = "/tmp/dayctl-settings-search";
-
-test("Settings search navigates controls and remains usable at narrow widths", async ({ page }) => {
-  mkdirSync(screenshotDirectory, { recursive: true });
+test("Settings search navigates controls and remains usable at narrow widths", async ({
+  page,
+}, testInfo) => {
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -31,7 +27,7 @@ test("Settings search navigates controls and remains usable at narrow widths", a
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 3, name: "General" })).toBeVisible();
-  await page.screenshot({ path: join(screenshotDirectory, "settings-normal.png") });
+  await page.screenshot({ path: testInfo.outputPath("settings-normal.png") });
 
   const search = page.getByRole("searchbox", { name: "Search settings" });
   await search.fill("jetbrains mono");
@@ -39,7 +35,7 @@ test("Settings search navigates controls and remains usable at narrow widths", a
     page.getByRole("button", { name: /Interface font(?! size).*Appearance/ }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
-  await page.screenshot({ path: join(screenshotDirectory, "settings-results.png") });
+  await page.screenshot({ path: testInfo.outputPath("settings-results.png") });
   await page.getByRole("button", { name: /Interface font(?! size).*Appearance/ }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Appearance" })).toBeVisible();
   await expect(page.locator("#settings-appearance-font-family")).toHaveClass(
@@ -48,11 +44,11 @@ test("Settings search navigates controls and remains usable at narrow widths", a
 
   await search.fill("no-such-setting");
   await expect(page.getByText("No matching settings")).toBeVisible();
-  await page.screenshot({ path: join(screenshotDirectory, "settings-empty.png") });
+  await page.screenshot({ path: testInfo.outputPath("settings-empty.png") });
   await search.fill(":today");
   await page.getByRole("button", { name: /Go to today.*Keyboard/ }).click();
   await expect(page.getByRole("region", { name: "Other shortcuts" })).toBeVisible();
-  await page.screenshot({ path: join(screenshotDirectory, "settings-keyboard.png") });
+  await page.screenshot({ path: testInfo.outputPath("settings-keyboard.png") });
 
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
   await page.getByRole("combobox", { name: "Color mode" }).click();
@@ -61,7 +57,7 @@ test("Settings search navigates controls and remains usable at narrow widths", a
   await page.getByRole("combobox", { name: "Interface font", exact: true }).click();
   await page.getByRole("option", { name: "JetBrains Mono" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-font", "jetbrains-mono");
-  await page.screenshot({ path: join(screenshotDirectory, "settings-dark-mono.png") });
+  await page.screenshot({ path: testInfo.outputPath("settings-dark-mono.png") });
 
   await page.getByRole("combobox", { name: "Interface font", exact: true }).click();
   await page.getByRole("option", { name: "System Default" }).click();

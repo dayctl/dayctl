@@ -78,28 +78,41 @@ export async function inspectEnvironment({
   };
 }
 
+const INHERITED = [
+  "PATH",
+  "SHELL",
+  "USER",
+  "LOGNAME",
+  "TERM",
+  "TMPDIR",
+  "DEVELOPER_DIR",
+  "SDKROOT",
+  "MACOSX_DEPLOYMENT_TARGET",
+  "RUSTFLAGS",
+  "NO_COLOR",
+  "DAYCTL_ARTIFACTS",
+];
+
 export function cleanEnvironment(temp, cache = null) {
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) {
-    if (/SECRET|TOKEN|PASSWORD|PRIVATE_KEY|SIGNING|OAUTH|CREDENTIAL/i.test(key)) delete env[key];
-  }
+  const env = Object.fromEntries(
+    INHERITED.filter((key) => key in process.env).map((key) => [key, process.env[key]]),
+  );
   env.CI = "true";
   env.TZ = "UTC";
+  env.LANG = "en_US.UTF-8";
   env.GIT_TERMINAL_PROMPT = "0";
   env.HOME = `${temp}/home`;
   const reusable = cache ?? temp;
   env.CARGO_HOME = `${reusable}/cargo`;
   env.PATH = `${env.CARGO_HOME}/bin:${process.env.PATH}`;
   env.CARGO_TARGET_DIR = `${reusable}/cargo-target`;
+  env.CARGO_PROFILE_DEV_DEBUG = "0";
   env.PNPM_STORE_DIR = `${reusable}/pnpm-store`;
   env.PNPM_CACHE_DIR = `${reusable}/pnpm-cache`;
   env.COREPACK_HOME = `${reusable}/corepack`;
   env.PLAYWRIGHT_BROWSERS_PATH = `${reusable}/browsers`;
   if (cache) env.CARGO_INCREMENTAL = "0";
-  delete env.PLAYWRIGHT_PORT;
   env.NPM_CONFIG_USERCONFIG = "/dev/null";
   env.RUSTUP_HOME = process.env.RUSTUP_HOME ?? `${process.env.HOME}/.rustup`;
-  env.DAYCTL_STATE_DIR =
-    process.env.DAYCTL_STATE_DIR ?? `${process.env.HOME}/.cache/dayctl/validation`;
   return env;
 }

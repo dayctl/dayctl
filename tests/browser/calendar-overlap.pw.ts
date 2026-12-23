@@ -200,6 +200,7 @@ async function frontEvent(page: Page, id: string) {
 }
 
 async function hover(page: Page, id: string) {
+  await (await eventBlock(page, id).elementHandle()).waitForElementState("stable");
   const point = await exposedPoint(page, id);
   await page.mouse.move(point.x, point.y);
 }
