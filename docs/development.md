@@ -133,6 +133,10 @@ pnpm test:browser
 
 Browser tests use WebKit, Vite's development app, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they do not cover native WKWebView behavior, trackpad momentum or iOS gestures.
 
+Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server — increasing workers would not reintroduce the cross-test data contamination that shape of fixture could otherwise cause. CI still runs each shard with `--workers=1`: two duration-balanced shards already bring WebKit validation to roughly 2.5 minutes per shard, under the 3–4 minute target, so added worker-level parallelism isn't needed to hit it, and its effect on two concurrent WebKit instances contending for CPU on the actual CI runner (not this guide's development machine) is unverified. Revisit this only with a measured reason to.
+
+`scripts/ci/webkitShards.mjs` assigns specific files to each of the two shards, balanced by measured duration rather than Playwright's default file-count split — `sidebar-performance.pw.ts` alone is close to a third of the suite's total time, so a count-based split reliably put it in the same half as several other mid-sized files and made that shard the slow one. Regenerate the table by running `pnpm exec playwright test --project=webkit --workers=1 --reporter=json`, summing each file's test durations, and greedily rebalancing; `webkitShards.test.mjs` fails if the table and the actual `tests/browser/*.pw.ts` files fall out of sync.
+
 ### Native testing
 
 Use the macOS application to verify behavior that browser tests cannot reproduce:
@@ -227,7 +231,7 @@ CI stages are named in the output. Inspect the failing stage before rerunning.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 - **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
 
-`ubuntu-26.04`, `macos-26` and `xcode-27` are standard GitHub-hosted arm64 runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust validation runs on `macos-26` (currently Xcode 26.6) — ordinary Rust CI doesn't check the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so it isn't coupled to a specific Xcode release. WebKit validation, and both architecture release builds in `release.yml`, stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+`ubuntu-26.04`, `macos-26` and `xcode-27` are standard GitHub-hosted arm64 runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust and WebKit validation both run on `macos-26` (currently Xcode 26.6) — neither checks the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27`, since release packaging requires that exact Xcode major version.
 
 ### Runner allocation failures
 
