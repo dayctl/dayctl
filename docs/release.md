@@ -1,5 +1,7 @@
 # Release
 
+The `./deploy` command is the release interface used throughout this document; see [its full command reference](development.md#repository-tooling) for what each subcommand does and does not do.
+
 ## Changelog
 
 `CHANGELOG.md` is the source of truth. `scripts/release/changelog.mjs` parses its headings and entries for the build, release preparation and release validation. Vite embeds released sections as application data; Unreleased entries never enter the bundle.
@@ -8,9 +10,9 @@
 
 ## Repository workflow
 
-Use short-lived branches and pull requests into `main`. CI requires the `CI / checks` and `CI / dependency-review` contexts. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
+Use short-lived branches and pull requests into `main`. The branch ruleset requires the `checks` status context; `dependency-review` itself is not a separate required context, but `checks` fails unless it (and every other validation job) succeeded, so it is covered. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
 
-Recommended repository settings (not verified by this document): require pull requests for `main`, require both CI contexts, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
+Recommended repository settings (not verified by this document): require pull requests for `main`, require the `checks` status context, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
 
 ## Publishing a release
 
