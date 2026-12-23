@@ -14,11 +14,12 @@ const MARKS = {
   FAIL: ["FAIL", 31],
   BLOCKED: ["HOLD", 33],
   REMOTE: ["CI  ", 2],
+  SKIP: ["SKIP", 2],
 };
 
 const stageRow = (name, status, seconds) => {
   const [label, color] = MARKS[status];
-  const time = status === "BLOCKED" || status === "REMOTE" ? "" : `${seconds.toFixed(1)}s`;
+  const time = ["BLOCKED", "REMOTE", "SKIP"].includes(status) ? "" : `${seconds.toFixed(1)}s`;
   return `${paint(color, label)}  ${fit(`${name.padEnd(44)} ${time.padStart(7)}`)}`;
 };
 

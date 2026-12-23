@@ -1,5 +1,7 @@
 import path from "node:path";
 import { doctor } from "./commands.mjs";
+import { describePlan, isJobRequired } from "./changePlan.mjs";
+import { computePlan } from "./planCommand.mjs";
 import { git, repositoryState } from "./git.mjs";
 import { withOperationLock } from "./lock.mjs";
 import { BlockedError, TimeoutError, inCheckout, isolated } from "./preflight.mjs";
@@ -12,7 +14,33 @@ import { chooseAction, chooseFollowUp, createView } from "./view.mjs";
 const EXIT = { passed: 0, failed: 1, flaky: 1, timeout: 124, blocked: 2, cancelled: 130 };
 
 const USAGE =
-  "Usage: ./test [quick|ci [--force]|stress [--repeat N] [--filter name]... [--seed N] [--budget MIN] [--tree]|release|report [--json]|retry|doctor|help]";
+  "Usage: ./test [plan [--base REF]|affected [--base REF]|quick|ci [--force]|stress [--repeat N] [--filter name]... [--seed N] [--budget MIN] [--tree]|release|report [--json]|retry|doctor|help]";
+
+const GROUP_FOR_JOB = {
+  migrations: "migrations",
+  frontend: "frontend",
+  native: "rust",
+  browser: "webkit",
+};
+const GROUP_LABEL = {
+  migrations: "Migrations",
+  frontend: "Frontend",
+  rust: "Native Rust",
+  webkit: "WebKit",
+};
+
+function parsePlanArgs(args) {
+  const options = {};
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === "--base" && args[index + 1]) options.base = args[++index];
+    else throw new Error(`Invalid option: ${args[index]}.`);
+  }
+  return options;
+}
+
+function localPlan(root, { base } = {}) {
+  return computePlan(root, { ...process.env, DAYCTL_EVENT_NAME: "local", DAYCTL_BASE_SHA: base });
+}
 
 async function withReport(root, profile, config, action) {
   const state = await repositoryState(root);
@@ -47,7 +75,7 @@ async function withReport(root, profile, config, action) {
   for (const failure of summary.failures)
     console.log(`\n${failure.title} (${failure.status})\n${failure.errors[0]}`);
   console.log(`\nResult: ${summary.result.toUpperCase()}`);
-  if (summary.result !== "passed" && profile !== "quick" && profile !== "stress")
+  if (!["passed"].includes(summary.result) && !["quick", "stress", "affected"].includes(profile))
     console.log("Push stays blocked for this commit.");
   console.log(`Diagnostics saved to: ${testRun.dir}`);
   process.exitCode = EXIT[summary.result];
@@ -63,6 +91,29 @@ const quick = (root) =>
         env: { ...process.env, DAYCTL_ARTIFACTS: testRun.dir },
       });
       if (result.code !== 0) throw new Error(`Quick checks failed in ${group}.`);
+    }
+  });
+
+async function plan(root, args) {
+  const planResult = await localPlan(root, parsePlanArgs(args));
+  console.log(describePlan(planResult));
+}
+
+const affected = (root, args) =>
+  withReport(root, "affected", parsePlanArgs(args), async ({ testRun, print }) => {
+    const planResult = await localPlan(root, parsePlanArgs(args));
+    print(describePlan(planResult));
+    const cli = path.join(root, "scripts/ci/cli.mjs");
+    for (const [job, group] of Object.entries(GROUP_FOR_JOB)) {
+      if (!isJobRequired(planResult, job)) {
+        print(`[SKIP] ${GROUP_LABEL[group]} (no relevant changes)`);
+        continue;
+      }
+      const result = await run(process.execPath, [cli, "pipeline", "checks", group], {
+        cwd: root,
+        env: { ...process.env, DAYCTL_ARTIFACTS: testRun.dir },
+      });
+      if (result.code !== 0) throw new Error(`Affected checks failed in ${GROUP_LABEL[group]}.`);
     }
   });
 
@@ -159,6 +210,8 @@ async function followUp(root, dir) {
 }
 
 const commands = {
+  plan,
+  affected,
   quick: (root) => quick(root),
   ci: (root, args) => validate(root, "checks", "ci", { force: args.includes("--force") }),
   release: (root) => validate(root, "release-equivalent", "release", {}),
@@ -172,6 +225,8 @@ const commands = {
 export async function testCommand(root, subcommand, args = []) {
   if (!subcommand) {
     const choice = await chooseAction([
+      { label: "What would run (plan)", value: "plan" },
+      { label: "Affected checks", value: "affected" },
       { label: "Quick checks", value: "quick" },
       { label: "Full CI validation", value: "ci" },
       { label: "Stress tests", value: "stress" },
@@ -192,9 +247,12 @@ export async function testCommand(root, subcommand, args = []) {
     ci: ["--force"],
     report: ["--json"],
     stress: null,
+    plan: null,
+    affected: null,
   }[subcommand];
   if (allowed !== null && args.some((arg) => !(allowed ?? []).includes(arg)))
     throw new Error(`Invalid option for ./test ${subcommand}. ${USAGE}`);
   const dir = await commands[subcommand](root, args);
-  if (dir && ["quick", "ci", "stress", "release"].includes(subcommand)) return followUp(root, dir);
+  if (dir && ["quick", "ci", "stress", "release", "affected"].includes(subcommand))
+    return followUp(root, dir);
 }

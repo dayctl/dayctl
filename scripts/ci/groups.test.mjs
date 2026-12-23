@@ -1,12 +1,17 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { aggregateFailures, assertAggregate, requiredJobs } from "./aggregate.mjs";
+import { ALL_JOBS, aggregateFailures, assertAggregate } from "./aggregate.mjs";
+import { buildPlan } from "./changePlan.mjs";
 import { executePipeline, groups, validationStages } from "./pipeline.mjs";
 
 const read = (file) => readFile(path.join(process.cwd(), file), "utf8");
 const names = (group) => validationStages(process.cwd(), {}, group).map(([name]) => name);
-const succeeded = () => Object.fromEntries(requiredJobs.map((job) => [job, { result: "success" }]));
+
+const FULL_PLAN = buildPlan([".github/workflows/ci.yml"]); // a policy path forces every flag true
+const NATIVE_ONLY_PLAN = buildPlan(["src-tauri/src/lib.rs"]);
+const succeeded = (jobs = ALL_JOBS) =>
+  Object.fromEntries(jobs.map((job) => [job, { result: "success" }]));
 
 describe("validation groups", () => {
   it("keeps every mandatory stage in the full run", () => {
@@ -14,6 +19,7 @@ describe("validation groups", () => {
       "Migration history",
       "Frontend lint",
       "Formatting",
+      "Documentation links",
       "TypeScript",
       "Application tests",
       "Infrastructure tests",
@@ -52,23 +58,76 @@ describe("validation groups", () => {
   });
 });
 
-describe("aggregate check", () => {
-  it("passes only when every required job succeeded", () => {
-    expect(aggregateFailures(succeeded())).toEqual([]);
+describe("aggregate check: fail-closed under a change plan", () => {
+  it("passes when every job required by a full plan succeeded", () => {
+    expect(aggregateFailures(succeeded(), FULL_PLAN)).toEqual([]);
   });
 
-  it.each(["failure", "cancelled", "skipped", "abandoned"])("fails on a %s job", (result) => {
-    for (const job of requiredJobs)
-      expect(aggregateFailures({ ...succeeded(), [job]: { result } })).toEqual([
-        `${job}: ${result}`,
-      ]);
+  it("passes when a native-only plan's optional jobs are skipped", () => {
+    const needs = {
+      ...succeeded(["plan", "native"]),
+      migrations: { result: "skipped" },
+      frontend: { result: "skipped" },
+      browser: { result: "skipped" },
+      "dependency-review": { result: "skipped" },
+    };
+    expect(aggregateFailures(needs, NATIVE_ONLY_PLAN)).toEqual([]);
   });
 
-  it("fails on a missing or unexpected unsuccessful job", () => {
-    expect(() => assertAggregate("")).toThrow("Required jobs did not succeed");
-    expect(aggregateFailures({ ...succeeded(), extra: { result: "failure" } })).toEqual([
-      "extra: failure",
+  it.each(["failure", "cancelled", "skipped", "timeout", "abandoned"])(
+    "fails when a required job is %s",
+    (result) => {
+      for (const job of ALL_JOBS)
+        expect(aggregateFailures({ ...succeeded(), [job]: { result } }, FULL_PLAN)).toEqual([
+          `${job}: ${result}`,
+        ]);
+    },
+  );
+
+  it("fails when a job the plan excused is unsuccessful but not skipped", () => {
+    const needs = {
+      ...succeeded(["plan", "native"]),
+      migrations: { result: "skipped" },
+      frontend: { result: "failure" },
+      browser: { result: "skipped" },
+      "dependency-review": { result: "skipped" },
+    };
+    expect(aggregateFailures(needs, NATIVE_ONLY_PLAN)).toEqual(["frontend: failure (unexpected)"]);
+  });
+
+  it("fails on a missing required job and on an unexpected failure outside the known job set", () => {
+    expect(aggregateFailures({ ...succeeded(), extra: { result: "failure" } }, FULL_PLAN)).toEqual([
+      "extra: failure (unexpected)",
     ]);
+    expect(aggregateFailures({}, FULL_PLAN).length).toBe(ALL_JOBS.length);
+  });
+
+  it("the plan job itself is always required, regardless of what the plan says", () => {
+    expect(aggregateFailures({ ...succeeded(), plan: { result: "skipped" } }, FULL_PLAN)).toEqual([
+      "plan: skipped",
+    ]);
+  });
+
+  it("assertAggregate rejects a missing or malformed change plan rather than defaulting to lenient", () => {
+    expect(() => assertAggregate(JSON.stringify(succeeded()), "")).toThrow("Change plan");
+    expect(() => assertAggregate(JSON.stringify(succeeded()), "{not json")).toThrow(
+      "Change plan is not valid JSON",
+    );
+    expect(() =>
+      assertAggregate(JSON.stringify(succeeded()), JSON.stringify({ schema: 1 })),
+    ).toThrow("Change plan is missing, invalid or inconsistent");
+  });
+
+  it("assertAggregate passes for a valid plan with every required job successful", () => {
+    expect(() =>
+      assertAggregate(JSON.stringify(succeeded()), JSON.stringify(FULL_PLAN)),
+    ).not.toThrow();
+  });
+
+  it("assertAggregate reports every unmet job in one message", () => {
+    expect(() => assertAggregate("{}", JSON.stringify(FULL_PLAN))).toThrow(
+      "Required jobs did not succeed",
+    );
   });
 });
 
@@ -83,7 +142,8 @@ describe("workflows", () => {
     const aggregate = workflow.slice(workflow.indexOf("\n  checks:\n"));
     expect(aggregate).toContain("name: checks");
     expect(aggregate).toContain("if: always()");
-    expect(aggregate).toContain(`needs: [${requiredJobs.join(", ")}]`);
+    expect(aggregate).toContain(`needs: [${ALL_JOBS.join(", ")}]`);
+    expect(aggregate).toContain("PLAN: ${{ needs.plan.outputs.plan }}");
     expect(workflow).toContain("cancel-in-progress: true");
   });
 
@@ -132,23 +192,56 @@ describe("workflows", () => {
         expect(action).toMatch(/^(\.\/|[\w./-]+@[0-9a-f]{40}$)/);
   });
 
-  it("runs independent validation jobs concurrently", async () => {
+  it("every conditional job depends only on plan, never on a sibling validation job", async () => {
     const workflow = await read(".github/workflows/ci.yml");
-
-    for (const group of requiredJobs) {
-      const job = workflow.match(new RegExp(`^  ${group}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
-
-      expect(job).toBeDefined();
-      expect(job).not.toMatch(/^\s+needs:/m);
+    for (const job of ALL_JOBS.filter((name) => name !== "plan")) {
+      const section = workflow.match(new RegExp(`^  ${job}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
+      expect(section).toBeDefined();
+      expect(section).toMatch(/^\s+needs: \[plan\]/m);
     }
-
     expect(workflow).not.toMatch(/^\s+max-parallel:/m);
+  });
+
+  it("gates every conditional job on the plan job's matching output", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const gate = {
+      migrations: "migrations",
+      frontend: "frontend",
+      native: "native",
+      browser: "browser",
+      "dependency-review": "dependency_review",
+    };
+    for (const [job, output] of Object.entries(gate)) {
+      const section = workflow.match(new RegExp(`^  ${job}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
+      expect(section).toContain(`if: needs.plan.outputs.${output} == 'true'`);
+    }
+  });
+
+  it("forces full validation on pushes to main, regardless of the diff", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const plan = workflow.slice(
+      workflow.indexOf("\n  plan:\n"),
+      workflow.indexOf("\n  dependency-review:\n"),
+    );
+    expect(plan).toContain("DAYCTL_FORCE_FULL: ${{ github.ref == 'refs/heads/main' }}");
+  });
+
+  it("the plan job checks out full history and starts for every relevant trigger", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const plan = workflow.slice(
+      workflow.indexOf("\n  plan:\n"),
+      workflow.indexOf("\n  dependency-review:\n"),
+    );
+    expect(plan).toContain("fetch-depth: 0");
+    expect(plan).not.toMatch(/^\s+if:/m);
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).not.toMatch(/paths-ignore:/);
   });
 
   it("includes dependency review in the fail-closed aggregate", async () => {
     const workflow = await read(".github/workflows/ci.yml");
-    expect(requiredJobs).toContain("dependency-review");
-    expect(workflow).toContain("needs: [migrations, frontend, native, browser, dependency-review]");
+    expect(ALL_JOBS).toContain("dependency-review");
+    expect(workflow).toContain(`needs: [${ALL_JOBS.join(", ")}]`);
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
   });
 

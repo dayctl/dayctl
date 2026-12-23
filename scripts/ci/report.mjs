@@ -88,6 +88,7 @@ export function recordLine(testRun, line) {
     FAIL: "failed",
     BLOCKED: "blocked",
     REMOTE: "remote-only",
+    SKIP: "skipped",
   }[event.status];
   const known = testRun.stages.findLast((stage) => stage.name === event.name);
   const next = { name: event.name, status, durationMs: Math.round(event.seconds * 1000) };

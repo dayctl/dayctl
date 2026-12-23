@@ -46,6 +46,31 @@ describe("./test without a terminal", () => {
   });
 });
 
+describe("./test plan", () => {
+  it("describes the plan without creating a diagnostic report", async () => {
+    const reports = path.join(directory, "plan-reports");
+    const result = await promisify(execFile)(process.execPath, [cli, "test", "plan"], {
+      env: { ...process.env, DAYCTL_REPORTS_DIR: reports },
+    });
+    expect(result.stdout).toMatch(/macOS runner needed|No macOS runner needed/);
+    expect(result.stdout).toMatch(/required|skipped/);
+    await expect(readFile(path.join(reports, "manifest.json"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("rejects an unrecognized option instead of silently ignoring it", async () => {
+    expect((await invoke(["plan", "--bogus"])).code).toBe(1);
+  });
+});
+
+describe("./test affected", () => {
+  it("is a recognized subcommand distinct from plan and quick", async () => {
+    expect((await invoke(["affected", "--bogus"])).code).toBe(1);
+    expect((await invoke(["bogus-affected-typo"])).code).toBe(1);
+  });
+});
+
 describe("child processes", () => {
   it("does not pass credentials or application state to isolated runs", () => {
     const names = ["GH_TOKEN", "APPLE_PASSWORD", "AWS_ACCESS_KEY_ID", "SSH_AUTH_SOCK"];
@@ -122,5 +147,14 @@ describe("terminal view", () => {
     expect(renderRows(model)[0]).toContain("FAIL");
     applyLine(model, "Reusing the successful validation record for abc.", 3000);
     expect(model.notes).toEqual(["Reusing the successful validation record for abc."]);
+  });
+
+  it("renders a skipped stage without a failure or a duration", () => {
+    const model = createViewModel();
+    applyLine(model, "[SKIP] Native Rust (no relevant changes)", 0);
+    const [row] = renderRows(model);
+    expect(row).toContain("SKIP");
+    expect(row).toContain("Native Rust (no relevant changes)");
+    expect(model.failures).toEqual([]);
   });
 });

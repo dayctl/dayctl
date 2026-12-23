@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,8 +18,43 @@ env:
   TZ: UTC
 
 jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      migrations: ${{ steps.plan.outputs.migrations }}
+      frontend: ${{ steps.plan.outputs.frontend }}
+      native: ${{ steps.plan.outputs.native }}
+      browser: ${{ steps.plan.outputs.browser }}
+      dependency_review: ${{ steps.plan.outputs.dependency_review }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - name: Classify changed paths
+        id: plan
+        env:
+          DAYCTL_EVENT_NAME: ${{ github.event_name }}
+          DAYCTL_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          DAYCTL_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          DAYCTL_FORCE_FULL: ${{ github.ref == 'refs/heads/main' }}
+        run: node scripts/ci/cli.mjs plan
+
   dependency-review:
     name: dependency-review
+    needs: [plan]
+    if: needs.plan.outputs.dependency_review == 'true'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -30,6 +66,8 @@ jobs:
 
   migrations:
     name: migrations
+    needs: [plan]
+    if: needs.plan.outputs.migrations == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -47,6 +85,8 @@ jobs:
 
   frontend:
     name: frontend
+    needs: [plan]
+    if: needs.plan.outputs.frontend == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -61,6 +101,8 @@ jobs:
 
   native:
     name: native
+    needs: [plan]
+    if: needs.plan.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -95,6 +137,8 @@ jobs:
 
   browser:
     name: browser
+    needs: [plan]
+    if: needs.plan.outputs.browser == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -125,7 +169,7 @@ jobs:
   checks:
     name: checks
     if: always()
-    needs: [migrations, frontend, native, browser, dependency-review]
+    needs: [plan, migrations, frontend, native, browser, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -142,7 +186,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/cli.mjs diagnose-run >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Require every validation job
+      - name: Require every validation job under the validated change plan
         env:
           NEEDS: ${{ toJSON(needs) }}
+          PLAN: ${{ needs.plan.outputs.plan }}
         run: node scripts/ci/cli.mjs aggregate

@@ -16,6 +16,8 @@ export async function stage(name, action, print = console.log) {
 }
 
 export function parseStageLine(line) {
-  const match = /^\[(RUN|PASS|FAIL|BLOCKED|REMOTE)\] (.+?)(?: \((\d+(?:\.\d+)?)s\))?$/.exec(line);
+  const match = /^\[(RUN|PASS|FAIL|BLOCKED|REMOTE|SKIP)\] (.+?)(?: \((\d+(?:\.\d+)?)s\))?$/.exec(
+    line,
+  );
   return match && { status: match[1], name: match[2], seconds: Number(match[3] ?? 0) };
 }

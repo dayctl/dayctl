@@ -96,9 +96,10 @@ ls "$APP/Contents/Resources/licenses"
 ### CI
 
 Frontend, migrations, dependency review and the browser suite run independently on Linux.
-Only Rust validation needs macOS.
+Only Rust validation needs macOS, and a path-aware plan skips it (and any other job) when
+nothing relevant changed; see [path-aware validation](#path-aware-validation).
 
-All validation jobs must succeed before the aggregate check passes.
+Every required job for the actual change must succeed before the aggregate check passes.
 Release packaging uses Xcode 27.
 
 ## Checks
@@ -198,22 +199,29 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 
 ## Test runner
 
-| Command          | Behavior                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `./test`         | Interactive menu. Off a terminal it prints usage and exits 1.                            |
-| `./test quick`   | Migrations and frontend checks in the working tree. Never authorizes a push.             |
-| `./test ci`      | Full checks for committed HEAD in an isolated checkout. Same engine as `./deploy check`. |
-| `./test stress`  | Repeated, contended and shuffled tests.                                                  |
-| `./test release` | Checks plus both architecture packages. Same engine as `./deploy build`.                 |
-| `./test report`  | The latest run. `--json` prints it as JSON.                                              |
-| `./test retry`   | Reruns the failed stages of the latest run in the working tree. Never records success.   |
-| `./test doctor`  | Same as `./deploy doctor`.                                                               |
+| Command                      | Behavior                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `./test`                     | Interactive menu. Off a terminal it prints usage and exits 1.                            |
+| `./test plan [--base R]`     | Shows which checks the current changes require and why, without running anything.        |
+| `./test affected [--base R]` | Runs only what `plan` requires, in the working tree. Never authorizes a push.            |
+| `./test quick`               | Migrations and frontend checks in the working tree. Never authorizes a push.             |
+| `./test ci`                  | Full checks for committed HEAD in an isolated checkout. Same engine as `./deploy check`. |
+| `./test stress`              | Repeated, contended and shuffled tests.                                                  |
+| `./test release`             | Checks plus both architecture packages. Same engine as `./deploy build`.                 |
+| `./test report`              | The latest run. `--json` prints it as JSON.                                              |
+| `./test retry`               | Reruns the failed stages of the latest run in the working tree. Never records success.   |
+| `./test doctor`              | Same as `./deploy doctor`.                                                               |
+
+`--base` defaults to the merge base with `origin/main` (or the previous commit if that remote ref
+is unavailable locally). `plan`/`affected` use the exact same classifier as the `plan` job in CI
+(see [path-aware validation](#path-aware-validation)); they diff your current working tree, so
+they reflect uncommitted changes too, which `./test ci`'s isolated checkout deliberately does not.
 
 Exit codes are 0 for passed, 1 for failed or flaky, 2 for blocked by the toolchain and 130 for cancelled. After a run in a terminal, `r` retries failed stages, `l` opens the log and `o` opens the HTML report. `NO_COLOR` removes color; without a terminal the output is plain lines.
 
 ### Daily workflow
 
-Use `./test quick` while editing. Commit, run `./test ci`, then push. `./deploy hooks install` enables the pre-push check.
+Use `./test affected` while editing — it runs only what your actual changes require. Commit, run `./test ci` (always full, regardless of what changed), then push. `./deploy hooks install` enables the pre-push check. `./test plan` alone is useful any time you just want to know what a change would trigger, including on CI.
 
 ### Pre-push requirements
 
@@ -260,7 +268,7 @@ An isolated run uses a detached worktree, a temporary home directory and an allo
 
 A local record is a developer safeguard, not a security boundary: `git push --no-verify` skips it and the files can be edited. A local pass does not predict a remote one: dependency review runs only on GitHub, the Linux jobs run on macOS locally, and hosted runner allocation is outside local control.
 
-GitHub's required `checks` status is meant to be the enforcement boundary, but the repository ruleset currently carries a `required_status_checks` rule with an empty check list, so no status is actually required to merge. Until `checks` is listed there, the local pre-push gate is the only gate that runs, which is why it stays strict.
+GitHub's required `checks` status is the real enforcement boundary: the repository ruleset requires it before a pull request can merge into `main`. The local pre-push gate still stays strict — it is a convenience that catches a broken commit before it reaches a pull request at all, not a substitute for the remote gate.
 
 `./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, home directory and test output are removed afterwards. `cargo-deny` and `cargo-about` are installed in the run's Cargo home instead of changing your global tools.
 
@@ -281,16 +289,18 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 ## Continuous integration
 
-`ci.yml` runs the groups as separate jobs. Each job installs from the lockfiles on a fresh runner.
+`ci.yml` runs the groups as separate jobs, each conditioned on a `plan` job's output. Each job
+installs from the lockfiles on a fresh runner.
 
 | Job                 | Runner         | Stages                                                                     |
 | ------------------- | -------------- | -------------------------------------------------------------------------- |
+| `plan`              | `ubuntu-26.04` | Classifies the changed paths; always runs, never skipped                   |
 | `migrations`        | `ubuntu-26.04` | Migration history                                                          |
 | `frontend`          | `ubuntu-26.04` | Lint, formatting, types and Vitest                                         |
 | `browser`           | `ubuntu-24.04` | Full WebKit browser suite                                                  |
 | `native`            | `macos-15`     | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
 | `dependency-review` | `ubuntu-26.04` | Pull request dependency review; included in the aggregate gate             |
-| `checks`            | `ubuntu-26.04` | Fails unless every validation and dependency review job succeeded.         |
+| `checks`            | `ubuntu-26.04` | Fails unless every job the plan required succeeded.                        |
 
 CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
 
@@ -299,6 +309,51 @@ CI caches the pnpm store by operating system, architecture, pinned Node and pnpm
 Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records from isolated runs stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
 See [release](release.md) for publishing and distribution.
+
+### Path-aware validation
+
+`plan` runs first, on every pull request and push, and never skips itself: it diffs the actual
+base and head commits (the merge candidate for a pull request, the pushed range for a push),
+classifies every changed path with `scripts/ci/changePlan.mjs`, and writes which of
+`migrations`, `frontend`, `native`, `browser` and `dependency-review` are required as job
+outputs and a step summary. The other jobs each carry `if: needs.plan.outputs.<job> == 'true'`;
+a job the plan did not require shows as **skipped**, not failed, and that is the expected,
+successful outcome for an irrelevant job.
+
+The classifier is conservative by construction:
+
+- A documentation-only change (`*.md`, `docs/`, `assets/screenshots/`, `assets/branding/`)
+  needs only `frontend` (which also runs the documentation and link checks) — no macOS runner.
+- Frontend source, CSS, the demo workspace and Playwright specs need `frontend` and/or
+  `browser`, never `native`.
+- Anything under `src-tauri/` needs `native`; a migration under `src-tauri/migrations/` needs
+  `native` and `migrations` together. `src/platform/tauri/` — the TypeScript side of the native
+  bridge — conservatively needs all three, since a contract change there can break native
+  behavior without touching `src-tauri/` at all.
+- Changes to the validation, security or release trust model itself — `.github/`,
+  `scripts/ci/`, `scripts/release/`, `scripts/homebrew/`, `scripts/licenses/`, `AGENTS.md`,
+  `SECURITY.md`, the pinned toolchain and lockfiles, `test`, `deploy` — force every job
+  required. The classifier cannot exempt a change to itself, or to the policies it enforces.
+- A path the classifier does not recognize, an empty diff, or a detection failure (a missing
+  merge base, a non-fast-forward push, a `workflow_dispatch` run) all force full validation
+  rather than silently narrowing it. A rename counts both its old and new path, so moving a
+  Rust file into a path that looks unrelated still requires `native`.
+
+`node scripts/ci/cli.mjs plan` is what the `plan` job runs; `./test plan` and `./test affected`
+(below) are the local equivalents and share the exact same classifier and detection code — there
+is one place path classification happens, not one per caller.
+
+Path-awareness applies to pull requests. A push to `main` — always a merge of an already-reviewed
+pull request — always runs full validation regardless of the diff; `main`'s own history is what
+the release gate trusts, so it gets the complete, unconditional check every time, not a narrowed
+one. A successful docs-only or frontend-only pull request check never authorizes anything beyond
+that pull request merging; it does not substitute for `main`'s own full run, and it does not
+authorize a release by itself.
+
+The `checks` job aggregates against the plan, not a fixed list: a required job that is anything
+but successful fails the run, and so does a job the plan excused that fails or is cancelled
+instead of being cleanly skipped — being optional does not mean a real failure in it is ignored.
+A missing or malformed plan fails `checks` outright.
 
 ## Troubleshooting
 
