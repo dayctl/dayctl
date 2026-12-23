@@ -93,6 +93,14 @@ ls "$APP/Contents/Resources/licenses"
 
 `./deploy build` does this for both architectures and keeps the results in `artifacts/<commit-sha>/aarch64/` and `x64/`. For recovering a failed release, see [release](release.md#failed-releases).
 
+### CI
+
+Frontend, migrations and dependency review run independently on Linux.
+Rust and WebKit validation share one macOS 26 runner and a common setup.
+
+All validation jobs must succeed before the aggregate check passes.
+Release packaging uses Xcode 27.
+
 ## Checks
 
 Run all project checks:

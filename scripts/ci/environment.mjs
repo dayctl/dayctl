@@ -96,7 +96,6 @@ export function cleanEnvironment(temp, cache = null) {
   env.COREPACK_HOME = `${reusable}/corepack`;
   env.PLAYWRIGHT_BROWSERS_PATH = `${reusable}/browsers`;
   if (cache) env.CARGO_INCREMENTAL = "0";
-  delete env.PLAYWRIGHT_SHARD;
   delete env.PLAYWRIGHT_PORT;
   env.NPM_CONFIG_USERCONFIG = "/dev/null";
   env.RUSTUP_HOME = process.env.RUSTUP_HOME ?? `${process.env.HOME}/.rustup`;

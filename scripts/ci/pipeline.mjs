@@ -8,7 +8,6 @@ import { verifyNativeArtifacts } from "./artifacts.mjs";
 import { localBuildStages, writeLocalBuildConfig } from "./nativeBuild.mjs";
 import { runMigrationHistoryCheck } from "./migrations.mjs";
 import { writeVerification } from "./verification.mjs";
-import { shardFiles } from "./webkitShards.mjs";
 
 async function stage(name, action) {
   const started = Date.now();
@@ -75,14 +74,13 @@ export function validationStages(root, env = process.env, group = null) {
       ["webkit"],
       async () => {
         await runPnpm(["exec", "playwright", "install", "webkit"]);
-        const shard = group === "webkit" && env.PLAYWRIGHT_SHARD;
         await runPnpm(
           [
             "exec",
             "playwright",
             "test",
             "--project=webkit",
-            ...(shard ? ["--workers=1", ...shardFiles(shard)] : []),
+            ...(group === "webkit" ? ["--workers=1"] : []),
           ],
           { PLAYWRIGHT_PORT: env.PLAYWRIGHT_PORT ?? (await freePort()) },
         );

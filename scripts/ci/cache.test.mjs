@@ -106,7 +106,6 @@ describe("preflight cache", () => {
 
   it("redirects only dependency and build directories, never HOME or secrets", () => {
     vi.stubEnv("TAURI_SIGNING_PRIVATE_KEY", "secret");
-    vi.stubEnv("PLAYWRIGHT_SHARD", "1/2");
     const env = cleanEnvironment("/temp", "/cache");
     for (const key of [
       "CARGO_HOME",
@@ -118,7 +117,6 @@ describe("preflight cache", () => {
       expect(env[key]).toMatch(/^\/cache\//);
     expect(env.HOME).toBe("/temp/home");
     expect(env.TAURI_SIGNING_PRIVATE_KEY).toBeUndefined();
-    expect(env.PLAYWRIGHT_SHARD).toBeUndefined();
     expect(cleanEnvironment("/temp").CARGO_TARGET_DIR).toBe("/temp/cargo-target");
   });
 });

@@ -64,7 +64,7 @@ describe("aggregate check", () => {
     expect(aggregateFailures(succeeded())).toEqual([]);
   });
 
-  it.each(["failure", "cancelled", "skipped"])("fails on a %s job", (result) => {
+  it.each(["failure", "cancelled", "skipped", "abandoned"])("fails on a %s job", (result) => {
     for (const job of requiredJobs)
       expect(aggregateFailures({ ...succeeded(), [job]: { result } })).toEqual([
         `${job}: ${result}`,
@@ -83,7 +83,8 @@ describe("workflows", () => {
   it("runs every group and aggregates it under the required check name", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     for (const group of groups) {
-      expect(workflow).toContain(`\n  ${group}:\n`);
+      const job = ["rust", "webkit"].includes(group) ? "native" : group;
+      expect(workflow).toContain(`\n  ${job}:\n`);
       expect(workflow).toContain(`node scripts/ci/cli.mjs pipeline checks ${group}`);
     }
     const aggregate = workflow.slice(workflow.indexOf("\n  checks:\n"));
@@ -97,8 +98,13 @@ describe("workflows", () => {
     const workflow = await read(".github/workflows/ci.yml");
     const section = (name, next) =>
       workflow.slice(workflow.indexOf(`\n  ${name}:\n`), workflow.indexOf(`\n  ${next}:\n`));
-    expect(section("rust", "webkit")).toContain("runs-on: macos-26");
-    expect(section("webkit", "checks")).toContain("runs-on: macos-26");
+    const native = section("native", "checks");
+    expect(native).toContain("runs-on: macos-26");
+    expect(native).toContain("pipeline checks rust");
+    expect(native).toContain("pipeline checks webkit");
+    expect(native.match(/uses: \.\/\.github\/actions\/setup/g)).toHaveLength(1);
+    expect(native).not.toContain("matrix:");
+    expect(native).not.toContain("PLAYWRIGHT_SHARD");
   });
 
   it("diagnoses unsuccessful jobs before aggregating, read-only and non-fatal", async () => {
@@ -123,20 +129,20 @@ describe("workflows", () => {
   it("runs independent validation jobs concurrently", async () => {
     const workflow = await read(".github/workflows/ci.yml");
 
-    for (const group of groups) {
+    for (const group of requiredJobs) {
       const job = workflow.match(new RegExp(`^  ${group}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
 
       expect(job).toBeDefined();
       expect(job).not.toMatch(/^\s+needs:/m);
     }
 
-    expect(workflow).toMatch(/^\s+max-parallel: 2$/m);
+    expect(workflow).not.toMatch(/^\s+max-parallel:/m);
   });
 
   it("includes dependency review in the fail-closed aggregate", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     expect(requiredJobs).toContain("dependency-review");
-    expect(workflow).toContain("needs: [migrations, frontend, rust, webkit, dependency-review]");
+    expect(workflow).toContain("needs: [migrations, frontend, native, dependency-review]");
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
   });
 
