@@ -94,12 +94,12 @@ describe("workflows", () => {
     expect(workflow).toContain("cancel-in-progress: true");
   });
 
-  it("runs both Rust and WebKit validation on macos-26", async () => {
+  it("runs both Rust and WebKit validation on macos-15", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     const section = (name, next) =>
       workflow.slice(workflow.indexOf(`\n  ${name}:\n`), workflow.indexOf(`\n  ${next}:\n`));
     const native = section("native", "checks");
-    expect(native).toContain("runs-on: macos-26");
+    expect(native).toContain("runs-on: macos-15");
     expect(native).toContain("pipeline checks rust");
     expect(native).toContain("pipeline checks webkit");
     expect(native.match(/uses: \.\/\.github\/actions\/setup/g)).toHaveLength(1);
