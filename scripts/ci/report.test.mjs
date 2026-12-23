@@ -1,8 +1,21 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createRun, finalizeRun, latestRun, pruneRuns, recordLine, redact } from "./report.mjs";
+import {
+  createRun as createReportRun,
+  finalizeRun,
+  latestRun,
+  pruneRuns,
+  recordLine,
+  redact,
+} from "./report.mjs";
+
+const createRun = (root, options) =>
+  createReportRun(root, {
+    ...options,
+    toolVersions: ["node-test", "pnpm-test", "rustc-test", "xcode-test"],
+  });
 
 const directories = new Set();
 
@@ -90,6 +103,19 @@ describe("diagnostic reports", () => {
   it("redacts common credential shapes", () => {
     expect(redact("Authorization: Bearer abcdefgh12345")).not.toContain("abcdefgh");
     expect(redact("https://user:pass@example.invalid/x")).not.toContain("pass@");
+  });
+
+  it("preserves directories without a matching run manifest", async () => {
+    const testEnv = await env();
+    const foreign = "2026-01-01T00-00-00-000Z-123-abcdef0";
+    await mkdir(path.join(testEnv.DAYCTL_REPORTS_DIR, foreign));
+    const testRun = await createRun(process.cwd(), {
+      profile: "ci",
+      env: testEnv,
+    });
+    await finalizeRun(testRun, "passed");
+    await pruneRuns(testEnv, 0);
+    expect(await readdir(testEnv.DAYCTL_REPORTS_DIR)).toEqual([foreign]);
   });
 
   it("returns the newest run and prunes only its own run directories", async () => {

@@ -42,6 +42,19 @@ export function validationStages(root, env = process.env, group = null) {
       TZ: "UTC",
       ...extra,
     });
+  const vitest = (name, args) =>
+    runPnpm([
+      "test",
+      ...args,
+      ...(env.DAYCTL_ARTIFACTS
+        ? [
+            "--reporter=default",
+            "--reporter=json",
+            `--outputFile.json=${path.join(env.DAYCTL_ARTIFACTS, `vitest-${name}.json`)}`,
+          ]
+        : []),
+    ]);
+
   const cargo = (args) => command(root, "cargo", args, env);
   const manifest = ["--manifest-path", "src-tauri/Cargo.toml"];
 
@@ -75,7 +88,21 @@ export function validationStages(root, env = process.env, group = null) {
     ["Frontend lint", ["frontend"], () => runPnpm(["lint"])],
     ["Formatting", ["frontend"], () => runPnpm(["format:check"])],
     ["TypeScript", ["frontend"], () => runPnpm(["typecheck"])],
-    ["Vitest", ["frontend"], () => runPnpm(["test"])],
+    [
+      "Application tests",
+      ["frontend"],
+      () => vitest("application", ["--project=unit", "--project=integration"]),
+    ],
+    [
+      "Infrastructure tests",
+      ["frontend"],
+      () => vitest("infrastructure", ["--project=infrastructure", "--maxWorkers=1"]),
+    ],
+    [
+      "Distribution tests",
+      ["frontend"],
+      () => vitest("distribution", ["--project=distribution", "--maxWorkers=1"]),
+    ],
     ["Production frontend build", ["rust"], () => runPnpm(["build"])],
     ["Rust dependency preparation", ["rust"], () => cargo(["fetch", "--locked", ...manifest])],
     ["License policy and resources", ["rust"], () => runPnpm(["licenses:generate"])],

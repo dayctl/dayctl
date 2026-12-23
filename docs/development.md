@@ -113,14 +113,16 @@ The pipeline runs with `CI=true` and `TZ=UTC` and covers:
 
 - the [migration history check](database.md#published-migration-history)
 - ESLint, Prettier and TypeScript
-- Vitest (frontend tests, with one core left free and at most four workers)
+- Application tests (jsdom, at most four workers)
+- Infrastructure tests (Node.js, one worker)
+- Distribution tests (Node.js, one worker)
 - the frontend build, then license policy checks and resource generation (licenses are read from the production bundle, so the build must come first; `src-tauri/resources/licenses/` is ignored)
 - Rust formatting, Clippy and tests
 - Playwright WebKit tests
 
 `pnpm check <group>` limits a run to `migrations`, `frontend`, `rust` or `webkit`. `pnpm check` runs in the working tree and never writes a validation record; see [test runner](#test-runner). The browser tests start their own server on a free port, so a running development server does not block them.
 
-Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
+Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; Homebrew distribution tests use a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
 Individual checks:
 

@@ -53,10 +53,13 @@ async function withReport(root, profile, config, action) {
 }
 
 const quick = (root) =>
-  withReport(root, "quick", {}, async () => {
+  withReport(root, "quick", {}, async ({ testRun }) => {
     const cli = path.join(root, "scripts/ci/cli.mjs");
     for (const group of ["migrations", "frontend"]) {
-      const result = await run(process.execPath, [cli, "pipeline", "checks", group], { cwd: root });
+      const result = await run(process.execPath, [cli, "pipeline", "checks", group], {
+        cwd: root,
+        env: { ...process.env, DAYCTL_ARTIFACTS: testRun.dir },
+      });
       if (result.code !== 0) throw new Error(`Quick checks failed in ${group}.`);
     }
   });
@@ -85,7 +88,7 @@ function stress(root, args) {
           });
           if (install.code !== 0) throw new Error("WebKit installation failed.");
         }
-        const { failed, classified } = await runStress({
+        const { failed, empty, classified } = await runStress({
           cwd: worktree,
           env,
           artifacts: testRun.dir,
@@ -99,6 +102,7 @@ function stress(root, args) {
           `${classified.filter((item) => item.status === "passed").length}/${classified.length} browser tests stable. Seed ${options.seed}.`,
         );
         if (failed) throw new Error("Stress run found failures.");
+        if (empty) throw new BlockedError("No matching tests were executed.");
       };
       if (options.tree) await execute({ worktree: root, env: process.env });
       else await inCheckout(root, "checks", execute, { print });

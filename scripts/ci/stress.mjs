@@ -1,3 +1,4 @@
+import { vitestExecutedCount } from "./vitestReport.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { run } from "./process.mjs";
@@ -66,6 +67,8 @@ export async function runStress({ cwd, env, artifacts, port, repeat, filters, se
   ];
   const results = [];
   let failed = false;
+  let unitExecuted = 0;
+  const unitReport = path.join(artifacts, "vitest-stress.json");
   for (const [name, extra] of rounds) {
     const json = path.join(artifacts, `playwright-${name}.json`);
     await stage(
@@ -114,20 +117,30 @@ export async function runStress({ cwd, env, artifacts, port, repeat, filters, se
           "run",
           ...filters,
           "--passWithNoTests",
+          "--reporter=default",
+          "--reporter=json",
+          `--outputFile.json=${unitReport}`,
           "--sequence.shuffle",
           `--sequence.seed=${seed}`,
         ],
         { cwd, env: { ...env, CI: "true", TZ: "UTC" } },
       );
       if (result.code !== 0) throw new Error("Shuffled unit tests failed.");
+      unitExecuted = vitestExecutedCount(JSON.parse(await readFile(unitReport, "utf8")));
     },
     print,
   ).catch(() => (failed = true));
   const titles = new Map();
   for (const { title, attempts } of results)
     titles.set(title, [...(titles.get(title) ?? []), ...attempts]);
+  const browserExecuted = [...titles.values()].some((attempts) =>
+    attempts.some((status) => ["passed", "failed", "timedOut"].includes(status)),
+  );
+  const empty = !browserExecuted && unitExecuted === 0;
+
   return {
     failed,
+    empty,
     classified: [...titles].map(([title, attempts]) => ({
       title,
       status: classify(attempts),

@@ -7,21 +7,55 @@ import { themesPlugin } from "./scripts/themes/themesPlugin.mjs";
 import { changelogPlugin } from "./scripts/release/changelogPlugin.mjs";
 
 const calendarIntegrationTests = "src/features/calendar/*.test.tsx";
+const infrastructureTests = "scripts/**/*.test.{js,mjs,cjs,ts,mts,cts}";
+const distributionTests = "scripts/homebrew/**/*.test.{js,mjs,cjs,ts,mts,cts}";
+
+const applicationEnvironment = {
+  environment: "jsdom" as const,
+  setupFiles: "./src/test.setup.ts",
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), changelogPlugin("."), fontsPlugin("."), themesPlugin(".")],
   test: {
-    environment: "jsdom",
-    setupFiles: "./src/test.setup.ts",
     maxWorkers: Math.min(4, Math.max(1, availableParallelism() - 1)),
     projects: [
       {
         extends: true,
-        test: { name: "unit", exclude: [...configDefaults.exclude, calendarIntegrationTests] },
+        test: {
+          ...applicationEnvironment,
+          name: "unit",
+          exclude: [...configDefaults.exclude, calendarIntegrationTests, infrastructureTests],
+        },
       },
       {
         extends: true,
-        test: { name: "integration", include: [calendarIntegrationTests], testTimeout: 15_000 },
+        test: {
+          ...applicationEnvironment,
+          name: "integration",
+          include: [calendarIntegrationTests],
+          testTimeout: 15_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "infrastructure",
+          environment: "node",
+          include: [infrastructureTests],
+          exclude: [...configDefaults.exclude, distributionTests],
+          fileParallelism: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "distribution",
+          environment: "node",
+          include: [distributionTests],
+          fileParallelism: false,
+          testTimeout: 15_000,
+        },
       },
     ],
   },

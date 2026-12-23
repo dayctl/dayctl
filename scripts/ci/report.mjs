@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -5,13 +6,14 @@ import path from "node:path";
 import { run } from "./process.mjs";
 import { reportHtml } from "./reportHtml.mjs";
 import { parseStageLine } from "./stage.mjs";
+import { vitestFailures } from "./vitestReport.mjs";
 
 export function reportsRoot(env = process.env) {
   return env.DAYCTL_REPORTS_DIR ?? path.join(os.homedir(), ".cache/dayctl/test-runs");
 }
 
 const KEPT_ENV_KEYS = ["CI", "TZ", "LANG", "NODE_ENV", "PLAYWRIGHT_PORT", "GITHUB_ACTIONS"];
-const RUN_ID = /^\d{4}-\d{2}-\d{2}T/;
+const RUN_ID = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-\d+-[a-z0-9]{7}(?:-[a-f0-9]{8})?$/;
 const KEPT_RUNS = 20;
 
 const SECRETS = [
@@ -29,10 +31,10 @@ const writeJson = (file, value) => writeFile(file, `${JSON.stringify(value, null
 
 export async function createRun(
   root,
-  { profile, sha = "unknown", tree, branch, dirty, config = {}, env = process.env },
+  { profile, sha = "unknown", tree, branch, dirty, config = {}, env = process.env, toolVersions },
 ) {
   const startedAt = new Date().toISOString();
-  const id = `${startedAt.replace(/[:.]/g, "-")}-${process.pid}-${sha.slice(0, 7)}`;
+  const id = `${startedAt.replace(/[:.]/g, "-")}-${process.pid}-${sha.slice(0, 7)}-${randomUUID().slice(0, 8)}`;
   const dir = path.join(reportsRoot(env), id);
   await mkdir(path.join(dir, "logs"), { recursive: true, mode: 0o700 });
   const version = (command, args) =>
@@ -40,12 +42,14 @@ export async function createRun(
       (result) => (result.code === 0 ? result.stdout.trim() : "unavailable"),
       () => "unavailable",
     );
-  const [node, pnpm, rustc, xcode] = await Promise.all([
-    version("node", ["--version"]),
-    version("pnpm", ["--version"]),
-    version("rustc", ["--version"]),
-    version("xcodebuild", ["-version"]),
-  ]);
+  const [node, pnpm, rustc, xcode] =
+    toolVersions ??
+    (await Promise.all([
+      version("node", ["--version"]),
+      version("pnpm", ["--version"]),
+      version("rustc", ["--version"]),
+      version("xcodebuild", ["-version"]),
+    ]));
   await writeJson(path.join(dir, "environment.json"), {
     platform: os.platform(),
     release: os.release(),
@@ -125,15 +129,33 @@ export function browserFailures(reports) {
 }
 
 async function failuresIn(dir) {
-  const files = (await readdir(dir)).filter((file) => /^playwright-.*\.json$/.test(file));
-  const reports = await Promise.all(
-    files.map((file) =>
-      readFile(path.join(dir, file), "utf8")
-        .then(JSON.parse)
-        .catch(() => ({})),
+  const files = await readdir(dir);
+  const read = (file) =>
+    readFile(path.join(dir, file), "utf8")
+      .then(JSON.parse)
+      .catch(() => ({}));
+
+  const reports = (prefix) =>
+    Promise.all(
+      files.filter((file) => file.startsWith(prefix) && file.endsWith(".json")).map(read),
+    );
+
+  const [browserReports, unitReports] = await Promise.all([
+    reports("playwright-"),
+    reports("vitest-"),
+  ]);
+
+  const unitFailures = unitReports.flatMap(vitestFailures).map((failure) => ({
+    title: redact(failure.title),
+    status: "failed",
+    errors: failure.errors.map((error) => redact(String(error))),
+    attachments: [],
+    reproduce: redact(
+      "pnpm exec vitest run -- '" + path.basename(failure.file).replaceAll("'", "'\\''") + "'",
     ),
-  );
-  return browserFailures(reports);
+  }));
+
+  return [...browserFailures(browserReports), ...unitFailures];
 }
 
 const BROWSER_STAGES = /WebKit|Browser stress|Unstable|Shared/;
@@ -164,8 +186,22 @@ export async function finalizeRun(testRun, outcome) {
 }
 
 async function runDirectories(env) {
-  const entries = await readdir(reportsRoot(env)).catch(() => []);
-  return entries.filter((entry) => RUN_ID.test(entry)).sort();
+  const root = reportsRoot(env);
+  const entries = await readdir(root, { withFileTypes: true }).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const owned = await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory() && RUN_ID.test(entry.name))
+      .map(async (entry) => {
+        const manifest = await readFile(path.join(root, entry.name, "manifest.json"), "utf8")
+          .then(JSON.parse)
+          .catch(() => null);
+        return manifest?.id === entry.name ? entry.name : null;
+      }),
+  );
+  return owned.filter(Boolean).sort();
 }
 
 export async function latestRun(env = process.env) {
