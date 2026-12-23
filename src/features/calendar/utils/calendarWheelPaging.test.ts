@@ -14,7 +14,7 @@ afterEach(() => {
 
 const cleanups: (() => void)[] = [];
 
-function setup(canNavigate = true) {
+function setup(canNavigate = true, getSnap?: () => boolean) {
   const root = document.createElement("div");
   const track = document.createElement("div");
   const content = document.createElement("div");
@@ -35,6 +35,7 @@ function setup(canNavigate = true) {
     isPointerActive: () => pointerActive,
     onNavigationStart,
     onSwipe,
+    getSnap,
   });
   cleanups.push(dispose.dispose);
 
@@ -80,6 +81,22 @@ describe("attachCalendarWheelPaging", () => {
     expect(root.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe(
       "translate3d(-138px, 0px, 0px)",
     );
+  });
+
+  it("reads the snap preference live, without recreating the handler", () => {
+    let snap = false;
+    const { wheel, root } = setup(true, () => snap);
+
+    wheel({ deltaX: 120 });
+    vi.advanceTimersByTime(500);
+    expect(root.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe(
+      "translate3d(-120px, 0px, 0px)",
+    );
+
+    snap = true;
+    wheel({ deltaX: 40 });
+    vi.advanceTimersByTime(500);
+    expect(root.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe("");
   });
 
   it("supports horizontal wheels and Shift plus vertical wheel input", () => {

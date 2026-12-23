@@ -145,7 +145,9 @@ test("month navigation stays covered and bounded through sustained direction cha
       return {
         covered: covered(),
         pageCount: pager.querySelectorAll("[data-pager-page]").length,
-        dayCount: pager.querySelectorAll("[data-pager-page] .month-view__day").length,
+        pageDayCounts: [...pager.querySelectorAll<HTMLElement>("[data-pager-page]")].map(
+          (page) => page.querySelectorAll(".month-view__day").length,
+        ),
         title: document.querySelector(".calendar-toolbar__leading h1")?.textContent,
         activeMonth: (() => {
           const center = bounds.left + bounds.width / 2;
@@ -171,7 +173,9 @@ test("month navigation stays covered and bounded through sustained direction cha
     }, direction);
     expect(result.covered).toBe(true);
     expect(result.pageCount).toBe(3);
-    expect(result.dayCount).toBe(126);
+    for (const dayCount of result.pageDayCounts ?? []) {
+      expect([35, 42]).toContain(dayCount);
+    }
     expect(result.title?.trim()).toContain(result.activeMonth);
     expect(
       await page

@@ -38,6 +38,7 @@ export function CalendarPager({ pages, className = "", children }: CalendarPager
   const rootRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const observedRef = useRef(new Set<HTMLElement>());
+  const recomputeRef = useRef<() => void>(() => {});
   const pageKeys = pages
     .map((page) => `${page.key}:${page.firstDate}:${page.dayCount}:${page.columnCount}`)
     .join("|");
@@ -81,36 +82,53 @@ export function CalendarPager({ pages, className = "", children }: CalendarPager
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const observer = observerRef.current;
 
-    const next = new Set(root.querySelectorAll<HTMLElement>("[data-pager-page]"));
+    function recompute() {
+      const observer = observerRef.current;
+      const next = new Set(root!.querySelectorAll<HTMLElement>("[data-pager-page]"));
 
-    for (const page of observedRef.current) {
-      if (!next.has(page)) {
-        observer?.unobserve(page);
-      }
-    }
-
-    const bounds = root.getBoundingClientRect();
-    const hasViewportGeometry = bounds.width > 0;
-
-    for (const page of next) {
-      if (!observedRef.current.has(page)) {
-        observer?.observe(page);
+      for (const page of observedRef.current) {
+        if (!next.has(page)) {
+          observer?.unobserve(page);
+        }
       }
 
-      const rect = page.getBoundingClientRect();
-      setPageVisibility(
-        page,
-        hasViewportGeometry
-          ? rect.right > bounds.left && rect.left < bounds.right
-          : page.hasAttribute("data-pager-current"),
-      );
+      const bounds = root!.getBoundingClientRect();
+      const hasViewportGeometry = bounds.width > 0;
+
+      for (const page of next) {
+        if (!observedRef.current.has(page)) {
+          observer?.observe(page);
+        }
+
+        const rect = page.getBoundingClientRect();
+        setPageVisibility(
+          page,
+          hasViewportGeometry
+            ? rect.right > bounds.left && rect.left < bounds.right
+            : page.hasAttribute("data-pager-current"),
+        );
+      }
+
+      observedRef.current = next;
     }
 
-    observedRef.current = next;
+    recomputeRef.current = recompute;
+    recompute();
     root.dispatchEvent(new Event(PAGER_STRUCTURE_CHANGE, { bubbles: true }));
   }, [pageKeys]);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    function onTransitionEnd(event: TransitionEvent) {
+      if (event.propertyName === "transform") recomputeRef.current();
+    }
+
+    root.addEventListener("transitionend", onTransitionEnd);
+    return () => root.removeEventListener("transitionend", onTransitionEnd);
+  }, []);
 
   return (
     <div ref={rootRef} className={`calendar-pager ${className}`}>

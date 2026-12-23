@@ -59,9 +59,9 @@ jobs:
 
       - run: node scripts/ci/cli.mjs pipeline checks frontend
 
-  rust:
-    name: rust
-    runs-on: macos-26
+  native:
+    name: native
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: "0"
@@ -93,15 +93,10 @@ jobs:
           path: src-tauri/target
           key: ${{ steps.target.outputs.cache-primary-key }}
 
-  webkit:
-    name: webkit
-    runs-on: xcode-27
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        shard: [1, 2]
+  browser:
+    name: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
@@ -111,17 +106,18 @@ jobs:
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/ms-playwright
+          path: ~/.cache/ms-playwright
           key: playwright-webkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
 
+      - name: Install WebKit system dependencies
+        run: pnpm exec playwright install-deps webkit
+
       - run: node scripts/ci/cli.mjs pipeline checks webkit
-        env:
-          PLAYWRIGHT_SHARD: ${{ matrix.shard }}/2
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: webkit-failure-${{ github.run_id }}-${{ matrix.shard }}
+          name: webkit-failure-${{ github.run_id }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
@@ -129,7 +125,7 @@ jobs:
   checks:
     name: checks
     if: always()
-    needs: [migrations, frontend, rust, webkit, dependency-review]
+    needs: [migrations, frontend, native, browser, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

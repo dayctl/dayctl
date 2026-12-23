@@ -93,6 +93,14 @@ ls "$APP/Contents/Resources/licenses"
 
 `./deploy build` does this for both architectures and keeps the results in `artifacts/<commit-sha>/aarch64/` and `x64/`. For recovering a failed release, see [release](release.md#failed-releases).
 
+### CI
+
+Frontend, migrations, dependency review and the browser suite run independently on Linux.
+Only Rust validation needs macOS.
+
+All validation jobs must succeed before the aggregate check passes.
+Release packaging uses Xcode 27.
+
 ## Checks
 
 Run all project checks:
@@ -105,14 +113,16 @@ The pipeline runs with `CI=true` and `TZ=UTC` and covers:
 
 - the [migration history check](database.md#published-migration-history)
 - ESLint, Prettier and TypeScript
-- Vitest (frontend tests, with one core left free and at most four workers)
+- Application tests (jsdom, at most four workers)
+- Infrastructure tests (Node.js, one worker)
+- Distribution tests (Node.js, one worker)
 - the frontend build, then license policy checks and resource generation (licenses are read from the production bundle, so the build must come first; `src-tauri/resources/licenses/` is ignored)
 - Rust formatting, Clippy and tests
 - Playwright WebKit tests
 
-A run for a pushed commit can be limited to one group with `pnpm check <group>`: `migrations`, `frontend`, `rust` or `webkit`. A group run never writes a validation record. The browser tests start their own server on a free port, so a running development server does not block them.
+`pnpm check <group>` limits a run to `migrations`, `frontend`, `rust` or `webkit`. `pnpm check` runs in the working tree and never writes a validation record; see [test runner](#test-runner). The browser tests start their own server on a free port, so a running development server does not block them.
 
-Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
+Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; Homebrew distribution tests use a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
 Individual checks:
 
@@ -133,6 +143,8 @@ pnpm test:browser
 
 Browser tests use WebKit, Vite's development app, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they do not cover native WKWebView behavior, trackpad momentum or iOS gestures.
 
+Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. Validation runs the suite with one worker and fails on a test that passes only after a retry. In CI the suite runs on Linux; see [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+
 ### Native testing
 
 Use the macOS application to verify behavior that browser tests cannot reproduce:
@@ -142,6 +154,8 @@ Use the macOS application to verify behavior that browser tests cannot reproduce
 - Nested dialogs, menus, and editor interactions.
 - Window state, application lifecycle, and native integrations.
 - Synchronization, offline changes, and conflict recovery.
+
+None of this is automated; see [isolation](#isolation).
 
 ## Benchmarks
 
@@ -182,7 +196,75 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 | `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery).      |
 | `./deploy help`                                    | Show usage and side effects.                                                                         |
 
+## Test runner
+
+| Command          | Behavior                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `./test`         | Interactive menu. Off a terminal it prints usage and exits 1.                            |
+| `./test quick`   | Migrations and frontend checks in the working tree. Never authorizes a push.             |
+| `./test ci`      | Full checks for committed HEAD in an isolated checkout. Same engine as `./deploy check`. |
+| `./test stress`  | Repeated, contended and shuffled tests.                                                  |
+| `./test release` | Checks plus both architecture packages. Same engine as `./deploy build`.                 |
+| `./test report`  | The latest run. `--json` prints it as JSON.                                              |
+| `./test retry`   | Reruns the failed stages of the latest run in the working tree. Never records success.   |
+| `./test doctor`  | Same as `./deploy doctor`.                                                               |
+
+Exit codes are 0 for passed, 1 for failed or flaky, 2 for blocked by the toolchain and 130 for cancelled. After a run in a terminal, `r` retries failed stages, `l` opens the log and `o` opens the HTML report. `NO_COLOR` removes color; without a terminal the output is plain lines.
+
+### Daily workflow
+
+Use `./test quick` while editing. Commit, run `./test ci`, then push. `./deploy hooks install` enables the pre-push check.
+
+### Pre-push requirements
+
+Each pushed ref's tip commit needs a validation record. Release tags need one from `./test release`. A record is accepted only when all of these match: commit, tree, record schema, pipeline files, every required stage, tool versions, operating system, architecture and checksum.
+
+`./test ci` reuses a matching record instead of running again; `--force` reruns. Starting a run removes the earlier record, so a failed, flaky or interrupted run leaves the commit blocked. Only `./test ci` and `./test release` write records.
+
+Beyond the CI stages, `./test ci` runs `actionlint` when it is installed and repeats `calendar-overlap` three times without retries.
+
+### Stress testing
+
+```sh
+./test stress
+./test stress --repeat 10
+./test stress --filter calendar-overlap --filter settings-search
+./test stress --seed 4211
+./test stress --budget 30
+./test stress --tree
+```
+
+Three rounds, all without retries: the browser tests with one worker, the browser tests with two workers, then the unit tests in shuffled order. The default repeat is 5. The seed is printed and recorded; Playwright has no seeded order. A test that both passes and fails is `flaky`. `--tree` tests the working tree instead of committed HEAD.
+
+The whole run is bounded by `--budget` minutes, 15 by default. Each round gets whatever remains; a round that exceeds it is terminated and the result is `TIMEOUT`, with diagnostics kept. The one-worker round is the baseline — if it does not pass cleanly the contended round is skipped, because a suite that is already unstable serially tells you nothing new under contention.
+
+Stress results are only as good as the machine. `./deploy doctor` reports load, free memory and competing Playwright or Vitest processes, and warns when the machine is oversubscribed. On a saturated machine Vitest can fail to fork workers at all and tests can exceed their timeout by more than an order of magnitude; read those failures as capacity problems, not application bugs, and rerun on an idle machine before investigating code.
+
+### Reproducing a failure
+
+The report lists each failed browser test with its error and a command:
+
+```sh
+pnpm exec playwright test tests/browser/<file>:<line> --project=webkit --retries=0 --repeat-each=10
+```
+
+### Artifacts and retention
+
+Each run writes `~/.cache/dayctl/test-runs/<run-id>/` (`DAYCTL_REPORTS_DIR` overrides the root): `manifest.json`, `environment.json`, `summary.json`, `report.html`, `logs/run.log` and Playwright results, screenshots and traces. Traces hold console and network activity of fixture data. Common credential shapes are redacted from logs and errors. The newest 20 runs are kept. A forcibly killed run can leave a `dayctl-preflight-*` directory in the system temporary directory and a worktree entry; `git worktree prune` removes the entry.
+
+### Isolation
+
+An isolated run uses a detached worktree, a temporary home directory and an allow-listed environment, so credentials in your shell are not inherited. A worktree isolates source, not access: tests still run as your user and can reach your Keychain and network. Automated native runtime validation is blocked until application data, Keychain items, the updater and the network can be isolated and verified.
+
+### Local versus remote validation
+
+A local record is a developer safeguard, not a security boundary: `git push --no-verify` skips it and the files can be edited. A local pass does not predict a remote one: dependency review runs only on GitHub, the Linux jobs run on macOS locally, and hosted runner allocation is outside local control.
+
+GitHub's required `checks` status is meant to be the enforcement boundary, but the repository ruleset currently carries a `required_status_checks` rule with an empty check list, so no status is actually required to merge. Until `checks` is listed there, the local pre-push gate is the only gate that runs, which is why it stays strict.
+
 `./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, home directory and test output are removed afterwards. `cargo-deny` and `cargo-about` are installed in the run's Cargo home instead of changing your global tools.
+
+Both are installed from their upstream GitHub release archives for the pinned version and host target, rejected unless the download matches the `.sha256` published beside it, and then required to report the pinned version. Building them from source is the fallback when no archive matches the platform or the download fails, which keeps an unsupported host working at the old cost. Prebuilt installation of both takes seconds; from source it took around five minutes of every cold macOS CI job.
 
 ### Preflight cache
 
@@ -193,6 +275,7 @@ The benchmark reports frame intervals, handler duration, DOM writes, observer ca
 - A license tool is reused only if it has the recorded checksum and reports the pinned version.
 - While another run holds the cache, a run uses an empty temporary one.
 - `./deploy build`, and therefore `./deploy` and release tags, never read the cache.
+- Caches never carry test results; only a validation record does.
 
 The cache is trusted as far as your user account is: a check of a commit you do not trust can write to it. Delete the directory to start over.
 
@@ -200,20 +283,20 @@ The cache is trusted as far as your user account is: a check of a commit you do 
 
 `ci.yml` runs the groups as separate jobs. Each job installs from the lockfiles on a fresh runner.
 
-| Job                 | Runner | Stages                                                                     |
-| ------------------- | ------ | -------------------------------------------------------------------------- |
-| `migrations`        | Linux  | Migration history                                                          |
-| `frontend`          | Linux  | Lint, formatting, types and Vitest                                         |
-| `rust`              | macOS  | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
-| `webkit`            | macOS  | Browser tests, in two shards                                               |
-| `dependency-review` | Linux  | Pull request dependency review; included in the aggregate gate             |
-| `checks`            | Linux  | Fails unless every validation and dependency review job succeeded.         |
+| Job                 | Runner         | Stages                                                                     |
+| ------------------- | -------------- | -------------------------------------------------------------------------- |
+| `migrations`        | `ubuntu-26.04` | Migration history                                                          |
+| `frontend`          | `ubuntu-26.04` | Lint, formatting, types and Vitest                                         |
+| `browser`           | `ubuntu-24.04` | Full WebKit browser suite                                                  |
+| `native`            | `macos-15`     | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
+| `dependency-review` | `ubuntu-26.04` | Pull request dependency review; included in the aggregate gate             |
+| `checks`            | `ubuntu-26.04` | Fails unless every validation and dependency review job succeeded.         |
 
 CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
 
 `./deploy build` runs the shared checks once, then builds both unsigned architecture packages with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
 
-Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
+Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records from isolated runs stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
 
 See [release](release.md) for publishing and distribution.
 
@@ -227,7 +310,15 @@ CI stages are named in the output. Inspect the failing stage before rerunning.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 - **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
 
-`ubuntu-26.04`, `macos-26` and `xcode-27` are standard GitHub-hosted arm64 runner images; `.github/actionlint.yaml` lists them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `migrations`, `frontend`, `dependency-review` and `checks` run on `ubuntu-26.04`. Rust validation runs on `macos-26` (currently Xcode 26.6) — ordinary Rust CI doesn't check the Xcode version at all (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so it isn't coupled to a specific Xcode release. WebKit validation, and both architecture release builds in `release.yml`, stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+`ubuntu-26.04`, `ubuntu-24.04`, `macos-15` and `xcode-27` are standard GitHub-hosted runner images; `.github/actionlint.yaml` lists some of them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `macos-15` does not check the Xcode version (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+
+### Linux-first validation
+
+Only `native` requires macOS, and it holds only the Rust stages that need the macOS SDK and frameworks. Everything portable runs on Linux, so a macOS runner-allocation failure blocks one job instead of all native validation.
+
+The browser suite runs on `ubuntu-24.04`, pinned to the same Playwright version as `package.json`. That version publishes a matching `mcr.microsoft.com/playwright:v<version>-noble` container, which is how Linux parity was verified before the move; the job itself uses `actions/setup-node` plus `playwright install-deps webkit` rather than the container, so it keeps the repository's pinned Node.
+
+One browser test stays macOS-only: `context-menu.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `./test ci` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
 
 ### Runner allocation failures
 

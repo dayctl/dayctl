@@ -1,4 +1,4 @@
-export const requiredJobs = ["migrations", "frontend", "rust", "webkit", "dependency-review"];
+export const requiredJobs = ["migrations", "frontend", "native", "browser", "dependency-review"];
 
 export function aggregateFailures(needs) {
   const names = new Set([...requiredJobs, ...Object.keys(needs)]);

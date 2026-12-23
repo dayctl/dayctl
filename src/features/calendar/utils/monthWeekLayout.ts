@@ -3,10 +3,15 @@ import { getDateKey } from "../../../shared/calendarDate";
 import { getAllDaySegment, type AllDayCalendarSelection } from "./calendarSelection";
 
 export const MONTH_DEFAULT_EVENT_LANES = 3;
-const MORE_ROW_HEIGHT = 12;
 
-export function getMonthLaneCapacity(rowHeight: number, top: number, lane: number, gap: number) {
-  return Math.max(1, Math.floor((rowHeight - top - MORE_ROW_HEIGHT) / (lane + gap)));
+export function getMonthLaneCapacity(
+  rowHeight: number,
+  top: number,
+  lane: number,
+  gap: number,
+  moreRowHeight: number,
+) {
+  return Math.max(1, Math.floor((rowHeight - top - moreRowHeight) / (lane + gap)));
 }
 
 export interface MonthWeekDay {

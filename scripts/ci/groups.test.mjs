@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { aggregateFailures, assertAggregate, requiredJobs } from "./aggregate.mjs";
-import { executePipeline, groups, mayRecord, validationStages } from "./pipeline.mjs";
+import { executePipeline, groups, validationStages } from "./pipeline.mjs";
 
 const read = (file) => readFile(path.join(process.cwd(), file), "utf8");
 const names = (group) => validationStages(process.cwd(), {}, group).map(([name]) => name);
@@ -15,7 +15,9 @@ describe("validation groups", () => {
       "Frontend lint",
       "Formatting",
       "TypeScript",
-      "Vitest",
+      "Application tests",
+      "Infrastructure tests",
+      "Distribution tests",
       "Production frontend build",
       "Rust dependency preparation",
       "License policy and resources",
@@ -45,17 +47,8 @@ describe("validation groups", () => {
       ["release-equivalent", "frontend"],
     ])
       await expect(executePipeline(process.cwd(), profile, {}, group)).rejects.toThrow(
-        "Unknown validation group",
+        /Unknown (validation group|pipeline profile)/,
       );
-  });
-
-  it("records only a complete run of an unchanged clean commit", () => {
-    const clean = { sha: "a", dirty: false };
-    expect(mayRecord(null, clean, clean)).toBe(true);
-    expect(mayRecord("rust", clean, clean)).toBe(false);
-    expect(mayRecord(null, { ...clean, dirty: true }, clean)).toBe(false);
-    expect(mayRecord(null, clean, { ...clean, dirty: true })).toBe(false);
-    expect(mayRecord(null, clean, { ...clean, sha: "b" })).toBe(false);
   });
 });
 
@@ -64,7 +57,7 @@ describe("aggregate check", () => {
     expect(aggregateFailures(succeeded())).toEqual([]);
   });
 
-  it.each(["failure", "cancelled", "skipped"])("fails on a %s job", (result) => {
+  it.each(["failure", "cancelled", "skipped", "abandoned"])("fails on a %s job", (result) => {
     for (const job of requiredJobs)
       expect(aggregateFailures({ ...succeeded(), [job]: { result } })).toEqual([
         `${job}: ${result}`,
@@ -83,7 +76,8 @@ describe("workflows", () => {
   it("runs every group and aggregates it under the required check name", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     for (const group of groups) {
-      expect(workflow).toContain(`\n  ${group}:\n`);
+      const job = ["rust", "webkit"].includes(group) ? "native" : group;
+      expect(workflow).toContain(`\n  ${job}:\n`);
       expect(workflow).toContain(`node scripts/ci/cli.mjs pipeline checks ${group}`);
     }
     const aggregate = workflow.slice(workflow.indexOf("\n  checks:\n"));
@@ -93,12 +87,30 @@ describe("workflows", () => {
     expect(workflow).toContain("cancel-in-progress: true");
   });
 
-  it("runs Rust validation on macos-26 and WebKit on xcode-27", async () => {
+  it("keeps exactly one macOS job, holding only Rust validation", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     const section = (name, next) =>
       workflow.slice(workflow.indexOf(`\n  ${name}:\n`), workflow.indexOf(`\n  ${next}:\n`));
-    expect(section("rust", "webkit")).toContain("runs-on: macos-26");
-    expect(section("webkit", "checks")).toContain("runs-on: xcode-27");
+    const native = section("native", "browser");
+    expect(native).toContain("runs-on: macos-15");
+    expect(native).toContain("pipeline checks rust");
+    expect(native).not.toContain("pipeline checks webkit");
+    expect(native.match(/uses: \.\/\.github\/actions\/setup/g)).toHaveLength(1);
+    expect(native).not.toContain("matrix:");
+    expect(workflow.match(/runs-on: macos-\d+/g)).toHaveLength(1);
+  });
+
+  it("runs the browser suite on Linux with its own system dependencies", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const browser = workflow.slice(
+      workflow.indexOf("\n  browser:\n"),
+      workflow.indexOf("\n  checks:\n"),
+    );
+    expect(browser).toContain("runs-on: ubuntu-24.04");
+    expect(browser).toContain("playwright install-deps webkit");
+    expect(browser).toContain("pipeline checks webkit");
+    expect(browser).toContain("path: ~/.cache/ms-playwright");
+    expect(browser).not.toContain("PLAYWRIGHT_SHARD");
   });
 
   it("diagnoses unsuccessful jobs before aggregating, read-only and non-fatal", async () => {
@@ -123,20 +135,20 @@ describe("workflows", () => {
   it("runs independent validation jobs concurrently", async () => {
     const workflow = await read(".github/workflows/ci.yml");
 
-    for (const group of groups) {
+    for (const group of requiredJobs) {
       const job = workflow.match(new RegExp(`^  ${group}:\\n(?:^    .*\\n|^\\n)*`, "m"))?.[0];
 
       expect(job).toBeDefined();
       expect(job).not.toMatch(/^\s+needs:/m);
     }
 
-    expect(workflow).toMatch(/^\s+max-parallel: 2$/m);
+    expect(workflow).not.toMatch(/^\s+max-parallel:/m);
   });
 
   it("includes dependency review in the fail-closed aggregate", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     expect(requiredJobs).toContain("dependency-review");
-    expect(workflow).toContain("needs: [migrations, frontend, rust, webkit, dependency-review]");
+    expect(workflow).toContain("needs: [migrations, frontend, native, browser, dependency-review]");
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
   });
 

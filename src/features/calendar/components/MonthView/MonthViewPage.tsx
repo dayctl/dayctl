@@ -68,7 +68,7 @@ function MonthViewPageContent({
   return (
     <div
       ref={gridRef}
-      style={{ "--month-lanes": lanes } as CSSProperties}
+      style={{ "--month-lanes": lanes, "--month-week-count": weeks.length } as CSSProperties}
       className="month-view__grid grid min-h-0 min-w-0 flex-1 overflow-y-auto"
       data-weeks={weeks.length}
       role="group"

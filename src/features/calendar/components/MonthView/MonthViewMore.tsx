@@ -29,6 +29,12 @@ export function MonthViewMore({
   const moved = useRef(false);
   const day = formatFullCalendarDate(date, dateFormat);
 
+  if (hiddenCount <= 0) {
+    return (
+      <span className="month-view__more-placeholder invisible block min-h-5" aria-hidden="true" />
+    );
+  }
+
   function open(action: () => void) {
     moved.current = true;
     onSelectDate(date);

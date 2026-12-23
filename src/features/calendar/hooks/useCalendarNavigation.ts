@@ -9,6 +9,7 @@ import {
   calendarDateToLocalDate,
   endOfMonth,
   getDateKey,
+  getMonthGridDays,
   getToday,
   startOfMonth,
 } from "../../../shared/calendarDate";
@@ -106,11 +107,12 @@ export function useCalendarNavigation(
   const selectVisibleDate = useCallback(
     (date: Date) => {
       setDates((current) => {
-        const visible =
-          view !== "month" &&
-          getVisibleDays(current.anchorDate, view, weekStart).some(
-            (day) => getDateKey(day) === getDateKey(date),
-          );
+        const visibleDays =
+          view === "month"
+            ? getMonthGridDays(current.anchorDate, weekStart)
+            : getVisibleDays(current.anchorDate, view, weekStart);
+        const dateKey = getDateKey(date);
+        const visible = visibleDays.some((day) => getDateKey(day) === dateKey);
 
         return { selectedDate: date, anchorDate: visible ? current.anchorDate : date };
       });
@@ -129,7 +131,7 @@ export function useCalendarNavigation(
         const selectedKey = getDateKey(current.selectedDate);
 
         const selectedIsVisible =
-          range !== null && selectedKey >= range.startDate && selectedKey <= range.endDate;
+          range === null || (selectedKey >= range.startDate && selectedKey <= range.endDate);
 
         const target = selectedIsVisible
           ? current.selectedDate

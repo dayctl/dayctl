@@ -14,9 +14,10 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 7, 9));
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   vi.useRealTimers();
+  await new Promise((resolve) => setTimeout(resolve));
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

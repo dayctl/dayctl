@@ -1,8 +1,6 @@
-import path from "node:path";
 import { run } from "./process.mjs";
-import { git, pipelineIdentity } from "./git.mjs";
-import { expectedNode, expectedPnpm, expectedRust } from "./environment.mjs";
-import { verificationDirectory } from "./verification.mjs";
+import { git } from "./git.mjs";
+import { findVerification } from "./verification.mjs";
 
 export function parseRefUpdates(input) {
   return input
@@ -25,9 +23,6 @@ export function parseRefUpdates(input) {
 }
 
 export async function verifyPushedRefs(root, updates) {
-  const { readdir, readFile } = await import("node:fs/promises");
-  const directory = verificationDirectory();
-  const files = await readdir(directory).catch(() => []);
   for (const update of updates) {
     if (/^0+$/.test(update.localSha)) {
       if (/^refs\/tags\/v\d/.test(update.remoteRef))
@@ -52,32 +47,11 @@ export async function verifyPushedRefs(root, updates) {
       if (fastForward.code !== 0)
         throw new Error(`Non-fast-forward update rejected: ${update.remoteRef}`);
     }
-    const identity = await pipelineIdentity(root, commit);
-    const required = /^refs\/tags\/v\d/.test(update.remoteRef) ? "release-equivalent" : null;
-    const candidates = files.filter(
-      (file) => file.startsWith(`${commit}-`) && file.endsWith(".json"),
-    );
-    let valid = false;
-    for (const file of candidates) {
-      const record = JSON.parse(await readFile(path.join(directory, file), "utf8"));
-      const tools = record.toolchain ?? [];
-      if (
-        record.successful &&
-        record.sha === commit &&
-        record.pipelineIdentity === identity &&
-        tools[0] === expectedNode &&
-        tools[1] === expectedPnpm &&
-        tools[2]?.startsWith(expectedRust) &&
-        tools[3]?.endsWith("0.20.2") &&
-        tools[4]?.endsWith("0.9.3") &&
-        (!required || record.profile === required) &&
-        ["checks", "release-equivalent"].includes(record.profile)
-      )
-        valid = true;
-    }
-    if (!valid)
+    const release = /^refs\/tags\/v\d/.test(update.remoteRef);
+    const profiles = release ? ["release-equivalent"] : undefined;
+    if (!(await findVerification(root, commit, profiles)))
       throw new Error(
-        `No current successful preflight record for pushed commit ${commit} (${required ?? "checks"} required).`,
+        `No current successful preflight record for pushed commit ${commit} (${release ? "release-equivalent" : "checks"} required). Run ./test ${release ? "release" : "ci"}.`,
       );
   }
 }

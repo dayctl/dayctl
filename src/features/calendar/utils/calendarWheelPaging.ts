@@ -21,7 +21,7 @@ interface WheelPagingOptions {
   isPointerActive: () => boolean;
   onNavigationStart: () => void;
   onSwipe: (direction: -1 | 1, count?: number) => void;
-  snap?: boolean;
+  getSnap?: () => boolean;
 }
 
 export function normalizeWheelDelta(delta: number, mode: number, pageSize: number): number {
@@ -37,7 +37,7 @@ export function attachCalendarWheelPaging({
   isPointerActive,
   onNavigationStart,
   onSwipe,
-  snap = false,
+  getSnap = () => false,
 }: WheelPagingOptions): {
   cancel: () => void;
   reset: () => void;
@@ -79,7 +79,7 @@ export function attachCalendarWheelPaging({
       return;
     }
 
-    pager.release(-current.distance, current.velocity, onSwipe, snap);
+    pager.release(-current.distance, current.velocity, onSwipe, getSnap());
   }
 
   function handleWheel(event: WheelEvent) {
