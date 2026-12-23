@@ -48,6 +48,10 @@ test("a second right click moves the menu to the new target", async ({ page }) =
 });
 
 test("Control-click opens the menu without dragging", async ({ page }) => {
+  test.skip(
+    process.platform !== "darwin",
+    "Control-click is a secondary click only in WebKit on macOS; the right-button tests cover the menu elsewhere.",
+  );
   await openOverlapCalendar(page, [event]);
   const block = eventBlock(page, event.id);
   const before = await block.boundingBox();

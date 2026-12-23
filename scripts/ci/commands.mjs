@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { git, repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
 import { findVerification } from "./verification.mjs";
@@ -15,10 +17,39 @@ export async function doctor() {
     console.log(`${label}: ${tool.code === 0 ? tool.stdout.trim() : "missing"}`);
   }
   console.log(`Available disk: ${result.availableGb ?? "unknown"} GB`);
+  for (const line of await describeCapacity()) console.log(line);
   if (result.failures.length) {
     for (const failure of result.failures) console.error(`- ${failure}`);
     process.exitCode = 1;
   } else console.log("Doctor passed.");
+}
+
+export function saturation(load, cpus) {
+  return cpus > 0 ? load / cpus : 0;
+}
+
+export async function describeCapacity({ exec = run, load = os.loadavg()[0] } = {}) {
+  const cpus = os.cpus().length;
+  const ratio = saturation(load, cpus);
+  const lines = [
+    `CPU cores: ${cpus}`,
+    `Memory: ${Math.round(os.totalmem() / 1e9)} GB total, ${Math.round(os.freemem() / 1e9)} GB free`,
+    `Load average (1m): ${load.toFixed(2)} over ${cpus} cores (${Math.round(ratio * 100)}% subscribed)`,
+  ];
+  if (ratio > 1)
+    lines.push(
+      "- Oversubscribed. Timings and flaky-test results measured now are not trustworthy.",
+    );
+  const running = await exec("pgrep", ["-f", "playwright|vitest"], { inherit: false }).catch(
+    () => null,
+  );
+  const conflicting = running?.stdout?.trim().split("\n").filter(Boolean).length ?? 0;
+  if (conflicting) lines.push(`- ${conflicting} Playwright or Vitest processes already running.`);
+  const caches = await exec("du", ["-sh", path.join(os.homedir(), ".cache/dayctl")], {
+    inherit: false,
+  }).catch(() => null);
+  if (caches?.code === 0) lines.push(`dayctl caches: ${caches.stdout.trim().split(/\s+/)[0]}`);
+  return lines;
 }
 
 export async function status(root) {

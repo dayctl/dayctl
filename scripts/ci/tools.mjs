@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { cargoTools } from "./environment.mjs";
+import { installPrebuilt } from "./prebuilt.mjs";
 import { run } from "./process.mjs";
 
 const features = { "cargo-about": ["--features", "cli"] };
@@ -12,7 +13,10 @@ async function digest(file) {
   return bytes && createHash("sha256").update(bytes).digest("hex");
 }
 
-export async function ensureCargoTools(env = process.env, { cwd, exec = run } = {}) {
+export async function ensureCargoTools(
+  env = process.env,
+  { cwd, exec = run, prebuilt = installPrebuilt } = {},
+) {
   const home = env.CARGO_HOME ?? path.join(env.HOME ?? os.homedir(), ".cargo");
   const manifest = path.join(home, "dayctl-tools.json");
   const recorded = await readFile(manifest, "utf8")
@@ -31,22 +35,35 @@ export async function ensureCargoTools(env = process.env, { cwd, exec = run } = 
         continue;
       }
     }
-    const result = await exec(
-      "cargo",
-      [
-        "install",
-        name,
-        "--version",
-        version,
-        ...(features[name] ?? []),
-        "--locked",
-        "--force",
-        "--root",
-        home,
-      ],
-      { cwd, env: installEnv },
-    );
-    const installed = result.code === 0 ? await digest(binary) : null;
+    let installed;
+    try {
+      const archive = await prebuilt(name, version, path.join(home, "bin"), { exec });
+      const reported = await exec(binary, ["--version"], { env, inherit: false });
+      if (reported.code !== 0 || !reported.stdout.trim().endsWith(` ${version}`))
+        throw new Error(`Prebuilt ${name} did not report ${version}.`);
+      installed = await digest(binary);
+      console.log(`Installed verified ${name} ${version} for ${archive.target}.`);
+    } catch (error) {
+      console.log(
+        `Prebuilt ${name} ${version} unavailable (${error.message}); building from source.`,
+      );
+      const result = await exec(
+        "cargo",
+        [
+          "install",
+          name,
+          "--version",
+          version,
+          ...(features[name] ?? []),
+          "--locked",
+          "--force",
+          "--root",
+          home,
+        ],
+        { cwd, env: installEnv },
+      );
+      installed = result.code === 0 ? await digest(binary) : null;
+    }
     if (!installed) throw new Error(`Installing pinned ${name} ${version} failed.`);
     recorded[name] = { version, sha256: installed };
     await mkdir(home, { recursive: true });

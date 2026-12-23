@@ -87,17 +87,30 @@ describe("workflows", () => {
     expect(workflow).toContain("cancel-in-progress: true");
   });
 
-  it("runs both Rust and WebKit validation on macos-15", async () => {
+  it("keeps exactly one macOS job, holding only Rust validation", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     const section = (name, next) =>
       workflow.slice(workflow.indexOf(`\n  ${name}:\n`), workflow.indexOf(`\n  ${next}:\n`));
-    const native = section("native", "checks");
+    const native = section("native", "browser");
     expect(native).toContain("runs-on: macos-15");
     expect(native).toContain("pipeline checks rust");
-    expect(native).toContain("pipeline checks webkit");
+    expect(native).not.toContain("pipeline checks webkit");
     expect(native.match(/uses: \.\/\.github\/actions\/setup/g)).toHaveLength(1);
     expect(native).not.toContain("matrix:");
-    expect(native).not.toContain("PLAYWRIGHT_SHARD");
+    expect(workflow.match(/runs-on: macos-\d+/g)).toHaveLength(1);
+  });
+
+  it("runs the browser suite on Linux with its own system dependencies", async () => {
+    const workflow = await read(".github/workflows/ci.yml");
+    const browser = workflow.slice(
+      workflow.indexOf("\n  browser:\n"),
+      workflow.indexOf("\n  checks:\n"),
+    );
+    expect(browser).toContain("runs-on: ubuntu-24.04");
+    expect(browser).toContain("playwright install-deps webkit");
+    expect(browser).toContain("pipeline checks webkit");
+    expect(browser).toContain("path: ~/.cache/ms-playwright");
+    expect(browser).not.toContain("PLAYWRIGHT_SHARD");
   });
 
   it("diagnoses unsuccessful jobs before aggregating, read-only and non-fatal", async () => {
@@ -135,7 +148,7 @@ describe("workflows", () => {
   it("includes dependency review in the fail-closed aggregate", async () => {
     const workflow = await read(".github/workflows/ci.yml");
     expect(requiredJobs).toContain("dependency-review");
-    expect(workflow).toContain("needs: [migrations, frontend, native, dependency-review]");
+    expect(workflow).toContain("needs: [migrations, frontend, native, browser, dependency-review]");
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
   });
 

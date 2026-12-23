@@ -2,17 +2,17 @@ import path from "node:path";
 import { doctor } from "./commands.mjs";
 import { git, repositoryState } from "./git.mjs";
 import { withOperationLock } from "./lock.mjs";
-import { BlockedError, inCheckout, isolated } from "./preflight.mjs";
+import { BlockedError, TimeoutError, inCheckout, isolated } from "./preflight.mjs";
 import { freePort, runStageSequence, validationStages } from "./pipeline.mjs";
 import { cancelExecution, captureOutput, run } from "./process.mjs";
 import { createRun, finalizeRun, latestRun, recordLine } from "./report.mjs";
 import { parseStressArgs, runStress } from "./stress.mjs";
 import { chooseAction, chooseFollowUp, createView } from "./view.mjs";
 
-const EXIT = { passed: 0, failed: 1, flaky: 1, blocked: 2, cancelled: 130 };
+const EXIT = { passed: 0, failed: 1, flaky: 1, timeout: 124, blocked: 2, cancelled: 130 };
 
 const USAGE =
-  "Usage: ./test [quick|ci [--force]|stress [--repeat N] [--filter name]... [--seed N] [--tree]|release|report [--json]|retry|doctor|help]";
+  "Usage: ./test [quick|ci [--force]|stress [--repeat N] [--filter name]... [--seed N] [--budget MIN] [--tree]|release|report [--json]|retry|doctor|help]";
 
 async function withReport(root, profile, config, action) {
   const state = await repositoryState(root);
@@ -32,7 +32,9 @@ async function withReport(root, profile, config, action) {
   try {
     await action({ testRun, print });
   } catch (error) {
-    outcome = error instanceof BlockedError ? "blocked" : "failed";
+    if (error instanceof BlockedError) outcome = "blocked";
+    else if (error instanceof TimeoutError) outcome = "timeout";
+    else outcome = "failed";
     print(error.message);
     view.note(error.message);
   } finally {
@@ -88,7 +90,7 @@ function stress(root, args) {
           });
           if (install.code !== 0) throw new Error("WebKit installation failed.");
         }
-        const { failed, empty, classified } = await runStress({
+        const { failed, empty, timedOut, classified } = await runStress({
           cwd: worktree,
           env,
           artifacts: testRun.dir,
@@ -101,6 +103,8 @@ function stress(root, args) {
         print(
           `${classified.filter((item) => item.status === "passed").length}/${classified.length} browser tests stable. Seed ${options.seed}.`,
         );
+        if (timedOut)
+          throw new TimeoutError(`Stress budget of ${options.budget} minutes exhausted.`);
         if (failed) throw new Error("Stress run found failures.");
         if (empty) throw new BlockedError("No matching tests were executed.");
       };

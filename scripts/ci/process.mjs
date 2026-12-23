@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 
+const TERMINATION_GRACE_MS = 10_000;
+
 let sink = null;
 let cancelled = false;
 
@@ -56,11 +58,13 @@ export function run(command, args, { cwd, env = process.env, inherit = true, tim
     const signals = ["SIGINT", "SIGTERM", "SIGHUP"].map((signal) => [signal, () => kill(signal)]);
     signals.forEach(([signal, handler]) => process.once(signal, handler));
     let timedOut = false;
+    let escalation;
     const timer =
       timeout &&
       setTimeout(() => {
         timedOut = true;
-        kill("SIGKILL");
+        kill("SIGTERM");
+        escalation = setTimeout(() => kill("SIGKILL"), TERMINATION_GRACE_MS);
       }, timeout);
     const splitters = [];
     for (const stream of [child.stdout, child.stderr]) {
@@ -77,6 +81,7 @@ export function run(command, args, { cwd, env = process.env, inherit = true, tim
     }
     const settle = () => {
       clearTimeout(timer);
+      clearTimeout(escalation);
       signals.forEach(([signal, handler]) => process.removeListener(signal, handler));
     };
     child.once("error", (error) => {

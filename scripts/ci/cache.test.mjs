@@ -136,13 +136,39 @@ describe("pinned cargo tools", () => {
       await writeFile(path.join(home, "bin", args[1]), "binary");
       return { code: 0 };
     };
-    return { home, installed, run: () => ensureCargoTools({ CARGO_HOME: home }, { exec }) };
+    const unavailable = async () => {
+      throw new Error("no published build in this test");
+    };
+    return {
+      home,
+      installed,
+      run: (prebuilt = unavailable) => ensureCargoTools({ CARGO_HOME: home }, { exec, prebuilt }),
+    };
   }
 
   it("installs on a cold cache and reuses verified binaries", async () => {
     const tools = await setup();
     await tools.run();
     await tools.run();
+    expect(tools.installed).toEqual(Object.keys(cargoTools));
+  });
+
+  it("prefers a verified prebuilt archive and never builds from source", async () => {
+    const tools = await setup();
+    const prebuilt = async (name, _version, destination) => {
+      await mkdir(destination, { recursive: true });
+      await writeFile(path.join(destination, name), "binary");
+      return { target: "aarch64-apple-darwin" };
+    };
+    await tools.run(prebuilt);
+    expect(tools.installed).toEqual([]);
+  });
+
+  it("falls back to a source build when no prebuilt archive is usable", async () => {
+    const tools = await setup();
+    await tools.run(async () => {
+      throw new Error("checksum mismatch");
+    });
     expect(tools.installed).toEqual(Object.keys(cargoTools));
   });
 
@@ -160,7 +186,15 @@ describe("pinned cargo tools", () => {
   it("fails when installation fails", async () => {
     const home = await directory();
     await expect(
-      ensureCargoTools({ CARGO_HOME: home }, { exec: async () => ({ code: 1 }) }),
+      ensureCargoTools(
+        { CARGO_HOME: home },
+        {
+          exec: async () => ({ code: 1 }),
+          prebuilt: async () => {
+            throw new Error("no published build in this test");
+          },
+        },
+      ),
     ).rejects.toThrow("Installing pinned cargo-deny");
   });
 });

@@ -93,10 +93,24 @@ jobs:
           path: src-tauri/target
           key: ${{ steps.target.outputs.cache-primary-key }}
 
+  browser:
+    name: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/ms-playwright
+          path: ~/.cache/ms-playwright
           key: playwright-webkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install WebKit system dependencies
+        run: pnpm exec playwright install-deps webkit
 
       - run: node scripts/ci/cli.mjs pipeline checks webkit
 
@@ -111,7 +125,7 @@ jobs:
   checks:
     name: checks
     if: always()
-    needs: [migrations, frontend, native, dependency-review]
+    needs: [migrations, frontend, native, browser, dependency-review]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

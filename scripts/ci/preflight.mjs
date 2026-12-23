@@ -14,6 +14,7 @@ import { findVerification, revokeVerification, writeVerification } from "./verif
 import { withWorktree } from "./workspace.mjs";
 
 export class BlockedError extends Error {}
+export class TimeoutError extends Error {}
 
 async function command(executable, args, options, message) {
   const result = await run(executable, args, { timeout: STAGE_TIMEOUT_MS, ...options });

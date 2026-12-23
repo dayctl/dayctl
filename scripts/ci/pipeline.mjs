@@ -23,6 +23,23 @@ export const groups = ["migrations", "frontend", "rust", "webkit"];
 
 const usesRust = (group) => !group || group === "rust";
 
+export async function reapPort(port, { exec = run } = {}) {
+  if (!port) return [];
+  const listeners = await exec("lsof", ["-ti", `:${port}`], { inherit: false }).catch(() => null);
+  const pids = (listeners?.stdout ?? "")
+    .split("\n")
+    .map((value) => Number(value.trim()))
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+  for (const pid of pids) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  return pids;
+}
+
 export function freePort() {
   return new Promise((resolve, reject) => {
     const server = createServer().once("error", reject);
