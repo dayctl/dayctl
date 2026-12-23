@@ -34,12 +34,11 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 
 ## Changelog and releases
 
-- Maintain the root `CHANGELOG.md`, organized by version without release dates; record completed user-visible changes under `Unreleased`.
-- Use supported entry types and short English descriptions. Consolidate related entries and avoid duplicates.
-- Don't document unfinished work as released. Preserve historical entries unless correcting a factual error.
-- Use `pnpm release:prepare patch|minor|major` for version changes.
-- Don't create release versions, commits, tags, or publications without explicit approval.
-- `CHANGELOG.md` describes user-visible differences between the most recent published release and the upcoming release. It does not record every development task, internal refactor, intermediate bug, or implementation correction. Classify changes against the last published release, not against an earlier uncommitted implementation.
+- Maintain the root `CHANGELOG.md`, organized by version without release dates; record completed user-visible changes under `Unreleased`, using the existing Added, Improved and Fixed entry types with short English descriptions.
+- `CHANGELOG.md` describes user-visible differences between the most recent published release and the upcoming release, not every development task, internal refactor, intermediate bug, or implementation correction. Classify changes against the last published release, not an earlier uncommitted implementation. Consolidate related entries, avoid duplicates, and don't document unfinished work as released.
+- Never manually modify historical release entries or version metadata; preserve them unless correcting a factual error. Validate changelog changes using the existing release parser.
+- Use `pnpm release:prepare patch|minor|major` for version changes, and `./deploy` for release preparation, validation, builds and tagging. Never introduce parallel release tooling.
+- Don't prepare, commit, tag or publish a release without explicit approval.
 
 ## Implementation conventions
 
@@ -66,12 +65,9 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 - Never add comments describing implementation history, task numbers, or planned phases.
 - Keep architectural explanations in `docs/`.
 
-## Changelog and releases
+## Git workflow
 
-- Record completed user-facing changes under `## Unreleased` in `CHANGELOG.md`.
-- Follow the existing Added, Improved, and Fixed entry format.
-- Validate changelog changes using the existing release parser.
-- Never manually modify historical release entries or version metadata.
-- Use `./deploy` and the existing release scripts for release preparation, validation, builds, and tagging.
-- Never introduce parallel release tooling.
-- Do not prepare or publish a release without explicit approval.
+- Use the existing repository and its existing branches by default. Create a new worktree or clone only when genuine parallel development needs it, and only with explicit authorization.
+- Inspect `git status`, `git worktree list` and `git branch -vv` before changing anything. Preserve unrelated uncommitted changes; never discard, stash or overwrite them without approval.
+- Do not run destructive commands (`reset --hard`, force push, branch or tag deletion) without explicit authorization.
+- Do not commit, push, merge, tag or publish a release unless explicitly requested. Leave work staged or uncommitted when a task does not ask for a commit.

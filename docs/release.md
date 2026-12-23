@@ -1,5 +1,7 @@
 # Release
 
+The `./deploy` command is the release interface used throughout this document; see [its full command reference](development.md#repository-tooling) for what each subcommand does and does not do.
+
 ## Changelog
 
 `CHANGELOG.md` is the source of truth. `scripts/release/changelog.mjs` parses its headings and entries for the build, release preparation and release validation. Vite embeds released sections as application data; Unreleased entries never enter the bundle.
