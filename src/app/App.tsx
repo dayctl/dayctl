@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, use } from "react";
 import type { ReactNode } from "react";
 
 import { PreferencesProvider, usePreferences } from "./preferences/PreferencesProvider";
@@ -15,6 +15,8 @@ import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarReposito
 import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
 import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
 import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
+import { seedDemoData } from "./demo/seedDemoData";
+import { calendarDateToLocalDate, getToday } from "../shared/calendarDate";
 
 import { UpdateProvider } from "./updates/updateProvider";
 import { UpdateSnackbar } from "../features/updates/UpdateSnackbar";
@@ -29,10 +31,23 @@ const ComponentShowcase = import.meta.env.DEV
     )
   : null;
 
-const eventRepository =
-  import.meta.env.DEV && !isTauri() ? createMemoryEventRepository() : tauriEventRepository;
-const calendarRepository =
-  import.meta.env.DEV && !isTauri() ? createMemoryCalendarRepository() : tauriCalendarRepository;
+const isDevBrowser = import.meta.env.DEV && !isTauri();
+const eventRepository = isDevBrowser ? createMemoryEventRepository() : tauriEventRepository;
+const calendarRepository = isDevBrowser
+  ? createMemoryCalendarRepository()
+  : tauriCalendarRepository;
+
+const demoParams = isDevBrowser ? new URLSearchParams(window.location.search) : null;
+const demoReady =
+  demoParams?.get("demo") === "1"
+    ? seedDemoData(
+        eventRepository,
+        calendarRepository,
+        demoParams.get("demoDate")
+          ? calendarDateToLocalDate(demoParams.get("demoDate")!)
+          : getToday(),
+      )
+    : null;
 
 export default function App() {
   return (
@@ -71,6 +86,16 @@ function AppView() {
       return <ApplicationInfoScreen />;
     }
   }
+
+  return (
+    <Suspense fallback={null}>
+      <CalendarWithDemoSeed />
+    </Suspense>
+  );
+}
+
+function CalendarWithDemoSeed() {
+  if (demoReady) use(demoReady);
 
   return (
     <CalendarAccountsProvider repository={tauriAccountRepository}>

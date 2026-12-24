@@ -4,17 +4,16 @@ dayctl uses Tauri 2 with a React and TypeScript frontend and a Rust backend. Rus
 
 ## Overview
 
-```text
-React / TypeScript
-        │
-Repository interfaces
-        │
-Tauri IPC
-        │
-Rust backend
-        ├── Events and calendars ── SQLite
-        ├── Accounts ────────────── macOS Keychain
-        └── Sync engine ─────────── Google Calendar API
+```mermaid
+flowchart TD
+    UI["React and TypeScript"] --> REPO["Repository interfaces"]
+    REPO --> IPC["Tauri IPC"]
+    IPC --> CORE["Rust backend"]
+    CORE --> DB[("SQLite")]
+    CORE --> KEYCHAIN["macOS Keychain"]
+    CORE --> SYNC["Sync engine"]
+    SYNC --> GOOGLE["Google Calendar"]
+    SYNC --> CALDAV["CalDAV"]
 ```
 
 ## Platforms
@@ -25,7 +24,27 @@ Rust backend
 | iOS      | SQLite    | No          | No                      |
 | Browser  | In-memory | No          | No                      |
 
-macOS is the released platform. iOS and browser development use the same frontend with platform-specific adapters.
+macOS is the released platform. iOS and browser development use the same frontend with platform-specific adapters; neither is a public release.
+
+## Directory map
+
+```text
+src/              React and TypeScript frontend
+  app/            Layout, preferences, commands, keyboard handling
+  features/       Calendar views, events, accounts, settings
+  design-system/   Components, styles, design tokens
+  shared/         Shared types and utilities
+  platform/tauri/ Native platform adapters and IPC
+src-tauri/        Rust backend (see Native backend below)
+  src/            database, events, recurrence, calendars, accounts, providers, sync
+  migrations/     Numbered SQLite migrations
+docs/             This documentation
+scripts/          CI, release, Homebrew, license, theme/font and demo-data tooling
+config/           Theme and font manifests
+assets/           Branding and product screenshots
+```
+
+See [Frontend](frontend.md) and [Design system](design-system.md) for what each frontend directory contains in more detail.
 
 ## Frontend
 
@@ -87,23 +106,29 @@ See [Database](database.md) and [Recurrence](recurrence.md).
 
 ## Synchronization
 
-Google Calendar is the currently supported external provider.
+Google Calendar and CalDAV are the currently supported external providers.
 
-```text
-Local edit
-    │
-SQLite transaction
-    ├── Event change
-    └── Outbox record
-            │
-        Sync engine
-            │
-        Provider adapter
-            │
-        Google Calendar
+```mermaid
+sequenceDiagram
+    participant User
+    participant SQLite
+    participant Outbox
+    participant SyncEngine as Sync engine
+    participant Provider as Provider adapter
+    participant Remote as Google Calendar / CalDAV
+
+    User->>SQLite: Edit event (one transaction)
+    SQLite-->>Outbox: Record pending change (same transaction)
+    Note over SQLite,Outbox: Local calendars stop here — no outbox record, nothing external to sync.
+    SyncEngine->>Outbox: Pick up pending change
+    SyncEngine->>Provider: Deliver through provider adapter
+    Provider->>Remote: Conditional write (authentication, mapping)
+    Remote-->>Provider: Success, or conflicting remote state
+    Provider-->>SyncEngine: Result
+    SyncEngine-->>Outbox: Clear on success, retry or flag conflict otherwise
 ```
 
-Local edits commit to SQLite before synchronization. Changes to external calendars also create an outbox record in the same transaction.
+Local edits commit to SQLite before synchronization, in the same transaction as the event change itself — this holds for local-only calendars too, which simply never produce an outbox record. Changes to externally synchronized calendars also create an outbox record in that same transaction, so the change and the intent to sync it can never disagree about whether they happened.
 
 A native scheduler delivers pending changes. Provider adapters handle authentication, network requests, and event mapping. Conditional writes detect conflicting remote changes.
 
@@ -137,6 +162,21 @@ See [Security](../SECURITY.md).
 | Remote edit conflict         | Require conflict resolution before proceeding.    |
 
 Application shutdown and update installation stop new writes and synchronization passes while active operations finish.
+
+## Updates
+
+```mermaid
+flowchart LR
+    CHECK["Check latest.json<br/>(six-hour schedule)"] --> KIND{"Patch, minor<br/>or major?"}
+    KIND -->|Patch| AUTO["Download automatically"]
+    KIND -->|Minor / major| ASK["Ask for approval"]
+    ASK -->|Approved| DOWNLOAD["Download"]
+    AUTO --> WAIT["Wait for Quit (Cmd+Q)"]
+    DOWNLOAD --> WAIT
+    WAIT --> INSTALL["Install and restart"]
+```
+
+`app/updates` owns this policy and state; `platform/tauri` owns the native updater resources and lifecycle commands. Installation waits for the app's own Quit action because Tao has no hook for other terminations — Dock Force Quit and system shutdown skip the update. See [Release](release.md#signing-and-updates) for signing and distribution detail.
 
 ## Further reading
 

@@ -1,6 +1,10 @@
 # Development
 
-## Requirements
+## Introduction
+
+dayctl is a Tauri 2 application: a React and TypeScript frontend, a Rust backend, and SQLite storage. This guide covers the practical workflows — getting a working environment, running the frontend with and without the native shell, trying the demo dataset, and running the project's checks. For how the pieces fit together, see [Architecture](architecture.md); for release preparation, see [Release](release.md).
+
+## Prerequisites
 
 | Tool        | Version |
 | ----------- | ------- |
@@ -11,21 +15,7 @@
 | cargo-deny  | 0.20.2  |
 | cargo-about | 0.9.3   |
 
-The repository pins Node.js, pnpm, and Rust versions in `.node-version`, `package.json`, and `rust-toolchain.toml`.
-
-Install Node.js through your version manager, Rust through rustup, and Xcode 27 before building the macOS application (`sudo xcode-select --switch /Applications/Xcode.app`). iOS and Android targets are opt-in.
-
-## Setup
-
-```sh
-git clone https://github.com/dayctl/dayctl.git
-cd dayctl
-
-corepack enable
-pnpm install --frozen-lockfile
-```
-
-Install the license tools:
+The repository pins Node.js, pnpm, and Rust in `.node-version`, `package.json`, and `rust-toolchain.toml`. Install Node.js through your version manager and Rust through rustup. Native builds also need Xcode 27 (`sudo xcode-select --switch /Applications/Xcode.app`); iOS and Android targets are opt-in and not required for calendar or frontend work.
 
 ```sh
 cargo install cargo-deny --version 0.20.2 --locked
@@ -38,45 +28,57 @@ Release validation builds both macOS architectures:
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 ```
 
-Check the environment and install the repository's pre-push hook:
+## Quick start
 
 ```sh
+git clone https://github.com/dayctl/dayctl.git
+cd dayctl
+
+corepack enable
+pnpm install --frozen-lockfile
+
 ./deploy doctor
 ./deploy hooks install
 ```
 
-## Running the application
+`./deploy doctor` checks your toolchain against the pins above, including Xcode, the SDK, both macOS targets, Git and disk space, and tells you what's missing. `./deploy hooks install` installs the repository's pre-push hook (see [Repository tooling](#repository-tooling)).
 
-Start dayctl with a separate development identifier:
+From here, pick a workflow: [frontend development](#frontend-development) needs nothing further; [native development](#native-development) needs the license resources generated once.
 
-```sh
-pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
-```
-
-For frontend development without the native application:
+## Frontend development
 
 ```sh
 pnpm dev
 ```
 
+This runs the Vite dev server only — no Tauri, no Rust build, no native window. When the app detects it isn't running inside Tauri, it uses in-memory event and calendar repositories instead of the native SQLite-backed ones, so there's nothing to install or reset between runs. This is the right workflow for UI, calendar interaction, and styling work that doesn't touch native code, IPC, or persistence.
+
+See [Demo workspace](#demo-workspace) for a realistic dataset to develop and screenshot against in this mode.
+
+## Native development
+
+```sh
+pnpm build
+pnpm licenses:generate
+pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
+```
+
+`pnpm licenses:generate` reads license and attribution data from the production frontend bundle, so the build has to exist first — the same order `pnpm check` and CI use. Skipping it leaves `src-tauri/resources/licenses/` (gitignored, not present on a fresh clone) empty or stale, which only affects the bundled license texts shown in the app's About screen, not whether dayctl starts.
+
 ### Development data
 
-dayctl uses its application identifier to determine the native data directory and Keychain service.
+Use a separate application identifier so native data — the SQLite database, Keychain entries, window state — stays apart from your installed, production copy:
 
 | Environment | Identifier                 |
 | ----------- | -------------------------- |
 | Production  | `app.dayctl.calendar`      |
 | Development | `app.dayctl.calendar.test` |
 
-Use the development identifier to keep test data separate from your installed application.
+For synchronization testing, use a dedicated Google test account and test calendars. A different application identifier isolates _local_ data, not the remote calendar — two different identifiers syncing the same Google or CalDAV account still operate on the same remote data and can still conflict with each other. See [Google Calendar configuration](google-calendar.md) for OAuth setup.
 
-For synchronization tests, use a dedicated Google test account and calendars. Separate application identifiers do not isolate changes made to the same remote Google Calendar.
+### Packaging one architecture
 
-See [Google Calendar configuration](google-calendar.md) for OAuth setup.
-
-### Packaging
-
-`pnpm tauri dev` and `pnpm tauri build` target the host architecture. To package one architecture:
+`pnpm tauri dev` and `pnpm tauri build` target the host architecture by default. To package one specific architecture:
 
 ```sh
 pnpm tauri build --target x86_64-apple-darwin --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'
@@ -91,41 +93,41 @@ codesign --verify --deep --strict "$APP"
 ls "$APP/Contents/Resources/licenses"
 ```
 
-`./deploy build` does this for both architectures and keeps the results in `artifacts/<commit-sha>/aarch64/` and `x64/`. For recovering a failed release, see [release](release.md#failed-releases).
+`./deploy build` does this for both architectures and keeps the results in `artifacts/<commit-sha>/aarch64/` and `x64/`. For recovering a failed release build, see [release](release.md#failed-releases).
 
-### CI
+## Demo workspace
 
-Frontend, migrations, dependency review and the browser suite run independently on Linux.
-Only Rust validation needs macOS, and a path-aware plan skips it (and any other job) when
-nothing relevant changed; see [path-aware validation](#path-aware-validation).
+`pnpm dev` (frontend-only, in-memory repositories) can seed a deterministic, realistic two-month calendar dataset — six local calendars, recurring and one-off events, a multi-day trip, a holiday, a couple of intentionally dense days — for UI development and screenshots, without a native build and without touching any real calendar data.
 
-Every required job for the actual change must succeed before the aggregate check passes.
-Release packaging uses Xcode 27.
+```sh
+pnpm dev
+# then open:
+# http://localhost:1420/?demo=1                      (reference date: today)
+# http://localhost:1420/?demo=1&demoDate=2026-02-02   (fixed reference date)
+```
 
-## Checks
+This only activates in a development build running outside Tauri, and only with the explicit `demo=1` query parameter — it never runs in a production build or the native app, and it never touches the real database, a real account, or Keychain. Reloading re-seeds from scratch; there's nothing to reset separately.
 
-Run all project checks:
+To regenerate the product screenshots from this dataset:
+
+```sh
+pnpm dev &
+node scripts/demo/capture-screenshots.mjs
+```
+
+The script drives real WebKit (via Playwright) at a fixed viewport, reference date, and preference set, and writes the files under `assets/screenshots/`. This renders the actual frontend in a real browser engine — it is not a mockup — but it is still the browser-rendered frontend, not the native WKWebView shell. It does not replace manually verifying trackpad gestures, native menus, window chrome, or anything else that only the native app can show (see [Native testing](#native-testing)).
+
+## Running checks
 
 ```sh
 pnpm check
 ```
 
-The pipeline runs with `CI=true` and `TZ=UTC` and covers:
+Runs with `CI=true` and `TZ=UTC` and covers, in order: the [migration history check](database.md#published-migration-history); ESLint, Prettier and TypeScript; application tests (jsdom), infrastructure tests and distribution tests (all Vitest, the latter two single-worker on Node); the frontend build, then license policy checks and resource generation (in that order, for the same reason as [native development](#native-development)); Rust formatting, Clippy and tests; and Playwright WebKit tests.
 
-- the [migration history check](database.md#published-migration-history)
-- ESLint, Prettier and TypeScript
-- Application tests (jsdom, at most four workers)
-- Infrastructure tests (Node.js, one worker)
-- Distribution tests (Node.js, one worker)
-- the frontend build, then license policy checks and resource generation (licenses are read from the production bundle, so the build must come first; `src-tauri/resources/licenses/` is ignored)
-- Rust formatting, Clippy and tests
-- Playwright WebKit tests
+A run for a pushed commit can be limited to one group with `pnpm check <group>`: `migrations`, `frontend`, `rust` or `webkit`. A group run never writes a validation record (see [Repository tooling](#repository-tooling)). Browser tests start their own server on a free port, so a running `pnpm dev` doesn't block them.
 
-`pnpm check <group>` limits a run to `migrations`, `frontend`, `rust` or `webkit`. `pnpm check` runs in the working tree and never writes a validation record; see [test runner](#test-runner). The browser tests start their own server on a free port, so a running development server does not block them.
-
-Calendar screen integration tests (`src/features/calendar/*.test.tsx`) run as a separate Vitest project with a 15-second timeout; Homebrew distribution tests use a 15-second timeout; other tests keep the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
-
-Individual checks:
+Individual checks, if you want just one:
 
 ```sh
 pnpm lint
@@ -135,6 +137,8 @@ pnpm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+Calendar screen integration tests (`src/features/calendar/*.test.tsx`) and Homebrew distribution tests (`scripts/homebrew/**/*.test.*`) run with a 15-second timeout; everything else keeps the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
+
 ### Browser tests
 
 ```sh
@@ -142,15 +146,15 @@ pnpm exec playwright install webkit
 pnpm test:browser
 ```
 
-Browser tests use WebKit, Vite's development app, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they do not cover native WKWebView behavior, trackpad momentum or iOS gestures.
+These use WebKit, Vite's dev server, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
 
 Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. Validation runs the suite with one worker and fails on a test that passes only after a retry. In CI the suite runs on Linux; see [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
 
 ### Native testing
 
-Use the macOS application to verify behavior that browser tests cannot reproduce:
+Some behavior only the macOS application can verify:
 
-- Keyboard modes, focus, shortcuts, and command completion. After changing editor key handling, check `g`, `ga`, `gg`, invalid continuations, the pending-key timeout and Escape; that the pending-key indicator clears on completion, cancellation, focus change, mode change, save and editor close; Escape with nested pickers and Select menus in the popover and the compact sheet; Vim disabled, IME composition and repeated keys; and dirty `:q` and `:q!`.
+- Keyboard modes, focus, shortcuts, and command completion — after changing editor key handling, check `g`, `ga`, `gg`, invalid continuations, the pending-key timeout and Escape; that the pending-key indicator clears on completion, cancellation, focus change, mode change, save and editor close; Escape with nested pickers and Select menus in the popover and the compact sheet; Vim disabled, IME composition and repeated keys; and dirty `:q` and `:q!`.
 - Trackpad gestures and event manipulation.
 - Nested dialogs, menus, and editor interactions.
 - Window state, application lifecycle, and native integrations.
@@ -180,9 +184,11 @@ Sidebar and calendar rendering, in WebKit with sparse and dense fixtures (three 
 PLAYWRIGHT_PORT=1421 TZ=UTC pnpm exec playwright test sidebar-performance --workers=1
 ```
 
-The benchmark reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only. It does not fail on timing. Results come from the browser, not from the native macOS web view, and from the development server unless you run it against a production build.
+This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing. Results come from the browser and the development server, not the native macOS web view, unless you run it against a production build.
 
-## Deployment tools
+## Repository tooling
+
+`./deploy check` and `./deploy build` validate the **committed HEAD**, not your working tree: both snapshot HEAD into a detached, temporary worktree first, so uncommitted changes are excluded from validation and reported as a problem rather than silently included. The temporary checkout, home directory, and test output are removed afterward.
 
 | Command                                            | Description                                                                                          |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -268,7 +274,13 @@ An isolated run uses a detached worktree, a temporary home directory and an allo
 
 A local record is a developer safeguard, not a security boundary: `git push --no-verify` skips it and the files can be edited. A local pass does not predict a remote one: dependency review runs only on GitHub, the Linux jobs run on macOS locally, and hosted runner allocation is outside local control.
 
+<<<<<<< HEAD
 GitHub's required `checks` status is the real enforcement boundary: the repository ruleset requires it before a pull request can merge into `main`. The local pre-push gate still stays strict — it is a convenience that catches a broken commit before it reaches a pull request at all, not a substitute for the remote gate.
+=======
+
+GitHub's required `checks` status is the actual enforcement boundary: the repository ruleset on `main` requires it to pass before a pull request can merge. The local pre-push gate stays strict regardless — it catches a broken commit before it reaches a pull request at all, and remains useful even though it isn't the final word.
+
+> > > > > > > f1e68ba (docs: simplify project documentation)
 
 `./deploy check` and `./deploy build` snapshot HEAD into a detached worktree, so uncommitted changes are excluded and reported. The temporary checkout, home directory and test output are removed afterwards. `cargo-deny` and `cargo-about` are installed in the run's Cargo home instead of changing your global tools.
 
@@ -285,12 +297,18 @@ Both are installed from their upstream GitHub release archives for the pinned ve
 - `./deploy build`, and therefore `./deploy` and release tags, never read the cache.
 - Caches never carry test results; only a validation record does.
 
-The cache is trusted as far as your user account is: a check of a commit you do not trust can write to it. Delete the directory to start over.
+The cache is trusted as far as your user account is: a check of a commit you don't trust can write to it. Delete the directory to start over.
 
-## Continuous integration
+### Continuous integration
 
+<<<<<<< HEAD
 `ci.yml` runs the groups as separate jobs, each conditioned on a `plan` job's output. Each job
 installs from the lockfiles on a fresh runner.
+=======
+
+`ci.yml` runs each check group as a separate job, each installing from the lockfiles on a fresh runner:
+
+> > > > > > > f1e68ba (docs: simplify project documentation)
 
 | Job                 | Runner         | Stages                                                                     |
 | ------------------- | -------------- | -------------------------------------------------------------------------- |
@@ -302,13 +320,23 @@ installs from the lockfiles on a fresh runner.
 | `dependency-review` | `ubuntu-26.04` | Pull request dependency review; included in the aggregate gate             |
 | `checks`            | `ubuntu-26.04` | Fails unless every job the plan required succeeded.                        |
 
-CI caches the pnpm store by operating system, architecture, pinned Node and pnpm versions, and lockfile. It also caches the Cargo registry, pinned license tools, browser and `src-tauri/target`. License-tool keys use the host Rust and Cargo versions and do not vary with application profile flags. Compiled dependencies are saved only by `main`. GitHub does not let `main` or tags read a cache written by a pull request. The release workflow restores the pnpm store, Cargo registry and pinned license tools (`.github/actions/setup` and `.github/actions/rust`) and never compiled output; see [release](release.md#release-workflow).
+Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records for clean commits stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI on `main` remains the real enforcement boundary, not the local hook. See [Release](release.md) for publishing and distribution.
 
-`./deploy build` runs the shared checks once, then builds both unsigned architecture packages with Tauri's own frontend build skipped, because the checks already built the frontend and license resources.
+## Optional integrations
 
-Build artifacts stay in the ignored `artifacts/<commit-sha>/`. Validation records from isolated runs stay in `~/.cache/dayctl/validation/`. Git hooks can be bypassed, so required remote CI remains the enforcement boundary.
+Google Calendar sign-in needs your own OAuth client — see [Google Calendar configuration](google-calendar.md). Local calendars and CalDAV work without any additional setup.
 
-See [release](release.md) for publishing and distribution.
+### CalDAV server test
+
+`a_real_server_supports_the_whole_account_lifecycle` is skipped by default. It needs a disposable server over TLS with the user `user`, the password `pass`, an empty calendar named `Live` at `/user/live/`, a calendar named `Locked` in the same home that the user can only read, and the certificate of the authority that signed the server certificate. It creates and deletes events and a calendar there, and pauses the server process to simulate an outage.
+
+```bash
+DAYCTL_CALDAV_URL=https://localhost:5232/ DAYCTL_CALDAV_CA=/path/to/ca.der \
+  DAYCTL_CALDAV_CA_PEM=/path/to/ca.pem DAYCTL_CALDAV_SERVER_PID=12345 \
+  cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored a_real_server
+```
+
+The test trusts that authority for its own connection only.
 
 ### Path-aware validation
 
@@ -357,9 +385,9 @@ A missing or malformed plan fails `checks` outright.
 
 ## Troubleshooting
 
-CI stages are named in the output. Inspect the failing stage before rerunning.
+CI stages are named in the output — inspect the failing stage before rerunning.
 
-- **Toolchain error:** run `./deploy doctor` and compare your versions with the pins above.
+- **Toolchain error:** run `./deploy doctor` and compare your versions with the [prerequisites](#prerequisites).
 - **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check `scripts/licenses/`. Keep generated reports ignored.
 - **Rust failure:** check `rust-toolchain.toml` and `Cargo.lock`, then run `cargo fetch --locked --manifest-path src-tauri/Cargo.toml`.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
@@ -385,11 +413,14 @@ The `checks` job's "Diagnose unsuccessful jobs" step (`node scripts/ci/cli.mjs d
 
 ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `tokens.css`. Review files over 150 lines; do not split cohesive code only to meet a number. These production files are large for a reason:
 
-- `useCalendarGestures.ts`: one pointer state machine; splitting would share mutable gesture state across files.
 - `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
 - `useCalendarCommands.ts`: the one place the command registry is assembled.
+- `useCalendarScreenState.ts`: one hook assembling the screen's layout, panel and overlay state.
 - `CalendarScreen.tsx`: composes the controllers and delegates everything else.
-- `calendarSelection.ts`: one range model and its pure helpers.
+- `SearchDialog.tsx`: search and the command palette share one keyboard and list state machine.
+- `ResizeHandle.tsx`: pointer, keyboard and clamping logic for one draggable control.
+- `SettingsKeymap.tsx`: one keymap editor covering the list, conflicts and reset together.
+- `settingsSearchCatalog.ts`: one static catalog mapping every setting to its search entry; splitting it would separate entries from the options they describe.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
 - `recurrence/config.rs`: writing a rule and reading it back are inverses.
 - `events/series.rs`: series writes share validation and ownership checks.
@@ -417,15 +448,3 @@ Other Rust files over 200 non-blank lines, such as `sync/scheduler.rs`, `account
 ## Contributing
 
 Read [Contributing](../CONTRIBUTING.md), [Architecture](architecture.md), and the repository's [development rules](../AGENTS.md) before making changes.
-
-## CalDAV server test
-
-`a_real_server_supports_the_whole_account_lifecycle` is skipped by default. It needs a disposable server over TLS with the user `user`, the password `pass`, an empty calendar named `Live` at `/user/live/`, a calendar named `Locked` in the same home that the user can only read, and the certificate of the authority that signed the server certificate. It creates and deletes events and a calendar there, and pauses the server process to simulate an outage.
-
-```bash
-DAYCTL_CALDAV_URL=https://localhost:5232/ DAYCTL_CALDAV_CA=/path/to/ca.der \
-  DAYCTL_CALDAV_CA_PEM=/path/to/ca.pem DAYCTL_CALDAV_SERVER_PID=12345 \
-  cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored a_real_server
-```
-
-The test trusts that authority for its own connection only.

@@ -1,14 +1,23 @@
 # Security
 
-## Reporting
+## Supported versions
 
-Do not post vulnerability details in a public issue. Use GitHub's private vulnerability reporting on this repository if it is offered; otherwise open an issue that only asks for a private contact.
+Only the latest published release is supported. Update before reporting an issue that an upgrade might already fix.
+
+## Reporting a vulnerability
+
+Do not post vulnerability details in a public issue. Use GitHub's private vulnerability reporting on this repository if it is offered; otherwise open an issue that only asks for a private contact, and we'll follow up from there. There is no fixed response-time commitment.
 
 ## Data handling
 
-- Events are stored in a local SQLite database that dayctl does not encrypt. On macOS, other processes of the same user can read it.
-- Google refresh tokens are stored in macOS Keychain.
-- The application has no analytics. Network access happens in the native layer, for Google Calendar and updates.
-- Updates are verified with Tauri updater signatures, which are separate from Apple code signing and notarization.
+- Events, calendars and recurring series are stored in a local SQLite database that dayctl does not encrypt. On macOS, other processes running as the same user can read it.
+- Google OAuth refresh tokens and CalDAV server passwords are stored in macOS Keychain, not in SQLite or application preferences. Access tokens stay in native memory only.
+- The application has no analytics or telemetry. Network access happens in the native layer, for Google Calendar, CalDAV, and update checks.
+- Updates are verified with Tauri updater signatures. This is separate from, and does not imply, Apple code signing or notarization — see [Install](README.md#install) for the current signing status.
+
+## Development safety
+
+- Never run automated tests against a real database, account, or calendar. Use the development application identifier and disposable test accounts ([development guide](docs/development.md)).
+- Do not commit secrets, tokens, or credentials. OAuth client configuration is supplied locally; see [Google Calendar setup](docs/google-calendar.md).
 
 The security boundaries are described in [architecture](docs/architecture.md#security).
