@@ -1,16 +1,6 @@
-import { access, readdir } from "node:fs/promises";
 import path from "node:path";
-import { macOSArtifacts } from "../release/macosArtifacts.mjs";
+import { readdir } from "node:fs/promises";
 import { run } from "./process.mjs";
-
-async function exists(file) {
-  try {
-    await access(file);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function assertMacOSArchitectures(output, expected = ["arm64", "x86_64"]) {
   const actual = output.trim().split(/\s+/).filter(Boolean).sort();
@@ -71,27 +61,4 @@ export async function verifyBundle(
   if (signature.code !== 0)
     throw new Error(`Application code signature is invalid: ${signature.stderr.trim()}`);
   return verifiedArchitectures;
-}
-
-export async function verifyNativeArtifacts(
-  root,
-  expectedVersion,
-  targetDirectory = path.join(root, "src-tauri/target"),
-) {
-  const packages = [];
-  for (const { arch, target, suffix, dmg } of macOSArtifacts(expectedVersion)) {
-    const bundle = path.join(targetDirectory, target, "release/bundle");
-    const app = path.join(bundle, "macos/dayctl.app");
-    const image = path.join(bundle, "dmg", dmg);
-    if (!(await exists(path.join(app, "Contents/MacOS/dayctl"))))
-      throw new Error(`Application executable missing from the ${suffix} bundle.`);
-    if (!(await exists(image))) throw new Error(`DMG missing: ${dmg}`);
-    const [, integrity] = await Promise.all([
-      verifyBundle(app, expectedVersion, [arch]),
-      run("hdiutil", ["verify", image], { inherit: false }),
-    ]);
-    if (integrity.code !== 0) throw new Error(integrity.stderr || "DMG integrity check failed.");
-    packages.push({ suffix, bundle, app, dmg: image });
-  }
-  return packages;
 }

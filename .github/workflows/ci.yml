@@ -18,43 +18,8 @@ env:
   TZ: UTC
 
 jobs:
-  plan:
-    name: plan
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      migrations: ${{ steps.plan.outputs.migrations }}
-      frontend: ${{ steps.plan.outputs.frontend }}
-      native: ${{ steps.plan.outputs.native }}
-      browser: ${{ steps.plan.outputs.browser }}
-      dependency_review: ${{ steps.plan.outputs.dependency_review }}
-      plan: ${{ steps.plan.outputs.plan }}
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 24.24.0
-          package-manager-cache: false
-
-      - name: Classify changed paths
-        id: plan
-        env:
-          DAYCTL_EVENT_NAME: ${{ github.event_name }}
-          DAYCTL_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          DAYCTL_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          DAYCTL_FORCE_FULL: ${{ github.ref == 'refs/heads/main' }}
-        run: node scripts/ci/cli.mjs plan
-
   dependency-review:
     name: dependency-review
-    needs: [plan]
-    if: needs.plan.outputs.dependency_review == 'true'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -64,29 +29,8 @@ jobs:
         with:
           fail-on-severity: moderate
 
-  migrations:
-    name: migrations
-    needs: [plan]
-    if: needs.plan.outputs.migrations == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: 24.24.0
-          package-manager-cache: false
-
-      - run: node scripts/ci/cli.mjs pipeline checks migrations
-
   frontend:
     name: frontend
-    needs: [plan]
-    if: needs.plan.outputs.frontend == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -97,12 +41,12 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - run: node scripts/ci/cli.mjs pipeline checks frontend
+      - run: pnpm check:migrations
+
+      - run: pnpm check:frontend
 
   native:
     name: native
-    needs: [plan]
-    if: needs.plan.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -116,17 +60,16 @@ jobs:
       - uses: ./.github/actions/setup
 
       - uses: ./.github/actions/rust
-        id: toolchain
 
       - name: Restore compiled dependencies
         id: target
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/target
-          key: rust-target-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
-          restore-keys: rust-target-${{ steps.toolchain.outputs.fingerprint }}-
+          key: rust-target-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: rust-target-${{ runner.os }}-
 
-      - run: node scripts/ci/cli.mjs pipeline checks rust
+      - run: pnpm check:rust
 
       - name: Save compiled dependencies
         if: github.ref == 'refs/heads/main' && steps.target.outputs.cache-hit != 'true'
@@ -137,8 +80,6 @@ jobs:
 
   browser:
     name: browser
-    needs: [plan]
-    if: needs.plan.outputs.browser == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -156,7 +97,7 @@ jobs:
       - name: Install WebKit system dependencies
         run: pnpm exec playwright install-deps webkit
 
-      - run: node scripts/ci/cli.mjs pipeline checks webkit
+      - run: pnpm check:webkit
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
@@ -165,29 +106,3 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
-
-  checks:
-    name: checks
-    if: always()
-    needs: [plan, migrations, frontend, native, browser, dependency-review]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-        with:
-          persist-credentials: false
-
-      - name: Diagnose unsuccessful jobs
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/cli.mjs diagnose-run >> "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Require every validation job under the validated change plan
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-          PLAN: ${{ needs.plan.outputs.plan }}
-        run: node scripts/ci/cli.mjs aggregate

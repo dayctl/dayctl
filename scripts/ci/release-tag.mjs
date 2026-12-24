@@ -3,7 +3,6 @@ import { stdin, stdout } from "node:process";
 import path from "node:path";
 import { run } from "./process.mjs";
 import { git, repositoryState } from "./git.mjs";
-import { findVerification } from "./verification.mjs";
 import { requireRemoteCi } from "./release.mjs";
 import { runMigrationHistoryCheck } from "./migrations.mjs";
 
@@ -29,8 +28,6 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   });
   if (notes.code !== 0) throw new Error("Release metadata validation failed.");
   await runMigrationHistoryCheck(root, { release: `v${version}` });
-  if (!(await findVerification(root, state.sha, ["release-equivalent"])))
-    throw new Error("Run ./deploy build for this exact commit and pipeline first.");
   await requireRemoteCi(root, state.sha);
   const localTag = await run("git", ["show-ref", "--verify", "--quiet", `refs/tags/v${version}`], {
     cwd: root,
@@ -45,6 +42,9 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   if (existing.code === 0) throw new Error(`Release tag v${version} already exists remotely.`);
   if (existing.code !== 2)
     throw new Error("Remote tag status unavailable; refusing to create a release tag.");
+  console.log(
+    `About to tag v${version} for ${state.sha}.\nMake sure 'pnpm check' passed for this exact commit before continuing.`,
+  );
   const answer = await confirm(`Create and push annotated v${version} for ${state.sha}? [y/N] `);
   if (!/^y(es)?$/i.test(answer.trim())) return;
   const current = await repositoryState(root);

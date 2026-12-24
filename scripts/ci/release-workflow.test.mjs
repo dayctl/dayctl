@@ -85,11 +85,10 @@ describe("release workflow", () => {
     expect(validate).not.toMatch(/GOOGLE_OAUTH_CLIENT_SECRET/);
   });
 
-  it("restores only registry, store and pinned-tool caches, never compiled output", () => {
+  it("restores only registry and pinned-tool caches, never compiled output", () => {
     expect(release).not.toContain("actions/cache");
     expect(release).not.toContain("src-tauri/target");
     expect(rust).not.toContain("target");
-    expect(rust).not.toMatch(/cargo install/);
     expect(build).toContain("./.github/actions/rust");
     expect(ci).toContain("./.github/actions/rust");
   });

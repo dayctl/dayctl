@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const execute = promisify(execFile);
@@ -120,4 +121,9 @@ export async function recordMigrations(root, release) {
 export async function runMigrationHistoryCheck(root, options) {
   const problems = await checkMigrationHistory(root, options);
   if (problems.length) throw new Error(`Migration history check failed:\n${problems.join("\n")}`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await runMigrationHistoryCheck(process.cwd());
+  console.log("Migration history check passed.");
 }

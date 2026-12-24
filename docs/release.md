@@ -10,21 +10,21 @@ The `./deploy` command is the release interface used throughout this document; s
 
 ## Repository workflow
 
-Use short-lived branches and pull requests into `main`. The branch ruleset requires the `checks` status context; `dependency-review` is not a separate required context, but `checks` fails unless it (and every other job the change plan required) succeeded, so it is covered. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
+Use short-lived branches and pull requests into `main`. `ci.yml` has no aggregating job, so the branch ruleset must require all four of its jobs as separate status contexts: `dependency-review`, `frontend`, `native`, `browser`. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
 
-Recommended repository settings (not verified by this document): require pull requests for `main`, require the `checks` status context, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
+Recommended repository settings (not verified by this document): require pull requests for `main`, require the `dependency-review`, `frontend`, `native` and `browser` status contexts, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
 
 ## Publishing a release
 
 1. Confirm `main` is clean and synchronized with `origin/main`, and finish the Unreleased changelog entries.
 2. Run `./deploy release patch|minor|major`, review the proposed files and confirm. The command does not stage or commit.
 3. Commit the prepared metadata and merge it through the normal pull request flow.
-4. After the exact `main` commit passes CI, optionally run `./deploy build` and inspect the local app and DMG.
-5. On clean `main`, run `./deploy release tag`. It verifies the version files, notes, local validation, exact-commit CI and tag absence, then asks before it creates and pushes the annotated tag.
+4. After the exact `main` commit passes CI, optionally run `pnpm check` (or `pnpm tauri build --target ... --bundles app,dmg`, see [development](development.md#packaging-one-architecture)) to spot-check locally before tagging.
+5. On clean `main`, run `./deploy release tag`. It verifies the version files, notes, the migration history, exact-commit CI and tag absence, then asks before it creates and pushes the annotated tag.
 6. The release workflow validates the tag and exact-commit CI on Linux, builds the signed Apple Silicon and Intel releases in parallel on macOS, then assembles one GitHub draft and verifies the uploaded files. See [failed releases](#failed-releases) before rerunning.
 7. Confirm the whole workflow run succeeded, review the DMGs, updater archives and signatures, `latest.json`, notes and release identity, and publish the draft manually. Publishing starts the Homebrew workflow.
 
-A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, cancelled, inaccessible or unrelated runs do not count. `ci.yml`'s path-aware plan (see [development](development.md#path-aware-validation)) only narrows which jobs run on a pull request; every push to `main` forces the complete, unconditional set regardless of the diff, so a `main` CI run is always full validation, and the aggregate `checks` job still fails unless every one of those jobs succeeded — a skipped job on `main` is never expected and still fails the run.
+A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, cancelled, inaccessible or unrelated runs do not count. `ci.yml` runs its full, unconditional job set on every trigger — pull request or push alike, regardless of the diff — so a `main` CI run is always full validation; each of its four jobs is independently required, and none is ever expected to be skipped.
 
 ## Distribution
 
@@ -70,7 +70,7 @@ A failed, cancelled or skipped build skips the assembly job. Each architecture j
 
 Both targets build on the `xcode-27` arm64 image; Intel is cross-compiled, as the universal build was. The image has no Intel variant.
 
-The release does not repeat the Vitest, Rust, license-policy or WebKit suites. They ran on the exact commit in `main` CI, and `require-ci.mjs` refuses the release unless that run succeeded. `./deploy build` stays the independent local release-equivalent check, and `./deploy release tag` still requires its record.
+The release does not repeat the Vitest, Rust, license-policy or WebKit suites. They ran on the exact commit in `main` CI, and `require-ci.mjs` refuses the release unless that run succeeded.
 
 ### Trust model
 
@@ -140,7 +140,7 @@ Four mechanisms are separate:
 - Keychain access across ad-hoc signed updates has not been verified natively.
 - A future Developer ID build overrides the identity with `APPLE_SIGNING_IDENTITY` and adds notarization credentials. The current process does not require Apple credentials.
 
-`./deploy build` creates local unsigned or ad-hoc artifacts and verifies the architecture, bundle metadata, code signature, licenses and DMG integrity of each package. It does not create updater archives or verify notarization.
+`pnpm tauri build --target <target> --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'` (see [development](development.md#packaging-one-architecture)) creates a local unsigned or ad-hoc artifact for one architecture; inspect its architecture, bundle metadata, code signature and licenses manually as shown there. It does not create updater archives or verify notarization — only the release workflow does that, for both architectures, signed.
 
 In-app updates:
 
