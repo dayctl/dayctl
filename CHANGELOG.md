@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.7
+
 - **Improved:** Separate macOS downloads for Apple Silicon and Intel.
 - **Improved:** Background patch updates with installation on quit.
 - **Fixed:** Slow or stalled account disconnection.
