@@ -8,9 +8,9 @@
 
 ## Repository workflow
 
-Use short-lived branches and pull requests into `main`. CI requires the `CI / checks` and `CI / dependency-review` contexts. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
+Use short-lived branches and pull requests into `main`. The branch ruleset requires the `checks` status context; `dependency-review` is not a separate required context, but `checks` fails unless it (and every other job the change plan required) succeeded, so it is covered. Dependabot opens pull requests and never merges them. Keep signing and Homebrew credentials out of CI and test jobs.
 
-Recommended repository settings (not verified by this document): require pull requests for `main`, require both CI contexts, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
+Recommended repository settings (not verified by this document): require pull requests for `main`, require the `checks` status context, block force pushes and branch deletion, protect `v*` tags from update and deletion, default Actions permissions to read, and require a maintainer to publish a draft release. Enable the dependency graph and Dependabot alerts. Enable secret scanning and CodeQL only where the plan supports them, and check the Security tab before claiming coverage.
 
 ## Publishing a release
 
@@ -22,7 +22,7 @@ Recommended repository settings (not verified by this document): require pull re
 6. The release workflow validates the tag and exact-commit CI on Linux, builds the signed Apple Silicon and Intel releases in parallel on macOS, then assembles one GitHub draft and verifies the uploaded files. See [failed releases](#failed-releases) before rerunning.
 7. Confirm the whole workflow run succeeded, review the DMGs, updater archives and signatures, `latest.json`, notes and release identity, and publish the draft manually. Publishing starts the Homebrew workflow.
 
-A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, skipped, cancelled, inaccessible or unrelated runs do not count. The aggregate `checks` job fails unless every required job succeeded, so a skipped job fails the run.
+A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, cancelled, inaccessible or unrelated runs do not count. `ci.yml`'s path-aware plan (see [development](development.md#path-aware-validation)) only narrows which jobs run on a pull request; every push to `main` forces the complete, unconditional set regardless of the diff, so a `main` CI run is always full validation, and the aggregate `checks` job still fails unless every one of those jobs succeeded — a skipped job on `main` is never expected and still fails the run.
 
 ## Distribution
 

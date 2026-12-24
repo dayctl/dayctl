@@ -13,6 +13,7 @@ import { ensureCargoTools } from "./tools.mjs";
 import { assertAggregate } from "./aggregate.mjs";
 import { diagnoseRun } from "./runnerDiagnostics.mjs";
 import { testCommand, validate } from "./testCommand.mjs";
+import { runPlanCommand } from "./planCommand.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -102,7 +103,12 @@ export async function main(args = process.argv.slice(2)) {
     return console.log(
       `fingerprint=${await toolchainFingerprint()}\nlicense_fingerprint=${await licenseToolsFingerprint()}`,
     );
-  if (command === "aggregate" && args.length === 1) return assertAggregate(process.env.NEEDS);
+  if (command === "aggregate" && args.length === 1)
+    return assertAggregate(process.env.NEEDS, process.env.PLAN);
+  if (command === "plan" && args.length === 1) {
+    await runPlanCommand(root, process.env);
+    return;
+  }
   if (command === "diagnose-run" && args.length === 1) {
     const [owner, repo] = (process.env.GITHUB_REPOSITORY || "").split("/");
     const lines = await diagnoseRun({

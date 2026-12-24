@@ -4,6 +4,7 @@ import { inspectEnvironment } from "./environment.mjs";
 import { repositoryState } from "./git.mjs";
 import { run } from "./process.mjs";
 import { runMigrationHistoryCheck } from "./migrations.mjs";
+import { checkDocumentationLinks } from "./docLinks.mjs";
 import { stage } from "./stage.mjs";
 
 export async function runStageSequence(stages, execute = stage) {
@@ -104,6 +105,14 @@ export function validationStages(root, env = process.env, group = null) {
     ["Migration history", ["migrations"], () => runMigrationHistoryCheck(root)],
     ["Frontend lint", ["frontend"], () => runPnpm(["lint"])],
     ["Formatting", ["frontend"], () => runPnpm(["format:check"])],
+    [
+      "Documentation links",
+      ["frontend"],
+      async () => {
+        const problems = await checkDocumentationLinks(root);
+        if (problems.length) throw new Error(problems.join("\n"));
+      },
+    ],
     ["TypeScript", ["frontend"], () => runPnpm(["typecheck"])],
     [
       "Application tests",
