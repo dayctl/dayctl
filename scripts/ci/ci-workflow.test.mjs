@@ -31,8 +31,14 @@ describe("CI workflow", () => {
   it("runs on the cheapest runner that can do the job", () => {
     expect(workflow.jobs["dependency-review"]["runs-on"]).toBe("ubuntu-26.04");
     expect(workflow.jobs.frontend["runs-on"]).toBe("ubuntu-26.04");
-    expect(workflow.jobs.native["runs-on"]).toBe("macos-15");
+    expect(workflow.jobs.native["runs-on"]).toBe("macos-15-intel");
     expect(workflow.jobs.browser["runs-on"]).toBe("ubuntu-24.04");
+  });
+
+  it("keys the compiled-dependency cache by OS and architecture", () => {
+    const restore = ci.match(/Restore compiled dependencies[\s\S]*?key: (.+)\n/)?.[1];
+    expect(restore).toContain("runner.os");
+    expect(restore).toContain("runner.arch");
   });
 
   it("gates only the dependency-review step, not the job, on pull requests", () => {

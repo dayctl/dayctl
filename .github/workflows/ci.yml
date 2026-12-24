@@ -47,7 +47,10 @@ jobs:
 
   native:
     name: native
-    runs-on: macos-15
+    # Intel pool, not the arm64 "macos-15" pool: GitHub has been unable to reliably
+    # allocate arm64 macOS runners for this job. Release builds still cover both
+    # architectures (see release.yml); this only changes which host runs PR/push checks.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: "0"
@@ -66,8 +69,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/target
-          key: rust-target-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
-          restore-keys: rust-target-${{ runner.os }}-
+          key: rust-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: rust-target-${{ runner.os }}-${{ runner.arch }}-
 
       - run: pnpm check:rust
 
