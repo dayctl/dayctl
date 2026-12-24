@@ -120,7 +120,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 `src-tauri/migrations/published.json` lists migrations in order with their SHA-256 and the release tag that publishes each. Release tags are the authority: every migration contained in any `vX.Y.Z` tag must be listed, unchanged, under the first tag that contains it. The script also pins the commit of `v0.1.8`, the newest published release when protection began, so a missing or moved tag fails.
 
-`pnpm migrations:check`, part of `pnpm check` and CI, fails on a truncated, reordered or duplicated manifest, on a listed or released migration that was modified, removed or renumbered, and on reused or skipped numbers. Editing a released file and the manifest together still fails. Appending a migration passes. A change to the script itself is protected only by code review.
+`pnpm check:migrations`, part of `pnpm check` and CI, fails on a truncated, reordered or duplicated manifest, on a listed or released migration that was modified, removed or renumbered, and on reused or skipped numbers. Editing a released file and the manifest together still fails. Appending a migration passes. A change to the script itself is protected only by code review.
 
 A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 

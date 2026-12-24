@@ -45,6 +45,6 @@ A few meaningful commits are better than one per line changed; you don't need to
 
 - Run `pnpm check` and `git diff --check`.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes.
-- The repository's pre-push hook (`./deploy hooks install`) refuses to push a commit that has no successful local `./deploy check` validation record for its exact SHA — it does not run checks for you, it checks that you already ran them. CI on `main` is the real gate either way, and pull requests need it to pass.
+- There is no local pre-push gate; CI on the pull request is the real gate, and it needs to pass before merging.
 
 `main` is protected: changes land through reviewed pull requests, not direct pushes. Releases are prepared by the maintainer ([release](docs/release.md)).

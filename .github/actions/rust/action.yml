@@ -1,22 +1,9 @@
 name: Set up Rust caches and license tools
-description: Restores the Cargo registry and pinned license tools, and installs whatever is missing.
-
-outputs:
-  fingerprint:
-    description: Toolchain fingerprint for dependent cache keys.
-    value: ${{ steps.toolchain.outputs.fingerprint }}
-  license-fingerprint:
-    description: Host toolchain fingerprint for pinned license executables.
-    value: ${{ steps.toolchain.outputs.license_fingerprint }}
+description: Restores the Cargo registry cache and installs the pinned cargo-deny and cargo-about.
 
 runs:
   using: composite
   steps:
-    - name: Fingerprint the toolchain
-      id: toolchain
-      shell: bash
-      run: node scripts/ci/cli.mjs cache-key >> "$GITHUB_OUTPUT"
-
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
@@ -27,15 +14,16 @@ runs:
         restore-keys: cargo-registry-${{ runner.os }}-
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cargo-tools
       with:
         path: |
           ~/.cargo/bin/cargo-deny
           ~/.cargo/bin/cargo-about
-          ~/.cargo/dayctl-tools.json
-        key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.license_fingerprint }}
+        key: cargo-tools-${{ runner.os }}-${{ runner.arch }}-deny0.20.2-about0.9.3
 
     - name: Install pinned license tools
+      if: steps.cargo-tools.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-        node scripts/ci/cli.mjs tools
+        cargo install cargo-deny --version 0.20.2 --locked
+        cargo install cargo-about --version 0.9.3 --features cli --locked

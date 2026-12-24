@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { run } from "./process.mjs";
 
 export async function git(root, args, inherit = false) {
@@ -14,29 +13,4 @@ export async function repositoryState(root) {
     git(root, ["status", "--porcelain", "--untracked-files=all"]),
   ]);
   return { sha, branch: branch || "(detached)", dirty: Boolean(dirty) };
-}
-
-export const pipelinePaths = [
-  "scripts",
-  ".github",
-  ".githooks",
-  "test",
-  "deploy",
-  "package.json",
-  "pnpm-lock.yaml",
-  "rust-toolchain.toml",
-  ".node-version",
-  "vite.config.ts",
-  "vitest.config.ts",
-  "playwright.config.ts",
-  "src-tauri/Cargo.toml",
-  "src-tauri/Cargo.lock",
-  "src-tauri/build.rs",
-  "src-tauri/tauri.conf.json",
-  "src-tauri/tauri.macos.conf.json",
-];
-
-export async function pipelineIdentity(root, sha) {
-  const listing = await git(root, ["ls-tree", "-r", sha, "--", ...pipelinePaths]);
-  return createHash("sha256").update(listing).digest("hex");
 }

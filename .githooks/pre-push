@@ -1,2 +1,0 @@
-#!/bin/sh
-exec node "$(git rev-parse --show-toplevel)/scripts/ci/cli.mjs" hook-check
