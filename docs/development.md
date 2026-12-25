@@ -204,12 +204,12 @@ Run `pnpm check` (or a single group, e.g. `pnpm check:frontend`) while editing, 
 
 `ci.yml` runs each check group as its own job, installing from the lockfiles on a fresh runner. Every job runs on every push and pull request unconditionally — there is no path-based skip logic and no aggregating job; each job below is its own required GitHub status check. A prior iteration classified changed paths to skip jobs selectively and funneled every result through one aggregate `checks` job; it added roughly 1,500 lines of custom orchestration and testing to avoid work that was, in practice, rarely skippable, and it never once demonstrably reduced macOS usage on a real push. It was removed; see [git history](https://github.com/dayctl/dayctl/pull/186) if resurrecting path-based skipping is ever justified by measured need.
 
-| Job                 | Runner         | Steps                                                                      |
-| ------------------- | -------------- | -------------------------------------------------------------------------- |
-| `dependency-review` | `ubuntu-26.04` | Pull request dependency review only; the job always reports a status.      |
-| `frontend`          | `ubuntu-26.04` | Migration history, lint, formatting, types and Vitest                      |
-| `native`            | `macos-15`     | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
-| `browser`           | `ubuntu-24.04` | Full WebKit browser suite                                                  |
+| Job                 | Runner           | Steps                                                                      |
+| ------------------- | ---------------- | -------------------------------------------------------------------------- |
+| `dependency-review` | `ubuntu-26.04`   | Pull request dependency review only; the job always reports a status.      |
+| `frontend`          | `ubuntu-26.04`   | Migration history, lint, formatting, types and Vitest                      |
+| `native`            | `macos-15-intel` | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
+| `browser`           | `ubuntu-24.04`   | Full WebKit browser suite                                                  |
 
 Each job calls the matching `pnpm check:*` script, so a CI failure reproduces locally with the identical command. See [Release](release.md) for publishing and distribution.
 
@@ -239,11 +239,13 @@ CI stages are named in the output — inspect the failing stage before rerunning
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 - **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
 
-`ubuntu-26.04`, `ubuntu-24.04`, `macos-15` and `xcode-27` are standard GitHub-hosted runner images; `.github/actionlint.yaml` lists some of them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `macos-15` does not check the Xcode version (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27`, since release packaging requires that exact Xcode major version.
+`ubuntu-26.04`, `ubuntu-24.04`, `macos-15-intel` and `xcode-27` are standard GitHub-hosted runner images; `.github/actionlint.yaml` lists some of them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `macos-15-intel` does not check the Xcode version (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27` (Apple Silicon), since release packaging requires that exact Xcode major version; `native` runs on the separate Intel pool described below.
 
 ### Linux-first validation
 
 Only `native` requires macOS, and it holds only the Rust stages that need the macOS SDK and frameworks. Everything portable runs on Linux, so a macOS runner-allocation failure blocks one job instead of all native validation.
+
+`native` cannot move to Linux: `providers::google` (OAuth token storage) depends on the macOS Keychain through `security-framework`, so the module — and the roughly 120 tests under `sync/google_*` that exercise it — is gated `#[cfg(target_os = "macos")]` and will not compile on Linux without a cross-platform credential store, which is out of scope here. This was verified directly (a Linux container build with the Tauri/WebKitGTK system packages installed compiles cleanly until it reaches this module).
 
 The browser suite runs on `ubuntu-24.04`, pinned to the same Playwright version as `package.json`. That version publishes a matching `mcr.microsoft.com/playwright:v<version>-noble` container, which is how Linux parity was verified before the move; the job itself uses `actions/setup-node` plus `playwright install-deps webkit` rather than the container, so it keeps the repository's pinned Node.
 
@@ -251,7 +253,7 @@ One browser test stays macOS-only: `context-menu.pw.ts` asserts that Control-cli
 
 ### Runner allocation failures
 
-A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and zero steps. This means GitHub never assigned the job a runner at all — the job never started, so it's not a code, test, or toolchain failure, and rerunning the exact same commit without code changes is the correct first response, not a workflow change. The cause behind a specific occurrence (shared image demand, a transient platform issue, something else) isn't something this repository's workflow configuration can observe or control. This remains the single largest source of `native` job failures; the only job that needs macOS is the only job this can affect.
+A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and zero steps. This means GitHub never assigned the job a runner at all — the job never started, so it's not a code, test, or toolchain failure, and rerunning the exact same commit without code changes is the correct first response, not a workflow change. `native` ran on the arm64 `macos-15` pool and hit this repeatedly; it now runs on the separate `macos-15-intel` pool instead, a distinct runner pool from the one that was failing to allocate. If allocation failures recur on the Intel pool too, this is a GitHub-side capacity issue, not something this repository's workflow configuration can observe or control, and the macOS-only Google provider (see [Linux-first validation](#linux-first-validation)) means there is no Linux fallback for this job short of a credential-storage refactor.
 
 ## File size exceptions
 
