@@ -1,7 +1,7 @@
 {
   "name": "dayctl",
   "private": true,
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "A keyboard-first calendar and personal productivity workspace",
   "author": "dayctl",
   "license": "MIT",
