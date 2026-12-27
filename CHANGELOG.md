@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.8
+
 - **Added:** Redesigned Settings in a separate macOS window with advanced options, visual previews and unified search.
 - **Added:** Custom themes, system accent color, translucent sidebar, event styles and workspace layouts.
 - **Added:** Live TOML configuration with import, export, custom command aliases and keybindings.
