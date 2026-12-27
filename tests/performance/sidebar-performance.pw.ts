@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { OVERLAP_WEEK, openOverlapCalendar } from "./overlapFixture";
-import type { FixtureEvent } from "./overlapFixture";
+import { OVERLAP_WEEK, openOverlapCalendar } from "../browser/overlapFixture";
+import type { FixtureEvent } from "../browser/overlapFixture";
 
 type View = "month" | "week" | "day";
 

@@ -23,6 +23,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts",
-    "tests/browser/**/*.pw.ts"
+    "tests/browser/**/*.pw.ts",
+    "tests/performance/**/*.pw.ts"
   ]
 }

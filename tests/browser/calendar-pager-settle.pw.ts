@@ -21,12 +21,23 @@ async function wheelAcrossBoundary(page: Page) {
   const bounds = await pager.boundingBox();
   expect(bounds).not.toBeNull();
 
+  await page.evaluate(() => {
+    const received = { wheel: 0 };
+    window.addEventListener("wheel", (event) => (received.wheel += event.deltaX), true);
+    Object.assign(window, { received });
+  });
   await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   for (let step = 0; step < 5; step += 1) {
     await page.mouse.wheel(bounds!.width * 0.22, 0);
   }
-  await page.waitForTimeout(400);
-  return bounds!;
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { received: { wheel: number } }).received.wheel),
+    )
+    .toBeGreaterThan(bounds!.width);
+  await page.clock.runFor(400);
+  await page.clock.resume();
 }
 
 function denseEvents() {
@@ -102,16 +113,12 @@ test("enabling snap in Settings makes month view settle to a complete month, and
   await wheelAcrossBoundary(page);
 
   await expect(heading).toContainText("January 2027");
-  expect(await trackTransform(page)).toBe("");
+  await expect.poll(() => trackTransform(page)).toBe("");
 
   const current = page.locator("[data-pager-current]");
-  const currentBounds = await current.boundingBox();
-  const pager = page.locator(".month-view__pager");
-  const pagerBounds = await pager.boundingBox();
-  expect(currentBounds).not.toBeNull();
-  expect(pagerBounds).not.toBeNull();
-  expect(currentBounds!.x).toBeCloseTo(pagerBounds!.x, 0);
-  expect(currentBounds!.width).toBeCloseTo(pagerBounds!.width, 0);
+  const pagerBounds = (await page.locator(".month-view__pager").boundingBox())!;
+  await expect.poll(async () => (await current.boundingBox())!.x).toBeCloseTo(pagerBounds.x, 0);
+  expect((await current.boundingBox())!.width).toBeCloseTo(pagerBounds.width, 0);
 
   for (const otherPage of await page.locator("[data-pager-page]:not([data-pager-current])").all()) {
     await expect.poll(() => otherPage.getAttribute("data-pager-visible")).not.toBe("true");

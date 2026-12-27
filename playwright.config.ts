@@ -20,7 +20,10 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "webkit", use: { browserName: "webkit" } }],
+  projects: [
+    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "performance", testDir: "./tests/performance", use: { browserName: "webkit" } },
+  ],
   webServer: {
     command: `pnpm dev --host 127.0.0.1 --port ${port}${port === 1420 ? "" : " --bypass-lock"}`,
     url: `http://127.0.0.1:${port}`,

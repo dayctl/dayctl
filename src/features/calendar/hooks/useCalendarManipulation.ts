@@ -67,6 +67,7 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
   const dragOverlay = useRef<ReturnType<typeof createCalendarDragOverlay>>(null);
   const followed = useRef("");
   const shown = useRef<ReturnType<typeof resolve>>(null);
+  const rendered = useRef<CalendarManipulationState | null>(null);
   const [state, setState] = useState<CalendarManipulationState | null>(null);
 
   useLayoutEffect(() => {
@@ -77,6 +78,13 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
   useEffect(() => {
     optionsRef.current = options;
   });
+
+  function show(next: CalendarManipulationState | null) {
+    if (next ? isSameManipulationState(rendered.current, next) : !rendered.current) return;
+
+    rendered.current = next;
+    setState(next);
+  }
 
   function mark(cell: HTMLElement | null) {
     if (target.current !== cell) {
@@ -113,13 +121,13 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     root?.removeAttribute("data-drop-invalid");
 
     if (!save) {
-      setState(null);
+      show(null);
       overlay?.finish("cancel");
       return;
     }
 
     flushSync(() => {
-      setState(null);
+      show(null);
       save();
     });
 
@@ -218,16 +226,14 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     mark(invalid || current.kind === "create" ? null : result.cell);
     optionsRef.current.rootRef.current?.toggleAttribute("data-drop-invalid", invalid);
 
-    const next: CalendarManipulationState = {
+    show({
       eventId,
       moving: current.kind === "move",
       preview,
       selection: result.selection,
       releaseDate: result.drop?.date ?? null,
       invalid,
-    };
-
-    setState((previous) => (isSameManipulationState(previous, next) ? previous : next));
+    });
   }
 
   function getPageLeft() {
