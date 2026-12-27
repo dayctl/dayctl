@@ -66,6 +66,12 @@ export function githubReleases({ repository, token, apiUrl = "https://api.github
         type: "application/json",
         body: JSON.stringify({ body }),
       }),
+    publish: (id) =>
+      json(`/releases/${id}`, {
+        method: "PATCH",
+        type: "application/json",
+        body: JSON.stringify({ draft: false, make_latest: "true" }),
+      }),
     deleteAsset: (id) => request(`/releases/assets/${id}`, { method: "DELETE" }),
     async upload(release, name, file) {
       const base = release.upload_url.replace(/\{.*$/, "");

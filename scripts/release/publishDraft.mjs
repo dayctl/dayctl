@@ -39,20 +39,56 @@ export async function stageRelease({ artifacts, bridge, output, version, notes, 
   await writeFile(join(output, UPDATER_METADATA), `${JSON.stringify(metadata, null, 2)}\n`);
 }
 
-export async function publishDraft({ client, output, version, notes, identity }) {
+export async function publishDraft({
+  client,
+  output,
+  version,
+  notes,
+  identity,
+  beforeChange = async () => {},
+}) {
   const { tag, sha } = identity;
   if ((await client.tagCommit(tag)) !== sha)
     throw new Error("Release tag no longer resolves to the built commit.");
   const existing = await client.findByTag(tag);
   if (existing && existing.draft !== true)
     throw new Error(`Release ${tag} is already published; published releases are immutable.`);
+  await beforeChange();
   const release = existing
     ? await client.updateBody(existing.id, notes)
     : await client.createDraft({ tag, sha, body: notes });
-  for (const asset of release.assets ?? []) await client.deleteAsset(asset.id);
+  if (existing && release.draft !== true)
+    throw new Error(`Release ${tag} was published meanwhile; published releases are immutable.`);
+  for (const asset of release.assets ?? []) {
+    await beforeChange();
+    await client.deleteAsset(asset.id);
+  }
   for (const name of releaseAssetNames(version))
     await client.upload(release, name, join(output, name));
   return release.id;
+}
+
+const draftFacts = (release) =>
+  JSON.stringify([
+    release.id,
+    release.draft,
+    release.prerelease,
+    release.tag_name,
+    release.body,
+    release.assets.map(({ id, name, size, digest }) => `${name} ${id} ${size} ${digest}`).sort(),
+  ]);
+
+export async function publishVerifiedDraft({ client, verified, tag, sha, beforeChange }) {
+  if ((await client.tagCommit(tag)) !== sha)
+    throw new Error("Release tag no longer resolves to the built commit.");
+  const [current] = await Promise.all([client.get(verified.id), beforeChange()]);
+  if (current.draft !== true)
+    throw new Error(`Release ${tag} is already published; published releases are immutable.`);
+  if (current.prerelease !== false || draftFacts(current) !== draftFacts(verified))
+    throw new Error("The draft changed after verification; run the command again.");
+  const published = await client.publish(current.id);
+  if (published.draft !== false) throw new Error("GitHub did not publish the release.");
+  return published;
 }
 
 async function main() {

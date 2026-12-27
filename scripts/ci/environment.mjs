@@ -1,9 +1,16 @@
+import os from "node:os";
+import path from "node:path";
 import { run } from "./process.mjs";
 
 export const expectedNode = "v24.24.0";
 export const expectedPnpm = "12.25.1";
 export const expectedRust = "rustc 1.97.1";
 export const cargoTools = { "cargo-deny": "0.20.2", "cargo-about": "0.9.3" };
+
+export function preferCargoHomeTools(env = process.env) {
+  const directory = path.join(env.CARGO_HOME || path.join(os.homedir(), ".cargo"), "bin");
+  env.PATH = `${directory}${path.delimiter}${env.PATH}`;
+}
 
 export async function inspectEnvironment({
   native = false,

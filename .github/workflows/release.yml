@@ -1,12 +1,12 @@
 name: Release
 
+# Fallback for local releases; start it by hand on a release tag.
 # Linux validates the tag and the exact-commit CI result. Two macOS jobs build the signed
 # Apple Silicon and Intel releases in parallel. One job assembles the draft and verifies
 # the uploaded bytes. Publishing the draft stays manual.
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
