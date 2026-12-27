@@ -144,13 +144,13 @@ test("holding in the first day column reaches the previous week", async ({ page 
 });
 
 test("an event dropped on the small calendar keeps its time and length", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false });
   await lift(page, "sat");
   const day = page.locator('[data-drop-date="2026-02-05"]');
   const box = (await day.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
   await expect(day).toHaveAttribute("data-drop-target", "true");
-  await page.waitForTimeout(900);
+  await page.clock.runFor(900);
   await expect(day).toHaveAttribute("data-drop-target", "true");
   await page.mouse.up();
   await expect

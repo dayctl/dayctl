@@ -151,7 +151,9 @@ pnpm test:browser
 
 These use WebKit, Vite's dev server, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
 
-Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. `pnpm check:webkit` runs the suite with one worker and fails on a test that passes only after a retry. In CI the suite runs on Linux; see [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. `pnpm check:webkit` runs the suite with one worker and fails on a test that passes only after a retry. Rendering benchmarks are kept out of it, in `tests/performance` (see [Benchmarks](#benchmarks)). In CI the suite runs on Linux; see [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+
+Browser tests assert visible state, not timing: wait for the expected state with `expect.poll` or a locator assertion instead of a fixed delay, or advance the installed clock with `page.clock.runFor`. Do not assert frame times or global React commit counts. Render-count guarantees belong in unit tests of the hook that owns the state, such as `useCalendarManipulation.test.ts`.
 
 ### Native testing
 
@@ -181,13 +183,13 @@ cargo test --manifest-path src-tauri/Cargo.toml \
   --release range_ipc_benchmark -- --ignored --nocapture
 ```
 
-Sidebar and calendar rendering, in WebKit with sparse and dense fixtures (three views each):
+Sidebar, calendar, Settings and event interactions, in WebKit with sparse and dense fixtures:
 
 ```sh
-PLAYWRIGHT_PORT=1421 TZ=UTC pnpm exec playwright test sidebar-performance --workers=1
+PLAYWRIGHT_PORT=1421 TZ=UTC pnpm test:performance
 ```
 
-This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing. Results come from the browser and the development server, not the native macOS web view, unless you run it against a production build.
+This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from the browser and the development server, not the native macOS web view, unless you run it against a production build.
 
 ## Repository tooling
 

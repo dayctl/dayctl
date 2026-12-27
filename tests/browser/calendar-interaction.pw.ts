@@ -132,9 +132,9 @@ test("resizing follows the pointer between snap positions", async ({ page }) => 
   await expect(preview(page)).toContainText("10:00 – 13:00");
   await expect(preview(page)).toContainText("3h");
   await page.mouse.move(grab.x, grab.y + 69);
-  await page.waitForTimeout(50);
-  const height = (await preview(page).boundingBox())!.height;
-  expect(Math.abs(height - box.height - 69)).toBeLessThan(4);
+  await expect
+    .poll(async () => Math.abs((await preview(page).boundingBox())!.height - box.height - 69))
+    .toBeLessThan(4);
   await page.mouse.up();
 
   await expect(event).toContainText("10:00 – 13:00");
@@ -143,42 +143,40 @@ test("resizing follows the pointer between snap positions", async ({ page }) => 
     .toBeCloseTo(64, 0);
 });
 
-test("a drag renders React only when the snapped position changes", async ({ page }) => {
-  await page.addInitScript(() => {
-    const counter = { commits: 0 };
-    Object.assign(window, {
-      counter,
-      __REACT_DEVTOOLS_GLOBAL_HOOK__: {
-        supportsFiber: true,
-        renderers: new Map(),
-        inject: () => 1,
-        onCommitFiberRoot: () => counter.commits++,
-        onCommitFiberUnmount: () => undefined,
-        onPostCommitFiberRoot: () => undefined,
-        checkDCE: () => undefined,
-      },
-    });
-  });
+test("a drag follows the pointer and updates its preview only at snap positions", async ({
+  page,
+}) => {
   await openOverlapCalendar(page, EVENTS, { vimEnabled: false, realTimeProfiling: true });
-  const commits = () =>
-    page.evaluate(() => (window as unknown as { counter: { commits: number } }).counter.commits);
   const { grab } = await lift(page, eventBlock(page, "main"));
   await page.mouse.move(grab.x, grab.y + 66, { steps: 8 });
-  await expect(preview(page)).toHaveCount(1);
-  await page.waitForTimeout(100);
+  await expect(preview(page)).toContainText("11:00 – 13:00");
 
-  const within = await commits();
+  await preview(page).evaluate((element) => {
+    const labels: string[] = [];
+    const read = () => /\d\d:\d\d – \d\d:\d\d/.exec(element.textContent)?.[0] ?? "";
+    new MutationObserver(() => labels.push(read())).observe(element, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    Object.assign(window, { previewLabels: labels });
+  });
+  const labels = () =>
+    page.evaluate(() => (window as unknown as { previewLabels: string[] }).previewLabels);
+  const overlayTop = async () => (await overlay(page).boundingBox())!.y;
+  const lifted = await overlayTop();
+
   for (let step = 0; step < 40; step++) {
     await page.mouse.move(grab.x + (step % 5), grab.y + 65 + (step % 3));
   }
-  await page.waitForTimeout(50);
-  expect((await commits()) - within).toBe(0);
+  await page.mouse.move(grab.x, grab.y + 68);
+  await expect.poll(async () => (await overlayTop()) - lifted).toBeCloseTo(2, 0);
+  expect(await labels()).toEqual([]);
 
   await page.mouse.move(grab.x, grab.y + 66 + 32, { steps: 32 });
-  await page.waitForTimeout(50);
-  const across = (await commits()) - within;
-  expect(across).toBeGreaterThan(0);
-  expect(across).toBeLessThanOrEqual(6);
+  await expect(preview(page)).toContainText("11:30 – 13:30");
+  expect([...new Set(await labels())]).toEqual(["11:15 – 13:15", "11:30 – 13:30"]);
   await page.mouse.up();
 });
 
@@ -225,12 +223,13 @@ test("the mini calendar selection stays on the selected day after the month chan
   }
   const grid = page.locator(".mini-calendar__grid");
   await expect(page.getByRole("region", { name: "Mini calendar" })).toBeVisible();
-  await page.waitForTimeout(500);
-  const selected = (await grid.locator('[aria-pressed="true"]').boundingBox())!;
-  const indicator = (await grid.locator(".ds-navigation-indicator").boundingBox())!;
-
-  expect(Math.abs(indicator.x - selected.x)).toBeLessThan(1.5);
-  expect(Math.abs(indicator.y - selected.y)).toBeLessThan(1.5);
+  await expect
+    .poll(async () => {
+      const selected = (await grid.locator('[aria-pressed="true"]').boundingBox())!;
+      const indicator = (await grid.locator(".ds-navigation-indicator").boundingBox())!;
+      return Math.max(Math.abs(indicator.x - selected.x), Math.abs(indicator.y - selected.y));
+    })
+    .toBeLessThan(1.5);
 });
 
 test("reduced motion removes interaction animations", async ({ page }) => {

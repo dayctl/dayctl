@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openOverlapCalendar } from "./overlapFixture";
+import { openOverlapCalendar } from "../browser/overlapFixture";
 
 test("profiles dense month navigation", async ({ page }) => {
   const events = Array.from({ length: 240 }, (_, index) => ({

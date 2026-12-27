@@ -50,11 +50,15 @@ test("the lifted event stays under the pointer", async ({ page }) => {
   await createDaily(page);
   const { box, grab } = await drag(page);
   const overlay = page.locator(".calendar-drag-overlay");
-  await page.waitForTimeout(300);
-  const lifted = (await overlay.boundingBox())!;
-
-  expect(Math.abs(lifted.x + lifted.width / 2 - grab.x)).toBeLessThan(3);
-  expect(Math.abs(lifted.y + lifted.height / 2 - (box.y + box.height / 2 + 90))).toBeLessThan(3);
+  await expect
+    .poll(async () => {
+      const lifted = (await overlay.boundingBox())!;
+      return Math.max(
+        Math.abs(lifted.x + lifted.width / 2 - grab.x),
+        Math.abs(lifted.y + lifted.height / 2 - (box.y + box.height / 2 + 90)),
+      );
+    })
+    .toBeLessThan(3);
   await page.mouse.up();
 });
 

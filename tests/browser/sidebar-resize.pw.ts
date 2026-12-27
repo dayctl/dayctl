@@ -102,3 +102,57 @@ test("ignores calendar commands during a drag and accepts them afterwards", asyn
   await page.keyboard.press("]");
   await expect(heading).not.toHaveText(title ?? "");
 });
+
+test("Settings panels resize within their limits and the sidebar hides and returns", async ({
+  page,
+}) => {
+  await openOverlapCalendar(page, undefined, { view: "week", realTimeProfiling: true });
+  await page.getByRole("button", { name: "Settings", exact: true }).first().click();
+
+  for (const name of ["Resize settings navigation", "Resize settings"]) {
+    const handle = page.getByRole("separator", { name, exact: true });
+    const limit = (edge: "min" | "max") => handle.getAttribute(`aria-value${edge}`);
+    const box = (await handle.boundingBox())!;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(1430, y, { steps: 4 });
+    await expect(handle).toHaveAttribute("aria-valuenow", (await limit("max"))!);
+    await page.mouse.move(5, y, { steps: 4 });
+    await expect(handle).toHaveAttribute("aria-valuenow", (await limit("min"))!);
+    await page.mouse.up();
+    expect(await limit("min")).not.toBe(await limit("max"));
+  }
+
+  await page.getByRole("button", { name: "Close settings" }).click();
+  const sidebar = page.getByRole("separator", { name: "Resize sidebar" });
+  await page.getByRole("button", { name: "Hide sidebar" }).first().click();
+  await expect(sidebar).toBeHidden();
+  await page.getByRole("button", { name: "Show sidebar" }).click();
+  await expect(sidebar).toBeVisible();
+});
+
+test("the mini calendar returns to its month and timeline rows select their event", async ({
+  page,
+}) => {
+  await openOverlapCalendar(page, undefined, { view: "week", realTimeProfiling: true });
+  const month = page.locator(".mini-calendar__grid");
+  const start = await month.textContent();
+
+  for (let step = 0; step < 3; step += 1) {
+    await page.getByRole("button", { name: "Next month" }).click();
+  }
+  await expect(month).not.toHaveText(start!);
+  for (let step = 0; step < 3; step += 1) {
+    await page.getByRole("button", { name: "Previous month" }).click();
+  }
+  await expect(month).toHaveText(start!);
+
+  for (const id of ["partial-a", "same-0", "outer"]) {
+    const row = page.locator(`[data-timeline-event="${id}"]`);
+    await row.click();
+    await expect(row).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+  }
+});

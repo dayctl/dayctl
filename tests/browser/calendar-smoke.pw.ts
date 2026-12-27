@@ -75,6 +75,14 @@ test("startup, calendar view navigation, event create/details/cancel and month g
   await expect(page.getByRole("heading", { name: "Browser fixture" })).toBeHidden();
 });
 
+interface PagerState {
+  covered: boolean;
+  pageCount: number;
+  pageDayCounts: number[];
+  title?: string | null;
+  activeMonth: string | null;
+}
+
 test("month navigation stays covered and bounded through sustained direction changes", async ({
   page,
 }) => {
@@ -106,7 +114,7 @@ test("month navigation stays covered and bounded through sustained direction cha
     .getAttribute("aria-label");
 
   for (const direction of [-1, 1]) {
-    const result = await page.evaluate(async (delta) => {
+    const uncoveredStep = await page.evaluate(async (delta) => {
       const rootElement = document.querySelector<HTMLElement>(".calendar-gestures")!;
       const pager = rootElement.querySelector<HTMLElement>(".month-view__pager")!;
       const bounds = pager.getBoundingClientRect();
@@ -139,10 +147,9 @@ test("month navigation stays covered and bounded through sustained direction cha
           new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: delta * 1000 }),
         );
         await frame();
-        if (!covered()) return { covered: false, index };
+        if (!covered()) return index;
       }
-      await new Promise((resolve) => setTimeout(resolve, 180));
-      return {
+      const readPager = () => ({
         covered: covered(),
         pageCount: pager.querySelectorAll("[data-pager-page]").length,
         pageDayCounts: [...pager.querySelectorAll<HTMLElement>("[data-pager-page]")].map(
@@ -169,14 +176,23 @@ test("month navigation stays covered and bounded through sustained direction cha
               }).format(new Date(`${date}T00:00`))
             : null;
         })(),
-      };
+      });
+      Object.assign(window, { readPager });
+      return null;
     }, direction);
-    expect(result.covered).toBe(true);
-    expect(result.pageCount).toBe(3);
-    for (const dayCount of result.pageDayCounts ?? []) {
-      expect([35, 42]).toContain(dayCount);
-    }
-    expect(result.title?.trim()).toContain(result.activeMonth);
+    expect(uncoveredStep).toBeNull();
+    await page.clock.runFor(180);
+    await expect(async () => {
+      const result = await page.evaluate(() =>
+        (window as unknown as { readPager: () => PagerState }).readPager(),
+      );
+      expect(result.covered).toBe(true);
+      expect(result.pageCount).toBe(3);
+      for (const dayCount of result.pageDayCounts) {
+        expect([35, 42]).toContain(dayCount);
+      }
+      expect(result.title?.trim()).toContain(result.activeMonth);
+    }).toPass();
     expect(
       await page
         .locator('section[aria-label="Mini calendar"] button[aria-pressed="true"]')
