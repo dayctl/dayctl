@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Added:** Event reminders and native macOS notifications with snooze and history.
+- **Added:** Support for Google Calendar reminders and CalDAV alarms.
+- **Added:** Menu bar calendar with event countdowns and quick add.
+- **Added:** Custom app icons in yellow, black and white.
+- **Improved:** App branding and background operation.
+
 ## 0.2.8
 
 - **Added:** Redesigned Settings in a separate macOS window with advanced options, visual previews and unified search.
