@@ -89,6 +89,11 @@
       "file": "0018_outbox_base_payload.sql",
       "sha256": "e84306f1c7f69346adc1d38debe43e5af323d6da889d4a9d77db572e586a5069",
       "release": "v0.2.5"
+    },
+    {
+      "file": "0019_reminders.sql",
+      "sha256": "225b5cb95d80dee04bd4dfc7268c4208b4224ed8d8218b21a744f38931c33ade",
+      "release": "v0.2.9"
     }
   ]
 }
