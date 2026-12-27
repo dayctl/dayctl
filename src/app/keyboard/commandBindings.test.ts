@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 
+import { getBindingToken } from "./keymap";
 import { normalizeSequence, resolveCommandKeyboard } from "./commandBindings";
 
 const resolve = (keybindings: Record<string, string>, vimEnabled = false, keymap = {}) =>
@@ -17,7 +18,18 @@ it.each([
   ["shift+a", "A"],
   ["g  x", "g x"],
 ])("reads %s as %s", (text, sequence) => {
-  expect(normalizeSequence(text)).toBe(sequence);
+  expect(normalizeSequence(text, true)).toBe(sequence);
+});
+
+it.each([
+  ["ctrl+alt+j", { ctrlKey: true, altKey: true }],
+  ["meta+j", { metaKey: true }],
+])("matches the keys pressed for %s on every platform", (text, modifiers) => {
+  const event = new KeyboardEvent("keydown", { key: "j", code: "KeyJ", ...modifiers });
+
+  for (const apple of [true, false]) {
+    expect(normalizeSequence(text, apple)).toBe(getBindingToken(event, apple));
+  }
 });
 
 it("binds commands, arguments and aliases", () => {
