@@ -41,37 +41,41 @@ async function openOccurrence(page: Page, title: string, index: number) {
   await expect(page.getByRole("dialog", { name: "Event details" })).toBeVisible();
 }
 
-test("edits one occurrence, then all events, through the scope selector", async ({ page }) => {
-  await createDaily(page, "Standup");
-  const total = await chips(page, "Standup").count();
-  expect(total).toBeGreaterThan(3);
+test(
+  "edits one occurrence, then all events, through the scope selector",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await createDaily(page, "Standup");
+    const total = await chips(page, "Standup").count();
+    expect(total).toBeGreaterThan(3);
 
-  await openOccurrence(page, "Standup", 2);
-  await page.getByRole("button", { name: /^Edit/ }).click();
-  await page.getByLabel("Event title").fill("Planning");
-  await page.getByRole("button", { name: "Save changes" }).click();
+    await openOccurrence(page, "Standup", 2);
+    await page.getByRole("button", { name: /^Edit/ }).click();
+    await page.getByLabel("Event title").fill("Planning");
+    await page.getByRole("button", { name: "Save changes" }).click();
 
-  const scope = page.getByRole("group", { name: "Apply changes to" });
-  await expect(scope.getByRole("radio", { name: "This event" })).toBeChecked();
-  await scope.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog", { name: "Edit event" })).toBeHidden();
+    const scope = page.getByRole("group", { name: "Apply changes to" });
+    await expect(scope.getByRole("radio", { name: "This event" })).toBeChecked();
+    await scope.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("dialog", { name: "Edit event" })).toBeHidden();
 
-  await expect(chips(page, "Planning")).toHaveCount(1);
-  await expect(chips(page, "Standup")).toHaveCount(total - 1);
+    await expect(chips(page, "Planning")).toHaveCount(1);
+    await expect(chips(page, "Standup")).toHaveCount(total - 1);
 
-  await openOccurrence(page, "Standup", 0);
-  await page.getByRole("button", { name: /^Edit/ }).click();
-  await page.getByLabel("Event title").fill("Sync");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await page.getByRole("radio", { name: "All events" }).check();
-  await page
-    .getByRole("group", { name: "Apply changes to" })
-    .getByRole("button", { name: "Save" })
-    .click();
+    await openOccurrence(page, "Standup", 0);
+    await page.getByRole("button", { name: /^Edit/ }).click();
+    await page.getByLabel("Event title").fill("Sync");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("radio", { name: "All events" }).check();
+    await page
+      .getByRole("group", { name: "Apply changes to" })
+      .getByRole("button", { name: "Save" })
+      .click();
 
-  await expect(chips(page, "Sync")).toHaveCount(total - 1);
-  await expect(chips(page, "Planning")).toHaveCount(1);
-});
+    await expect(chips(page, "Sync")).toHaveCount(total - 1);
+    await expect(chips(page, "Planning")).toHaveCount(1);
+  },
+);
 
 test("keeps the editor values when the scope selector is dismissed with Escape", async ({
   page,
@@ -90,7 +94,7 @@ test("keeps the editor values when the scope selector is dismissed with Escape",
   await expect(chips(page, "Planning")).toHaveCount(0);
 });
 
-test("deletes this and following events and only those", async ({ page }) => {
+test("deletes this and following events and only those", { tag: "@smoke" }, async ({ page }) => {
   await createDaily(page, "Standup");
   const total = await chips(page, "Standup").count();
 

@@ -128,7 +128,7 @@ The script drives real WebKit (via Playwright) at a fixed viewport, reference da
 pnpm check
 ```
 
-Runs, in order, the same four groups as CI: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript, then application, infrastructure and distribution Vitest projects, the latter two single-worker on Node); `pnpm check:rust` (the frontend build, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (Playwright WebKit tests). Each group is also its own script, so `pnpm check:rust` on its own runs exactly what CI's `native` job runs.
+Runs, in order, the same four groups as CI: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript, then application, infrastructure and distribution Vitest projects, the latter two single-worker on Node); `pnpm check:rust` (the frontend bundle, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (the [browser smoke suite](#browser-tests)). Each group is also its own script, so `pnpm check:rust` on its own runs exactly what CI's `native` job runs.
 
 Individual checks, if you want just one:
 
@@ -144,16 +144,21 @@ Calendar screen integration tests (`src/features/calendar/*.test.tsx`) and Homeb
 
 ### Browser tests
 
-```sh
-pnpm exec playwright install webkit
-pnpm test:browser
-```
+| Command                 | Runs                                                           | When                                                  |
+| ----------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| `pnpm check:webkit`     | Scenarios tagged `@smoke`, one worker, no flaky passes allowed | `pnpm check`, every pull request and `main`           |
+| `pnpm test:browser`     | Every functional scenario in `tests/browser`                   | Before merging interaction, layout or styling changes |
+| `pnpm test:performance` | [Benchmarks](#benchmarks) in `tests/performance`               | On demand                                             |
 
-These use WebKit, Vite's dev server, fixed dates and preferences, and in-memory repositories. They never access the native SQLite database or a Google account, and they don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
+The complete suite also runs on Linux when the CI workflow is started by hand: `gh workflow run ci.yml --ref <branch>`. A manual run never counts as release validation.
 
-Each test stubs its own `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context, not shared through the dev server. `pnpm check:webkit` runs the suite with one worker and fails on a test that passes only after a retry. Rendering benchmarks are kept out of it, in `tests/performance` (see [Benchmarks](#benchmarks)). In CI the suite runs on Linux; see [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+All three use Playwright's WebKit and a bundled build. Playwright builds the application with `NODE_ENV=development` and serves it with `vite preview` on port 4173, or on `PLAYWRIGHT_PORT`. The bundle loads a few files instead of several hundred modules, and it keeps the in-memory repositories that a production build never contains. The tests do not use or disturb a running `pnpm dev`. They use fixed dates and preferences, never access the native SQLite database or a Google account, and don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
 
-Browser tests assert visible state, not timing: wait for the expected state with `expect.poll` or a locator assertion instead of a fixed delay, or advance the installed clock with `page.clock.runFor`. Do not assert frame times or global React commit counts. Render-count guarantees belong in unit tests of the hook that owns the state, such as `useCalendarManipulation.test.ts`.
+Tests that need a native backend stub `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context. See [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+
+Tag a scenario `@smoke` only if it covers a journey no other smoke scenario covers: startup, navigation, creating, editing, deleting, persistence, recurring events, drag and resize, keyboard use, configuration or essential settings. Keep variants such as themes, sizes and modifier keys in the complete suite, one test per distinct behavior, and test pure logic in Vitest. A flaky smoke test is a defect to fix, not a reason to remove its tag.
+
+Browser tests assert visible state, not timing: wait for the expected state with `expect.poll` or a locator assertion instead of a fixed delay, or advance the installed clock with `page.clock.runFor`. WebKit moves CSS transitions between frames, so a position read during one can change before the next input event; compare against the state recorded in the input event itself. Do not assert frame times or global React commit counts. Render-count guarantees belong in unit tests of the hook that owns the state, such as `useCalendarManipulation.test.ts`.
 
 ### Native testing
 
@@ -186,10 +191,10 @@ cargo test --manifest-path src-tauri/Cargo.toml \
 Sidebar, calendar, Settings and event interactions, in WebKit with sparse and dense fixtures:
 
 ```sh
-PLAYWRIGHT_PORT=1421 TZ=UTC pnpm test:performance
+TZ=UTC pnpm test:performance
 ```
 
-This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from the browser and the development server, not the native macOS web view, unless you run it against a production build.
+This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from Playwright's WebKit and a development-mode bundle, not the native macOS web view.
 
 ## Repository tooling
 
@@ -217,9 +222,9 @@ Run `pnpm check` (or a single group, e.g. `pnpm check:frontend`) while editing, 
 | `dependency-review` | `ubuntu-26.04`   | Pull request dependency review only; the job always reports a status.      |
 | `frontend`          | `ubuntu-26.04`   | Migration history, lint, formatting, types and Vitest                      |
 | `native`            | `macos-15-intel` | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
-| `browser`           | `ubuntu-24.04`   | Full WebKit browser suite                                                  |
+| `browser`           | `ubuntu-24.04`   | WebKit smoke suite; the complete suite when started by hand                |
 
-Each job calls the matching `pnpm check:*` script, so a CI failure reproduces locally with the identical command. See [Release](release.md) for publishing and distribution.
+Each job calls the matching `pnpm check:*` script, so a CI failure reproduces locally with the identical command. A new push cancels the previous run of the same pull request. Runs on `main` are never cancelled by a later push, because a release needs the result for its exact commit. `gh run rerun --failed` repeats only the failed jobs; GitHub lists the other jobs again in the new attempt with their original times and results. See [Release](release.md) for publishing and distribution.
 
 ## Optional integrations
 
@@ -257,7 +262,7 @@ Only `native` requires macOS, and it holds only the Rust stages that need the ma
 
 The browser suite runs on `ubuntu-24.04`, pinned to the same Playwright version as `package.json`. That version publishes a matching `mcr.microsoft.com/playwright:v<version>-noble` container, which is how Linux parity was verified before the move; the job itself uses `actions/setup-node` plus `playwright install-deps webkit` rather than the container, so it keeps the repository's pinned Node.
 
-One browser test stays macOS-only: `context-menu.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `pnpm check:webkit` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
+One browser test stays macOS-only: `context-menu.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `pnpm test:browser` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
 
 ### Runner allocation failures
 

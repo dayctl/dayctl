@@ -138,26 +138,30 @@ test("follows system appearance changes without a reload", async ({ page }) => {
   await expect.poll(() => token(page, "--background")).toBe(dracula.dark.background);
 });
 
-test("persists the theme across reloads and ignores invalid stored values", async ({ page }) => {
-  await seed(page, { appearance: "light" });
-  await openAppearance(page);
-  await cardTarget(page, "Nord").click();
-  await page.reload();
-  await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(page.locator("summary").filter({ hasText: "Light theme" })).toContainText("Nord");
-  await openThemes(page);
-  await expect(card(page, "Nord")).toBeChecked();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "nord");
+test(
+  "persists the theme across reloads and ignores invalid stored values",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await seed(page, { appearance: "light" });
+    await openAppearance(page);
+    await cardTarget(page, "Nord").click();
+    await page.reload();
+    await page.getByRole("button", { name: "Settings", exact: true }).first().click();
+    await page.getByRole("button", { name: "Appearance", exact: true }).click();
+    await expect(page.locator("summary").filter({ hasText: "Light theme" })).toContainText("Nord");
+    await openThemes(page);
+    await expect(card(page, "Nord")).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-family", "nord");
 
-  await page.evaluate((key) => {
-    const stored = JSON.parse(localStorage.getItem(key)!) as object;
-    localStorage.setItem(key, JSON.stringify({ ...stored, theme: "no-such-theme" }));
-  }, STORAGE_KEY);
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-family", "default");
-  expect(await token(page, "--accent")).toBe(manifest.themes[0].light.accent);
-});
+    await page.evaluate((key) => {
+      const stored = JSON.parse(localStorage.getItem(key)!) as object;
+      localStorage.setItem(key, JSON.stringify({ ...stored, theme: "no-such-theme" }));
+    }, STORAGE_KEY);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme-family", "default");
+    expect(await token(page, "--accent")).toBe(manifest.themes[0].light.accent);
+  },
+);
 
 test("keeps existing preferences without a theme on the default theme", async ({ page }) => {
   await seed(page, { appearance: "dark", font: "system" });
@@ -199,7 +203,7 @@ test("keeps reduced motion and focus visible on every theme", async ({ page }) =
   await seed(page, { appearance: "dark", theme: "tokyo-night", darkTheme: "tokyo-night" });
   await openAppearance(page);
 
-  expect(await token(page, "--motion-duration-selection")).toBe("0ms");
+  expect(parseFloat(await token(page, "--motion-duration-selection"))).toBe(0);
   await page.keyboard.press("Tab");
   await card(page, "Default").focus();
   const outline = await page

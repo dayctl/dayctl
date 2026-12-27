@@ -42,9 +42,6 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   if (existing.code === 0) throw new Error(`Release tag v${version} already exists remotely.`);
   if (existing.code !== 2)
     throw new Error("Remote tag status unavailable; refusing to create a release tag.");
-  console.log(
-    `About to tag v${version} for ${state.sha}.\nMake sure 'pnpm check' passed for this exact commit before continuing.`,
-  );
   const answer = await confirm(`Create and push annotated v${version} for ${state.sha}? [y/N] `);
   if (!/^y(es)?$/i.test(answer.trim())) return;
   const current = await repositoryState(root);

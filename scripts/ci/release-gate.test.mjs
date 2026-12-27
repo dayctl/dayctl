@@ -44,6 +44,11 @@ describe("release CI gate", () => {
     await expect(requireRemoteCi("/repo", sha)).rejects.toThrow();
   });
 
+  it("tells the maintainer to wait for a pending run", async () => {
+    respond(ciRun({ status: "in_progress", conclusion: null }));
+    await expect(requireRemoteCi("/repo", sha)).rejects.toThrow("Wait for it to succeed");
+  });
+
   it("judges by the newest run, so a stale success cannot hide a later failure", async () => {
     respond(ciRun({ run_number: 1 }), ciRun({ run_number: 2, conclusion: "failure" }));
     await expect(requireRemoteCi("/repo", sha)).rejects.toThrow("failure");

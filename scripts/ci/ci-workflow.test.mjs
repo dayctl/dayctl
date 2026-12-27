@@ -46,8 +46,18 @@ describe("CI workflow", () => {
     expect(step.if).toBe("github.event_name == 'pull_request'");
   });
 
-  it("cancels superseded runs on the same ref", () => {
-    expect(workflow.concurrency["cancel-in-progress"]).toBe(true);
+  it("cancels superseded pull request runs but never a main commit's run", () => {
+    expect(workflow.concurrency).toEqual({
+      group: "ci-${{ github.event.pull_request.number || github.sha }}",
+      "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+    });
+  });
+
+  it("runs the smoke suite on pull requests and main, and the complete suite on request", () => {
+    const steps = workflow.jobs.browser.steps.map((step) => step.run);
+    expect(steps).toContain(
+      "pnpm ${{ github.event_name == 'workflow_dispatch' && 'test:browser' || 'check:webkit' }}",
+    );
   });
 
   it("pins every action by commit", () => {

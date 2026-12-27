@@ -14,9 +14,10 @@ function help() {
 doctor checks pinned tools, the macOS SDK and local machine capacity. status shows the branch, commit, remote CI result and release tags for HEAD.
 release patch|minor|major prepares version files only after confirmation and a dry run; release tag requires clean main, passing migration history, successful exact-SHA CI, a new tag, and confirmation.
 homebrew validates a published release and shows the cask diff for a local tap checkout (dry run by default; --apply edits the local checkout only, never pushes).
+release preparation validates version metadata, the changelog and migrations; CI runs the test suites.
 Day-to-day validation is 'pnpm check' (or 'pnpm check:migrations|frontend|rust|webkit' for one group) — the same commands CI runs. See docs/development.md.
 Prerequisites: Node 24.24.0, pnpm 12.25.1, Rust 1.97.1, cargo-deny 0.20.2, cargo-about 0.9.3; native commands also require Xcode 27 and the aarch64-apple-darwin and x86_64-apple-darwin Rust targets.
-After a failed release, rerun the same tag workflow while its draft is unpublished; never move a tag (see docs/release.md).`);
+After a failed release, rerun the same tag workflow while its draft is unpublished; never move the tag of a published release (see docs/release.md).`);
 }
 
 export async function main(args = process.argv.slice(2)) {

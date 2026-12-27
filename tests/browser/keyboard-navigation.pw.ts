@@ -26,40 +26,48 @@ async function open(page: Page, extra: Record<string, unknown> = {}) {
 
 const mod = "ControlOrMeta";
 
-test("Standard profile: navigate, create, save and persist without the mouse", async ({ page }) => {
-  await open(page);
+test(
+  "Standard profile: navigate, create, save and persist without the mouse",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
 
-  await page.keyboard.press("PageDown");
-  await page.keyboard.press("PageUp");
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("PageUp");
 
-  await page.keyboard.press(`${mod}+n`);
-  const title = page.getByLabel("Event title");
-  await expect(title).toBeVisible();
-  await title.fill("Keyboard review");
-  await page.keyboard.press(`${mod}+Enter`);
-  await expect(title).toBeHidden();
-  await expect(page.getByText("Keyboard review").first()).toBeVisible();
+    await page.keyboard.press(`${mod}+n`);
+    const title = page.getByLabel("Event title");
+    await expect(title).toBeVisible();
+    await title.fill("Keyboard review");
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(title).toBeHidden();
+    await expect(page.getByText("Keyboard review").first()).toBeVisible();
 
-  await page.keyboard.press(`${mod}+k`);
-  await page.getByRole("combobox", { name: "Command palette" }).fill("dark");
-  await expect(page.getByRole("option", { name: "Use dark appearance" })).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-});
+    await page.keyboard.press(`${mod}+k`);
+    await page.getByRole("combobox", { name: "Command palette" }).fill("dark");
+    await expect(page.getByRole("option", { name: "Use dark appearance" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  },
+);
 
-test("Settings shortcut manager remaps a command and persists across reload", async ({ page }) => {
-  await open(page);
+test(
+  "Settings shortcut manager remaps a command and persists across reload",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
 
-  await page.keyboard.press(`${mod}+,`);
-  await page.getByRole("button", { name: "Keyboard", exact: true }).click();
-  await page.getByRole("button", { name: "Add shortcut for New event at the cursor" }).click();
-  await page.keyboard.press(`${mod}+j`);
-  await expect(page.getByRole("button", { name: "Reset New event at the cursor" })).toBeVisible();
+    await page.keyboard.press(`${mod}+,`);
+    await page.getByRole("button", { name: "Keyboard", exact: true }).click();
+    await page.getByRole("button", { name: "Add shortcut for New event at the cursor" }).click();
+    await page.keyboard.press(`${mod}+j`);
+    await expect(page.getByRole("button", { name: "Reset New event at the cursor" })).toBeVisible();
 
-  await page.reload();
-  await page.keyboard.press(`${mod}+j`);
-  await expect(page.getByLabel("Event title")).toBeVisible();
-});
+    await page.reload();
+    await page.keyboard.press(`${mod}+j`);
+    await expect(page.getByLabel("Event title")).toBeVisible();
+  },
+);
 
 test("legacy keyboard-only preferences do not disable the pointer", async ({ page }) => {
   await open(page, { keyboardOnly: true, hidePointer: true });
@@ -77,32 +85,34 @@ async function createEvent(page: Page, title: string) {
   await expect(page.getByText(title).first()).toBeVisible();
 }
 
-test("Standard profile: find, edit, reschedule and delete through the confirmation", async ({
-  page,
-}) => {
-  await open(page);
-  await createEvent(page, "Planning");
+test(
+  "Standard profile: find, edit, reschedule and delete through the confirmation",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
+    await createEvent(page, "Planning");
 
-  await page.keyboard.press(`${mod}+f`);
-  const hint = page.locator("[data-event-hint]").first();
-  await expect(hint).toBeVisible();
-  await page.keyboard.type((await hint.textContent())?.trim() ?? "");
-  await page.keyboard.press(`${mod}+e`);
+    await page.keyboard.press(`${mod}+f`);
+    const hint = page.locator("[data-event-hint]").first();
+    await expect(hint).toBeVisible();
+    await page.keyboard.type((await hint.textContent())?.trim() ?? "");
+    await page.keyboard.press(`${mod}+e`);
 
-  const title = page.getByLabel("Event title");
-  await expect(title).toHaveValue("Planning");
-  await title.fill("Planning moved");
-  await page.getByLabel("Starts time").first().fill("15:00");
-  await page.keyboard.press(`${mod}+Enter`);
-  await expect(title).toBeHidden();
-  await expect(page.getByText("Planning moved").first()).toBeVisible();
+    const title = page.getByLabel("Event title");
+    await expect(title).toHaveValue("Planning");
+    await title.fill("Planning moved");
+    await page.getByLabel("Starts time").first().fill("15:00");
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(title).toBeHidden();
+    await expect(page.getByText("Planning moved").first()).toBeVisible();
 
-  await page.keyboard.press("Delete");
-  const dialog = page.getByText(/Delete “Planning moved”\?/);
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press(`${mod}+Enter`);
-  await expect(page.getByText("Planning moved")).toHaveCount(0);
-});
+    await page.keyboard.press("Delete");
+    const dialog = page.getByText(/Delete “Planning moved”\?/);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(page.getByText("Planning moved")).toHaveCount(0);
+  },
+);
 
 test("switching profiles applies immediately and Delete is inert outside the calendar", async ({
   page,

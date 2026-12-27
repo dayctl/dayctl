@@ -57,52 +57,58 @@ test("F6 cycles regions and remembers the last focus in each", async ({ page }) 
   expect(await region(page)).toBe("toolbar");
 });
 
-test("F6 reaches the workspace and draws a focus indicator on it", async ({ page }) => {
-  await open(page);
+test(
+  "F6 reaches the workspace and draws a focus indicator on it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
 
-  const order: string[] = [];
-  for (let step = 0; step < 4; step += 1) {
-    await page.keyboard.press("F6");
-    order.push(await region(page));
-  }
-  expect(order).toEqual(["sidebar", "toolbar", "workspace", "sidebar"]);
+    const order: string[] = [];
+    for (let step = 0; step < 4; step += 1) {
+      await page.keyboard.press("F6");
+      order.push(await region(page));
+    }
+    expect(order).toEqual(["sidebar", "toolbar", "workspace", "sidebar"]);
 
-  await page.keyboard.press("Shift+F6");
-  expect(await region(page)).toBe("workspace");
-  const outline = await page.evaluate(
-    () => getComputedStyle(document.activeElement as Element).outlineStyle,
-  );
-  expect(outline).toBe("solid");
-});
+    await page.keyboard.press("Shift+F6");
+    expect(await region(page)).toBe("workspace");
+    const outline = await page.evaluate(
+      () => getComputedStyle(document.activeElement as Element).outlineStyle,
+    );
+    expect(outline).toBe("solid");
+  },
+);
 
-test("focus returns to the workspace after the palette, the editor, a delete and settings", async ({
-  page,
-}) => {
-  await open(page);
-  await page.keyboard.press(`${mod}+n`);
-  await page.getByLabel("Event title").fill("Focus me");
-  await page.keyboard.press(`${mod}+Enter`);
-  await expect(page.getByLabel("Event title")).toBeHidden();
+test(
+  "focus returns to the workspace after the palette, the editor, a delete and settings",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
+    await page.keyboard.press(`${mod}+n`);
+    await page.getByLabel("Event title").fill("Focus me");
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(page.getByLabel("Event title")).toBeHidden();
 
-  await page.keyboard.press(`${mod}+n`);
-  await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Event title")).toBeHidden();
-  expect(await region(page)).toBe("workspace");
+    await page.keyboard.press(`${mod}+n`);
+    await page.keyboard.press("Escape");
+    await expect(page.getByLabel("Event title")).toBeHidden();
+    expect(await region(page)).toBe("workspace");
 
-  await page.keyboard.press(`${mod}+f`);
-  const hint = page.locator("[data-event-hint]").first();
-  await page.keyboard.type((await hint.textContent())?.trim() ?? "");
-  await page.keyboard.press("Delete");
-  await page.keyboard.press(`${mod}+Enter`);
-  await expect(page.getByText("Focus me")).toHaveCount(0);
-  expect(await region(page)).toBe("workspace");
+    await page.keyboard.press(`${mod}+f`);
+    const hint = page.locator("[data-event-hint]").first();
+    await page.keyboard.type((await hint.textContent())?.trim() ?? "");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(page.getByText("Focus me")).toHaveCount(0);
+    expect(await region(page)).toBe("workspace");
 
-  await page.keyboard.press(`${mod}+,`);
-  expect(await region(page)).toBe("sidebar");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("region", { name: "Settings" })).toBeHidden();
-  expect(await region(page)).toBe("workspace");
-});
+    await page.keyboard.press(`${mod}+,`);
+    expect(await region(page)).toBe("sidebar");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("region", { name: "Settings" })).toBeHidden();
+    expect(await region(page)).toBe("workspace");
+  },
+);
 
 test("the palette, event search and command line each do their own job", async ({ page }) => {
   await open(page, { vimEnabled: true });

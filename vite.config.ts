@@ -17,7 +17,6 @@ export default defineConfig(() => ({
   ],
 
   clearScreen: false,
-  cacheDir: process.env.DAYCTL_VITE_CACHE_DIR,
 
   server: {
     port: 1420,

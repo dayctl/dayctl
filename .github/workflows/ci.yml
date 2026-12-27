@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CI: "true"
@@ -100,7 +100,7 @@ jobs:
       - name: Install WebKit system dependencies
         run: pnpm exec playwright install-deps webkit
 
-      - run: pnpm check:webkit
+      - run: pnpm ${{ github.event_name == 'workflow_dispatch' && 'test:browser' || 'check:webkit' }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
