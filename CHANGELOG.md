@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.9
+
 - **Added:** Event reminders and native macOS notifications with snooze and history.
 - **Added:** Support for Google Calendar reminders and CalDAV alarms.
 - **Added:** Menu bar calendar with event countdowns and quick add.
