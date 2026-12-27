@@ -60,3 +60,57 @@ describe("build provenance", () => {
     await expect(check()).rejects.toThrow("Unexpected or missing");
   });
 });
+
+describe("local and mixed provenance", () => {
+  const local = {
+    origin: "local",
+    repository: identity.repository,
+    sha: identity.sha,
+    tag: identity.tag,
+    builder: "rustc; Xcode; node",
+  };
+  const record = async (value) => {
+    await rm(join(directory, `provenance-${target.suffix}.json`));
+    await writeProvenance(directory, { identity: value, target, files });
+  };
+  const assertAs = (value) => assertProvenance(directory, { identity: value, target, files });
+
+  it("records a local build without a workflow run", async () => {
+    await record(local);
+    const result = await assertAs(local);
+    expect(result).toMatchObject({ origin: "local", builder: local.builder });
+    expect(result).not.toHaveProperty("runId");
+    expect(result).not.toHaveProperty("runAttempt");
+  });
+
+  it("rejects a local build from another toolchain, commit or tag", async () => {
+    await record(local);
+    await expect(assertAs({ ...local, builder: "other" })).rejects.toThrow("provenance");
+    await expect(assertAs({ ...local, sha: "b".repeat(40) })).rejects.toThrow("provenance");
+    await expect(assertAs({ ...local, tag: "v9.9.9" })).rejects.toThrow("provenance");
+  });
+
+  it("rejects a local build that claims a workflow run", async () => {
+    await record({ ...local, runId: "10", runAttempt: 2 });
+    await expect(assertAs({ ...local, ciRuns: [identity] })).rejects.toThrow("provenance");
+  });
+
+  it("never lets a workflow run accept a local build", async () => {
+    await record(local);
+    await expect(assertAs(identity)).rejects.toThrow("provenance");
+  });
+
+  it("accepts a workflow build locally only from a run GitHub reports", async () => {
+    await expect(assertAs({ ...local, ciRuns: [identity] })).resolves.toBeDefined();
+    await expect(assertAs({ ...local, ciRuns: [] })).rejects.toThrow("provenance");
+    await expect(assertAs(local)).rejects.toThrow("provenance");
+    await expect(assertAs({ ...local, ciRuns: [{ runId: "11", runAttempt: 1 }] })).rejects.toThrow(
+      "provenance",
+    );
+  });
+
+  it("rejects an unknown origin", async () => {
+    await record({ ...identity, origin: "elsewhere" });
+    await expect(assertAs(identity)).rejects.toThrow("provenance");
+  });
+});

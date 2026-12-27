@@ -1,16 +1,7 @@
-import { createInterface } from "node:readline/promises";
-import { stdin, stdout } from "node:process";
+import { stdin } from "node:process";
 import { run } from "./process.mjs";
 import { git, repositoryState } from "./git.mjs";
-
-async function confirm(question) {
-  const prompt = createInterface({ input: stdin, output: stdout });
-  try {
-    return await prompt.question(question);
-  } finally {
-    prompt.close();
-  }
-}
+import { confirm } from "./prompt.mjs";
 
 export async function prepareRelease(root, part, interactive = stdin.isTTY) {
   if (!interactive) throw new Error("Release preparation requires an interactive terminal.");
@@ -27,8 +18,7 @@ export async function prepareRelease(root, part, interactive = stdin.isTTY) {
   if (dryRun.code !== 0) throw new Error(dryRun.stderr || "Release dry-run failed.");
   const details = dryRun.stdout;
   console.log(details);
-  const answer = await confirm("Modify the listed release files? [y/N] ");
-  if (!/^y(es)?$/i.test(answer.trim())) return;
+  if (!(await confirm("Modify the listed release files? [y/N] "))) return;
   const result = await run("node", ["scripts/release/prepare.mjs", part], { cwd: root });
   if (result.code !== 0)
     throw new Error("Release preparation failed and reverted its version-file changes.");
@@ -44,7 +34,7 @@ export async function requireRemoteCi(root, sha) {
   if (result.state !== "success") throw new Error(result.message);
 }
 
-async function githubRepository(root) {
+export async function githubRepository(root) {
   const remote = await git(root, ["remote", "get-url", "origin"]).catch(() => "");
   return /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(remote)?.[1];
 }
@@ -72,6 +62,32 @@ export async function requireUnpublishedRelease(root, tag) {
   }
   if (!/HTTP 404/.test(result.stderr))
     throw new Error("GitHub release status unavailable; refusing to build.");
+}
+
+export async function releaseRuns(root, tag, sha) {
+  const repository = await githubRepository(root);
+  const endpoint = `repos/${repository}/actions/workflows/release.yml/runs?head_sha=${sha}&per_page=100`;
+  const result = await run("gh", ["api", endpoint], { cwd: root, inherit: false });
+  let runs;
+  try {
+    if (result.code !== 0) throw new Error(result.stderr);
+    runs = JSON.parse(result.stdout).workflow_runs.filter(
+      (item) =>
+        item.head_sha === sha &&
+        item.head_branch === tag &&
+        item.head_repository?.full_name === repository,
+    );
+  } catch {
+    throw new Error("GitHub release runs unavailable; refusing to continue.");
+  }
+  if (runs.some((item) => item.status !== "completed"))
+    throw new Error(`A GitHub release run for ${tag} is active; wait for it or cancel it first.`);
+  runs.sort((left, right) => right.run_number - left.run_number);
+  return runs.map((item) => ({
+    runId: String(item.id),
+    runAttempt: item.run_attempt,
+    conclusion: item.conclusion,
+  }));
 }
 
 export async function remoteCiStatus(root, sha, release = false) {

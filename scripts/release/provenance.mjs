@@ -16,6 +16,7 @@ export async function fileFacts(file) {
 
 export function runIdentity(env = process.env) {
   const identity = {
+    origin: "github",
     repository: env.GITHUB_REPOSITORY,
     sha: env.GITHUB_SHA,
     tag: env.RELEASE_TAG,
@@ -38,19 +39,32 @@ export async function writeProvenance(directory, { identity, target, files }) {
   return record;
 }
 
+function assertOrigin(record, identity) {
+  const origin = record.origin ?? "github";
+  if (origin === "local") {
+    const claimsRun = "runId" in record || "runAttempt" in record;
+    if (identity.origin !== "local" || claimsRun || record.builder !== identity.builder)
+      throw new Error("Build provenance mismatch: local toolchain or origin.");
+    return;
+  }
+  const accepted = identity.origin === "local" ? (identity.ciRuns ?? []) : [identity];
+  const source = accepted.find((item) => item.runId && item.runId === record.runId);
+  if (origin !== "github" || !source)
+    throw new Error("Build provenance mismatch: workflow run or origin.");
+  if (!(record.runAttempt >= 1 && record.runAttempt <= source.runAttempt))
+    throw new Error("Build provenance mismatch: attempt.");
+}
+
 export async function assertProvenance(directory, { identity, target, files }) {
   const manifest = provenanceName(target.suffix);
   const present = (await readdir(directory)).sort();
   if (present.join() !== [...files, manifest].sort().join())
     throw new Error(`Unexpected or missing build files for ${target.target}.`);
   const record = JSON.parse(await readFile(join(directory, manifest), "utf8"));
-  for (const key of ["repository", "sha", "tag", "runId"])
+  for (const key of ["repository", "sha", "tag"])
     if (record[key] !== identity[key]) throw new Error(`Build provenance mismatch: ${key}.`);
-  if (
-    record.target !== target.target ||
-    !(record.runAttempt >= 1 && record.runAttempt <= identity.runAttempt)
-  )
-    throw new Error("Build provenance mismatch: target or attempt.");
+  if (record.target !== target.target) throw new Error("Build provenance mismatch: target.");
+  assertOrigin(record, identity);
   for (const name of files) {
     const actual = await fileFacts(join(directory, name));
     const expected = record.files?.[name];

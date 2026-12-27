@@ -98,7 +98,7 @@ codesign --verify --deep --strict "$APP"
 ls "$APP/Contents/Resources/licenses"
 ```
 
-The release workflow builds and verifies both architectures on GitHub (see [release](release.md)); there is no local equivalent for packaging both at once. For recovering a failed release build, see [release](release.md#failed-releases).
+`./deploy release local` builds, signs and verifies both architectures for a tagged release. See [release](release.md#publishing-a-release).
 
 ## Demo workspace
 
@@ -207,6 +207,8 @@ This reports frame intervals, handler duration, DOM writes, observer callbacks, 
 | `./deploy status`                                  | Show the branch, commit, remote CI result and release tag status for HEAD.                      |
 | `./deploy release patch\|minor\|major`             | Prepare version files after a dry run and confirmation. Does not commit, tag, push or publish.  |
 | `./deploy release tag`                             | Create and push a new version tag after migration and exact-SHA CI checks, then confirmation.   |
+| `./deploy release local`                           | Build, sign, upload and verify a draft on this Mac. Run again to resume.                        |
+| `./deploy release publish`                         | Verify the draft again and publish it after confirmation.                                       |
 | `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery). |
 | `./deploy help`                                    | Show usage.                                                                                     |
 

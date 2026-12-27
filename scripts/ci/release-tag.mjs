@@ -1,19 +1,10 @@
-import { createInterface } from "node:readline/promises";
-import { stdin, stdout } from "node:process";
+import { stdin } from "node:process";
 import path from "node:path";
 import { run } from "./process.mjs";
 import { git, repositoryState } from "./git.mjs";
+import { confirm } from "./prompt.mjs";
 import { requireRemoteCi } from "./release.mjs";
 import { runMigrationHistoryCheck } from "./migrations.mjs";
-
-async function confirm(question) {
-  const prompt = createInterface({ input: stdin, output: stdout });
-  try {
-    return await prompt.question(question);
-  } finally {
-    prompt.close();
-  }
-}
 
 export async function createReleaseTag(root, interactive = stdin.isTTY) {
   if (!interactive) throw new Error("Release tag creation requires an interactive terminal.");
@@ -42,11 +33,11 @@ export async function createReleaseTag(root, interactive = stdin.isTTY) {
   if (existing.code === 0) throw new Error(`Release tag v${version} already exists remotely.`);
   if (existing.code !== 2)
     throw new Error("Remote tag status unavailable; refusing to create a release tag.");
-  const answer = await confirm(`Create and push annotated v${version} for ${state.sha}? [y/N] `);
-  if (!/^y(es)?$/i.test(answer.trim())) return;
+  if (!(await confirm(`Create and push annotated v${version} for ${state.sha}? [y/N] `))) return;
   const current = await repositoryState(root);
   if (current.sha !== state.sha || current.dirty || current.branch !== "main")
     throw new Error("Repository changed during tag approval.");
   await git(root, ["tag", "-a", `v${version}`, state.sha, "-m", `dayctl v${version}`], true);
   await git(root, ["push", "origin", `refs/tags/v${version}:refs/tags/v${version}`], true);
+  console.log("Next: ./deploy release local");
 }

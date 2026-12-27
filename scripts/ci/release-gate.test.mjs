@@ -8,7 +8,7 @@ vi.mock("./process.mjs", () => ({
       : ((gh.args = args), { ...gh }),
 }));
 
-const { remoteCiStatus, requireRemoteCi, requireUnpublishedRelease } =
+const { releaseRuns, remoteCiStatus, requireRemoteCi, requireUnpublishedRelease } =
   await import("./release.mjs");
 const sha = "a".repeat(40);
 const ciRun = (overrides = {}) => ({
@@ -88,5 +88,40 @@ describe("release publication guard", () => {
     await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("different tag");
     Object.assign(gh, { code: 1, stderr: "HTTP 502" });
     await expect(requireUnpublishedRelease("/repo", "v1.2.3")).rejects.toThrow("unavailable");
+  });
+});
+
+describe("GitHub release runs", () => {
+  const releaseRun = (overrides = {}) => ({
+    id: 7,
+    run_number: 2,
+    run_attempt: 2,
+    head_sha: sha,
+    head_branch: "v1.2.3",
+    head_repository: { full_name: "dayctl/dayctl" },
+    status: "completed",
+    conclusion: "failure",
+    ...overrides,
+  });
+
+  it("lists finished runs, newest first, of the exact tag and commit in this repository", async () => {
+    respond(
+      releaseRun(),
+      releaseRun({ id: 6, run_number: 1, conclusion: "success" }),
+      releaseRun({ id: 8, head_sha: "b".repeat(40) }),
+      releaseRun({ id: 9, head_branch: "main" }),
+      releaseRun({ id: 10, head_repository: { full_name: "fork/dayctl" } }),
+    );
+    await expect(releaseRuns("/repo", "v1.2.3", sha)).resolves.toEqual([
+      { runId: "7", runAttempt: 2, conclusion: "failure" },
+      { runId: "6", runAttempt: 2, conclusion: "success" },
+    ]);
+  });
+
+  it("refuses to compete with an active run or to guess when GitHub is unavailable", async () => {
+    respond(releaseRun({ status: "queued", conclusion: null }));
+    await expect(releaseRuns("/repo", "v1.2.3", sha)).rejects.toThrow("is active");
+    Object.assign(gh, { code: 1, stderr: "HTTP 502" });
+    await expect(releaseRuns("/repo", "v1.2.3", sha)).rejects.toThrow("unavailable");
   });
 });

@@ -25,6 +25,10 @@ const withSecrets = (name) =>
     .map((step) => step.name);
 
 describe("release workflow", () => {
+  it("starts only by hand, so it never competes with a local release", () => {
+    expect(release).toMatch(/\non:\n {2}workflow_dispatch:\n\npermissions:/);
+  });
+
   it("validates on Linux without macOS tooling or build steps", () => {
     expect(validate).toMatch(/runs-on: ubuntu-\d+\.\d+/);
     for (const forbidden of [

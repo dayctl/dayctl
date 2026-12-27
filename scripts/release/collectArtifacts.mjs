@@ -5,6 +5,16 @@ import { macOSArtifacts } from "./macosArtifacts.mjs";
 import { runIdentity, writeProvenance } from "./provenance.mjs";
 import { updaterPublicKey, verifyArchitecturePackages } from "./verifyMacOSApp.mjs";
 
+export async function recordArtifacts(
+  output,
+  artifact,
+  { version, identity, publicKey, verifyPackages = verifyArchitecturePackages },
+) {
+  await verifyPackages(output, artifact, version, publicKey);
+  const files = [artifact.dmg, artifact.archive, artifact.signature];
+  await writeProvenance(output, { identity, target: artifact, files });
+}
+
 export async function collectArtifacts({ bundle, output, target, version, identity, publicKey }) {
   const artifact = macOSArtifacts(version).find((item) => item.target === target);
   if (!artifact) throw new Error(`Unsupported release target: ${target}`);
@@ -15,8 +25,7 @@ export async function collectArtifacts({ bundle, output, target, version, identi
     [artifact.signature]: join(bundle, "macos/dayctl.app.tar.gz.sig"),
   };
   for (const [name, source] of Object.entries(sources)) await copyFile(source, join(output, name));
-  await verifyArchitecturePackages(output, artifact, version, publicKey);
-  await writeProvenance(output, { identity, target: artifact, files: Object.keys(sources) });
+  await recordArtifacts(output, artifact, { version, identity, publicKey });
   const binary = await stat(join(bundle, "macos/dayctl.app/Contents/MacOS/dayctl"));
   const rows = [["executable", binary.size]];
   for (const name of [artifact.dmg, artifact.archive])

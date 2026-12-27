@@ -62,25 +62,46 @@ async function verifyContents(directory, { repository, tag, version, notes, publ
   return metadata;
 }
 
-export async function verifyDraft({ client, releaseId, staged, publicKey, ...expected }) {
+function requireGithubBuild(assets, version, files) {
+  const required = macOSArtifacts(version).flatMap((item) => [
+    item.dmg,
+    item.archive,
+    item.signature,
+  ]);
+  if (!files || required.some((name) => !files[name]))
+    throw new Error("Draft verification requires the local files or those of its GitHub run.");
+  if (assets.some((asset) => asset.uploader?.login !== "github-actions[bot]"))
+    throw new Error("The draft holds files that GitHub Actions did not upload.");
+}
+
+export async function verifyDraft({
+  client,
+  releaseId,
+  staged,
+  githubFiles,
+  publicKey,
+  ...expected
+}) {
   const { tag, version, notes } = expected;
   const release = await client.get(releaseId);
   if (release.id !== releaseId || release.draft !== true || release.tag_name !== tag)
     throw new Error("Unexpected draft release identity.");
   const names = releaseAssetNames(version);
   const assets = requireAssets(release, names);
+  if (!staged) requireGithubBuild(assets, version, githubFiles);
 
   await withTemporaryDirectory(async (directory) => {
     for (const asset of assets) {
       const downloaded = await client.download(asset, join(directory, asset.name));
-      const built = await fileFacts(join(staged, asset.name));
-      if (downloaded.sha256 !== built.sha256)
+      const built = staged ? join(staged, asset.name) : githubFiles[asset.name];
+      if (built && downloaded.sha256 !== (await fileFacts(built)).sha256)
         throw new Error(`Uploaded asset differs from the built file: ${asset.name}`);
       console.log(`Verified ${asset.name}: ${downloaded.size} bytes, sha256 ${downloaded.sha256}`);
     }
     const metadata = await verifyContents(directory, { ...expected, publicKey });
     assertReleaseMetadata({ release, metadata, tag, version, notes });
   });
+  return release;
 }
 
 async function main() {
@@ -89,6 +110,7 @@ async function main() {
   if (!Number.isSafeInteger(releaseId) || releaseId <= 0) throw new Error("Invalid release ID.");
   if (!env.RELEASE_TAG || !env.EXPECTED_NOTES || !env.EXPECTED_VERSION)
     throw new Error("Missing release verification input.");
+  if (!env.STAGED_DIRECTORY) throw new Error("Missing staged release directory.");
   await verifyDraft({
     client: githubReleases({
       repository: env.GITHUB_REPOSITORY,

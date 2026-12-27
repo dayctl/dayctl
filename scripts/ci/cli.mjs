@@ -9,15 +9,23 @@ import { prepareRelease } from "./release.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function help() {
-  console.log(`Usage: ./deploy [doctor|status|release patch|release minor|release major|release tag|homebrew <tag> <tap-checkout> [--apply]|help]
+  console.log(`Usage: ./deploy <command>
 
-doctor checks pinned tools, the macOS SDK and local machine capacity. status shows the branch, commit, remote CI result and release tags for HEAD.
-release patch|minor|major prepares version files only after confirmation and a dry run; release tag requires clean main, passing migration history, successful exact-SHA CI, a new tag, and confirmation.
-homebrew validates a published release and shows the cask diff for a local tap checkout (dry run by default; --apply edits the local checkout only, never pushes).
-release preparation validates version metadata, the changelog and migrations; CI runs the test suites.
-Day-to-day validation is 'pnpm check' (or 'pnpm check:migrations|frontend|rust|webkit' for one group) — the same commands CI runs. See docs/development.md.
-Prerequisites: Node 24.24.0, pnpm 12.25.1, Rust 1.97.1, cargo-deny 0.20.2, cargo-about 0.9.3; native commands also require Xcode 27 and the aarch64-apple-darwin and x86_64-apple-darwin Rust targets.
-After a failed release, rerun the same tag workflow while its draft is unpublished; never move the tag of a published release (see docs/release.md).`);
+Release, in order:
+  release patch|minor|major   Prepare version files after a dry run and confirmation.
+  release tag                 Tag clean main after its CI succeeded, then push the tag.
+  release local               Build, sign, upload and verify a draft on this Mac. Run it again to resume.
+  release publish             Verify the draft again and publish it after confirmation.
+
+Other:
+  doctor                      Check pinned tools, Xcode, Rust targets and disk space.
+  status                      Show the branch, commit, CI result and release tags.
+  homebrew <tag> <tap> [--apply]
+                              Show the cask change for a published release. Never pushes.
+  help                        Show this text.
+
+If this Mac cannot build, start the GitHub fallback: gh workflow run release.yml --ref <tag>
+Never move the tag of a published release. See docs/release.md.`);
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -33,6 +41,11 @@ export async function main(args = process.argv.slice(2)) {
     return withOperationLock(root, () => prepareRelease(root, subcommand));
   if (command === "release" && subcommand === "tag" && args.length === 2)
     return withOperationLock(root, () => createReleaseTag(root));
+  if (command === "release" && ["local", "publish"].includes(subcommand) && args.length === 2) {
+    const { releaseLocal, releasePublish } = await import("../release/localRelease.mjs");
+    const action = subcommand === "local" ? releaseLocal : releasePublish;
+    return withOperationLock(root, () => action(root));
+  }
   if (
     command === "homebrew" &&
     [3, 4].includes(args.length) &&

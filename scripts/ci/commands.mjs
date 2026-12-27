@@ -3,9 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { repositoryState, git } from "./git.mjs";
 import { run } from "./process.mjs";
-import { inspectEnvironment } from "./environment.mjs";
+import { inspectEnvironment, preferCargoHomeTools } from "./environment.mjs";
 
 export async function doctor() {
+  preferCargoHomeTools();
   const result = await inspectEnvironment({ native: true });
   for (const [label, command, args] of [
     ["cargo-deny 0.20.2", "cargo", ["deny", "--version"]],

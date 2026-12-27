@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,10 +11,35 @@ import {
   withTemporaryDirectory,
 } from "./verifyMacOSApp.mjs";
 
+export const tauri = fileURLToPath(
+  new URL("../../node_modules/@tauri-apps/cli/tauri.js", import.meta.url),
+);
+
 const run = (command, args, env = process.env) =>
   execFileSync(command, args, { stdio: ["ignore", "ignore", "inherit"], env });
 
-export async function createBridge({ inputs, output, version, publicKey }) {
+export function archiveApp(directory, archive) {
+  run("tar", ["-czf", archive, "-C", directory, "dayctl.app"], {
+    ...process.env,
+    COPYFILE_DISABLE: "1",
+  });
+}
+
+export function signArchive(archive, version, env = process.env) {
+  const result = spawnSync(
+    process.execPath,
+    [tauri, "signer", "sign", "--app-version", version, resolve(archive)],
+    {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "ignore", "pipe"],
+    },
+  );
+  if (result.status !== 0)
+    throw new Error(`Updater signing failed: ${result.stderr?.trim().split("\n").at(-1)}`);
+}
+
+export async function createBridge({ inputs, output, version, publicKey, env }) {
   const bridge = updaterBridge(version);
   await mkdir(output, { recursive: true });
   const archive = join(output, bridge.archive);
@@ -49,17 +74,10 @@ export async function createBridge({ inputs, output, version, publicKey }) {
       join(first, binary),
     ]);
     run("codesign", ["--force", "--sign", "-", "--options", "runtime", first]);
-    run(
-      "tar",
-      ["-czf", archive, "-C", join(directory, macOSArtifacts(version)[0].suffix), "dayctl.app"],
-      {
-        ...process.env,
-        COPYFILE_DISABLE: "1",
-      },
-    );
+    archiveApp(join(directory, macOSArtifacts(version)[0].suffix), archive);
   });
 
-  run("pnpm", ["tauri", "signer", "sign", "--app-version", version, resolve(archive)]);
+  signArchive(archive, version, env);
   const signature = await readFile(join(output, bridge.signature), "utf8");
   await verifyUpdater({ archive, signature, publicKey }, version, ALL_ARCHITECTURES);
   return bridge;
