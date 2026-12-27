@@ -18,6 +18,7 @@ const CUSTOMIZED: Preferences = {
   theme: "nord",
   darkTheme: "dracula",
   accent: "#aabbcc",
+  appIcon: "black",
   sidebarMaterial: "solid",
   density: "compact",
   radius: 12,

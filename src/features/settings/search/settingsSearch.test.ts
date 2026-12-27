@@ -8,6 +8,7 @@ const entries = getSettingsSearchEntries({
   updates: true,
   launchAtLogin: true,
   restoreWindow: true,
+  appIcon: true,
   sidebarMaterial: true,
   haptics: true,
   configuration: true,
@@ -76,6 +77,7 @@ describe("settings search", () => {
       updates: false,
       launchAtLogin: false,
       restoreWindow: false,
+      appIcon: false,
       sidebarMaterial: false,
       haptics: false,
       configuration: false,
@@ -84,6 +86,7 @@ describe("settings search", () => {
 
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.launchAtLogin);
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.restoreWindow);
+    expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.appIcon);
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.sidebarMaterial);
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.dragHaptics);
     expect(available.some(({ group }) => group === "Updates")).toBe(false);

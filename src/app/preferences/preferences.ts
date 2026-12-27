@@ -41,6 +41,7 @@ export const SIDEBAR_POSITIONS = ["left", "right"] as const;
 export const EVENT_STYLES = ["soft", "solid", "outline", "minimal", "classic"] as const;
 export const DENSITIES = ["compact", "comfortable", "spacious"] as const;
 export const RADIUS_STEPS = [0, 2, 4, 6, 8, 12] as const;
+export const APP_ICONS = ["yellow", "black", "white"] as const;
 export const SIDEBAR_MATERIALS = ["automatic", "solid", "translucent"] as const;
 export const AUTOMATIC_ACCENT = "automatic";
 export const SYSTEM_ACCENT = "system";
@@ -63,6 +64,7 @@ export type SidebarPosition = (typeof SIDEBAR_POSITIONS)[number];
 export type EventStyle = (typeof EVENT_STYLES)[number];
 export type Density = (typeof DENSITIES)[number];
 export type RadiusStep = (typeof RADIUS_STEPS)[number];
+export type AppIcon = (typeof APP_ICONS)[number];
 export type SidebarMaterial = (typeof SIDEBAR_MATERIALS)[number];
 export type RepeatingDrag = (typeof REPEATING_DRAG)[number];
 export type SnoozeMinutes = (typeof SNOOZE_MINUTES)[number];
@@ -75,6 +77,7 @@ export interface Preferences {
   theme: string;
   darkTheme: string;
   accent: string;
+  appIcon: AppIcon;
   sidebarMaterial: SidebarMaterial;
   density: Density;
   radius: RadiusStep;
@@ -141,6 +144,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: DEFAULT_THEME_ID,
   darkTheme: DEFAULT_THEME_ID,
   accent: AUTOMATIC_ACCENT,
+  appIcon: "yellow",
   sidebarMaterial: "automatic",
   density: "comfortable",
   radius: 6,
@@ -271,6 +275,7 @@ export function completePreferences(
     theme: findTheme(data.theme)?.id ?? defaults.theme,
     darkTheme: findTheme(data.darkTheme)?.id ?? findTheme(data.theme)?.id ?? defaults.darkTheme,
     accent: parseAccent(data.accent, defaults.accent),
+    appIcon: pick(APP_ICONS, data.appIcon, defaults.appIcon),
     sidebarMaterial: pick(SIDEBAR_MATERIALS, data.sidebarMaterial, defaults.sidebarMaterial),
     density: pick(DENSITIES, data.density, defaults.density),
     radius: pick(RADIUS_STEPS, data.radius, defaults.radius),

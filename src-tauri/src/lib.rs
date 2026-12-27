@@ -1,4 +1,6 @@
 mod accounts;
+#[cfg(target_os = "macos")]
+mod app_icon;
 mod calendars;
 pub mod commands;
 pub mod config;

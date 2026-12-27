@@ -59,6 +59,7 @@ test.beforeEach(async ({ page }) => {
 test("organizes appearance into the documented sections", async ({ page }) => {
   await seed(page, { motion: "off" });
   await openAppearance(page);
+  await expect(page.locator(".settings-modes")).toHaveCSS("display", "grid");
 
   const section = (name: string) => settings(page).getByRole("region", { name, exact: true });
   const advanced = ["Themes", "Typography", "Spacing and shape"];

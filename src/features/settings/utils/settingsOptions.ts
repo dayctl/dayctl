@@ -1,5 +1,6 @@
 import type {
   AlertHistoryDays,
+  AppIcon,
   MissedReminders,
   RepeatingDrag,
   SnoozeMinutes,
@@ -61,6 +62,12 @@ export const EVENT_STYLE_OPTIONS: readonly SelectItem<EventStyle>[] = [
   { value: "outline", label: "Outline" },
   { value: "minimal", label: "Minimal" },
   { value: "classic", label: "Classic" },
+];
+
+export const APP_ICON_OPTIONS: readonly SelectItem<AppIcon>[] = [
+  { value: "yellow", label: "Yellow" },
+  { value: "black", label: "Black" },
+  { value: "white", label: "White" },
 ];
 
 export const SIDEBAR_MATERIAL_OPTIONS: readonly SelectItem<SidebarMaterial>[] = [

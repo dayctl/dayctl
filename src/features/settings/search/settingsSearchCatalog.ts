@@ -1,6 +1,7 @@
 import {
   ACCENT_OPTIONS,
   ALERT_HISTORY_OPTIONS,
+  APP_ICON_OPTIONS,
   MISSED_REMINDER_OPTIONS,
   SNOOZE_OPTIONS,
   DRAG_SENSITIVITY_OPTIONS,
@@ -260,6 +261,11 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     options: SIDEBAR_MATERIAL_OPTIONS.map(({ label }) => label),
     keywords: ["translucent", "transparency", "material", "vibrancy", "glass"],
   }),
+  definition(SETTINGS_SEARCH_IDS.appIcon, "appearance", "App icon", "App icon", {
+    description: "Shown while dayctl is running.",
+    options: APP_ICON_OPTIONS.map(({ label }) => label),
+    keywords: ["dock", "logo", "brand"],
+  }),
   definition(SETTINGS_SEARCH_IDS.eventStyle, "appearance", "Events", "Event style", {
     options: EVENT_STYLE_OPTIONS.map(({ label }) => label),
     keywords: ["soft", "solid", "outline", "minimal", "classic", "appearance"],
@@ -444,6 +450,7 @@ export function getSettingsSearchEntries(availability: {
   updates: boolean;
   launchAtLogin: boolean;
   restoreWindow: boolean;
+  appIcon: boolean;
   sidebarMaterial: boolean;
   haptics: boolean;
   configuration: boolean;
@@ -456,6 +463,7 @@ export function getSettingsSearchEntries(availability: {
     if (entry.id === SETTINGS_SEARCH_IDS.dragHaptics && !availability.haptics) return false;
     if (entry.section === "configuration" && !availability.configuration) return false;
     if (entry.section === "notifications" && !availability.notifications) return false;
+    if (entry.id === SETTINGS_SEARCH_IDS.appIcon && !availability.appIcon) return false;
     if (entry.id === SETTINGS_SEARCH_IDS.sidebarMaterial && !availability.sidebarMaterial) {
       return false;
     }

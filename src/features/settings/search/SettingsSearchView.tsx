@@ -65,6 +65,7 @@ export function SettingsSearchView({
         updates: updatesSupported,
         launchAtLogin: launchAtLoginSupported,
         restoreWindow: restoreWindowSupported,
+        appIcon: tauriSystemAppearance.supported(),
         sidebarMaterial: tauriSystemAppearance.supported(),
         haptics: tauriHaptics.supported(),
         configuration: tauriConfigurationFile.supported(),

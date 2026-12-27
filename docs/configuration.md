@@ -68,6 +68,7 @@ end = 21
 | `appearance.light_theme`          | an installed theme id                                              | `"default"`       |
 | `appearance.dark_theme`           | an installed theme id                                              | `"default"`       |
 | `appearance.accent`               | automatic, system, theme or a #RRGGBB color                        | `"automatic"`     |
+| `appearance.app_icon`             | yellow, black or white                                             | `"yellow"`        |
 | `appearance.sidebar_material`     | automatic, solid or translucent                                    | `"automatic"`     |
 | `appearance.density`              | compact, comfortable or spacious                                   | `"comfortable"`   |
 | `appearance.radius`               | 0, 2, 4, 6, 8 or 12                                                | 6                 |
