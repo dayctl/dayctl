@@ -10,6 +10,7 @@ export interface EventDraft {
   title?: string;
   description?: string;
   location?: string;
+  reminders?: readonly number[];
 }
 
 export interface EventAnchor {

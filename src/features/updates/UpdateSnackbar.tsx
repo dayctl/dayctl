@@ -1,12 +1,10 @@
-import { X } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 
 import type { UpdateInfo, UpdateState } from "../../app/updates/update.types";
 import { getUpdateFailureAdvice } from "../../app/updates/updateFailure";
 import { getUpdatePercentage } from "../../app/updates/updatePresentation";
 import { useUpdates } from "../../app/updates/useUpdates";
-import { Button, IconButton } from "../../design-system/components";
+import { Button, Snackbar } from "../../design-system/components";
 import { parseReleaseNotes } from "./releaseNotes";
 import { UpdateWhatsNew } from "./UpdateWhatsNew";
 import { useInstalledRelease } from "./useInstalledRelease";
@@ -54,43 +52,6 @@ function describeUpdate(
   }
 }
 
-function UpdateSnackbarFrame({
-  title,
-  detail,
-  failed = false,
-  onClose,
-  children,
-}: {
-  title: string;
-  detail?: string;
-  failed?: boolean;
-  onClose?: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <aside className="update-snackbar ds-popover" aria-label="Application update">
-      <div className="update-snackbar__text">
-        <p className="update-snackbar__title" role={failed ? "alert" : "status"}>
-          {title}
-        </p>
-        {detail && <p className="update-snackbar__detail">{detail}</p>}
-      </div>
-      <div className="update-snackbar__actions">
-        {children}
-        {onClose && (
-          <IconButton
-            icon={X}
-            aria-label="Dismiss"
-            title="Dismiss"
-            size="compact"
-            onClick={onClose}
-          />
-        )}
-      </div>
-    </aside>
-  );
-}
-
 export function UpdateSnackbar() {
   const updates = useUpdates();
   const { state, noticeVisible, dismiss } = updates;
@@ -105,9 +66,10 @@ export function UpdateSnackbar() {
     const pending = state.status === "installed" && state.activationPending;
 
     return (
-      <UpdateSnackbarFrame
+      <Snackbar
         {...text}
-        failed={state.status === "error"}
+        label="Application update"
+        urgent={state.status === "error"}
         onClose={state.status === "downloading" || state.status === "error" ? dismiss : undefined}
       >
         {!waiting && state.status !== "error" && notes && (
@@ -158,18 +120,19 @@ export function UpdateSnackbar() {
             value={getUpdatePercentage(state.progress) ?? undefined}
           />
         )}
-      </UpdateSnackbarFrame>
+      </Snackbar>
     );
   }
 
   if (installed.release) {
     return (
-      <UpdateSnackbarFrame
+      <Snackbar
+        label="Application update"
         title={`dayctl was updated to ${installed.release.version}`}
         onClose={installed.dismiss}
       >
         <UpdateWhatsNew version={installed.release.version} notes={installed.release.entries} />
-      </UpdateSnackbarFrame>
+      </Snackbar>
     );
   }
 

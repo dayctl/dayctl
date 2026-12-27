@@ -16,6 +16,8 @@ import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccoun
 import type { useCalendars } from "../../calendars/useCalendars";
 import { createAccountCommands } from "../utils/calendarAccountCommands";
 import { createPreferenceCommands } from "../utils/calendarPreferenceCommands";
+import { createReminderCommands } from "../utils/calendarReminderCommands";
+import { useReminders } from "../../reminders/reminderContext";
 import {
   getCalendarListReport,
   getConfigurationReport,
@@ -35,14 +37,17 @@ interface CalendarApplicationCommandsOptions {
   calendars: ReturnType<typeof useCalendars>;
   installationLocked: boolean;
   openShortcuts: () => void;
+  openNextEvent: () => Promise<void>;
 }
 
 export function useCalendarApplicationCommands({
   calendars: { calendars, update: updateCalendar },
   installationLocked,
   openShortcuts,
+  openNextEvent,
 }: CalendarApplicationCommandsOptions) {
   const updates = useUpdates();
+  const reminders = useReminders();
   const accounts = useOptionalCalendarAccounts();
   const { preferences, update, configuration } = usePreferences();
   const { profile, aliases, custom, shortcuts } = useKeymap();
@@ -115,6 +120,12 @@ export function useCalendarApplicationCommands({
   const commands: CommandRegistry = {
     ...createPreferenceCommands({ preferences, darkMode, update }),
     ...createAccountCommands({ calendars, updateCalendar, accounts }),
+    ...createReminderCommands({
+      reminders,
+      snoozeMinutes: preferences.snoozeMinutes,
+      run: showFailure,
+    }),
+    "event.openNext": { execute: () => showFailure("Next event", openNextEvent()) },
     "calendars.list": { execute: () => setReport({ id: "calendars" }) },
     "sync.status": { execute: () => setReport({ id: "sync" }) },
     "updates.check": {

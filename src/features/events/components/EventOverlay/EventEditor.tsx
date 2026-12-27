@@ -75,7 +75,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
       }
     }
 
-    editor.updateField("allDay", !editor.values.allDay);
+    editor.toggleAllDay();
   }
 
   const editorKeyboard = useEventEditorKeyboard({

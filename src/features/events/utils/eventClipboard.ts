@@ -13,15 +13,17 @@ export interface EventClipboardItem {
   allDay: boolean;
   durationMs: number;
   spanDays: number;
+  reminders?: readonly number[];
 }
 
 export function copyEvent(event: CalendarEvent): EventClipboardItem {
-  const { calendarId, title, description, location } = event;
+  const { calendarId, title, description, location, reminders = [] } = event;
   const content = {
     calendarId: calendarId ?? "local-personal",
     title,
     description,
     location,
+    reminders,
   };
 
   return event.allDay
@@ -49,6 +51,7 @@ export function pasteEventDraft(
     title: item.title,
     description: item.description,
     location: item.location,
+    reminders: item.reminders,
   };
 
   try {

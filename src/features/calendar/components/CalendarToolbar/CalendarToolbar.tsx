@@ -1,7 +1,17 @@
-import { ListTodo, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings } from "lucide-react";
+import {
+  Bell,
+  BellDot,
+  ListTodo,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  Settings,
+} from "lucide-react";
 
 import { useKeymap } from "../../../../app/keyboard/useKeymap";
 import { IconButton } from "../../../../design-system/components";
+import { useReminders } from "../../../reminders/reminderContext";
 import { useCompactLayout } from "../../../../shared/useCompactLayout";
 import type { CalendarView } from "../../calendar.types";
 import type { CalendarEvent } from "../../../events/event.types";
@@ -56,6 +66,7 @@ export function CalendarToolbar({
   events,
 }: CalendarToolbarProps) {
   const compact = useCompactLayout();
+  const { history, unread, setHistoryOpen } = useReminders();
   const { hint } = useKeymap();
   const sidebarHint = hint("sidebar.toggle");
   const createHint = hint("event.create");
@@ -114,6 +125,16 @@ export function CalendarToolbar({
         <CalendarToolbarNavigation onPrevious={onPrevious} onNext={onNext} onToday={onToday} />
 
         <CalendarToolbarViewSwitch view={view} onViewChange={onViewChange} />
+
+        {history.length > 0 && (
+          <IconButton
+            icon={unread > 0 ? BellDot : Bell}
+            size={compact ? "touch" : "compact"}
+            aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+            title="Notifications"
+            onClick={() => setHistoryOpen(true)}
+          />
+        )}
 
         {!compact && (
           <IconButton

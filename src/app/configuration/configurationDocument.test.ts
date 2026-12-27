@@ -67,6 +67,17 @@ const CUSTOMIZED: Preferences = {
   dragSensitivity: "high",
   longPressDrag: true,
   snapInterval: 5,
+  nativeAlerts: false,
+  inAppAlerts: false,
+  alertSound: false,
+  defaultReminders: [5, 60],
+  allDayReminders: [-540, 900],
+  syncedReminders: false,
+  snoozeMinutes: 30,
+  missedReminders: "history",
+  alertDetails: false,
+  alertHistoryDays: 1,
+  runInBackground: true,
 };
 
 const everyKey = Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[];

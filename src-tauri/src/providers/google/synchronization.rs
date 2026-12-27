@@ -32,6 +32,7 @@ impl GoogleProvider {
             events,
             next_page: page.next_page_token,
             next_cursor: page.next_sync_token.map(SyncCursor),
+            default_reminders: page.default_reminders.map(|value| value.to_string()),
             rejected,
         })
     }

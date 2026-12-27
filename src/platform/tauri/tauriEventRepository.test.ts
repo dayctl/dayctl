@@ -1,10 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { EventRangeTooLargeError } from "../../features/events/repositories/eventRepository";
 import { tauriEventRepository } from "./tauriEventRepository";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }));
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -217,4 +220,29 @@ it("keeps the structured code of a refused recurring mutation", async () => {
       scope: "series",
     }),
   ).rejects.toMatchObject({ code: "OCCURRENCE_STALE" });
+});
+
+it("sends reminders beside the event and marks a change of the reminders alone", async () => {
+  vi.mocked(invoke).mockResolvedValue(undefined);
+
+  await tauriEventRepository.create(input, { minutes: [10] });
+  await tauriEventRepository.update("id", input, { minutes: [], remindersOnly: true });
+
+  expect(vi.mocked(invoke).mock.calls).toEqual([
+    ["create_event", { input, reminders: [10] }],
+    ["update_event", { id: "id", input, reminders: [], remindersOnly: true }],
+  ]);
+});
+
+it("ignores changes this window has already applied", async () => {
+  const onChange = vi.fn();
+  await tauriEventRepository.subscribe?.(onChange);
+  const [, handler] = vi.mocked(listen).mock.calls[0];
+  const emit = (payload: string | null) => handler({ event: "", id: 1, payload });
+
+  emit("main");
+  expect(onChange).not.toHaveBeenCalled();
+  emit("agenda");
+  emit(null);
+  expect(onChange).toHaveBeenCalledTimes(2);
 });

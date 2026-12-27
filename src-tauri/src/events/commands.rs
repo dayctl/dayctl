@@ -1,19 +1,22 @@
 use std::sync::Arc;
 
 use rusqlite::Connection;
-use tauri::State;
+use tauri::{Emitter, Manager, State, Window};
 
 use super::model::{Event, EventInput};
 use super::range::{self, RangeResult};
 use super::range_request::RangeRequest;
+use super::reminder_edits;
 use super::repository;
 use super::series_edit_request::{self, DeleteRequest, UpdateRequest};
 use super::series_mutation::Outcome;
-use super::series_request::{self, CreatedSeries, SeriesRequest};
+use super::series_request::{CreatedSeries, SeriesRequest};
 use crate::commands::app_info::IpcError;
 use crate::database::{Database, Error, Result};
 use crate::recurrence::Limits;
 use crate::sync::SyncScheduler;
+
+const CALENDAR_DATA_CHANGED: &str = "dayctl://calendar-data-changed";
 
 type Store<'a> = State<'a, Arc<Database>>;
 
@@ -47,11 +50,13 @@ pub async fn list_event_range(
 pub async fn create_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     input: EventInput,
+    reminders: Option<Vec<i32>>,
 ) -> std::result::Result<Event, IpcError> {
     let scheduler = Arc::clone(&sync);
-    let event = run_mutation(database, scheduler, |connection| {
-        repository::create(connection, input)
+    let event = run_mutation(database, scheduler, window, |connection| {
+        reminder_edits::create(connection, input, reminders)
     })
     .await?;
     schedule_sync(sync, event.calendar_id.clone());
@@ -62,11 +67,13 @@ pub async fn create_event(
 pub async fn create_event_series(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     request: SeriesRequest,
+    reminders: Option<Vec<i32>>,
 ) -> std::result::Result<CreatedSeries, IpcError> {
     let scheduler = Arc::clone(&sync);
-    run_mutation(database, scheduler, move |connection| {
-        series_request::create(connection, &request)
+    run_mutation(database, scheduler, window, move |connection| {
+        reminder_edits::create_series(connection, &request, reminders)
     })
     .await
 }
@@ -75,11 +82,19 @@ pub async fn create_event_series(
 pub async fn update_recurring_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     request: UpdateRequest,
+    reminders: Option<Vec<i32>>,
+    reminders_only: Option<bool>,
 ) -> std::result::Result<Outcome, IpcError> {
     let scheduler = Arc::clone(&sync);
-    run_mutation(database, scheduler, move |connection| {
-        series_edit_request::update(connection, &request)
+    run_mutation(database, scheduler, window, move |connection| {
+        reminder_edits::update_series(
+            connection,
+            &request,
+            reminders,
+            reminders_only.unwrap_or_default(),
+        )
     })
     .await
 }
@@ -88,10 +103,11 @@ pub async fn update_recurring_event(
 pub async fn delete_recurring_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     request: DeleteRequest,
 ) -> std::result::Result<Outcome, IpcError> {
     let scheduler = Arc::clone(&sync);
-    run_mutation(database, scheduler, move |connection| {
+    run_mutation(database, scheduler, window, move |connection| {
         series_edit_request::delete(connection, &request)
     })
     .await
@@ -101,12 +117,14 @@ pub async fn delete_recurring_event(
 pub async fn repeat_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     id: String,
     request: SeriesRequest,
+    reminders: Option<Vec<i32>>,
 ) -> std::result::Result<CreatedSeries, IpcError> {
     let scheduler = Arc::clone(&sync);
-    let series = run_mutation(database, scheduler, move |connection| {
-        series_request::repeat(connection, &id, &request)
+    let series = run_mutation(database, scheduler, window, move |connection| {
+        reminder_edits::repeat(connection, &id, &request, reminders)
     })
     .await?;
     schedule_sync(sync, series.calendar_id.clone());
@@ -117,15 +135,21 @@ pub async fn repeat_event(
 pub async fn update_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     id: String,
     input: EventInput,
+    reminders: Option<Vec<i32>>,
+    reminders_only: Option<bool>,
 ) -> std::result::Result<Event, IpcError> {
     let scheduler = Arc::clone(&sync);
-    let event = run_mutation(database, scheduler, move |connection| {
-        repository::update(connection, &id, input)
+    let reminders_only = reminders_only.unwrap_or_default();
+    let event = run_mutation(database, scheduler, window, move |connection| {
+        reminder_edits::update(connection, &id, input, reminders, reminders_only)
     })
     .await?;
-    schedule_sync(sync, event.calendar_id.clone());
+    if !reminders_only {
+        schedule_sync(sync, event.calendar_id.clone());
+    }
     Ok(event)
 }
 
@@ -133,6 +157,7 @@ pub async fn update_event(
 pub async fn delete_event(
     database: Store<'_>,
     sync: State<'_, Arc<SyncScheduler>>,
+    window: Window,
     id: String,
 ) -> std::result::Result<(), IpcError> {
     let lookup_id = id.clone();
@@ -142,7 +167,7 @@ pub async fn delete_event(
     .await?;
     let delete_id = id.clone();
     let scheduler = Arc::clone(&sync);
-    run_mutation(database, scheduler, move |connection| {
+    run_mutation(database, scheduler, window, move |connection| {
         repository::delete(connection, &delete_id)
     })
     .await?;
@@ -153,16 +178,22 @@ pub async fn delete_event(
 async fn run_mutation<T: Send + 'static>(
     database: Store<'_>,
     scheduler: Arc<SyncScheduler>,
+    window: Window,
     operation: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
 ) -> std::result::Result<T, IpcError> {
     let database = Arc::clone(&database);
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         scheduler.with_mutation(|| database.with(operation))
     })
     .await
     .map_err(|_| Error::Storage)
     .and_then(|result| result)
-    .map_err(IpcError::from)
+    .map_err(IpcError::from)?;
+
+    let _ = window
+        .app_handle()
+        .emit(CALENDAR_DATA_CHANGED, window.label());
+    Ok(result)
 }
 
 fn schedule_sync(sync: State<'_, Arc<SyncScheduler>>, calendar_id: String) {

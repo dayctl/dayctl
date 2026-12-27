@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarDays,
   CircleUserRound,
   FileCog,
@@ -14,6 +15,7 @@ export type SettingsSectionId =
   | "general"
   | "accounts"
   | "calendar"
+  | "notifications"
   | "appearance"
   | "keyboard"
   | "workspace"
@@ -31,6 +33,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
   { id: "general", label: "General", icon: SlidersHorizontal },
   { id: "accounts", label: "Accounts", icon: CircleUserRound },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "notifications", label: "Notifications", icon: Bell },
   { id: "appearance", label: "Appearance", icon: SunMoon },
   { id: "keyboard", label: "Keyboard", icon: Keyboard },
   { id: "workspace", label: "Workspace", icon: PanelsTopLeft, advanced: true },

@@ -12,6 +12,7 @@ use crate::database::{Error, Result};
 use crate::providers::{
     EventField, NewRecurrence, SeriesChange, SeriesScope, StoredMutation, StoredMutationV1,
 };
+use crate::reminders::store as reminders;
 
 mod movement;
 mod outbox;
@@ -81,6 +82,9 @@ pub(super) fn list_between(
     let mut events = events;
     projection::apply(connection, &mut events, true)?;
     stamp(connection, &mut events)?;
+    for event in &mut events {
+        reminders::attach(connection, event)?;
+    }
     Ok(events)
 }
 
@@ -461,5 +465,7 @@ fn read(row: &Row) -> rusqlite::Result<Event> {
             .transpose()?,
         sync_state: None,
         moving_to: row.get(11)?,
+        reminders: None,
+        reminders_synced: false,
     })
 }

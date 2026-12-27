@@ -24,6 +24,8 @@ export interface EventFormValues {
   location: string;
   description: string;
   repeat: RepeatFormValues;
+  reminders: readonly number[];
+  remindersSynced: boolean;
 }
 
 export const DEFAULT_START_MINUTE = 540;
@@ -71,6 +73,8 @@ export function draftToForm(draft: EventDraft): EventFormValues {
     location: draft.location ?? "",
     description: draft.description ?? "",
     repeat: DEFAULT_REPEAT,
+    reminders: draft.reminders ?? [],
+    remindersSynced: false,
   };
 }
 
@@ -86,6 +90,8 @@ export function eventToForm(event: CalendarEvent): EventFormValues {
     title: event.title,
     location: event.location ?? "",
     description: event.description ?? "",
+    reminders: event.reminders ?? [],
+    remindersSynced: event.remindersSynced ?? false,
   };
 
   if (event.allDay) {

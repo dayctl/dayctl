@@ -6,7 +6,7 @@ use tauri::menu::{
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::commands::repository::open_repository_page;
-use crate::settings_window;
+use crate::{main_window, settings_window};
 
 pub const MENU_ACTION_EVENT: &str = "menu-action";
 const REPOSITORY_ITEM: &str = "repository";
@@ -109,6 +109,22 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()
 }
 
+fn request_quit(app: AppHandle) {
+    if app.get_webview_window(main_window::LABEL).is_none() {
+        if let Some(scheduler) = app.try_state::<Arc<SyncScheduler>>()
+            && scheduler.reserve_shutdown(false).is_ok()
+        {
+            app.exit(0);
+        }
+
+        return;
+    }
+
+    if let Err(error) = app.emit_to(main_window::LABEL, MENU_ACTION_EVENT, QUIT_ITEM) {
+        eprintln!("[dayctl] Unable to request application quit: {error}");
+    }
+}
+
 pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
 
@@ -117,26 +133,14 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     }
 
     if id == QUIT_ITEM {
-        if app.get_webview_window("main").is_none() {
-            if let Some(scheduler) = app.try_state::<Arc<SyncScheduler>>()
-                && scheduler.reserve_shutdown(false).is_ok()
-            {
-                app.exit(0);
-            }
-
-            return;
-        }
-
-        if let Err(error) = app.emit_to("main", MENU_ACTION_EVENT, id) {
-            eprintln!("[dayctl] Unable to request application quit: {error}");
-        }
+        request_quit(app.clone());
     } else if id == REPOSITORY_ITEM {
         let _ = open_repository_page();
     } else if is_action(id) {
-        if CALENDAR_ACTIONS.contains(&id)
-            && let Some(main) = app.get_webview_window("main")
-        {
-            let _ = main.set_focus();
+        if CALENDAR_ACTIONS.contains(&id) {
+            main_window::show(app);
+        } else {
+            main_window::reveal(app);
         }
         let _ = app.emit_to("main", MENU_ACTION_EVENT, id);
     }

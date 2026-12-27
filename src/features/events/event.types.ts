@@ -17,6 +17,11 @@ export interface AllDayEventInput extends EventContent {
   endsAt: string;
 }
 
+export interface ReminderChange {
+  minutes: readonly number[];
+  remindersOnly?: boolean;
+}
+
 export type CreateEventInput = TimedEventInput | AllDayEventInput;
 
 export type UpdateEventInput = CreateEventInput;
@@ -43,6 +48,7 @@ export interface CreateSeriesInput {
   event: CreateEventInput & { calendarId: string };
   timeZone: string;
   recurrence: RecurrenceConfig;
+  reminders?: ReminderChange;
 }
 
 export interface CreatedSeries {
@@ -65,6 +71,7 @@ export interface UpdateOccurrenceInput {
   timeZone: string;
   recurrence?: RecurrenceConfig;
   discardConfirmation?: string;
+  reminders?: ReminderChange;
 }
 
 export interface DeleteOccurrenceInput {
@@ -100,6 +107,8 @@ export type CalendarEvent = CreateEventInput & {
   readOnly?: boolean;
   syncState?: EventSyncState;
   movingTo?: string;
+  reminders?: readonly number[];
+  remindersSynced?: boolean;
 };
 
 export interface EventDateWindow {

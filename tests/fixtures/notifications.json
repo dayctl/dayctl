@@ -1,0 +1,51 @@
+{
+  "defaults": {
+    "configuration": {},
+    "preferences": {
+      "nativeAlerts": true,
+      "inAppAlerts": true,
+      "alertSound": true,
+      "syncedReminders": true,
+      "alertDetails": true,
+      "missedReminders": "notify",
+      "snoozeMinutes": 10,
+      "alertHistoryDays": 7,
+      "runInBackground": false,
+      "timeFormat": "24h",
+      "defaultReminders": [10],
+      "allDayReminders": []
+    }
+  },
+  "changed": {
+    "configuration": {
+      "general": { "time_format": "12h" },
+      "notifications": {
+        "native": false,
+        "in_app": false,
+        "sound": false,
+        "synced_reminders": false,
+        "show_details": false,
+        "missed": "history",
+        "snooze": 30,
+        "history_days": 1,
+        "background": true,
+        "default_reminders": [5, 60],
+        "all_day_reminders": [-540, 900]
+      }
+    },
+    "preferences": {
+      "nativeAlerts": false,
+      "inAppAlerts": false,
+      "alertSound": false,
+      "syncedReminders": false,
+      "alertDetails": false,
+      "missedReminders": "history",
+      "snoozeMinutes": 30,
+      "alertHistoryDays": 1,
+      "runInBackground": true,
+      "timeFormat": "12h",
+      "defaultReminders": [5, 60],
+      "allDayReminders": [-540, 900]
+    }
+  }
+}

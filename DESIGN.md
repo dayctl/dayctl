@@ -42,7 +42,7 @@ An existing installation keeps the defaults it was set up with. Dimming past eve
 ### Settings
 
 - A native macOS window opened with Command+comma. It keeps its own size and position, there is only ever one, and the calendar behind it never moves. Other platforms show the same pages in a panel.
-- General, Accounts, Calendar, Appearance, Keyboard and About. Advanced adds Workspace and Configuration.
+- General, Accounts, Calendar, Notifications, Appearance, Keyboard and About. Advanced adds Workspace and Configuration.
 - Each page has one title and short groups of rows separated by space and thin lines, with no cards. Text explains a row only where the label cannot.
 - Appearance starts with previews of light, dark and automatic drawn from the real palettes, then accent and event style. Layouts are chosen from previews too. Themes, fonts, density and corner radius are advanced.
 - A change is visible in the calendar at once. There is no Save button; a notice appears only when a change could not be written.
@@ -60,6 +60,12 @@ The intensity is off, subtle, balanced or playful. It changes how far things lif
 
 - One quiet row at the bottom of the calendar window, only when there is something to decide or wait for. Later is always an answer and is remembered.
 - An update is called installed only by the version that is running. What’s new is offered once after that.
+
+### Reminders
+
+- A reminder is shown once: in the calendar window while it is in front, as a macOS notification otherwise.
+- dayctl asks for permission and keeps running in the background only when told to.
+- The interface says whether a reminder is only on this Mac or comes from a connected calendar.
 
 ### Configuration
 

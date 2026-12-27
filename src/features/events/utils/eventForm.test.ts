@@ -15,6 +15,8 @@ const values: EventFormValues = {
   location: " Room 2 ",
   description: "Line one\nLine two",
   repeat: DEFAULT_REPEAT,
+  reminders: [],
+  remindersSynced: false,
 };
 
 describe("event form conversion", () => {

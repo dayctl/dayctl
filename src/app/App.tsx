@@ -20,6 +20,7 @@ import { seedDemoData } from "./demo/seedDemoData";
 import { calendarDateToLocalDate, getToday } from "../shared/calendarDate";
 
 import { UpdateProvider } from "./updates/updateProvider";
+import { ReminderProvider } from "../features/reminders/ReminderProvider";
 import { UpdateSnackbar } from "../features/updates/UpdateSnackbar";
 
 import "../design-system/global.css";
@@ -55,7 +56,9 @@ export default function App() {
     <PreferencesProvider>
       <PrimaryActionHints>
         <UpdateProvider>
-          <AppView />
+          <ReminderProvider>
+            <AppView />
+          </ReminderProvider>
           <UpdateSnackbar />
           <ConfigurationNotice />
         </UpdateProvider>

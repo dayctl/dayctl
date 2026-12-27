@@ -35,6 +35,10 @@ App → EventRepository (features/events/repositories)
 - It returns `items` (an `event` and, for an expanded occurrence, `occurrence` with `id`, `seriesId`, `originalStart`, `modified` and, when Rust can describe the series, `recurrence`) and `failed` (series that could not be expanded, with a kind and message).
 - `list_events` returns ordinary events only. It never contains series or occurrences and stays for the Timeline, search and counts.
 
+### Reminders
+
+`create_event`, `create_event_series`, `update_event` and `update_recurring_event` take an optional `reminders` list beside the event, which is left out when it did not change. With `remindersOnly` an update stores the reminders and nothing else, so it raises no revision and queues nothing. Events are returned with `reminders`, and `remindersSynced` when they come from the provider.
+
 ### Creating a series
 
 `create_event_series` takes `{ calendarId, title, location?, description?, allDay, startsAt, endsAt, timeZone, recurrence }` and returns `{ seriesId, calendarId }`. Timed values are instants converted to local wall-clock time in `timeZone`, so a series keeps its wall-clock time across offset changes; all-day values are dates with an exclusive end. A refused request answers `INVALID_EVENT` and writes nothing.
@@ -67,7 +71,7 @@ There is no read-by-ID: nothing needs it. `update` replaces the whole event, so 
 - All-day events use `start_date` / `end_date` (`YYYY-MM-DD`, end exclusive). Timed events use `starts_at` / `ends_at` (UTC, `YYYY-MM-DDTHH:MM:SS.sssZ`). A `CHECK` allows exactly one pair, with a timed end not before the start and an all-day end after it.
 - `created_at`, `updated_at`: UTC, kept by the backend and not sent to the UI.
 
-Further tables hold accounts, calendars, external event links, sync cursors, the outbox and conflicts ([calendar providers](calendar-providers.md)), and recurring series with their exceptions ([recurrence](recurrence.md)). OAuth credentials are stored in Keychain, never in SQLite.
+Further tables hold accounts, calendars, external event links, sync cursors, the outbox and conflicts ([calendar providers](calendar-providers.md)), and recurring series with their exceptions ([recurrence](recurrence.md)). `event_reminders` holds the reminders chosen in dayctl under the event, series or occurrence they belong to; `reminder_deliveries` and `reminder_state` record what was shown, and `calendar_default_reminders` the Google defaults ([reminders](notifications.md)). OAuth credentials are stored in Keychain, never in SQLite.
 
 `sync_outbox.progress` holds the saved state of a change that takes several requests. `series_masters` caches the recurring events behind imported instances; it can be emptied and is filled again by synchronization.
 
@@ -92,6 +96,7 @@ Notes on specific migrations:
 | `0014`         | Data only. Events Google holds without a summary, saved earlier as `(No title)`, become untitled.                                                                                     |
 | `0015`         | Rebuilds `events` to allow empty titles and zero-length timed events, and replaces the U+001F marker of 0014 with an empty title. IDs, rows and indexes are kept.                     |
 | `0016`         | Adds `sync_outbox.progress` and the `series_masters` cache. Existing rows are unchanged.                                                                                              |
+| `0019`         | Adds the reminder tables and the triggers that empty them with their event, series or calendar. Existing rows are unchanged.                                                          |
 
 ### Schema recovery and validation
 

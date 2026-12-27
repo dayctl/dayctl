@@ -7,11 +7,13 @@ mod events;
 #[cfg(target_os = "macos")]
 mod haptics;
 mod instance;
+mod main_window;
 #[cfg(target_os = "macos")]
 mod menu;
 pub mod providers;
 #[cfg_attr(not(test), allow(dead_code))]
 mod recurrence;
+mod reminders;
 #[cfg(desktop)]
 mod settings_window;
 mod sync;
@@ -22,6 +24,7 @@ mod window_state;
 
 use std::sync::Arc;
 
+use reminders::service::ReminderService;
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -58,6 +61,7 @@ pub fn run() {
             #[cfg(desktop)]
             restore_window(app)?;
 
+            app.state::<Arc<ReminderService>>().inner().start();
             app.state::<Arc<sync::SyncScheduler>>().inner().start();
 
             Ok(())
@@ -88,6 +92,17 @@ pub fn run() {
             haptics::perform_haptic_feedback,
             commands::app_info::restart_application,
             commands::app_info::quit_application,
+            reminders::commands::notification_permission,
+            reminders::commands::request_notification_permission,
+            reminders::commands::open_notification_settings,
+            reminders::commands::send_test_notification,
+            reminders::commands::list_reminders,
+            reminders::commands::snooze_reminder,
+            reminders::commands::dismiss_reminder,
+            reminders::commands::clear_reminder_history,
+            reminders::commands::mark_reminders_read,
+            reminders::commands::take_pending_open,
+            reminders::commands::open_calendar_event,
             commands::repository::open_repository,
             commands::configuration::read_configuration,
             commands::configuration::write_configuration,
@@ -134,9 +149,16 @@ pub fn run() {
             if let Some(store) = app_handle.try_state::<window_state::WindowStateStore>() {
                 let _ = store.save();
             }
+            if let Some(reminders) = app_handle.try_state::<Arc<ReminderService>>() {
+                reminders.stop();
+            }
             if let Some(scheduler) = app_handle.try_state::<Arc<sync::SyncScheduler>>() {
                 scheduler.shutdown();
             }
+        }
+        #[cfg(target_os = "macos")]
+        if matches!(event, tauri::RunEvent::Reopen { .. }) {
+            main_window::show(app_handle);
         }
         #[cfg(desktop)]
         if let tauri::RunEvent::ExitRequested { code, api, .. } = &event
@@ -159,6 +181,10 @@ fn start_services(app: &tauri::App, directory: &std::path::Path) {
     let sync_engine = Arc::new(sync::SyncEngine::new(Arc::clone(&database)));
     let scheduler = sync::SyncScheduler::new(sync_engine, app.handle().clone());
 
+    app.manage(ReminderService::new(
+        app.handle().clone(),
+        Arc::clone(&database),
+    ));
     app.manage(database);
     app.manage(scheduler);
     app.manage(Arc::new(accounts::AuthState::default()));
@@ -180,9 +206,10 @@ fn restore_window(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg(desktop)]
 fn track_window(window: &tauri::Window, event: &tauri::WindowEvent) {
-    if window.label() != "main" {
+    if window.label() != main_window::LABEL {
         return;
     }
+    let reminders = window.try_state::<Arc<ReminderService>>();
 
     let store = window.try_state::<window_state::WindowStateStore>();
 
@@ -193,9 +220,18 @@ fn track_window(window: &tauri::Window, event: &tauri::WindowEvent) {
                 window_state::observe(&target, store);
             }
         }
-        tauri::WindowEvent::CloseRequested { .. } => {
+        tauri::WindowEvent::Focused(focused) => {
+            if let Some(reminders) = reminders {
+                reminders.set_main_focused(*focused);
+            }
+        }
+        tauri::WindowEvent::CloseRequested { api, .. } => {
             if let Some(store) = store {
                 let _ = store.save();
+            }
+            if reminders.is_some_and(|reminders| reminders.settings().keeps_running()) {
+                api.prevent_close();
+                main_window::hide(window.app_handle());
             }
         }
         tauri::WindowEvent::Destroyed => {

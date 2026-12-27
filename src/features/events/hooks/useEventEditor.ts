@@ -8,6 +8,7 @@ import type {
 import { errorMessage } from "../utils/errorMessage";
 import { moveFormStart, type EventFormValues } from "../utils/eventForm";
 import { createEditorSession } from "../utils/eventEditorValues";
+import { toggleAllDay } from "../utils/eventReminders";
 import { areEventFormValuesEqual } from "../utils/eventFormEquality";
 import { unavailableScopes } from "../utils/occurrenceUpdate";
 import { isProviderSource, providerRepeat, scopeRestrictions } from "../utils/seriesCapabilities";
@@ -25,8 +26,9 @@ export function useEventEditor({
   onRepeatEvent,
   onSeriesSaved,
   onUpdateOccurrence,
+  reminderDefaults,
 }: UseEventEditorOptions) {
-  const createSession = () => createEditorSession(state, events, calendars);
+  const createSession = () => createEditorSession(state, events, calendars, reminderDefaults);
   const [session, setSession] = useState<EventEditorSession>(createSession);
   const activeSourceRef = useRef(state);
 
@@ -137,7 +139,13 @@ export function useEventEditor({
     errorField: session.errorField ?? "form",
     saving: session.saving,
     updateField: <K extends keyof EventFormValues>(field: K, value: EventFormValues[K]) =>
-      change((values) => ({ ...values, [field]: value })),
+      change((values) => ({
+        ...values,
+        [field]: value,
+        remindersSynced: field !== "reminders" && values.remindersSynced,
+      })),
+    toggleAllDay: () =>
+      change((values) => toggleAllDay(values, session.eventId === null ? reminderDefaults : null)),
     updateStart: (date: string, time: string) =>
       change((values) => {
         const moved = moveFormStart(values, date, time);

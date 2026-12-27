@@ -90,6 +90,7 @@ function reanchor(series: MemorySeries, edit: UpdateOccurrenceInput, effectiveDa
     ...series.input,
     event: { ...moved, calendarId: series.input.event.calendarId },
     recurrence: edit.recurrence ?? series.input.recurrence,
+    reminders: edit.reminders ?? series.input.reminders,
   };
   if (calendarDaysBetween(effectiveDay, dayOf(edit.event)) !== 0) series.exceptions.clear();
 }
@@ -105,7 +106,11 @@ export function updatePreviewOccurrence(
   const effectiveDay = changed ? dayOf(changed) : day;
 
   if (edit.scope === "occurrence") {
-    series.exceptions.set(originalStart, edit.event);
+    series.exceptions.set(originalStart, {
+      ...edit.event,
+      reminders:
+        edit.reminders?.minutes ?? (changed ? changed.reminders : series.input.reminders?.minutes),
+    });
 
     return result(series, originalStart);
   }
@@ -118,6 +123,7 @@ export function updatePreviewOccurrence(
         ...series.input,
         event: { ...edit.event, calendarId: series.input.event.calendarId },
         recurrence: edit.recurrence ?? series.input.recurrence,
+        reminders: edit.reminders ?? series.input.reminders,
       },
       exceptions: new Map([...series.exceptions].filter(([key]) => key > originalStart)),
     };

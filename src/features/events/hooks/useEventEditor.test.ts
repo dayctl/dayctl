@@ -47,6 +47,7 @@ function editor(occurrence?: RecurringOccurrence) {
       state,
       events,
       calendars,
+      reminderDefaults: { timed: [10], allDay: [] },
       busyRef,
       onSubmit,
       onRepeatEvent,

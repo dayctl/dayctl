@@ -99,6 +99,17 @@ end = 21
 | `events.drag_sensitivity`         | low, standard or high                                              | `"standard"`      |
 | `events.long_press_drag`          | true or false                                                      | false             |
 | `events.snap_interval`            | 5, 10, 15 or 30                                                    | 15                |
+| `notifications.native`            | true or false                                                      | true              |
+| `notifications.in_app`            | true or false                                                      | true              |
+| `notifications.sound`             | true or false                                                      | true              |
+| `notifications.default_reminders` | up to 8 [lead times](notifications.md#reminder-data) in minutes    | `[10]`            |
+| `notifications.all_day_reminders` | the same, counted from midnight                                    | `[]`              |
+| `notifications.synced_reminders`  | true or false                                                      | true              |
+| `notifications.snooze`            | 5, 10, 15, 30 or 60                                                | 10                |
+| `notifications.missed`            | notify or history                                                  | `"notify"`        |
+| `notifications.show_details`      | true or false                                                      | true              |
+| `notifications.history_days`      | 0, 1, 7 or 30                                                      | 7                 |
+| `notifications.background`        | true or false                                                      | false             |
 | `motion.mode`                     | off, subtle, balanced or playful                                   | `"balanced"`      |
 | `keyboard.vim`                    | true or false                                                      | false             |
 | `keyboard.cursor_visible`         | true or false                                                      | false             |

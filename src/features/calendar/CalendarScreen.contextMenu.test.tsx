@@ -272,6 +272,7 @@ describe("empty calendar context menu", () => {
         startsAt: localDateTimeToIso("2026-12-10", "14:30"),
         endsAt: localDateTimeToIso("2026-12-10", "15:30"),
       }),
+      { minutes: [] },
     );
   });
 

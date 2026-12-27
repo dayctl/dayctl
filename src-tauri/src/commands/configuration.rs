@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use tauri::{AppHandle, Manager, State};
 
 use crate::config::path::configuration_file;
 use crate::config::{
     ConfigurationError, ConfigurationSnapshot, ConfigurationStore, ConfigurationUpdate,
 };
+use crate::reminders::service::ReminderService;
 
 pub fn manage_store(app: &tauri::App) -> tauri::Result<()> {
     let file = match configuration_file() {
@@ -17,24 +20,36 @@ pub fn manage_store(app: &tauri::App) -> tauri::Result<()> {
 }
 
 #[tauri::command(async)]
-pub fn read_configuration(store: State<'_, ConfigurationStore>) -> ConfigurationSnapshot {
+pub fn read_configuration(
+    store: State<'_, ConfigurationStore>,
+    reminders: State<'_, Arc<ReminderService>>,
+) -> ConfigurationSnapshot {
+    reminders.configuration_changed();
     store.read()
 }
 
 #[tauri::command(async)]
 pub fn write_configuration(
     store: State<'_, ConfigurationStore>,
+    reminders: State<'_, Arc<ReminderService>>,
     updates: Vec<ConfigurationUpdate>,
 ) -> Result<ConfigurationSnapshot, ConfigurationError> {
-    store.update(&updates)
+    let snapshot = store.update(&updates)?;
+
+    reminders.configuration_changed();
+    Ok(snapshot)
 }
 
 #[tauri::command(async)]
 pub fn replace_configuration(
     store: State<'_, ConfigurationStore>,
+    reminders: State<'_, Arc<ReminderService>>,
     text: Option<String>,
 ) -> Result<ConfigurationSnapshot, ConfigurationError> {
-    store.replace(text.as_deref())
+    let snapshot = store.replace(text.as_deref())?;
+
+    reminders.configuration_changed();
+    Ok(snapshot)
 }
 
 #[tauri::command(async)]

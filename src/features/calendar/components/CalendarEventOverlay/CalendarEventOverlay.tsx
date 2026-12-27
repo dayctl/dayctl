@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
 import { EventEditorProvider } from "../../../events/components/EventOverlay/EventEditorProvider";
 import { EventOverlay } from "../../../events/components/EventOverlay/EventOverlay";
-import type { CalendarEvent, CreateEventInput } from "../../../events/event.types";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import type { CalendarEvent, CreateEventInput, ReminderChange } from "../../../events/event.types";
 import type { Calendar } from "../../../calendars/calendar.types";
 import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents";
 import type { EventOverlayController } from "../../../events/hooks/useEventOverlay";
@@ -29,6 +30,8 @@ export function CalendarEventOverlay({
   calendars,
   children,
 }: CalendarEventOverlayProps) {
+  const { defaultReminders, allDayReminders } = usePreferences().preferences;
+
   function reveal(saved: CalendarEvent) {
     const date = getEventStart(saved);
     date.setHours(0, 0, 0, 0);
@@ -41,8 +44,14 @@ export function CalendarEventOverlay({
     overlay.close();
   }
 
-  async function save(input: CreateEventInput, eventId: string | null): Promise<CalendarEvent> {
-    return eventId ? store.updateEvent(eventId, input) : store.createEvent(input);
+  async function save(
+    input: CreateEventInput,
+    eventId: string | null,
+    reminders?: ReminderChange,
+  ): Promise<CalendarEvent> {
+    return eventId
+      ? store.updateEvent(eventId, input, reminders)
+      : store.createEvent(input, reminders);
   }
 
   return (
@@ -57,6 +66,7 @@ export function CalendarEventOverlay({
       onSeriesSaved={revealSeries}
       onUpdateOccurrence={store.updateOccurrence}
       calendars={calendars}
+      reminderDefaults={{ timed: defaultReminders, allDay: allDayReminders }}
     >
       <CalendarDraftProvider>{children}</CalendarDraftProvider>
       <EventOverlay

@@ -54,7 +54,11 @@ describe("an event without a title", () => {
     fireEvent.submit(dialog.querySelector("form")!);
     await flush();
 
-    expect(update).toHaveBeenCalledWith(event.id, expect.objectContaining({ title: "" }));
+    expect(update).toHaveBeenCalledWith(
+      event.id,
+      expect.objectContaining({ title: "" }),
+      undefined,
+    );
   });
 
   it("is still refused for a new event", () => {
