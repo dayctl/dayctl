@@ -11,6 +11,8 @@
       "snoozeMinutes": 10,
       "alertHistoryDays": 7,
       "runInBackground": false,
+      "showMenuBar": false,
+      "menuBarCountdown": false,
       "timeFormat": "24h",
       "defaultReminders": [10],
       "allDayReminders": []
@@ -31,7 +33,8 @@
         "background": true,
         "default_reminders": [5, 60],
         "all_day_reminders": [-540, 900]
-      }
+      },
+      "menu_bar": { "visible": true, "countdown": true }
     },
     "preferences": {
       "nativeAlerts": false,
@@ -43,6 +46,8 @@
       "snoozeMinutes": 30,
       "alertHistoryDays": 1,
       "runInBackground": true,
+      "showMenuBar": true,
+      "menuBarCountdown": true,
       "timeFormat": "12h",
       "defaultReminders": [5, 60],
       "allDayReminders": [-540, 900]

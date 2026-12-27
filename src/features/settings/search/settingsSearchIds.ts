@@ -52,6 +52,8 @@ export const SETTINGS_SEARCH_IDS = {
   testNotification: "settings-notifications-test",
   defaultReminders: "settings-notifications-default-reminders",
   allDayReminders: "settings-notifications-all-day-reminders",
+  showMenuBar: "settings-notifications-menu-bar",
+  menuBarCountdown: "settings-notifications-menu-bar-countdown",
   runInBackground: "settings-notifications-background",
   syncedReminders: "settings-notifications-synced",
   alertDetails: "settings-notifications-details",

@@ -10,6 +10,8 @@ mod instance;
 mod main_window;
 #[cfg(target_os = "macos")]
 mod menu;
+#[cfg(target_os = "macos")]
+mod menu_bar;
 pub mod providers;
 #[cfg_attr(not(test), allow(dead_code))]
 mod recurrence;
@@ -92,6 +94,13 @@ pub fn run() {
             haptics::perform_haptic_feedback,
             commands::app_info::restart_application,
             commands::app_info::quit_application,
+            main_window::show_main_window,
+            #[cfg(target_os = "macos")]
+            menu::request_quit,
+            #[cfg(target_os = "macos")]
+            menu_bar::close_agenda,
+            #[cfg(target_os = "macos")]
+            menu_bar::resize_agenda,
             reminders::commands::notification_permission,
             reminders::commands::request_notification_permission,
             reminders::commands::open_notification_settings,

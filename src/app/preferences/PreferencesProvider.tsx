@@ -74,10 +74,15 @@ function normalize(patch: Partial<Preferences>, current: Preferences): Partial<P
 
 interface PreferencesProviderProps {
   ownsLastView?: boolean;
+  hasSidebar?: boolean;
   children: ReactNode;
 }
 
-export function PreferencesProvider({ ownsLastView = true, children }: PreferencesProviderProps) {
+export function PreferencesProvider({
+  ownsLastView = true,
+  hasSidebar = true,
+  children,
+}: PreferencesProviderProps) {
   const [preferences, setPreferences] = useState(loadPreferences);
   const latest = useRef(preferences);
   const persist = useRef(UNAVAILABLE_CONFIGURATION.persist);
@@ -127,7 +132,7 @@ export function PreferencesProvider({ ownsLastView = true, children }: Preferenc
   const system = useSystemAppearance();
 
   useAppearanceTokens(preferences, system);
-  useSidebarMaterial(preferences, system);
+  useSidebarMaterial(preferences, hasSidebar ? system : null);
 
   const value = useMemo(
     () => ({ preferences, update, configuration, system }),

@@ -11,13 +11,15 @@ use tauri::{AppHandle, Emitter, Listener, Manager};
 use super::alert::Alert;
 use super::deliveries::{self, Deliveries, Target};
 use super::engine::{self, Context, Notifier, TEST};
-use super::native;
 use super::permission::Permission;
 use super::plan::{self, Agenda};
 use super::settings::Settings;
+use super::{countdown, native};
 use crate::config::ConfigurationStore;
 use crate::database::{Database, Error, Result};
 use crate::main_window;
+#[cfg(target_os = "macos")]
+use crate::menu_bar;
 
 const CHANGED_EVENT: &str = "dayctl://reminders-changed";
 const OPEN_EVENT: &str = "dayctl://open-event";
@@ -142,6 +144,8 @@ impl ReminderService {
         let next = Settings::read(snapshot.data.as_ref());
         let previous = std::mem::replace(&mut *locked(&self.settings), next.clone());
 
+        #[cfg(target_os = "macos")]
+        menu_bar::apply(&self.app, next.menu_bar);
         if previous.keeps_running() && !next.keeps_running() {
             main_window::reveal(&self.app);
         }
@@ -343,6 +347,26 @@ impl ReminderService {
         if outcome.changed {
             self.announce();
         }
-        Ok(outcome.wake_at)
+        Ok(outcome
+            .wake_at
+            .min(self.show_countdown(&settings, &current.1, context.now)))
+    }
+
+    fn show_countdown(
+        &self,
+        settings: &Settings,
+        agenda: &Agenda,
+        now: DateTime<Utc>,
+    ) -> DateTime<Utc> {
+        let countdown = (settings.menu_bar && settings.countdown)
+            .then(|| countdown::next(&agenda.events, now))
+            .flatten();
+        let next = countdown
+            .as_ref()
+            .map_or(now + AGENDA_AGE, |countdown| countdown.changes_at);
+
+        #[cfg(target_os = "macos")]
+        menu_bar::set_countdown(&self.app, countdown.map(|countdown| countdown.text));
+        next
     }
 }

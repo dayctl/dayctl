@@ -60,6 +60,7 @@ export type CommandId =
   | "notifications.test"
   | "notifications.snooze"
   | "notifications.dismiss"
+  | "menuBar.toggle"
   | "updates.check"
   | "appearance.theme"
   | "appearance.accent"

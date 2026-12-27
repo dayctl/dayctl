@@ -1,4 +1,4 @@
-# Reminders
+# Reminders and menu bar
 
 `src-tauri/src/reminders` decides when a reminder is due and who shows it. The frontend edits reminders, shows alerts and never schedules one.
 
@@ -53,11 +53,21 @@ macOS asks for permission only when **Allow notifications** is pressed in Settin
 
 ## Windows and lifecycle
 
-- With `notifications.background` on, closing the calendar window hides it and dayctl keeps running. Otherwise closing it quits, as before.
-- Quit and `Cmd+Q` always end the process and keep the usual checks for unsaved edits.
-- The Dock icon and a notification bring the window back. Turning the option off while the window is hidden shows it, so dayctl is never left running without a way in.
+- With the menu bar calendar or `notifications.background` on, closing the calendar window hides it and dayctl keeps running. Otherwise closing it quits, as before.
+- Quit, `Cmd+Q` and Quit in the menu bar always end the process and keep the usual checks for unsaved edits.
+- The Dock icon, a notification and the menu bar bring the window back. Turning both options off while the window is hidden shows it, so dayctl is never left running without a way in.
 - While every window is hidden, an edit made to the configuration file in another program applies when a dayctl window is next shown. Changes made in Settings apply at once.
 - Opening an event stores the target natively. The calendar window takes it when it is ready and waits while an event is being edited.
+
+## Menu bar calendar
+
+`menu_bar.rs` owns one `NSStatusItem` and one `NSPopover` with the `agenda` web view, created when it is first opened and removed when the setting is turned off. The popover shows up to 20 events of the next seven days in visible calendars: what is on now with its progress, the next timed event within 24 hours with a countdown, and the rest by day. It reloads when it opens and when calendar data changes.
+
+The popover is 340 points wide. It uses the opaque window background material of macOS, follows the appearance chosen in Settings, and becomes a plain background with Reduce Transparency or Increase Contrast. It does not animate.
+
+The status item is a template image, so macOS tints it for light and dark menu bars.
+
+With `menu_bar.countdown` the status item also shows the time until the next timed event. The scheduler updates it only when the text changes.
 
 ## Commands and events
 
@@ -69,5 +79,6 @@ macOS asks for permission only when **Allow notifications** is pressed in Settin
 | `notification_permission`, `request_notification_permission`, `open_notification_settings` | Permission                           |
 | `send_test_notification`                                                                   | Show a test without an event         |
 | `open_calendar_event`, `take_pending_open`                                                 | Open an event in the calendar window |
+| `show_main_window`, `request_quit`, `close_agenda`, `resize_agenda`                        | Menu bar calendar                    |
 
 `dayctl://reminders-changed` reports a change to alerts, history or permission, and `dayctl://open-event` that a target is waiting. `dayctl://calendar-data-changed` names the window that made the change, which ignores it.

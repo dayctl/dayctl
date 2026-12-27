@@ -168,7 +168,7 @@ Some behavior only the macOS application can verify:
 - Trackpad gestures and event manipulation.
 - Nested dialogs, menus, and editor interactions.
 - Window state, application lifecycle, and native integrations.
-- Notifications, their actions and permission. These need a bundled application: build one with its own identifier and `XDG_CONFIG_HOME`, so it has separate data, settings and permission.
+- Notifications, their actions and permission, and the menu bar calendar. These need a bundled application: build one with its own identifier and `XDG_CONFIG_HOME`, so it has separate data, settings and permission.
 - Synchronization, offline changes, and conflict recovery.
 
 None of this is automated: it needs a real user session, Keychain access and native gestures that neither CI nor a scripted local run can provide safely.
@@ -297,6 +297,7 @@ ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `token
 - `reminders/native.rs`: the whole macOS notification bridge, with its stand-in for other platforms.
 - `reminders/service.rs`: one owner of the scheduler thread and its state.
 - `reminders/store.rs`: reading, inheriting and writing reminders share one set of owner rules.
+- `menu_bar.rs`: one owner of the status item and its popover.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
 - `recurrence/config.rs`: writing a rule and reading it back are inverses.
 - `events/series.rs`: series writes share validation and ownership checks.

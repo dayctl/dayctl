@@ -340,6 +340,13 @@ const CATALOG: Readonly<Record<CommandId, CommandDefinition>> = {
     names: ["dismiss"],
     keywords: ["close alert"],
   },
+  "menuBar.toggle": {
+    label: "Toggle menu bar calendar",
+    category: "View",
+    names: ["menubar"],
+    keywords: ["status item", "tray"],
+    argument: visibility,
+  },
   "help.open": {
     label: "Keyboard shortcuts",
     category: "Application",

@@ -41,6 +41,7 @@ const PREFERENCE_TOGGLES: Partial<Record<CommandId, ToggleKey>> = {
   "view.toggleWeekNumbers": "showWeekNumbers",
   "view.togglePastEvents": "dimPastEvents",
   "view.toggleScheduledTime": "showScheduledTime",
+  "menuBar.toggle": "showMenuBar",
 };
 
 const VISIBILITY = ["toggle", "show", "hide"];

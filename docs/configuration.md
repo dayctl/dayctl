@@ -110,6 +110,8 @@ end = 21
 | `notifications.show_details`      | true or false                                                      | true              |
 | `notifications.history_days`      | 0, 1, 7 or 30                                                      | 7                 |
 | `notifications.background`        | true or false                                                      | false             |
+| `menu_bar.visible`                | true or false                                                      | false             |
+| `menu_bar.countdown`              | true or false                                                      | false             |
 | `motion.mode`                     | off, subtle, balanced or playful                                   | `"balanced"`      |
 | `keyboard.vim`                    | true or false                                                      | false             |
 | `keyboard.cursor_visible`         | true or false                                                      | false             |
