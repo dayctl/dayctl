@@ -62,24 +62,28 @@ test("the lifted event stays under the pointer", async ({ page }) => {
   await page.mouse.up();
 });
 
-test("a dropped repeating event asks in place and Escape restores it", async ({ page }) => {
-  await createDaily(page);
-  await drag(page);
-  await page.mouse.up();
+test(
+  "a dropped repeating event asks in place and Escape restores it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await createDaily(page);
+    await drag(page);
+    await page.mouse.up();
 
-  const scope = page.getByRole("dialog", { name: "Apply change to" });
-  await expect(scope.getByRole("button", { name: "This event", exact: true })).toBeFocused();
-  await expect(page.locator(".time-grid__drag-preview")).toBeVisible();
-  await page.keyboard.press("Escape");
+    const scope = page.getByRole("dialog", { name: "Apply change to" });
+    await expect(scope.getByRole("button", { name: "This event", exact: true })).toBeFocused();
+    await expect(page.locator(".time-grid__drag-preview")).toBeVisible();
+    await page.keyboard.press("Escape");
 
-  await expect(scope).toBeHidden();
-  await expect(page.locator(".time-grid__drag-preview")).toHaveCount(0);
-  await expect(page.locator(".calendar-drag-overlay")).toHaveCount(0);
-  expect((await chips(page).nth(2).boundingBox())!.y).toBeCloseTo(
-    (await chips(page).nth(1).boundingBox())!.y,
-    0,
-  );
-});
+    await expect(scope).toBeHidden();
+    await expect(page.locator(".time-grid__drag-preview")).toHaveCount(0);
+    await expect(page.locator(".calendar-drag-overlay")).toHaveCount(0);
+    expect((await chips(page).nth(2).boundingBox())!.y).toBeCloseTo(
+      (await chips(page).nth(1).boundingBox())!.y,
+      0,
+    );
+  },
+);
 
 test("Meta+Enter applies the focused scope", async ({ page }) => {
   await createDaily(page);

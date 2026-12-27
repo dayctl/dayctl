@@ -1,10 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const configuredPort = Number(process.env.PLAYWRIGHT_PORT ?? 1420);
-const port =
-  Number.isInteger(configuredPort) && configuredPort > 0 && configuredPort <= 65535
-    ? configuredPort
-    : 1420;
+const port = Number(process.env.PLAYWRIGHT_PORT) || 4173;
+const outDir = `node_modules/.cache/dayctl-browser-tests/${port}`;
 
 export default defineConfig({
   testDir: "./tests/browser",
@@ -25,10 +22,9 @@ export default defineConfig({
     { name: "performance", testDir: "./tests/performance", use: { browserName: "webkit" } },
   ],
   webServer: {
-    command: `pnpm dev --host 127.0.0.1 --port ${port}${port === 1420 ? "" : " --bypass-lock"}`,
+    command: `vite build --mode development --minify false --outDir ${outDir} --emptyOutDir && vite preview --outDir ${outDir} --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env.CI,
-    env: port === 1420 ? {} : { DAYCTL_VITE_CACHE_DIR: "node_modules/.vite-browser" },
-    timeout: 30_000,
+    env: { NODE_ENV: "development" },
+    timeout: 60_000,
   },
 });

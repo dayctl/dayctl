@@ -6,7 +6,7 @@ The `./deploy` command is the release interface used throughout this document; s
 
 `CHANGELOG.md` is the source of truth. `scripts/release/changelog.mjs` parses its headings and entries for the build, release preparation and release validation. Vite embeds released sections as application data; Unreleased entries never enter the bundle.
 
-`pnpm release:prepare patch|minor|major` validates the version sources, moves completed Unreleased entries under the new version, updates the application manifests, dayctl's Cargo lock entry and the iOS version fields, records unreleased migrations in the [migration manifest](database.md#published-migration-history), then runs `pnpm check`. A dry run reports the proposed version and files without writing. If a check fails, only the files it touched are restored. CI runs the patch dry run as a candidate check.
+`pnpm release:prepare patch|minor|major` validates the version sources, moves completed Unreleased entries under the new version, updates the application manifests, dayctl's Cargo lock entry and the iOS version fields, and records unreleased migrations in the [migration manifest](database.md#published-migration-history). It checks the migration history first and the written version and notes last. If that validation fails, only the files it touched are restored. A dry run reports the proposed version and files without writing. Preparation does not run the test suites: the release pull request does.
 
 ## Repository workflow
 
@@ -19,12 +19,14 @@ Recommended repository settings (not verified by this document): require pull re
 1. Confirm `main` is clean and synchronized with `origin/main`, and finish the Unreleased changelog entries.
 2. Run `./deploy release patch|minor|major`, review the proposed files and confirm. The command does not stage or commit.
 3. Commit the prepared metadata and merge it through the normal pull request flow.
-4. After the exact `main` commit passes CI, optionally run `pnpm check` (or `pnpm tauri build --target ... --bundles app,dmg`, see [development](development.md#packaging-one-architecture)) to spot-check locally before tagging.
+4. Wait until CI on `main` succeeds for the exact merged commit. The release workflow refuses a tag whose CI is still running.
 5. On clean `main`, run `./deploy release tag`. It verifies the version files, notes, the migration history, exact-commit CI and tag absence, then asks before it creates and pushes the annotated tag.
 6. The release workflow validates the tag and exact-commit CI on Linux, builds the signed Apple Silicon and Intel releases in parallel on macOS, then assembles one GitHub draft and verifies the uploaded files. See [failed releases](#failed-releases) before rerunning.
 7. Confirm the whole workflow run succeeded, review the DMGs, updater archives and signatures, `latest.json`, notes and release identity, and publish the draft manually. Publishing starts the Homebrew workflow.
 
-A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, cancelled, inaccessible or unrelated runs do not count. `ci.yml` runs its full, unconditional job set on every trigger — pull request or push alike, regardless of the diff — so a `main` CI run is always full validation; each of its four jobs is independently required, and none is ever expected to be skipped.
+A CI run counts only if it is a successful `push` run of `ci.yml` for the exact tagged SHA on `main`. Failed, pending, cancelled, inaccessible or unrelated runs do not count. `ci.yml` runs its full, unconditional job set on every trigger — pull request or push alike, regardless of the diff — so a `main` CI run is always complete; each of its four jobs is independently required, and none is ever expected to be skipped.
+
+A pull request run does not count, even when a squash or rebase merge produces the same files. Pull request CI tests a temporary merge commit that the run does not record, so its result cannot be tied to the released source without extra bookkeeping. The run on `main` needs none.
 
 ## Distribution
 
@@ -70,7 +72,7 @@ A failed, cancelled or skipped build skips the assembly job. Each architecture j
 
 Both targets build on the `xcode-27` arm64 image; Intel is cross-compiled, as the universal build was. The image has no Intel variant.
 
-The release does not repeat the Vitest, Rust, license-policy or WebKit suites. They ran on the exact commit in `main` CI, and `require-ci.mjs` refuses the release unless that run succeeded.
+The release does not repeat the Vitest, Rust, license-policy or WebKit smoke suites. They ran on the exact commit in `main` CI, and `require-ci.mjs` refuses the release unless that run succeeded.
 
 ### Trust model
 
@@ -115,12 +117,14 @@ Apple Silicon workstation, ad hoc signing, disposable updater key, empty Cargo t
 
 The universal bridge archive is 13,512,982 bytes. Building took 299 s for Apple Silicon and 333 s for Intel, run one after the other, after 41 s for the frontend and licenses. Creating the bridge took 2 s and verifying all nine files 10 s.
 
-Release tags are immutable. Never move, delete or overwrite one. If a tagged commit cannot produce a good build, fix `main` and release a new patch version. Rerun a failed workflow only when the tagged commit already contains the fix. Inspect remote state before acting:
+The tag of a published release is immutable. Never move, delete or overwrite it; fix `main` and release a new patch version instead. Rerun a failed workflow only when the tagged commit already contains the fix. Inspect remote state before acting:
 
 ```sh
 git ls-remote --tags origin "refs/tags/vX.Y.Z"
 gh release view vX.Y.Z --json tagName,isDraft,isPrerelease,publishedAt,url
 ```
+
+A version whose release was never published can be tagged again after its fix is merged, because no installation or cask refers to it. Confirm that `gh release view` reports no release or only a draft and that no release run is active, delete the tag locally and on GitHub, then run `./deploy release tag` on the new `main` commit once its CI succeeds. Never do this after publication.
 
 Never copy updater signing keys into a local workspace.
 

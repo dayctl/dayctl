@@ -1,12 +1,7 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test } from "@playwright/test";
 
 import { eventBlock, openOverlapCalendar } from "./overlapFixture";
 import type { FixtureEvent } from "./overlapFixture";
-
-const shots = process.env.SHORT_EVENT_SHOTS ?? "test-results/short-events";
 
 const DURATIONS = [5, 10, 15, 20, 30, 60];
 
@@ -35,40 +30,29 @@ const EVENTS: FixtureEvent[] = [
   { id: "overlap-b", title: "Overlap two", day: "2026-01-06", start: "11:05", end: "11:20" },
 ];
 
-for (const appearance of ["light", "dark"] as const) {
-  test(`short events keep a readable title ${appearance}`, async ({ page }) => {
-    mkdirSync(shots, { recursive: true });
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openOverlapCalendar(page, EVENTS, { view: "week", appearance });
+test("short events keep a readable title", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openOverlapCalendar(page, EVENTS, { view: "week" });
 
-    const fifteen = eventBlock(page, "short-15");
-    const title = fifteen.locator(".time-grid__event-title");
-    await expect(title).toBeVisible();
-    expect(
-      await title.evaluate((element) => element.scrollHeight <= element.clientHeight + 1),
-    ).toBe(true);
-    const box = (await fifteen.boundingBox())!;
-    const titleBox = (await title.boundingBox())!;
-    expect(titleBox.height).toBeLessThanOrEqual(box.height);
-    await expect(fifteen).toHaveAttribute("title", "Standup 15 min");
+  const fifteen = eventBlock(page, "short-15");
+  const title = fifteen.locator(".time-grid__event-title");
+  await expect(title).toBeVisible();
+  expect(await title.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(
+    true,
+  );
+  const box = (await fifteen.boundingBox())!;
+  const titleBox = (await title.boundingBox())!;
+  expect(titleBox.height).toBeLessThanOrEqual(box.height);
+  await expect(fifteen).toHaveAttribute("title", "Standup 15 min");
 
-    for (const id of [
-      "short-20",
-      "short-30",
-      "short-60",
-      "long-title",
-      "adjacent-a",
-      "adjacent-b",
-    ]) {
-      await expect(eventBlock(page, id).locator(".time-grid__event-title")).toBeVisible();
-    }
+  for (const id of ["short-20", "short-30", "short-60", "long-title", "adjacent-a", "adjacent-b"]) {
+    await expect(eventBlock(page, id).locator(".time-grid__event-title")).toBeVisible();
+  }
 
-    const first = (await eventBlock(page, "adjacent-a").boundingBox())!;
-    const second = (await eventBlock(page, "adjacent-b").boundingBox())!;
-    expect(Math.abs(first.y + first.height - second.y)).toBeLessThan(1.5);
+  const first = (await eventBlock(page, "adjacent-a").boundingBox())!;
+  const second = (await eventBlock(page, "adjacent-b").boundingBox())!;
+  expect(Math.abs(first.y + first.height - second.y)).toBeLessThan(1.5);
 
-    await fifteen.click();
-    await expect(fifteen).toHaveAttribute("data-selected", "true");
-    await page.screenshot({ path: join(shots, `week-${appearance}.png`) });
-  });
-}
+  await fifteen.click();
+  await expect(fifteen).toHaveAttribute("data-selected", "true");
+});

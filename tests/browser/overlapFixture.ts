@@ -18,6 +18,7 @@ interface FixtureOptions {
   vimEnabled?: boolean;
   holdCreate?: boolean;
   preferences?: Record<string, string | boolean>;
+  configuration?: Record<string, object>;
 }
 
 const event = (id: string, title: string, day: string, start: string, end: string) => ({
@@ -56,6 +57,7 @@ export async function openOverlapCalendar(
     vimEnabled = true,
     holdCreate = false,
     preferences = {},
+    configuration,
   }: FixtureOptions = {},
 ) {
   const fixtureDate = new Date("2026-01-05T08:00:00");
@@ -91,6 +93,14 @@ export async function openOverlapCalendar(
           : undefined,
       }));
       const createRequests: object[] = [];
+      const configurationWrites: object[] = [];
+      const configuration = {
+        file: "/fixture/dayctl.toml",
+        text: "",
+        data: setup.configuration,
+        error: null,
+        recovered: false,
+      };
       let finishCreate: (() => void) | undefined;
       const handlers: Record<string, (args: never) => unknown> = {
         list_calendars: () => [calendar],
@@ -112,6 +122,17 @@ export async function openOverlapCalendar(
           });
         },
         list_accounts: () => [],
+        read_configuration: () => (setup.configuration ? configuration : undefined),
+        write_configuration: ({ updates }: { updates: { path: string[]; value: unknown }[] }) => {
+          configurationWrites.push(...updates);
+          for (const { path, value } of updates) {
+            const [section, key] = path;
+            const data = { ...configuration.data };
+            data[section] = { ...data[section], [key]: value };
+            configuration.data = data;
+          }
+          return { ...configuration };
+        },
         delete_event: ({ id }: { id: string }) => {
           stored.splice(
             stored.findIndex((candidate) => candidate.event.id === id),
@@ -130,6 +151,7 @@ export async function openOverlapCalendar(
 
       Object.assign(window, {
         createRequests,
+        configurationWrites,
         eventStore: stored,
         finishCreate: () => finishCreate?.(),
         isTauri: true,
@@ -164,7 +186,17 @@ export async function openOverlapCalendar(
         }),
       );
     },
-    { events, view, appearance, font, animationsEnabled, vimEnabled, holdCreate, preferences },
+    {
+      events,
+      view,
+      appearance,
+      font,
+      animationsEnabled,
+      vimEnabled,
+      holdCreate,
+      preferences,
+      configuration,
+    },
   );
   await page.goto("/");
   if (events.length)

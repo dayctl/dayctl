@@ -31,14 +31,16 @@ export async function prepareRelease(root, part, interactive = stdin.isTTY) {
   if (!/^y(es)?$/i.test(answer.trim())) return;
   const result = await run("node", ["scripts/release/prepare.mjs", part], { cwd: root });
   if (result.code !== 0)
-    throw new Error("Existing release preparation failed and reverted its version-file changes.");
+    throw new Error("Release preparation failed and reverted its version-file changes.");
   console.log(
-    "Review prepared files, run ./deploy check, commit changes, then request the vX.Y.Z tag after CI succeeds.",
+    "Review the prepared files, merge them through a pull request, then run ./deploy release tag once CI on main succeeds.",
   );
 }
 
 export async function requireRemoteCi(root, sha) {
   const result = await remoteCiStatus(root, sha, true);
+  if (result.state === "pending")
+    throw new Error(`${result.message} Wait for it to succeed, then run this step again.`);
   if (result.state !== "success") throw new Error(result.message);
 }
 

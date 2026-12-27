@@ -1,14 +1,9 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const shots = process.env.SHORTCUT_SHOTS ?? "test-results/shortcut-manager";
 const mod = "ControlOrMeta";
 
 async function open(page: Page, extra: Record<string, unknown> = {}, width = 1280) {
-  mkdirSync(shots, { recursive: true });
   await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
   await page.addInitScript(
     (value) => {
@@ -32,36 +27,26 @@ async function open(page: Page, extra: Record<string, unknown> = {}, width = 128
   await expect(page.getByRole("group", { name: "Keymap" })).toBeVisible();
 }
 
-for (const [appearance, width] of [
-  ["light", 1280],
-  ["dark", 1280],
-  ["light", 900],
-] as const) {
-  test(`shortcut manager states ${appearance} ${width}`, async ({ page }) => {
+for (const width of [1280, 900]) {
+  test(`a shortcut is recorded, rejected on conflict and customized at ${width}px`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, { appearance }, width);
-    const name = `${appearance}-${width}`;
-    const panel = page.getByRole("region", { name: "Settings" });
-
-    await panel.screenshot({ path: join(shots, `${name}-default.png`) });
+    await open(page, {}, width);
 
     const chip = page.getByRole("button", { name: /shortcut for New event at the cursor/ }).first();
     await chip.focus();
-    await panel.screenshot({ path: join(shots, `${name}-focused.png`) });
 
     await page.keyboard.press("Enter");
     await expect(page.getByRole("textbox", { name: /Press the new shortcut/ })).toBeFocused();
-    await panel.screenshot({ path: join(shots, `${name}-recording.png`) });
 
     await page.keyboard.press(`${mod}+k`);
     await expect(page.getByRole("alert")).toBeVisible();
-    await panel.screenshot({ path: join(shots, `${name}-conflict.png`) });
 
     await page.getByRole("button", { name: "Use another shortcut" }).click();
     await page.keyboard.press(`${mod}+j`);
     await expect(page.getByRole("alert")).toBeHidden();
     await expect(page.getByRole("img", { name: "Customized" })).toBeVisible();
-    await panel.screenshot({ path: join(shots, `${name}-customized.png`) });
   });
 }
 

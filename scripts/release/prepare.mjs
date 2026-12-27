@@ -3,7 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { isStableVersion, parseChangelog, serializeEntry } from "./changelog.mjs";
 import { readVersionMetadata } from "./versionMetadata.mjs";
-import { recordMigrations } from "../ci/migrations.mjs";
+import { recordMigrations, runMigrationHistoryCheck } from "../ci/migrations.mjs";
 
 const FILES = [
   "package.json",
@@ -114,9 +114,14 @@ export function prepareRelease({ root, part, dryRun = false, runChecks = true })
       const check =
         typeof runChecks === "function"
           ? runChecks()
-          : spawnSync("pnpm", ["check"], { cwd: root, stdio: "inherit" });
+          : spawnSync("node", ["scripts/release/validate-release.mjs", `v${next}`], {
+              cwd: root,
+              stdio: "inherit",
+            });
       if (check !== undefined && check !== true && check.status !== 0)
-        throw new Error(`Project checks failed${check.error ? `: ${check.error.message}` : "."}`);
+        throw new Error(
+          `Release validation failed${check.error ? `: ${check.error.message}` : "."}`,
+        );
     }
     return result;
   } catch (error) {
@@ -131,6 +136,7 @@ if (
 ) {
   try {
     const [part, ...flags] = process.argv.slice(2);
+    await runMigrationHistoryCheck(process.cwd());
     const result = prepareRelease({
       root: process.cwd(),
       part,

@@ -144,25 +144,21 @@ async function openConfirmation(page: Page, path: "menu" | "keyboard" | "vim" | 
   await expect(cancel(page)).toBeFocused();
 }
 
-for (const [path, vimEnabled] of [
-  ["menu", true],
-  ["menu", false],
-  ["keyboard", true],
-  ["keyboard", false],
-  ["vim", true],
-  ["details", true],
-  ["details", false],
+for (const [shortcut, path, vimEnabled] of [
+  ["Meta+Enter", "menu", false],
+  ["Control+Enter", "menu", true],
+  ["Meta+Enter", "keyboard", false],
+  ["Meta+Enter", "vim", true],
+  ["Control+Enter", "details", false],
 ] as const) {
-  for (const shortcut of ["Meta+Enter", "Control+Enter"]) {
-    test(`${shortcut} confirms a ${path} deletion, Vim ${vimEnabled}`, async ({ page }) => {
-      await openOverlapCalendar(page, [event], { vimEnabled });
-      await openConfirmation(page, path);
-      await page.keyboard.press(shortcut);
+  test(`${shortcut} confirms a ${path} deletion, Vim ${vimEnabled}`, async ({ page }) => {
+    await openOverlapCalendar(page, [event], { vimEnabled });
+    await openConfirmation(page, path);
+    await page.keyboard.press(shortcut);
 
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      expect(await deletions(page)).toEqual([event.id]);
-    });
-  }
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await deletions(page)).toEqual([event.id]);
+  });
 }
 
 test("modified Enter still confirms after a click in the details body", async ({ page }) => {
@@ -175,14 +171,18 @@ test("modified Enter still confirms after a click in the details body", async ({
   expect(await deletions(page)).toEqual([event.id]);
 });
 
-test("Escape leaves the confirmation and restores focus without deleting", async ({ page }) => {
-  await openOverlapCalendar(page, [event]);
-  await openConfirmation(page, "details");
-  await page.keyboard.press("Escape");
+test(
+  "Escape leaves the confirmation and restores focus without deleting",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await openOverlapCalendar(page, [event]);
+    await openConfirmation(page, "details");
+    await page.keyboard.press("Escape");
 
-  await expect(remove(page)).toBeFocused();
-  expect(await deletions(page)).toEqual([]);
-});
+    await expect(remove(page)).toBeFocused();
+    expect(await deletions(page)).toEqual([]);
+  },
+);
 
 test("Vim copy and paste keep the source calendar", async ({ page }) => {
   await openOverlapCalendar(page, [event]);

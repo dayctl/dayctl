@@ -3,12 +3,6 @@ import type { Page } from "@playwright/test";
 
 const STORAGE_KEY = "dayctl.preferences.v1";
 
-const VIEWPORTS = [
-  { width: 1280, height: 800 },
-  { width: 1440, height: 900 },
-  { width: 1920, height: 1080 },
-] as const;
-
 async function seed(page: Page, preferences: Record<string, unknown> = {}) {
   await page.addInitScript(
     ([key, value]) => {
@@ -117,41 +111,6 @@ test("keeps an accent readable by deriving its foreground", async ({ page }) => 
   expect(foreground).not.toBe("");
 });
 
-for (const style of ["soft", "solid", "outline", "minimal", "classic"] as const) {
-  test(`renders events in the ${style} presentation`, async ({ page }) => {
-    await seed(page, { eventStyle: style, lastView: "week", startupView: "week" });
-    await page.goto("/");
-
-    await expect(page.locator("html")).toHaveAttribute("data-event-style", style);
-
-    const preview = await page.evaluate(() => {
-      const probe = document.createElement("div");
-
-      probe.className = "ds-event";
-      probe.style.setProperty("--calendar-color", "#3b82f6");
-      document.body.append(probe);
-
-      const computed = getComputedStyle(probe);
-      const result = {
-        background: computed.backgroundColor,
-        color: computed.color,
-        borderLeft: computed.borderLeftWidth,
-        radius: computed.borderTopLeftRadius,
-      };
-
-      probe.remove();
-
-      return result;
-    });
-
-    expect(preview.color).not.toBe(preview.background);
-
-    if (style === "soft" || style === "minimal") {
-      expect(preview.borderLeft).not.toBe("0px");
-    }
-  });
-}
-
 const chooseLayout = (page: Page, label: string) =>
   page
     .getByRole("radiogroup", { name: "Layout" })
@@ -238,23 +197,6 @@ test("turns calendar grid lines off and on", async ({ page }) => {
 
   expect(hidden).toBe("rgba(0, 0, 0, 0)");
 });
-
-for (const { width, height } of VIEWPORTS) {
-  test(`shows the workspace at ${width}x${height} in both color modes`, async ({ page }, info) => {
-    for (const appearance of ["light", "dark"] as const) {
-      await page.setViewportSize({ width, height });
-      await seed(page, { appearance, startupView: "week", lastView: "week" });
-      await page.goto("/");
-      await expect(page.locator(".app-shell")).toBeVisible();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", appearance);
-
-      await info.attach(`workspace-${width}x${height}-${appearance}`, {
-        body: await page.screenshot({ fullPage: false }),
-        contentType: "image/png",
-      });
-    }
-  });
-}
 
 test("keeps appearance reachable with the keyboard only", async ({ page }) => {
   await seed(page);

@@ -238,7 +238,7 @@ describe("release preparation", () => {
     expect(releaseNotes(prepared, "0.1.5")).toBe("- **Added:** A feature.");
   });
 
-  it("validates written metadata before running project checks", () => {
+  it("validates written metadata before running the release validation", () => {
     const root = fixture();
 
     const runChecks = vi.fn(() => {
@@ -357,7 +357,7 @@ describe("release rollback", () => {
           status: 1,
         }),
       }),
-    ).toThrow("Project checks failed");
+    ).toThrow("Release validation failed");
 
     expectFilesUnchanged(root, original);
 

@@ -89,28 +89,30 @@ test("events show their time when it fits and past events are dimmed on request"
   await expect(eventBlock(page, "main")).not.toHaveAttribute("data-past", /.*/);
 });
 
-test("a dragged event has one preview, live times and settles without a duplicate", async ({
-  page,
-}) => {
-  await openOverlapCalendar(page, EVENTS, { vimEnabled: false, realTimeProfiling: true });
-  const event = eventBlock(page, "main");
-  const { box, grab } = await lift(page, event);
-  await page.mouse.move(grab.x + box.width, grab.y + 64, { steps: 8 });
+test(
+  "a dragged event has one preview, live times and settles without a duplicate",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await openOverlapCalendar(page, EVENTS, { vimEnabled: false, realTimeProfiling: true });
+    const event = eventBlock(page, "main");
+    const { box, grab } = await lift(page, event);
+    await page.mouse.move(grab.x + box.width, grab.y + 64, { steps: 8 });
 
-  await expect(overlay(page)).toHaveCount(1);
-  await expect(overlay(page)).toContainText("11:00 – 13:00");
-  await expect(preview(page)).toHaveCount(1);
-  await page.mouse.up();
+    await expect(overlay(page)).toHaveCount(1);
+    await expect(overlay(page)).toContainText("11:00 – 13:00");
+    await expect(preview(page)).toHaveCount(1);
+    await page.mouse.up();
 
-  await expect(preview(page)).toHaveCount(0);
-  await expect(overlay(page)).toHaveCount(0);
-  await expect(page.locator("[data-settling], [data-drag-source]")).toHaveCount(0);
-  await expect(event).toHaveCount(1);
-  await expect(event).toContainText("11:00 – 13:00");
-  expect((await event.boundingBox())!.x).toBeCloseTo(box.x + box.width + 4, -1);
-});
+    await expect(preview(page)).toHaveCount(0);
+    await expect(overlay(page)).toHaveCount(0);
+    await expect(page.locator("[data-settling], [data-drag-source]")).toHaveCount(0);
+    await expect(event).toHaveCount(1);
+    await expect(event).toContainText("11:00 – 13:00");
+    expect((await event.boundingBox())!.x).toBeCloseTo(box.x + box.width + 4, -1);
+  },
+);
 
-test("Escape returns a dragged event to its place", async ({ page }) => {
+test("Escape returns a dragged event to its place", { tag: "@smoke" }, async ({ page }) => {
   await openOverlapCalendar(page, EVENTS, { vimEnabled: false, realTimeProfiling: true });
   const event = eventBlock(page, "main");
   const { box, grab } = await lift(page, event);
@@ -124,7 +126,7 @@ test("Escape returns a dragged event to its place", async ({ page }) => {
   await expect(event).toContainText("10:00 – 12:00");
 });
 
-test("resizing follows the pointer between snap positions", async ({ page }) => {
+test("resizing follows the pointer between snap positions", { tag: "@smoke" }, async ({ page }) => {
   await openOverlapCalendar(page, EVENTS, { vimEnabled: false, realTimeProfiling: true });
   const event = eventBlock(page, "main");
   const { box, grab } = await lift(page, event, "end");
@@ -180,7 +182,7 @@ test("a drag follows the pointer and updates its preview only at snap positions"
   await page.mouse.up();
 });
 
-test("a dragged month event moves to the pointed day", async ({ page }) => {
+test("a dragged month event moves to the pointed day", { tag: "@smoke" }, async ({ page }) => {
   await openOverlapCalendar(page, EVENTS, {
     view: "month",
     vimEnabled: false,
