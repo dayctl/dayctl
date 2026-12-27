@@ -131,6 +131,8 @@ export interface Preferences {
   alertDetails: boolean;
   alertHistoryDays: AlertHistoryDays;
   runInBackground: boolean;
+  showMenuBar: boolean;
+  menuBarCountdown: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -195,6 +197,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   alertDetails: true,
   alertHistoryDays: 7,
   runInBackground: false,
+  showMenuBar: false,
+  menuBarCountdown: false,
 };
 
 export const LEGACY_DEFAULT_PREFERENCES: Preferences = {
@@ -328,6 +332,8 @@ export function completePreferences(
     alertDetails: flag(data.alertDetails, defaults.alertDetails),
     alertHistoryDays: pick(ALERT_HISTORY_DAYS, data.alertHistoryDays, defaults.alertHistoryDays),
     runInBackground: flag(data.runInBackground, defaults.runInBackground),
+    showMenuBar: flag(data.showMenuBar, defaults.showMenuBar),
+    menuBarCountdown: flag(data.menuBarCountdown, defaults.menuBarCountdown),
   };
 }
 

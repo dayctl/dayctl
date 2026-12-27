@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main and settings windows: application commands and native events",
-  "windows": ["main", "settings"],
+  "description": "Main, settings and menu bar windows: application commands and native events",
+  "windows": ["main", "settings", "agenda"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

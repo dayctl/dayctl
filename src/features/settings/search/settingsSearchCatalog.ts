@@ -189,6 +189,23 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     { keywords: ["default reminder", "alarm"] },
   ),
   definition(
+    SETTINGS_SEARCH_IDS.showMenuBar,
+    "notifications",
+    "Menu bar",
+    "Show calendar in the menu bar",
+    {
+      description: "dayctl keeps running when you close its window.",
+      keywords: ["status item", "tray", "upcoming events", "popover"],
+    },
+  ),
+  definition(
+    SETTINGS_SEARCH_IDS.menuBarCountdown,
+    "notifications",
+    "Menu bar",
+    "Time until the next event",
+    { advanced, keywords: ["countdown", "status item"] },
+  ),
+  definition(
     SETTINGS_SEARCH_IDS.runInBackground,
     "notifications",
     "Delivery",

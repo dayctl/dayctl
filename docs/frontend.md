@@ -438,7 +438,7 @@ Settings controls remain isolated from calendar keyboard bindings.
 
 ### Settings window
 
-`main.tsx` renders `SettingsWindow` when the URL asks for it and `App` otherwise. The Settings window mounts preferences and accounts, but no calendar, event data, reminder alerts or update scheduler.
+`main.tsx` renders `SettingsWindow` or `AgendaWindow` when the URL asks for it and `App` otherwise. The Settings window mounts preferences and accounts, but no calendar, event data, reminder alerts or update scheduler.
 
 Two `BroadcastChannel` topics in `shared/windowChannel.ts` and native events connect it to the calendar window:
 
@@ -447,6 +447,10 @@ Two `BroadcastChannel` topics in `shared/windowChannel.ts` and native events con
 - Calendars and accounts use the native `dayctl://` events, which reach every window.
 
 The last used view belongs to the calendar window, so the Settings window never writes it.
+
+### Menu bar window
+
+`AgendaWindow` is the content of the [menu bar popover](notifications.md#menu-bar-calendar). It mounts preferences, calendars and one bounded range query. `features/agenda` groups the events, reports its height to the native popover and creates events with the grammar of `:new`. The arrow keys move between its events, field and actions, and Escape closes an open menu before the popover. It opts out of the translucent sidebar with `hasSidebar={false}`, which would otherwise clear its background.
 
 ## Native integration
 

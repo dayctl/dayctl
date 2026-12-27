@@ -60,6 +60,19 @@ export function SettingsNotifications() {
           </div>
         </SettingsField>
       </SettingsSection>
+      <SettingsSection title="Menu bar">
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.showMenuBar}
+          checked={preferences.showMenuBar}
+          onCheckedChange={(showMenuBar) => update({ showMenuBar })}
+        />
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.menuBarCountdown}
+          checked={preferences.menuBarCountdown}
+          disabled={!preferences.showMenuBar}
+          onCheckedChange={(menuBarCountdown) => update({ menuBarCountdown })}
+        />
+      </SettingsSection>
       <SettingsSection title="Delivery" advanced>
         <SettingsSwitch
           id={SETTINGS_SEARCH_IDS.runInBackground}

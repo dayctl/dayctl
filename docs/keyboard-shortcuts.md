@@ -110,6 +110,7 @@ The command line works in both keymaps. Tab completes, the arrow keys choose a s
 | `:notifications`, `:notifications settings`                          | Show the reminder history, or its settings                            |
 | `:notifications test`                                                | Send a test notification                                              |
 | `:snooze [minutes]`, `:dismiss`                                      | Act on the newest reminder                                            |
+| `:menubar [show or hide]`                                            | Toggle the menu bar calendar                                          |
 | `:update check` (`:update`), `:version` (`:whatsnew`)                | Check for updates, or show the version and its changes                |
 | `:doctor`                                                            | Show diagnostics without event content or account names               |
 | `:help [command]`, `:commands`                                       | Shortcuts, help for one command, or every command                     |

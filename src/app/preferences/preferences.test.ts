@@ -86,6 +86,8 @@ it("starts new installations with the everyday defaults", () => {
     alertDetails: true,
     alertHistoryDays: 7,
     runInBackground: false,
+    showMenuBar: false,
+    menuBarCountdown: false,
     repeatingDrag: "ask",
   });
 });

@@ -61,6 +61,42 @@ test(
   },
 );
 
+test(
+  "the menu bar window lists events, creates one and opens one",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 340, height: 560 });
+    await openOverlapCalendar(page, undefined, { path: "/?window=agenda" });
+    const agenda = page.getByRole("main", { name: "Upcoming events" });
+    await expect(agenda.getByRole("heading", { name: "Up next" })).toBeVisible();
+    await expect(agenda.getByRole("button", { name: /Design review.*09:00/ })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    const badge = (await agenda.locator(".agenda__badge").boundingBox())!;
+    const date = (await agenda.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(date.x).toBeGreaterThanOrEqual(badge.x + badge.width);
+    await expect(agenda.getByText(/^in (1 h|59 min)$/)).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("font-family", /^-apple-system/);
+
+    await agenda.getByRole("button", { name: "More actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Quit dayctl" })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    expect(await nativeCalls(page, "close_agenda")).toHaveLength(0);
+
+    await agenda.getByRole("textbox", { name: "New event" }).fill("today 18:00 Dinner");
+    await page.keyboard.press("Enter");
+    await agenda.getByRole("button", { name: /Dinner.*18:00/ }).click();
+    expect(await nativeCalls(page, "open_calendar_event")).toHaveLength(1);
+    expect((await nativeCalls(page, "resize_agenda")).length).toBeGreaterThan(0);
+
+    await page.keyboard.press("Escape");
+    expect(await nativeCalls(page, "close_agenda")).toHaveLength(2);
+  },
+);
+
 test("notification settings ask macOS only on request", async ({ page }) => {
   await openOverlapCalendar(page, undefined, {
     configuration: { general: { advanced_settings: false } },
@@ -74,14 +110,14 @@ test("notification settings ask macOS only on request", async ({ page }) => {
   await expect(
     page.getByText("macOS has not been asked for permission yet, so the test is an in-app alert"),
   ).toBeVisible();
-  await page.getByRole("switch", { name: "In-app alerts" }).click();
+  await page.getByRole("switch", { name: "Show calendar in the menu bar" }).click();
   await expect
     .poll(() =>
       page.evaluate(
         () => (window as unknown as { configurationWrites: object[] }).configurationWrites,
       ),
     )
-    .toContainEqual({ path: ["notifications", "in_app"], value: false });
+    .toContainEqual({ path: ["menu_bar", "visible"], value: true });
 
   expect(await nativeCalls(page, "request_notification_permission")).toEqual([]);
   await page.getByRole("button", { name: "Allow notifications" }).click();

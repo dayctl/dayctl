@@ -22,7 +22,7 @@ This document separates what the application does today from the approved direct
 
 ### Defaults for a new installation
 
-- Automatic light and dark appearance with neutral surfaces, the system font and the macOS accent color. The yellow of the dayctl brand stays in the application icon.
+- Automatic light and dark appearance with neutral surfaces, the system font and the macOS accent color. The yellow of the dayctl brand stays in the application icon and the menu bar popover.
 - Week view, soft events with a colored leading edge and dimmed past events.
 - Standard keyboard navigation. The Vim keymap, keyboard cursor, status bar, week numbers and scheduled-time summary are off and can be turned on.
 - Balanced motion. Reduce Motion in macOS turns it off at every intensity. Haptic feedback is off.
@@ -61,11 +61,12 @@ The intensity is off, subtle, balanced or playful. It changes how far things lif
 - One quiet row at the bottom of the calendar window, only when there is something to decide or wait for. Later is always an answer and is remembered.
 - An update is called installed only by the version that is running. What’s new is offered once after that.
 
-### Reminders
+### Reminders and menu bar
 
 - A reminder is shown once: in the calendar window while it is in front, as a macOS notification otherwise.
-- dayctl asks for permission and keeps running in the background only when told to.
+- dayctl asks for permission, appears in the menu bar and keeps running in the background only when told to.
 - The interface says whether a reminder is only on this Mac or comes from a connected calendar.
+- The menu bar shows what is on and what comes next, and leaves everything else to the calendar window.
 
 ### Configuration
 

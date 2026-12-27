@@ -109,7 +109,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()
 }
 
-fn request_quit(app: AppHandle) {
+#[tauri::command]
+pub fn request_quit(app: AppHandle) {
     if app.get_webview_window(main_window::LABEL).is_none() {
         if let Some(scheduler) = app.try_state::<Arc<SyncScheduler>>()
             && scheduler.reserve_shutdown(false).is_ok()

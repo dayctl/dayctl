@@ -78,6 +78,8 @@ const CUSTOMIZED: Preferences = {
   alertDetails: false,
   alertHistoryDays: 1,
   runInBackground: true,
+  showMenuBar: true,
+  menuBarCountdown: true,
 };
 
 const everyKey = Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[];

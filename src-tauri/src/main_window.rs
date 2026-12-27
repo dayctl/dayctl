@@ -36,3 +36,8 @@ pub fn hide(app: &AppHandle) {
     }
     let _ = window.hide();
 }
+
+#[tauri::command]
+pub fn show_main_window(app: AppHandle) {
+    show(&app);
+}

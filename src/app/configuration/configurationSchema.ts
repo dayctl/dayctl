@@ -136,6 +136,8 @@ export const CONFIGURATION_FIELDS: readonly ConfigurationField[] = [
   field("notifications.show_details", "alertDetails", FLAG),
   field("notifications.history_days", "alertHistoryDays", "0, 1, 7 or 30"),
   field("notifications.background", "runInBackground", FLAG),
+  field("menu_bar.visible", "showMenuBar", FLAG),
+  field("menu_bar.countdown", "menuBarCountdown", FLAG),
   field("motion.mode", "motion", "off, subtle, balanced or playful", {
     decode: parseMotion,
     matches: (written, accepted) => parseMotion(written) === accepted,

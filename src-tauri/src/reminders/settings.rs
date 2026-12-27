@@ -14,6 +14,8 @@ pub struct Settings {
     pub snooze: i64,
     pub history_days: i64,
     pub background: bool,
+    pub menu_bar: bool,
+    pub countdown: bool,
     pub twelve_hour: bool,
 }
 
@@ -43,12 +45,14 @@ impl Settings {
             snooze: number("snooze", &[5, 10, 15, 30, 60], DEFAULT_SNOOZE),
             history_days: number("history_days", &[0, 1, 7, 30], DEFAULT_HISTORY_DAYS),
             background: flag("notifications", "background", false),
+            menu_bar: flag("menu_bar", "visible", false),
+            countdown: flag("menu_bar", "countdown", false),
             twelve_hour: find("general", "time_format").and_then(Value::as_str) == Some("12h"),
         }
     }
 
     pub fn keeps_running(&self) -> bool {
-        self.background
+        self.background || self.menu_bar
     }
 }
 
@@ -74,6 +78,8 @@ mod tests {
             snooze: value["snoozeMinutes"].as_i64().unwrap(),
             history_days: value["alertHistoryDays"].as_i64().unwrap(),
             background: value["runInBackground"] == true,
+            menu_bar: value["showMenuBar"] == true,
+            countdown: value["menuBarCountdown"] == true,
             twelve_hour: value["timeFormat"] == "12h",
         };
 
@@ -90,6 +96,7 @@ mod tests {
     fn ignores_values_it_does_not_support() {
         let settings = Settings::read(Some(&json!({
             "notifications": { "native": "yes", "snooze": 7, "missed": 1, "history_days": -1 },
+            "menu_bar": true,
         })));
 
         assert_eq!(settings, Settings::read(None));

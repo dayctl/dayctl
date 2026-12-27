@@ -132,6 +132,7 @@ Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and pe
 
 - The update snackbar sits above the status bar area at the bottom of the calendar window, whether or not the status bar is shown. It is one row with a title, a detail and its actions, never takes focus and never blocks the calendar. A download shows its progress along the lower edge. Failures are alerts with Try again.
 - Reminder alerts use the same `Snackbar` at the top right, at most three at a time with one button to dismiss all. They announce themselves without taking focus. The reminder history is a dialog, opened from a bell in the toolbar that appears only when there is something in it.
+- The menu bar popover is 340px wide and as tall as its content, up to 560px. It always uses the system font, as a part of the macOS menu bar, and keeps the chosen interface size. Titles are medium weight with the time below in secondary text; events that are on now or next have larger titles. It has no cards, shadows or dividers.
 - What’s new is a popover opened from the snackbar. Notes in the release format are grouped by type; any other text is shown as plain text and never as HTML.
 - Event search and the command palette share one Radix Dialog with grouped, scrollable options and calendar-color markers. The active option stays in `aria-activedescendant` and arrow keys do not move DOM focus. Loading and store errors are announced without disabling command results. On compact layouts the result list accounts for safe-area and keyboard insets.
 
