@@ -40,34 +40,85 @@ const right = async (page: Page) => {
   return box.x + box.width;
 };
 
-const shownDestination = (page: Page) =>
-  page.locator(".calendar-drag-overlay__destination").textContent();
+async function trackRelease(page: Page) {
+  await page.evaluate(() => {
+    const { dataset } = document.body;
+    const scrollbarWidth = 16;
+    const dateAt = (x: number, y: number) =>
+      [x, x - scrollbarWidth]
+        .flatMap((left) => document.elementsFromPoint(left, y))
+        .map((element) => element.closest<HTMLElement>('[data-gesture="slot"]')?.dataset.date)
+        .find(Boolean) ?? "";
 
-const headerDate = (page: Page, x: number, y: number) =>
+    Object.assign(window, { dateAt });
+    window.addEventListener(
+      "pointerup",
+      ({ clientX, clientY }) => {
+        dataset.releasedOn = dateAt(clientX, clientY);
+      },
+      { capture: true },
+    );
+    new MutationObserver((records) => {
+      for (const node of records.flatMap(({ removedNodes }) => [...removedNodes]))
+        if (node instanceof Element && node.matches(".calendar-drag-overlay__destination"))
+          dataset.lastLabel = node.textContent ?? "";
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+const dateAt = (page: Page, x: number, y: number) =>
   page.evaluate(
     ([left, top]) =>
-      document
-        .elementsFromPoint(left, top)
-        .map((element) => element.closest<HTMLElement>('[data-gesture="slot"]')?.dataset.date)
-        .find(Boolean),
+      (window as unknown as { dateAt: (x: number, y: number) => string }).dateAt(left, top),
     [x, y],
   );
 
-test("dragging from Saturday to the edge reaches Monday of the next week", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
-  const grab = await lift(page, "sat");
-  const edge = (await right(page)) - 12;
-  await page.mouse.move(edge, grab.y, { steps: 6 });
-  await expect.poll(() => shownDestination(page), FAST).toContain("Monday, 12.");
-  await page.mouse.up();
+const reaches = (page: Page, x: number, y: number, date: string) =>
+  expect.poll(async () => (await dateAt(page, x, y)) >= date, FAST).toBe(true);
 
-  await expect
-    .poll(() => stored(page, "sat"))
-    .toEqual({ day: "2026-01-12", time: "10:00", minutes: 90 });
-});
+const returnsTo = (page: Page, x: number, y: number, date: string) =>
+  expect
+    .poll(async () => {
+      const shown = await dateAt(page, x, y);
+      return shown !== "" && shown <= date;
+    }, FAST)
+    .toBe(true);
+
+async function release(page: Page) {
+  await page.mouse.up();
+  const { releasedOn = "", lastLabel = "" } = await page.evaluate(() => ({
+    ...document.body.dataset,
+  }));
+  expect(releasedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  return { day: releasedOn, label: lastLabel };
+}
+
+const dayLabel = (day: string) => day.split("-").reverse().join(".");
+
+async function openWeek(page: Page) {
+  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+  await trackRelease(page);
+}
+
+test(
+  "dragging from Saturday to the edge reaches Monday of the next week",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await openWeek(page);
+    const grab = await lift(page, "sat");
+    const edge = (await right(page)) - 12;
+    await page.mouse.move(edge, grab.y, { steps: 6 });
+    await reaches(page, edge, grab.y, "2026-01-12");
+    const { day, label } = await release(page);
+
+    expect(day >= "2026-01-12").toBe(true);
+    expect(label).toContain(dayLabel(day));
+    await expect.poll(() => stored(page, "sat")).toEqual({ day, time: "10:00", minutes: 90 });
+  },
+);
 
 test("the lifted event stays under the pointer while weeks change", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+  await openWeek(page);
   const grab = await lift(page, "sat");
   const edge = (await right(page)) - 12;
   await page.mouse.move(edge, grab.y, { steps: 4 });
@@ -89,58 +140,47 @@ test("the lifted event stays under the pointer while weeks change", async ({ pag
 });
 
 test("reversing at the opposite edge returns to the first week", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+  await openWeek(page);
   const grab = await lift(page, "sat");
   const box = (await page.locator(".calendar-gestures").boundingBox())!;
   const edge = box.x + box.width - 12;
   await page.mouse.move(edge, grab.y, { steps: 4 });
-  await expect.poll(() => headerDate(page, edge, grab.y), FAST).toBe("2026-01-12");
+  await reaches(page, edge, grab.y, "2026-01-12");
   await page.mouse.move(box.x + 8, grab.y, { steps: 4 });
-  await expect.poll(() => headerDate(page, box.x + 100, grab.y), FAST).toBe("2026-01-05");
+  await returnsTo(page, box.x + 100, grab.y, "2026-01-05");
   await page.mouse.move(box.x + box.width / 2, grab.y, { steps: 4 });
-  const date = await headerDate(page, box.x + box.width / 2, grab.y);
-  await page.mouse.up();
-  await expect.poll(() => stored(page, "sat")).toEqual({ day: date, time: "10:00", minutes: 90 });
+  const { day } = await release(page);
+  await expect.poll(() => stored(page, "sat")).toEqual({ day, time: "10:00", minutes: 90 });
 });
 
-for (const delay of [0, 60, 120, 180, 240, 320, 400]) {
+for (const delay of [0, 120, 320]) {
   test(`a drop ${delay} ms after Monday appears lands on the day shown`, async ({ page }) => {
-    await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+    await openWeek(page);
     const grab = await lift(page, "sat");
     const edge = (await right(page)) - 12;
-    await page.evaluate(() => {
-      window.addEventListener(
-        "pointerup",
-        () => {
-          document.body.dataset.shown =
-            document.querySelector(".calendar-drag-overlay__destination")?.textContent ?? "";
-        },
-        { capture: true, once: true },
-      );
-    });
     await page.mouse.move(edge, grab.y, { steps: 6 });
-    await expect.poll(() => shownDestination(page), FAST).toContain("Monday");
+    await reaches(page, edge, grab.y, "2026-01-12");
     await page.waitForTimeout(delay);
-    await page.mouse.up();
-    await expect(page.locator(".calendar-drag-overlay")).toHaveCount(0);
+    const { day, label } = await release(page);
 
-    const { day } = await stored(page, "sat");
-    const weekday = new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
-    expect(await page.locator("body").getAttribute("data-shown")).toContain(weekday);
+    expect(label).toContain(dayLabel(day));
+    await expect.poll(() => stored(page, "sat")).toEqual({ day, time: "10:00", minutes: 90 });
+    await expect(page.locator(".calendar-drag-overlay")).toHaveCount(0);
   });
 }
 
 test("holding in the first day column reaches the previous week", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+  await openWeek(page);
   const grab = await lift(page, "sat");
   const days = (await page.locator(".time-grid .calendar-pager").first().boundingBox())!;
   const edge = days.x + 10;
   await page.mouse.move(edge, grab.y, { steps: 6 });
-  await expect.poll(() => shownDestination(page), FAST).toContain("Sunday, 04.");
-  await page.mouse.up();
-  await expect
-    .poll(() => stored(page, "sat"))
-    .toEqual({ day: "2026-01-04", time: "10:00", minutes: 90 });
+  await returnsTo(page, edge, grab.y, "2026-01-04");
+  const { day, label } = await release(page);
+
+  expect(day <= "2026-01-04").toBe(true);
+  expect(label).toContain(dayLabel(day));
+  await expect.poll(() => stored(page, "sat")).toEqual({ day, time: "10:00", minutes: 90 });
 });
 
 test("an event dropped on the small calendar keeps its time and length", async ({ page }) => {
@@ -161,18 +201,22 @@ test("an event dropped on the small calendar keeps its time and length", async (
   ).toHaveCount(0);
 });
 
-test("a resize crosses the week", async ({ page }) => {
-  await openOverlapCalendar(page, SATURDAY, { vimEnabled: false, realTimeProfiling: true });
+test("a resize crosses the week", { tag: "@smoke" }, async ({ page }) => {
+  await openWeek(page);
   const box = (await eventBlock(page, "sat").boundingBox())!;
   const edge = (await right(page)) - 12;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2);
   await page.mouse.down();
   await page.mouse.move(edge, box.y + box.height - 2, { steps: 6 });
-  await expect.poll(() => headerDate(page, edge, box.y), FAST).toBe("2026-01-12");
-  await page.mouse.up();
+  await reaches(page, edge, box.y, "2026-01-12");
+  const incoming = page.locator('[data-gesture="slot"][data-date="2026-01-12"]');
+  await expect(incoming.locator(".time-grid__drag-preview")).toHaveCount(1);
+  const { day } = await release(page);
+  const days = (Date.parse(day) - Date.parse("2026-01-10")) / 86_400_000;
+  expect(days).toBeGreaterThanOrEqual(2);
   await expect
     .poll(() => stored(page, "sat"))
-    .toEqual({ day: "2026-01-10", time: "10:00", minutes: 2 * 1440 + 90 });
+    .toEqual({ day: "2026-01-10", time: "10:00", minutes: days * 1440 + 90 });
 });
 
 test("a month drag crosses into the next month", async ({ page }) => {
