@@ -2,11 +2,18 @@ import { useContext, useState } from "react";
 import { getMinuteOfDay } from "../utils/timeGridLayout";
 import type { RefObject } from "react";
 
-import type { CommandRegistry } from "../../../app/commands/command.types";
-import type { SidebarPanel } from "../../../app/layouts/useSidebarLayout";
+import type { CommandCall, CommandRegistry } from "../../../app/commands/command.types";
+import { addToHistory } from "../../../app/commands/commandLine/commandHistory";
+import { createRegistryCommandLine } from "../../../app/commands/commandLine/registryCommandLine";
+import type { OpenSidebarPanel } from "../../../app/layouts/useSidebarLayout";
+import { useWeekStart } from "../../../app/preferences/useWeekStart";
+import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
+import type { useCalendars } from "../../calendars/useCalendars";
+import { createDateCommand } from "../utils/calendarDateCommand";
+import { useCalendarApplicationCommands } from "./useCalendarApplicationCommands";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import type { KeyboardContext, KeyboardMode } from "../../../app/keyboard/keyboardEngine";
-import { getDateKey } from "../../../shared/calendarDate";
+import { getDateKey, getToday } from "../../../shared/calendarDate";
 import { useApplicationOperationLock } from "../../../shared/useApplicationOperationLock";
 import type { CalendarEvent } from "../../events/event.types";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
@@ -37,7 +44,9 @@ interface CalendarCommandsOptions {
   workspaceBlocked: boolean;
   searchOpen: boolean;
   isResizing: () => boolean;
-  onOpenPanel: (panel: SidebarPanel) => void;
+  calendars: ReturnType<typeof useCalendars>;
+  onOpenSearch: (request: SearchRequest) => void;
+  onOpenPanel: OpenSidebarPanel;
   onClosePanel: () => void;
 }
 
@@ -56,18 +65,31 @@ export function useCalendarCommands({
   workspaceBlocked,
   searchOpen,
   isResizing,
+  calendars,
+  onOpenSearch,
   onOpenPanel,
   onClosePanel,
 }: CalendarCommandsOptions) {
   const installationLocked = useApplicationOperationLock();
-  const { vimEnabled, eventDuration, visibleHours } = usePreferences().preferences;
+  const { vimEnabled, eventDuration, visibleHours, dateFormat, timeFormat } =
+    usePreferences().preferences;
+  const weekStart = useWeekStart();
   const { expand } = useContext(CalendarVisibleHoursContext);
   const { selectedDate } = navigation;
   const { state, editing } = overlay;
   const [commandLineOpen, setCommandLineOpen] = useState(false);
-  if (!vimEnabled && commandLineOpen) {
+  const [commandLineProfile, setCommandLineProfile] = useState(vimEnabled);
+  if (vimEnabled !== commandLineProfile) {
+    setCommandLineProfile(vimEnabled);
     setCommandLineOpen(false);
   }
+
+  const [history, setHistory] = useState<readonly string[]>([]);
+  const application = useCalendarApplicationCommands({
+    calendars,
+    installationLocked,
+    openShortcuts: () => onOpenPanel("settings", "keyboard"),
+  });
 
   const clipboard = useEventClipboard();
   const dateKey = getDateKey(selectedDate);
@@ -111,6 +133,41 @@ export function useCalendarCommands({
     onExpandVisibleHours: expand,
   });
 
+  const dates = {
+    today: getToday(),
+    selected: selectedDate,
+    format: dateFormat,
+    timeFormat,
+    weekStart,
+    locale: navigator.language,
+  };
+  const eventContext = {
+    overlay,
+    writableCalendarIds,
+    duration: eventDuration,
+    copy: clipboard.copy,
+    reschedule,
+    focus,
+    openEventHints: eventHints.open,
+    eventHintsEnabled: eventHints.enabled,
+    calendars: calendars.calendars,
+    dates,
+    onReveal: navigation.selectVisibleDate,
+  };
+  const searchUnavailable =
+    state.mode !== "closed" ||
+    manipulating ||
+    Boolean(reschedule.scopePrompt) ||
+    installationLocked ||
+    (mode !== "normal" && mode !== "command");
+  const search = {
+    enabled: !searchUnavailable,
+    unavailable: "Finish the current action first.",
+  };
+  const openSearch = (request: SearchRequest) => {
+    if (!searchUnavailable && !isResizing()) onOpenSearch(request);
+  };
+
   const pastedDraft = clipboard.item
     ? pasteEventDraft(clipboard.item, dateKey, cursor.minute)
     : null;
@@ -131,43 +188,44 @@ export function useCalendarCommands({
     events,
     timelineEvents,
     clipboardItem: clipboard.item,
-    context: {
-      overlay,
-      writableCalendarIds,
-      duration: eventDuration,
-      copy: clipboard.copy,
-      reschedule,
-      focus,
-      openEventHints: eventHints.open,
-      eventHintsEnabled: eventHints.enabled,
-    },
+    context: eventContext,
     navigation,
     cancelEventHints: eventHints.cancel,
   });
-  const commands: CommandRegistry = {
+  const calendarCommands: CommandRegistry = {
     ...navigation.commands,
     ...cursor.commands,
     "calendar.today": {
-      label: "Go to today",
       execute: () => {
         navigation.commands["calendar.today"]?.execute();
         cursor.setMinute(getMinuteOfDay(new Date()));
       },
     },
+    "calendar.goto": createDateCommand(dates, ({ date, minute }) => {
+      navigation.setSelectedDate(date);
+
+      if (minute === undefined) return;
+      if (
+        !visibleHours.fullDay &&
+        (minute < visibleHours.startHour * 60 || minute >= visibleHours.endHour * 60)
+      ) {
+        expand();
+      }
+      cursor.setMinute(minute);
+    }),
+    "search.open": {
+      ...search,
+      resolve: (text) => ({ ok: true, value: text, description: `Search for “${text}”` }),
+      execute: (_, query) => openSearch({ mode: "search", query }),
+    },
+    "palette.open": { ...search, execute: () => openSearch({ mode: "palette" }) },
     ...createEventCommands({
-      overlay,
+      ...eventContext,
       selectedEvent,
-      writableCalendarIds,
       selectedDate,
       minute: cursor.minute,
-      duration: eventDuration,
       pastedDraft,
       busy: editing || manipulating,
-      copy: clipboard.copy,
-      reschedule,
-      focus,
-      openEventHints: eventHints.open,
-      eventHintsEnabled: eventHints.enabled,
     }),
     ...createEscapeCommand({
       overlay,
@@ -196,9 +254,9 @@ export function useCalendarCommands({
       onOpenPanel,
     }),
   };
-  const { pending, run, executeCommandLine } = useCalendarCommandDispatch({
-    commands,
-    overlay,
+  const { commands, keymap, pending, run } = useCalendarCommandDispatch({
+    calendarCommands,
+    applicationCommands: application.commands,
     editing,
     manipulating,
     installationLocked,
@@ -206,9 +264,16 @@ export function useCalendarCommands({
     isResizing,
     mode,
     eventHints,
-    setCommandLineOpen,
-    navigation,
+    onOpenSearch: openSearch,
+    showOutput: application.showOutput,
   });
+
+  function executeCommandLine({ id, argument, line }: CommandCall) {
+    setCommandLineOpen(false);
+    setHistory((lines) => addToHistory(lines, line));
+    run(id, undefined, argument);
+  }
+
   return {
     commands,
     ...targetCommands,
@@ -230,8 +295,14 @@ export function useCalendarCommands({
     cursorMinute: cursor.minute,
     setCursorMinute: cursor.setMinute,
     selectEvent: focus.select,
+    searchBlocked: searchUnavailable || commandLineOpen,
+    keymap,
+    output: application.output,
+    closeOutput: application.closeOutput,
     commandLine: {
       open: commandLineOpen,
+      definition: createRegistryCommandLine(commands, keymap.aliases),
+      history,
       execute: executeCommandLine,
       cancel: () => setCommandLineOpen(false),
     },

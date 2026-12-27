@@ -8,27 +8,89 @@ import {
   STARTUP_VIEWS,
 } from "../../../app/preferences/preferences";
 import { DATE_FORMATS } from "../../../shared/dateFormat";
+import { RADIUS_STEPS, SNAP_INTERVALS } from "../../../app/preferences/preferences";
+import { LAYOUT_PRESET_DEFINITIONS } from "../../../app/layouts/layoutPresets";
 import type {
   Appearance,
-  MotionMode,
+  DragSensitivity,
+  MotionIntensity,
   CalendarZoomMode,
   EventDuration,
   FirstDayOfWeek,
   StartupView,
   TimeFormat,
+  Density,
+  EventStyle,
+  LayoutPreset,
+  SidebarMaterial,
+  SidebarPosition,
 } from "../../../app/preferences/preferences";
 
 export const APPEARANCE_OPTIONS: readonly SelectItem<Appearance>[] = [
-  { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+  { value: "system", label: "Automatic" },
 ];
 
-export const MOTION_OPTIONS: readonly SelectItem<MotionMode>[] = [
-  { value: "system", label: "System" },
-  { value: "on", label: "On" },
-  { value: "off", label: "Off" },
+export const ACCENT_OPTIONS: readonly SelectItem<string>[] = [
+  { value: "#0a7aff", label: "Blue" },
+  { value: "#9a4fe0", label: "Purple" },
+  { value: "#e8488f", label: "Pink" },
+  { value: "#e5484d", label: "Red" },
+  { value: "#f0801a", label: "Orange" },
+  { value: "#2f9e5b", label: "Green" },
+  { value: "#7c7c83", label: "Graphite" },
 ];
+
+export const DENSITY_OPTIONS: readonly SelectItem<Density>[] = [
+  { value: "compact", label: "Compact" },
+  { value: "comfortable", label: "Comfortable" },
+  { value: "spacious", label: "Spacious" },
+];
+
+export const EVENT_STYLE_OPTIONS: readonly SelectItem<EventStyle>[] = [
+  { value: "soft", label: "Soft" },
+  { value: "solid", label: "Solid" },
+  { value: "outline", label: "Outline" },
+  { value: "minimal", label: "Minimal" },
+  { value: "classic", label: "Classic" },
+];
+
+export const SIDEBAR_MATERIAL_OPTIONS: readonly SelectItem<SidebarMaterial>[] = [
+  { value: "automatic", label: "Automatic" },
+  { value: "solid", label: "Solid" },
+  { value: "translucent", label: "Translucent" },
+];
+
+export const SIDEBAR_POSITION_OPTIONS: readonly SelectItem<SidebarPosition>[] = [
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+];
+
+export const LAYOUT_PRESET_OPTIONS: readonly SelectItem<LayoutPreset>[] =
+  LAYOUT_PRESET_DEFINITIONS.map(({ id, label }) => ({ value: id, label }));
+
+export const RADIUS_OPTIONS: readonly SelectItem<string>[] = RADIUS_STEPS.map((radius) => ({
+  value: String(radius),
+  label: radius === 0 ? "Square" : `${radius} px`,
+}));
+
+export const MOTION_OPTIONS: readonly SelectItem<MotionIntensity>[] = [
+  { value: "off", label: "Off" },
+  { value: "subtle", label: "Subtle" },
+  { value: "balanced", label: "Balanced" },
+  { value: "playful", label: "Playful" },
+];
+
+export const DRAG_SENSITIVITY_OPTIONS: readonly SelectItem<DragSensitivity>[] = [
+  { value: "low", label: "Low" },
+  { value: "standard", label: "Standard" },
+  { value: "high", label: "High" },
+];
+
+export const SNAP_INTERVAL_OPTIONS: readonly SelectItem<string>[] = SNAP_INTERVALS.map(
+  (minutes) => ({ value: String(minutes), label: `${minutes} minutes` }),
+);
 
 export const FIRST_DAY_OPTIONS: readonly SelectItem<FirstDayOfWeek>[] = [
   { value: "monday", label: "Monday" },

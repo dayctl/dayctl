@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { PreferencesProvider, usePreferences } from "./preferences/PreferencesProvider";
 import { PrimaryActionHintContext } from "../design-system/components";
+import { ConfigurationNotice } from "./configuration/ConfigurationNotice";
 import { useWindowRestoreSync } from "./window/useWindowRestoreSync";
 import { SettingsAppearance } from "../features/settings/components/SettingsAppearance/SettingsAppearance";
 import { CalendarScreen } from "../features/calendar/CalendarScreen";
@@ -56,6 +57,7 @@ export default function App() {
         <UpdateProvider>
           <AppView />
           <UpdateSnackbar />
+          <ConfigurationNotice />
         </UpdateProvider>
       </PrimaryActionHints>
     </PreferencesProvider>

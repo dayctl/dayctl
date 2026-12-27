@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SIDEBAR_STORAGE_KEY } from "../../app/layouts/sidebarLayout";
 import { SESSION_STORAGE_KEY } from "../../app/session/session";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
-import { PREFERENCES_STORAGE_KEY, DEFAULT_PREFERENCES } from "../../app/preferences/preferences";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 import type { Preferences } from "../../app/preferences/preferences";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { CalendarScreen } from "./CalendarScreen";
 
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 9));
 });
@@ -25,10 +26,7 @@ afterEach(async () => {
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
 
 function store(patch: Partial<Preferences>) {
-  localStorage.setItem(
-    PREFERENCES_STORAGE_KEY,
-    JSON.stringify({ version: 1, ...DEFAULT_PREFERENCES, ...patch }),
-  );
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1, ...patch }));
 }
 
 const stored = () =>
@@ -80,6 +78,12 @@ const section = (name: string) =>
 const shell = () => document.querySelector<HTMLElement>(".app-shell")!;
 const nav = () => screen.getByRole("navigation", { name: "Sidebar navigation" });
 const status = () => screen.getByRole("button", { name: "Vim keyboard mode" }).textContent;
+
+function pick(label: string, option: string) {
+  fireEvent.click(
+    within(screen.getByRole("group", { name: label })).getByRole("button", { name: option }),
+  );
+}
 
 describe("sidebar panels", () => {
   it("persists calendar pinch, snapping and week-number settings immediately", async () => {
@@ -298,7 +302,9 @@ describe("preferences workspace", () => {
     section("Keyboard");
     const calendar = screen.getByRole("region", { name: "Month calendar" });
     const before = calendar.innerHTML;
-    const toggle = screen.getByRole("combobox", { name: "Keymap" });
+    const toggle = within(screen.getByRole("group", { name: "Keymap" })).getByRole("button", {
+      name: "Vim",
+    });
 
     for (const key of ["l", "L", "a", ":", "V"]) press(key, {}, toggle);
 
@@ -419,11 +425,11 @@ describe("preferences in the interface", () => {
   it("applies and persists disabled animations without touching other appearance", async () => {
     store({ appearance: "dark", font: "jetbrains-mono" });
     await setup();
-    expect(document.documentElement.dataset.motion).toBe("system");
+    expect(document.documentElement.dataset.motion).toBe("balanced");
 
     press(",", { ctrlKey: true });
     section("Appearance");
-    await choose("Animations", "Off");
+    pick("Animations", "Off");
 
     expect(document.documentElement.dataset.motion).toBe("off");
     expect(document.documentElement.dataset.theme).toBe("dark");
@@ -441,7 +447,7 @@ describe("preferences in the interface", () => {
 
     press(",", { ctrlKey: true });
     section("Appearance");
-    await choose("Color mode", "Dark");
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(stored().appearance).toBe("dark");
@@ -454,7 +460,7 @@ describe("preferences in the interface", () => {
     expect(screen.getAllByText("13:00").length).toBeGreaterThan(0);
 
     press(",", { ctrlKey: true });
-    await choose("Time format", "12-hour");
+    pick("Time format", "12-hour");
 
     expect(screen.getAllByText("1:00 PM").length).toBeGreaterThan(0);
     expect(screen.queryByText("13:00")).toBeNull();
@@ -518,7 +524,9 @@ describe("preferences in the interface", () => {
     await setup();
     press(",", { ctrlKey: true });
     section("Keyboard");
-    const keymap = () => screen.getByRole("combobox", { name: "Keymap" }).textContent;
+    const keymap = () =>
+      within(screen.getByRole("group", { name: "Keymap" })).getByRole("button", { pressed: true })
+        .textContent;
     expect(keymap()).toContain("Vim");
 
     fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));

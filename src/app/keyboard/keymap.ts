@@ -16,10 +16,14 @@ export const APPLICATION_COMMANDS: ReadonlySet<CommandId> = new Set([
   "calendar.open",
 ]);
 
-const YIELDING_COMMANDS: ReadonlySet<string> = new Set(["search.open", "palette.open"]);
+const YIELDING_COMMANDS: ReadonlySet<string> = new Set([
+  "search.open",
+  "palette.open",
+  "commandLine.open",
+]);
 
 const MAX_SEQUENCE = 4;
-const NAMED_KEYS = new Set([
+export const NAMED_KEYS = new Set([
   "Enter",
   "Escape",
   "Tab",
@@ -36,7 +40,7 @@ const NAMED_KEYS = new Set([
   "ArrowRight",
   ...Array.from({ length: 12 }, (_, index) => `F${index + 1}`),
 ]);
-const MODIFIERS = ["Mod", "Ctrl", "Alt", "Meta", "Shift"] as const;
+export const MODIFIERS = ["Mod", "Ctrl", "Alt", "Meta", "Shift"] as const;
 export const RESERVED_SEQUENCES: ReadonlySet<string> = new Set([
   "Mod+q",
   "Mod+h",
@@ -193,7 +197,7 @@ export function buildBindings(
   return bindings;
 }
 
-function isPrefix(shorter: readonly string[], longer: readonly string[]): boolean {
+export function isPrefix(shorter: readonly string[], longer: readonly string[]): boolean {
   return shorter.length <= longer.length && shorter.every((key, index) => key === longer[index]);
 }
 

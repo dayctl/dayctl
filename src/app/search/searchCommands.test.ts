@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Command, CommandRegistry } from "../commands/command.types";
 
 import { searchCommands } from "./searchCommands";
-import { SEARCHABLE_COMMANDS } from "./searchableCommands";
+import { COMMAND_IDS } from "../commands/commandCatalog";
 
 function command(label: string, enabled = true): Command {
   return {
@@ -83,12 +83,20 @@ describe("searchCommands", () => {
     expect(results.map(({ item }) => item.id)).toEqual(["help.open", "settings.open"]);
   });
 
-  it("excludes disabled commands", () => {
+  it("lists unavailable commands last and only while searching", () => {
     const registry: CommandRegistry = {
-      "event.create": command("Create event", false),
+      "event.edit": {
+        ...command("Edit selected event", false),
+        unavailable: "Select an event first.",
+      },
+      "event.undo": command("Undo the last event move"),
     };
 
-    expect(searchCommands(registry, "create")).toEqual([]);
+    expect(searchCommands(registry, "").map(({ item }) => item.id)).toEqual(["event.undo"]);
+    expect(searchCommands(registry, "event").map(({ item }) => item)).toMatchObject([
+      { id: "event.undo" },
+      { id: "event.edit", disabled: true, detail: "Select an event first." },
+    ]);
   });
 
   it("includes commands with unspecified enabled state", () => {
@@ -106,17 +114,55 @@ describe("searchCommands", () => {
     expect(searchCommands({}, "settings")).toEqual([]);
   });
 
-  it("excludes internal and destructive commands", () => {
+  it("excludes commands that only make sense as keys", () => {
     const registry: CommandRegistry = {
-      "event.delete": command("Delete event"),
-      "event.undo": command("Undo"),
       "calendar.nextSlot": command("Next slot"),
-      "application.quit": command("Quit application"),
+      "event.escape": command("Cancel"),
     };
 
     expect(searchCommands(registry, "")).toEqual([]);
+    expect(searchCommands(registry, "next")).toEqual([]);
+  });
 
-    expect(searchCommands(registry, "delete")).toEqual([]);
+  it("lists the options of a command with its keywords and marks the current one", () => {
+    const registry: CommandRegistry = {
+      "appearance.theme": {
+        execute: vi.fn(),
+        options: () => [
+          { value: "dracula", label: "Dracula", title: "Use Dracula theme" },
+          { value: "nord", label: "Nord", title: "Use Nord theme", selected: true },
+        ],
+      },
+    };
+
+    expect(searchCommands(registry, "nord")[0]?.item).toMatchObject({
+      id: "appearance.theme",
+      argument: "nord",
+      selected: true,
+    });
+    expect(searchCommands(registry, "theme").map(({ item }) => item.label)).toEqual([
+      "Change theme",
+      "Use Dracula theme",
+      "Use Nord theme",
+    ]);
+  });
+
+  it("finds skipped letters below real matches", () => {
+    const registry: CommandRegistry = {
+      "sidebar.toggle": command("Toggle sidebar"),
+      "view.toggleStatusBar": command("Tsb exact"),
+    };
+
+    expect(searchCommands(registry, "tsb").map(({ item }) => item.id)).toEqual([
+      "view.toggleStatusBar",
+    ]);
+    expect(searchCommands(registry, "sdbr").map(({ item }) => item.id)).toEqual(["sidebar.toggle"]);
+  });
+
+  it("finds a command by its custom name", () => {
+    expect(
+      searchCommands(fixture(), "zz", 5, { zz: "sidebar" }).map(({ item }) => item.id),
+    ).toEqual(["sidebar.toggle"]);
   });
 
   it("returns available commands for an empty query", () => {
@@ -137,9 +183,7 @@ describe("searchCommands", () => {
 
     const registry = fixture();
 
-    expect(results.map(({ item }) => item.id)).toEqual(
-      SEARCHABLE_COMMANDS.map(({ id }) => id).filter((id) => id in registry),
-    );
+    expect(results.map(({ item }) => item.id)).toEqual(COMMAND_IDS.filter((id) => id in registry));
   });
 
   it("limits the number of results", () => {
@@ -185,11 +229,5 @@ describe("searchCommands", () => {
     });
 
     expect(searchCommands(registry, "settings")).toHaveLength(1);
-  });
-
-  it("does not contain duplicate searchable command IDs", () => {
-    const ids = SEARCHABLE_COMMANDS.map(({ id }) => id);
-
-    expect(new Set(ids).size).toBe(ids.length);
   });
 });

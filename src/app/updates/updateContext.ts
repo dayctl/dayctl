@@ -5,9 +5,10 @@ import type { UpdateState } from "./update.types";
 export interface UpdateController {
   supported: boolean;
   state: UpdateState;
-  dismissed: boolean;
+  noticeVisible: boolean;
   check: () => Promise<void>;
   download: () => Promise<void>;
+  retry: () => Promise<void>;
   install: () => Promise<boolean>;
   retryActivation: () => Promise<boolean>;
   registerInstallSafety: (guard: () => (() => void) | null) => () => void;
@@ -18,9 +19,10 @@ export interface UpdateController {
 export const UpdateContext = createContext<UpdateController>({
   supported: false,
   state: { status: "idle" },
-  dismissed: false,
+  noticeVisible: false,
   check: () => Promise.resolve(),
   download: () => Promise.resolve(),
+  retry: () => Promise.resolve(),
   install: () => Promise.resolve(false),
   retryActivation: () => Promise.resolve(false),
   registerInstallSafety: () => () => undefined,

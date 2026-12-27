@@ -1,34 +1,51 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
+import { SIDEBAR_POSITION_OPTIONS } from "../../utils/settingsOptions";
 import { SettingsSection } from "../SettingsSection";
+import { SettingsSegmented } from "../SettingsSegmented";
 import { SettingsSwitch } from "../SettingsSwitch";
+import { SettingsWorkspaceLayoutPicker } from "./SettingsWorkspaceLayoutPicker";
 
-const SECTIONS = [
-  { title: "Sidebar", switches: ["activityIndicators"] },
-  { title: "Toolbar", switches: ["showScheduledTime"] },
-  { title: "Calendar", switches: ["showCursor"] },
-  { title: "Status bar", switches: ["showStatusBar", "shortcutHints"] },
+const CALENDAR_SWITCHES = [
+  "showToolbar",
+  "showScheduledTime",
+  "showContextPanel",
+  "showStatusBar",
 ] as const;
 
 export function SettingsWorkspace() {
   const { preferences, update } = usePreferences();
 
-  return SECTIONS.map(({ title, switches }) => (
-    <SettingsSection key={title} title={title}>
-      {switches.map((key) => {
-        const { label, description } = SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS[key]];
+  return (
+    <>
+      <SettingsSection title="Layout">
+        <SettingsWorkspaceLayoutPicker />
+      </SettingsSection>
 
-        return (
+      <SettingsSection title="Sidebar">
+        <SettingsSegmented
+          id={SETTINGS_SEARCH_IDS.sidebarPosition}
+          value={preferences.sidebarPosition}
+          options={SIDEBAR_POSITION_OPTIONS}
+          onChange={(sidebarPosition) => update({ sidebarPosition })}
+        />
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.activityIndicators}
+          checked={preferences.activityIndicators}
+          onCheckedChange={(activityIndicators) => update({ activityIndicators })}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="Calendar">
+        {CALENDAR_SWITCHES.map((key) => (
           <SettingsSwitch
             key={key}
             id={SETTINGS_SEARCH_IDS[key]}
-            label={label}
-            description={description}
             checked={preferences[key]}
             onCheckedChange={(checked) => update({ [key]: checked })}
           />
-        );
-      })}
-    </SettingsSection>
-  ));
+        ))}
+      </SettingsSection>
+    </>
+  );
 }

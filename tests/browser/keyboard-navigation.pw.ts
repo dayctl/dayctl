@@ -74,6 +74,7 @@ async function createEvent(page: Page, title: string) {
   await page.getByLabel("Event title").fill(title);
   await page.keyboard.press(`${mod}+Enter`);
   await expect(page.getByLabel("Event title")).toBeHidden();
+  await expect(page.getByText(title).first()).toBeVisible();
 }
 
 test("Standard profile: find, edit, reschedule and delete through the confirmation", async ({
@@ -111,8 +112,7 @@ test("switching profiles applies immediately and Delete is inert outside the cal
 
   await page.keyboard.press(`${mod}+,`);
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
-  await page.getByRole("combobox", { name: "Keymap" }).click();
-  await page.getByRole("option", { name: "Vim" }).click();
+  await page.getByRole("group", { name: "Keymap" }).getByRole("button", { name: "Vim" }).click();
   await expect(page.getByRole("button", { name: "Vim keyboard mode" })).toContainText("NORMAL");
 
   await page.keyboard.press("Escape");

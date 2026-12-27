@@ -8,6 +8,7 @@ import {
   SIDEBAR_WIDTH,
 } from "./sidebarLayout";
 
+import { tauriSettingsWindow } from "../../platform/tauri/settingsWindow";
 import type { SidebarSection } from "./sidebarLayout";
 import type { SettingsSectionId } from "../../features/settings/settingsSections";
 
@@ -30,7 +31,7 @@ export function useSidebarLayout(compact = false) {
 
   const isResizing = useCallback(() => resizingRef.current, []);
 
-  const openPanel = useCallback<OpenSidebarPanel>(
+  const showPanel = useCallback<OpenSidebarPanel>(
     (next, section) => {
       if (resizingRef.current) {
         return;
@@ -52,6 +53,15 @@ export function useSidebarLayout(compact = false) {
       }
     },
     [compact],
+  );
+
+  const openPanel = useCallback<OpenSidebarPanel>(
+    (next, section) => {
+      if (next !== "settings" || !tauriSettingsWindow.supported()) return showPanel(next, section);
+
+      void tauriSettingsWindow.open(section).catch(() => showPanel(next, section));
+    },
+    [showPanel],
   );
 
   const closePanel = useCallback(() => {

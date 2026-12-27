@@ -1,5 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import type { WeekStart } from "../../../shared/calendarDate";
 import type { DateFormat } from "../../../shared/dateFormat";
@@ -26,7 +27,7 @@ export interface DatePickerProps {
   locale?: string;
   weekStart?: WeekStart;
   className?: string;
-  displayValue?: string;
+  displayValue?: ReactNode;
   dateFormat?: DateFormat;
   inputLocked?: boolean;
   openOnEnter?: boolean;
@@ -101,7 +102,7 @@ export function DatePicker({
             type="text"
             inputMode="text"
             autoComplete="off"
-            maxLength={10}
+            maxLength={/^[\d./-]*$/.test(inputText) ? 10 : 24}
             placeholder={dateFormat}
             className={`ds-field min-h-control-regular w-[6.75rem] min-w-0 px-2 text-center text-sm tabular-nums pointer-coarse:min-h-control-touch pointer-coarse:text-base ${
               className ?? ""

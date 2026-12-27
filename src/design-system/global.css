@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./motion.css";
+@import "./events.css";
 
 @custom-variant short (@media (height <= 500px));
 
@@ -85,7 +87,7 @@
   --radius-round: var(--ds-radius-round);
   --font-sans: var(--font-family-sans);
   --font-mono: var(--font-family-mono);
-  --default-transition-duration: var(--motion-duration-normal);
+  --default-transition-duration: var(--motion-duration-selection);
 }
 
 @layer base {
@@ -242,13 +244,14 @@
     border: 1px solid var(--border);
     padding: var(--space-1);
     transform-origin: var(--radix-dropdown-menu-content-transform-origin);
-    animation: ds-menu-enter var(--motion-duration-menu-enter) var(--motion-easing-enter);
+    animation: ds-overlay-enter var(--motion-duration-overlay) var(--motion-easing-enter);
   }
 
   [data-radix-popper-content-wrapper]:has(> .ds-context-menu[data-state="closed"]),
   .ds-context-menu[data-state="closed"] {
     pointer-events: none !important;
-    animation: ds-menu-exit var(--motion-duration-menu-exit) ease-in forwards;
+    animation: ds-overlay-exit var(--motion-duration-overlay-exit) var(--motion-easing-exit)
+      forwards;
   }
 
   .ds-context-menu .ds-menu-item {
@@ -268,20 +271,6 @@
     color: var(--text-tertiary);
     font-family: var(--font-family-sans);
     font-size: var(--font-size-xs);
-  }
-
-  @keyframes ds-menu-enter {
-    from {
-      opacity: 0;
-      scale: 0.98;
-    }
-  }
-
-  @keyframes ds-menu-exit {
-    to {
-      opacity: 0;
-      scale: 0.98;
-    }
   }
 
   .ds-option {
@@ -312,105 +301,6 @@
     opacity: 0.4;
   }
 
-  .ds-event {
-    border-radius: var(--ds-radius-sm);
-    background-color: color-mix(
-      in srgb,
-      var(--calendar-color, #64748b) var(--calendar-event-background-strength),
-      var(--background)
-    );
-    color: var(--text-primary);
-  }
-
-  @media (hover: hover) {
-    .ds-event:hover {
-      background-color: color-mix(
-        in srgb,
-        var(--calendar-color, #64748b) var(--calendar-event-hover-strength),
-        var(--background)
-      );
-    }
-  }
-
-  .ds-event[data-selected="true"] {
-    background-color: color-mix(
-      in srgb,
-      var(--calendar-color, #64748b) var(--calendar-event-selected-strength),
-      var(--background)
-    );
-  }
-
-  .ds-event:focus-visible {
-    background-color: color-mix(
-      in srgb,
-      var(--calendar-color, #64748b) var(--calendar-event-selected-strength),
-      var(--background)
-    );
-  }
-
-  .ds-event[data-selected="true"]:focus-visible {
-    filter: contrast(1.15);
-  }
-
-  @supports (color: light-dark(red, red)) and (color: oklch(from red l c h)) {
-    .ds-event {
-      --event-base: var(--calendar-color, #64748b);
-      --event-fill: light-dark(
-        oklch(from var(--event-base) 0.935 min(c, 0.045) h),
-        oklch(from var(--event-base) 0.37 min(c, 0.065) h)
-      );
-      background-color: var(--event-fill);
-      color: light-dark(
-        oklch(from var(--event-base) 0.36 min(c, 0.1) h),
-        oklch(from var(--event-base) 0.9 min(c, 0.07) h)
-      );
-    }
-
-    @media (hover: hover) {
-      .ds-event:hover {
-        background-color: light-dark(
-          oklch(from var(--event-base) 0.91 min(c, 0.06) h),
-          oklch(from var(--event-base) 0.4 min(c, 0.075) h)
-        );
-      }
-    }
-
-    .ds-event[data-selected="true"],
-    .ds-event:focus-visible {
-      background-color: light-dark(
-        oklch(from var(--event-base) 0.86 min(c, 0.09) h),
-        oklch(from var(--event-base) 0.46 min(c, 0.1) h)
-      );
-    }
-  }
-
-  .ds-event[data-sync-state] {
-    border-style: dashed;
-    border-color: var(--calendar-color, #64748b);
-  }
-
-  .ds-overlay-enter {
-    animation: ds-overlay-enter var(--motion-duration-overlay) ease-out;
-  }
-
-  .ds-sheet-enter {
-    animation: ds-sheet-enter var(--motion-duration-sheet) ease-out;
-  }
-
-  @keyframes ds-overlay-enter {
-    from {
-      opacity: 0;
-      scale: 0.98;
-      translate: 0 4px;
-    }
-  }
-
-  @keyframes ds-sheet-enter {
-    from {
-      translate: 0 100%;
-    }
-  }
-
   @media (pointer: coarse) {
     .ds-menu-item,
     .ds-context-menu .ds-menu-item,
@@ -424,8 +314,16 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.calendar-gestures[data-manipulating] {
+.calendar-gestures[data-manipulating="move"] {
   cursor: grabbing;
+}
+
+.calendar-gestures[data-manipulating^="resize"] {
+  cursor: ns-resize;
+}
+
+.app-shell:has(.calendar-gestures[data-manipulating]) button:disabled {
+  opacity: 1;
 }
 
 .calendar-gestures[data-drop-invalid] {
@@ -449,8 +347,8 @@
   transition: none;
   animation: ds-drag-lift var(--motion-duration-lift) var(--motion-easing-enter);
 
-  --ds-drag-scale: 1.025;
-  --ds-drag-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 12%);
+  --ds-drag-scale: var(--drag-lift-scale);
+  --ds-drag-shadow: var(--drag-lift-shadow);
 }
 
 @keyframes ds-drag-lift {
@@ -471,21 +369,52 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="on"]) .ds-drag-overlay {
+  .ds-drag-overlay.ds-drag-overlay {
     scale: 1;
     animation: none;
   }
 }
 
-.calendar-drag-overlay {
-  border: 1px solid color-mix(in srgb, var(--calendar-color, #64748b) 35%, transparent);
-  border-radius: var(--ds-radius-sm);
-  padding: 4px 6px;
+.calendar-drag-overlay.ds-drag-overlay {
+  overflow: visible;
+  opacity: 1;
+  rotate: calc(var(--drag-tilt, 0) * var(--drag-tilt-angle));
+  transition:
+    rotate var(--motion-duration-overlay) var(--motion-easing-standard),
+    transform var(--motion-duration-overlay) var(--motion-easing-standard);
+  box-shadow: var(--ds-drag-shadow);
+}
+
+.calendar-drag-overlay.ds-drag-overlay[data-beside-pointer] {
+  max-height: 40px;
+  transform: translate(calc(var(--drag-origin-x) + 14px), calc(var(--drag-origin-y) + 14px));
+}
+
+.calendar-drag-overlay :is(.time-grid__event-title, .time-grid__event-time) {
+  display: block;
+}
+
+.calendar-drag-overlay__destination {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  border-radius: var(--ds-radius-control);
+  background: var(--text-primary);
+  color: var(--background);
+  padding: 2px 6px;
   font-size: var(--font-size-xs);
-  font-weight: var(--ds-font-weight-semibold);
+  font-weight: var(--ds-font-weight-medium);
+  font-variant-numeric: tabular-nums;
   line-height: var(--line-height-tight);
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--calendar-color, #64748b) 28%, var(--background));
+}
+
+.calendar-event-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 30;
+  margin: 0;
+  pointer-events: none;
 }
 
 [data-gesture="event"][data-armed="true"] {
@@ -560,10 +489,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="on"]),
-  :root:not([data-motion="on"]) *,
-  :root:not([data-motion="on"]) *::before,
-  :root:not([data-motion="on"]) *::after {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -638,7 +567,7 @@
 
 [data-sorting] > [data-sortable-id],
 [data-sorting] > .ds-sortable-placeholder {
-  transition: translate var(--motion-duration-sort) var(--motion-easing-standard);
+  transition: translate var(--motion-duration-selection) var(--motion-easing-standard);
 }
 
 [data-sort-settling] > [data-sortable-id] {
@@ -730,6 +659,55 @@
   }
 }
 
+.ds-segmented {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--ds-radius-control);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  padding: 2px;
+}
+
+.ds-segmented__option {
+  position: relative;
+  min-height: calc(var(--control-compact) - 4px);
+  cursor: pointer;
+  border: 0;
+  border-radius: calc(var(--ds-radius-control) - 1px);
+  background: transparent;
+  padding-inline: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--ds-font-weight-medium);
+  white-space: nowrap;
+  transition: color var(--motion-duration-selection) var(--motion-easing-standard);
+}
+
+.ds-segmented__option:hover,
+.ds-segmented__option[aria-pressed="true"] {
+  color: var(--text-primary);
+}
+
+.ds-segmented > .ds-segmented__indicator {
+  border-radius: calc(var(--ds-radius-control) - 1px);
+  background: var(--control-selected-background);
+  box-shadow: var(--shadow-control);
+}
+
+@media (pointer: coarse) {
+  .ds-segmented__option {
+    min-height: calc(var(--control-touch) - 4px);
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-segmented__option[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 .ds-navigation-indicator {
   position: absolute;
   top: 0;
@@ -741,39 +719,7 @@
 
 .ds-navigation-indicator[data-animate="true"] {
   transition:
-    translate var(--motion-duration-indicator) var(--motion-easing-standard),
-    height var(--motion-duration-indicator) var(--motion-easing-standard);
-}
-
-.ds-enter {
-  animation: ds-enter var(--enter-duration, var(--motion-duration-page)) var(--motion-easing-enter);
-}
-
-.ds-enter[data-enter="up"] {
-  --enter-offset: 0 6px;
-}
-
-.ds-enter[data-enter="down"] {
-  --enter-offset: 0 -6px;
-}
-
-.ds-enter[data-enter="forward"] {
-  --enter-offset: 12px 0;
-}
-
-.ds-enter[data-enter="back"] {
-  --enter-offset: -12px 0;
-}
-
-@keyframes ds-enter {
-  from {
-    opacity: 0;
-    translate: var(--enter-offset, 0 0);
-  }
-}
-
-@media (pointer: coarse) {
-}
-
-@media (forced-colors: active) {
+    translate var(--motion-duration-selection) var(--motion-easing-standard),
+    width var(--motion-duration-selection) var(--motion-easing-standard),
+    height var(--motion-duration-selection) var(--motion-easing-standard);
 }

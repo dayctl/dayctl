@@ -17,6 +17,7 @@ import { CalendarDraftTitle } from "../CalendarDraft/CalendarDraftTitle";
 
 interface TimeGridAllDayRowProps {
   days: readonly Date[];
+  now: Date;
   eventsByDate: ReadonlyMap<string, readonly CalendarEvent[]>;
   selection: CalendarSelection | null;
   selectedEventId: string | null;
@@ -26,6 +27,7 @@ interface TimeGridAllDayRowProps {
 
 export function TimeGridAllDayRow({
   days,
+  now,
   eventsByDate,
   selection,
   selectedEventId,
@@ -91,6 +93,7 @@ export function TimeGridAllDayRow({
       ))}
       <MonthViewWeekEvents
         days={days}
+        now={now}
         events={layout.events}
         selectedEventId={selectedEventId}
         onSelectEvent={onSelectEvent}

@@ -18,6 +18,7 @@ interface TimeGridEventProps {
   item: PositionedEvent;
   date: Date;
   range: TimeGridRange;
+  past: boolean;
   selected: boolean;
   dragging: boolean;
   onSelect: (event: CalendarEvent, date: Date, edit?: boolean) => void;
@@ -27,6 +28,7 @@ export function TimeGridEvent({
   item,
   date,
   range,
+  past,
   selected,
   dragging,
   onSelect,
@@ -52,11 +54,12 @@ export function TimeGridEvent({
   return (
     <button
       type="button"
-      className="time-grid__event ds-event pointer-events-auto absolute flex min-w-0 cursor-pointer flex-col gap-0.5 overflow-hidden border border-transparent bg-clip-padding px-1.5 py-0 text-left text-xs leading-tight"
+      className="time-grid__event ds-event pointer-events-auto absolute flex min-w-0 cursor-pointer flex-col overflow-hidden px-1.5 py-0 text-left text-xs leading-tight"
       data-event-id={event.id}
       data-gesture="event"
       data-date={getDateKey(date)}
       data-selected={selected}
+      data-past={past || undefined}
       data-sync-state={event.syncState}
       data-overlapping={columnCount > 1 || undefined}
       data-draggable={!event.readOnly}
@@ -81,7 +84,7 @@ export function TimeGridEvent({
       }}
     >
       <span
-        className={`time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-semibold${event.occurrence ? " pr-4" : ""}`}
+        className={`time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium${event.occurrence ? " pr-4" : ""}`}
       >
         {formatEventTitle(event.title)}
       </span>
@@ -89,7 +92,7 @@ export function TimeGridEvent({
         <EventRepeatIcon className="time-grid__event-repeat absolute right-1 top-1" />
       )}
 
-      <span className="time-grid__event-time overflow-hidden text-ellipsis whitespace-nowrap tabular-nums text-secondary">
+      <span className="time-grid__event-time overflow-hidden text-ellipsis whitespace-nowrap tabular-nums">
         {startLabel} – {endLabel}
       </span>
 

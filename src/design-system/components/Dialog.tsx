@@ -33,17 +33,17 @@ export function Dialog({
         </DialogPrimitive.Trigger>
       )}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-overlay" />
+        <DialogPrimitive.Overlay className="ds-backdrop-enter fixed inset-0 z-40 bg-overlay" />
         <DialogPrimitive.Content
           style={{ "--dialog-width": wide ? "40rem" : "28rem" } as CSSProperties}
-          className="fixed left-1/2 top-1/2 z-[41] max-h-[calc(100dvh_-_var(--space-8))] w-[min(calc(100vw_-_var(--space-8)),_var(--dialog-width))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-panel bg-surface p-5 text-primary"
+          className="ds-popover ds-overlay-enter fixed left-1/2 top-1/2 z-[41] max-h-[calc(100dvh_-_var(--space-8))] w-[min(calc(100vw_-_var(--space-8)),_var(--dialog-width))] -translate-x-1/2 -translate-y-1/2 overflow-auto p-5"
           onCloseAutoFocus={onCloseAutoFocus}
           onKeyDownCapture={handlePrimaryAction}
         >
           <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-tight">
             {title}
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mb-4 mt-2 text-sm text-secondary">
+          <DialogPrimitive.Description className="mb-4 mt-2 empty:mt-0 text-sm text-secondary">
             {description}
           </DialogPrimitive.Description>
           {children}

@@ -3,10 +3,19 @@ mod store;
 
 use tauri::{LogicalPosition, LogicalSize, Manager, Monitor, Runtime, WebviewWindow};
 
-use geometry::{Rect, fit};
+pub use geometry::{Rect, fit};
 pub use store::WindowStateStore;
 
 pub const FILE_NAME: &str = "window-state.json";
+
+pub fn screens<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<Vec<Rect>> {
+    Ok(window
+        .primary_monitor()?
+        .iter()
+        .chain(window.available_monitors()?.iter())
+        .map(screen)
+        .collect())
+}
 
 fn screen(monitor: &Monitor) -> Rect {
     let area = monitor.work_area();
@@ -22,7 +31,7 @@ fn screen(monitor: &Monitor) -> Rect {
     }
 }
 
-fn bounds<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<Rect> {
+pub fn bounds<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<Rect> {
     let scale = window.scale_factor()?;
     let position = window.outer_position()?.to_logical::<f64>(scale);
     let size = window.inner_size()?.to_logical::<f64>(scale);
@@ -62,12 +71,7 @@ pub fn restore<R: Runtime>(
         return Ok(());
     }
 
-    let primary = window.primary_monitor()?;
-    let screens: Vec<Rect> = primary
-        .iter()
-        .chain(window.available_monitors()?.iter())
-        .map(screen)
-        .collect();
+    let screens = screens(window)?;
 
     if let Some(target) = state.bounds.and_then(|saved| fit(saved, &screens)) {
         window.set_size(LogicalSize::new(target.width, target.height))?;
@@ -85,14 +89,16 @@ pub fn restore<R: Runtime>(
 
 #[tauri::command]
 pub fn set_window_restore<R: Runtime>(
-    window: WebviewWindow<R>,
+    app: tauri::AppHandle<R>,
     enabled: bool,
 ) -> Result<(), crate::commands::app_info::IpcError> {
-    let store = window.state::<WindowStateStore>();
+    let store = app.state::<WindowStateStore>();
     store
         .set_enabled(enabled)
         .and_then(|()| {
-            observe(&window, &store);
+            if let Some(main) = app.get_webview_window("main") {
+                observe(&main, &store);
+            }
             store.save()
         })
         .map_err(|_| crate::commands::app_info::IpcError {

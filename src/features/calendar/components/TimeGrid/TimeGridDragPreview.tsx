@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
+
 import { addDays } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { formatClockTime, formatEventTitle } from "../../../../shared/formatters";
+import { formatClockTime, formatDuration, formatEventTitle } from "../../../../shared/formatters";
 import type { TimeFormat } from "../../../../shared/formatters";
 import type { CalendarEvent } from "../../../events/event.types";
 import { layoutDayEvents } from "../../utils/timeGridLayout";
@@ -46,17 +48,33 @@ export function TimeGridDragPreview({ event, date, range }: TimeGridDragPreviewP
     return null;
   }
 
+  const first = new Date(event.startsAt) >= date;
+  const last = new Date(event.endsAt) <= addDays(date, 1);
+  const minutes = (Date.parse(event.endsAt) - Date.parse(event.startsAt)) / 60_000;
+
   return (
     <div
       className="time-grid__drag-preview ds-event"
       aria-hidden="true"
-      style={{ ...style, ...calendarColorStyle }}
+      data-first={first}
+      data-last={last}
+      style={
+        {
+          ...style,
+          ...calendarColorStyle,
+          "--preview-top": style.top,
+          "--preview-height": style.height,
+        } as CSSProperties
+      }
     >
       <span className="time-grid__event-title truncate font-semibold">
         {formatEventTitle(event.title)}
       </span>
 
       <span className="truncate tabular-nums">{getLabel(event, date, timeFormat)}</span>
+      <span className="time-grid__drag-duration truncate tabular-nums">
+        {formatDuration(minutes)}
+      </span>
     </div>
   );
 }

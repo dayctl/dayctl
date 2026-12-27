@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+
+import { PrimaryActionHintContext } from "../design-system/components";
+import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
+import { SettingsPanel } from "../features/settings/SettingsPanel";
+import { findSettingsSection } from "../features/settings/settingsSections";
+import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
+import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
+import { tauriSettingsWindow } from "../platform/tauri/settingsWindow";
+import { useApplicationShortcuts } from "./keyboard/useApplicationShortcuts";
+import { useWindowActive } from "./layouts/useWindowActive";
+import { PreferencesProvider, usePreferences } from "./preferences/PreferencesProvider";
+import { useRemoteUpdates } from "./updates/updateBridge";
+import { UpdateContext } from "./updates/updateContext";
+
+import "../design-system/global.css";
+import "./SettingsWindow.css";
+
+const ignoreCommand = () => undefined;
+
+export function SettingsWindow() {
+  return (
+    <PreferencesProvider ownsLastView={false}>
+      <SettingsWindowContent />
+    </PreferencesProvider>
+  );
+}
+
+function SettingsWindowContent() {
+  const { shortcutHints } = usePreferences().preferences;
+  const updates = useRemoteUpdates();
+  const active = useWindowActive();
+  const [location, setLocation] = useState(() => ({
+    section: findSettingsSection(tauriSettingsWindow.requestedSection()) ?? "general",
+    revision: 0,
+  }));
+
+  useApplicationShortcuts(ignoreCommand, []);
+
+  useEffect(
+    () =>
+      tauriSettingsWindow.subscribe((requested) => {
+        const section = findSettingsSection(requested);
+
+        if (section) setLocation(({ revision }) => ({ section, revision: revision + 1 }));
+      }),
+    [],
+  );
+
+  return (
+    <PrimaryActionHintContext value={shortcutHints}>
+      <UpdateContext.Provider value={updates}>
+        <CalendarAccountsProvider repository={tauriAccountRepository}>
+          <main className="settings-window text-primary" data-window-active={active}>
+            <div className="settings-window__drag" data-tauri-drag-region aria-hidden="true" />
+            <SettingsPanel
+              section={location.section}
+              navigationRevision={location.revision}
+              conflictRepository={tauriConflictRepository}
+              detailOpen
+              onSectionChange={(section) => setLocation((current) => ({ ...current, section }))}
+            />
+          </main>
+        </CalendarAccountsProvider>
+      </UpdateContext.Provider>
+    </PrimaryActionHintContext>
+  );
+}

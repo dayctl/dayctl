@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MoreHorizontal, X } from "lucide-react";
 
-import { DropdownMenu, IconButton, SearchField } from "../../../../design-system/components";
+import { DropdownMenu, IconButton } from "../../../../design-system/components";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import {
   findConflicts,
@@ -51,12 +51,8 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [resetting, setResetting] = useState(false);
   const [stop, setStop] = useState("");
-  const [query, setQuery] = useState("");
 
-  const groups = useMemo(
-    () => groupCommands(profile, keymap, filter, query),
-    [profile, keymap, filter, query],
-  );
+  const groups = useMemo(() => groupCommands(profile, keymap, filter), [profile, keymap, filter]);
   const keys = groups.flatMap(([group, ids]) => [`group:${group}`, ...ids]);
   const active = keys.includes(stop) ? stop : keys[0];
   const customized = Object.keys(keymap[profile] ?? {}).length > 0;
@@ -121,7 +117,6 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
       const { command } = (event as CustomEvent<{ command: string }>).detail;
 
       setFilter("all");
-      setQuery("");
       setEdit(null);
       setConflict(null);
       focusSlot(command, 0);
@@ -175,12 +170,6 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
           if (key?.dataset.keymapNav) setStop(key.dataset.keymapNav);
         }}
       >
-        <SearchField
-          aria-label="Search shortcuts"
-          placeholder="Search actions or keys"
-          value={query}
-          onValueChange={setQuery}
-        />
         <div className="settings-keymap__columns" aria-hidden="true">
           <span>Action</span>
           <span>Binding</span>
@@ -220,14 +209,14 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
 
         {groups.length === 0 && (
           <p role="status" className="settings-keymap__empty">
-            {query
-              ? "No shortcuts match."
-              : {
-                  all: "No shortcuts.",
-                  customized: "No customized shortcuts.",
-                  unassigned: "All shortcuts are assigned.",
-                  conflicting: "No conflicting shortcuts.",
-                }[filter]}
+            {
+              {
+                all: "No shortcuts.",
+                customized: "No customized shortcuts.",
+                unassigned: "All shortcuts are assigned.",
+                conflicting: "No conflicting shortcuts.",
+              }[filter]
+            }
           </p>
         )}
       </div>

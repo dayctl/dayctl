@@ -53,7 +53,7 @@ export function DatePickerContent({
         sideOffset={6}
         collisionPadding={8}
         aria-label={`${label} date picker`}
-        className="ds-popover z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2 pointer-coarse:w-[min(21rem,calc(100vw-1rem))]"
+        className="ds-popover ds-overlay-enter z-50 max-h-[var(--radix-popover-content-available-height)] w-[min(18rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-2 pointer-coarse:w-[min(21rem,calc(100vw-1rem))]"
         data-keyboard-ignore
         onOpenAutoFocus={(event) => {
           event.preventDefault();

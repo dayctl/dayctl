@@ -11,6 +11,7 @@ interface TimeGridEventLayerProps {
   item: PositionedEvent;
   date: Date;
   range: TimeGridRange;
+  past: boolean;
   selected: boolean;
   hovered: boolean;
   dragging: boolean;
@@ -22,6 +23,7 @@ export const TimeGridEventLayer = memo(function TimeGridEventLayer({
   item,
   date,
   range,
+  past,
   selected,
   hovered,
   dragging,
@@ -39,6 +41,7 @@ export const TimeGridEventLayer = memo(function TimeGridEventLayer({
         item={item}
         date={date}
         range={range}
+        past={past}
         selected={selected}
         dragging={dragging}
         onSelect={onSelect}

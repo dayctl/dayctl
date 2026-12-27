@@ -1,70 +1,67 @@
-import type { ThemeDefinition } from "../../../../design-system/themes/themes";
-import type { Appearance } from "../../../../app/preferences/preferences";
+import type { CSSProperties } from "react";
 
-const EVENT_TONES = {
-  blue: { surface: "bg-event-blue", text: "bg-event-blue-text" },
-  green: { surface: "bg-event-green", text: "bg-event-green-text" },
-  yellow: { surface: "bg-event-yellow", text: "bg-event-yellow-text" },
-  purple: { surface: "bg-event-purple", text: "bg-event-purple-text" },
-  red: { surface: "bg-event-red", text: "bg-event-red-text" },
-} as const;
+import { resolveAccent } from "../../../../app/preferences/accent";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import type { ThemeMode } from "../../../../design-system/themes/themes";
 
-type EventTone = keyof typeof EVENT_TONES;
+const DAYS = [0, 1, 2, 3, 4];
+const TODAY = 2;
+const CALENDARS = ["#3b82f6", "#a855f7", "#10b981"];
+const EVENTS = [
+  { day: 0, top: 12, height: 26, color: 0 },
+  { day: 0, top: 58, height: 18, color: 1 },
+  { day: 1, top: 30, height: 38, color: 1 },
+  { day: 2, top: 14, height: 20, color: 2 },
+  { day: 2, top: 48, height: 32, color: 0 },
+  { day: 3, top: 24, height: 24, color: 0 },
+  { day: 4, top: 10, height: 34, color: 2 },
+  { day: 4, top: 60, height: 20, color: 1 },
+];
 
-const CELLS = 21;
-const TODAY_CELL = 9;
-const EVENTS: Readonly<Record<number, readonly EventTone[]>> = {
-  1: ["blue"],
-  4: ["green", "yellow"],
-  9: ["purple"],
-  11: ["red"],
-  15: ["blue", "green"],
-  18: ["yellow"],
-};
+export function SettingsThemePreview({ themeId, mode }: { themeId: string; mode: ThemeMode }) {
+  const { preferences, system } = usePreferences();
+  const accent = resolveAccent(preferences.accent, themeId, system);
 
-interface SettingsThemePreviewProps {
-  theme: ThemeDefinition;
-  appearance: Appearance;
-}
-
-export function SettingsThemePreview({ theme, appearance }: SettingsThemePreviewProps) {
   return (
-    <div
+    <span
       aria-hidden="true"
-      data-theme-family={theme.id}
-      data-theme={appearance}
-      className="flex aspect-[16/10] overflow-hidden rounded-control border border-border bg-background"
+      data-theme-family={themeId}
+      data-theme={mode}
+      className="settings-preview"
+      style={accent ? ({ "--accent": accent } as CSSProperties) : undefined}
     >
-      <div className="flex w-1/5 flex-col gap-1.5 border-e border-border bg-surface-muted p-1.5">
-        <span className="h-1 w-3/4 rounded-round bg-secondary" />
-        <span className="h-1 w-1/2 rounded-round bg-tertiary" />
-        <span className="mt-1 size-1.5 rounded-round bg-accent" />
-        <span className="size-1.5 rounded-round bg-event-blue-text" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-1/5 items-center gap-1.5 border-b border-border bg-surface px-1.5">
-          <span className="h-2 w-1/4 rounded-round bg-accent" />
-          <span className="h-1 w-1/6 rounded-round bg-primary" />
-          <span className="h-1 w-1/6 rounded-round bg-tertiary" />
-        </div>
-        <div className="grid flex-1 grid-cols-7 grid-rows-3 bg-surface">
-          {Array.from({ length: CELLS }, (_, cell) => (
-            <div
-              key={cell}
-              className={`flex min-w-0 flex-col gap-px border-e border-b border-border p-px ${cell === TODAY_CELL ? "bg-accent-subtle" : ""}`}
-            >
-              {(EVENTS[cell] ?? []).map((tone) => (
-                <span
-                  key={tone}
-                  className={`flex h-1.5 items-center rounded-sm px-px ${EVENT_TONES[tone].surface}`}
-                >
-                  <span className={`h-px w-full ${EVENT_TONES[tone].text}`} />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+      <span className="settings-preview__sidebar">
+        <span className="settings-preview__title" />
+        <span className="settings-preview__today" />
+        {CALENDARS.map((color) => (
+          <span key={color} className="settings-preview__calendar">
+            <span style={{ backgroundColor: color }} />
+          </span>
+        ))}
+      </span>
+      <span className="settings-preview__days">
+        {DAYS.map((day) => (
+          <span key={day} className="settings-preview__day" data-today={day === TODAY || undefined}>
+            <span className="settings-preview__date" data-today={day === TODAY || undefined} />
+            {EVENTS.filter((event) => event.day === day).map(({ top, height, color }) => (
+              <span
+                key={top}
+                className="ds-event settings-preview__event"
+                style={
+                  {
+                    "--calendar-color": CALENDARS[color],
+                    top: `${top}%`,
+                    height: `${height}%`,
+                  } as CSSProperties
+                }
+              >
+                <span className="settings-preview__text" />
+              </span>
+            ))}
+            {day === TODAY && <span className="settings-preview__now" />}
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }

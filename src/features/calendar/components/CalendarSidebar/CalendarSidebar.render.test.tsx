@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
+import { PREFERENCES_STORAGE_KEY } from "../../../../app/preferences/preferences";
 import type { CalendarEvent } from "../../../events/event.types";
 import { CalendarSidebar } from "./CalendarSidebar";
 import type { CalendarSidebarProps } from "./CalendarSidebar";
@@ -55,7 +57,8 @@ const props: CalendarSidebarProps = {
 };
 
 it("browses months in the mini calendar without rendering the timeline again", () => {
-  render(<CalendarSidebar {...props} />);
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
+  render(<CalendarSidebar {...props} />, { wrapper: PreferencesProvider });
   const rendered = formatTimelineDay.mock.calls.length;
 
   expect(rendered).toBeGreaterThan(0);

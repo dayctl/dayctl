@@ -1,5 +1,6 @@
 import { classifyUpdate, shouldDownloadAutomatically } from "./updatePolicy";
 import type { UpdateBackend, UpdateCandidate, UpdateInfo, UpdateState } from "./update.types";
+import { classifyUpdateFailure, getUpdateFailureAdvice } from "./updateFailure";
 import { createUpdateInstaller } from "./updateInstaller";
 
 type Listener = () => void;
@@ -15,6 +16,10 @@ export function createUpdateManager(backend: UpdateBackend) {
   function publish(next: UpdateState) {
     state = next;
     for (const listener of listeners) listener();
+  }
+
+  function getSnapshot(): UpdateState {
+    return state;
   }
 
   async function releaseCandidate() {
@@ -43,12 +48,16 @@ export function createUpdateManager(backend: UpdateBackend) {
         }
       });
       if (candidate === current) publish({ status: "ready", update });
-    } catch {
+    } catch (error) {
+      const reason = classifyUpdateFailure("download", error);
+
       await discardCandidate();
       publish({
         status: "error",
         operation: "download",
-        message: "Unable to download the update. Try again later.",
+        reason,
+        message: `Unable to download the update. ${getUpdateFailureAdvice(reason)}`,
+        update,
       });
     }
   }
@@ -57,7 +66,7 @@ export function createUpdateManager(backend: UpdateBackend) {
     if (busy || state.status === "ready" || state.status === "installed") return;
     busy = true;
     const request = ++generation;
-    publish({ status: "checking" });
+    publish({ status: "checking", update: "update" in state ? state.update : undefined });
 
     try {
       await discardCandidate();
@@ -91,13 +100,16 @@ export function createUpdateManager(backend: UpdateBackend) {
       } else {
         publish({ status: "available", update });
       }
-    } catch {
+    } catch (error) {
+      const reason = classifyUpdateFailure("check", error);
+
       await discardCandidate();
       if (request === generation) {
         publish({
           status: "error",
           operation: "check",
-          message: "Unable to check for updates. Try again later.",
+          reason,
+          message: `Unable to check for updates. ${getUpdateFailureAdvice(reason)}`,
         });
       }
     } finally {
@@ -145,6 +157,19 @@ export function createUpdateManager(backend: UpdateBackend) {
     return operation;
   }
 
+  async function retry() {
+    const failed = state;
+    if (failed.status !== "error" || !failed.update) return;
+
+    await check(() => false);
+
+    const next = getSnapshot();
+    if (next.status === "error") publish(failed);
+    if (next.status === "available" && next.update.version === failed.update.version) {
+      await download();
+    }
+  }
+
   async function downloadAutomaticPatch(enabled: () => boolean) {
     if (!enabled() || state.status !== "available" || state.update.kind !== "patch") {
       return;
@@ -168,13 +193,14 @@ export function createUpdateManager(backend: UpdateBackend) {
   }
 
   return {
-    getSnapshot: () => state,
+    getSnapshot,
     subscribe(listener: Listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     check,
     download,
+    retry,
     downloadAutomaticPatch,
     install: installer.install,
     retryActivation: installer.retryActivation,

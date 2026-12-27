@@ -1,15 +1,22 @@
 mod accounts;
 mod calendars;
 pub mod commands;
+pub mod config;
 mod database;
 mod events;
+#[cfg(target_os = "macos")]
+mod haptics;
 mod instance;
 #[cfg(target_os = "macos")]
 mod menu;
 pub mod providers;
 #[cfg_attr(not(test), allow(dead_code))]
 mod recurrence;
+#[cfg(desktop)]
+mod settings_window;
 mod sync;
+#[cfg(target_os = "macos")]
+mod system_appearance;
 #[cfg(desktop)]
 mod window_state;
 
@@ -40,6 +47,11 @@ pub fn run() {
             };
             app.manage(lock);
 
+            commands::configuration::manage_store(app)?;
+
+            #[cfg(target_os = "macos")]
+            system_appearance::observe(app.handle());
+
             #[cfg(target_os = "ios")]
             fill_safe_areas(app)?;
 
@@ -51,10 +63,6 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if window.label() != "main" {
-                return;
-            }
-
             #[cfg(desktop)]
             track_window(window, event);
 
@@ -70,9 +78,23 @@ pub fn run() {
             commands::login_item::set_login_item,
             #[cfg(desktop)]
             window_state::set_window_restore,
+            #[cfg(desktop)]
+            settings_window::open_settings_window,
+            #[cfg(target_os = "macos")]
+            system_appearance::system_appearance,
+            #[cfg(target_os = "macos")]
+            system_appearance::set_window_appearance,
+            #[cfg(target_os = "macos")]
+            haptics::perform_haptic_feedback,
             commands::app_info::restart_application,
             commands::app_info::quit_application,
             commands::repository::open_repository,
+            commands::configuration::read_configuration,
+            commands::configuration::write_configuration,
+            commands::configuration::replace_configuration,
+            commands::configuration::export_configuration,
+            commands::configuration::reveal_configuration,
+            commands::configuration::open_configuration,
             events::commands::list_events,
             events::commands::list_event_range,
             events::commands::create_event_series,
@@ -158,18 +180,28 @@ fn restore_window(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg(desktop)]
 fn track_window(window: &tauri::Window, event: &tauri::WindowEvent) {
-    let Some(store) = window.try_state::<window_state::WindowStateStore>() else {
+    if window.label() != "main" {
         return;
-    };
+    }
+
+    let store = window.try_state::<window_state::WindowStateStore>();
 
     match event {
         tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
-            if let Some(main) = window.get_webview_window("main") {
-                window_state::observe(&main, &store);
+            if let (Some(store), Some(target)) = (&store, window.get_webview_window(window.label()))
+            {
+                window_state::observe(&target, store);
             }
         }
         tauri::WindowEvent::CloseRequested { .. } => {
-            let _ = store.save();
+            if let Some(store) = store {
+                let _ = store.save();
+            }
+        }
+        tauri::WindowEvent::Destroyed => {
+            if let Some(settings) = window.get_webview_window(settings_window::LABEL) {
+                let _ = settings.close();
+            }
         }
         _ => {}
     }

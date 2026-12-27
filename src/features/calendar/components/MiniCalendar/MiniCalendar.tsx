@@ -95,7 +95,7 @@ export const MiniCalendar = memo(function MiniCalendar({
 
       <div
         ref={gridRef}
-        className="mini-calendar__grid grid gap-0.5"
+        className="mini-calendar__grid relative grid gap-0.5"
         data-week-numbers={showWeekNumbers}
         data-swipe-ignore
         role="group"
@@ -103,7 +103,7 @@ export const MiniCalendar = memo(function MiniCalendar({
       >
         <NavigationIndicator
           active={getDateKey(selectedDate)}
-          className="mini-calendar__selection-indicator"
+          className={`mini-calendar__selection-indicator${isSameDay(selectedDate, today) ? " mini-calendar__selection-indicator--today" : ""}`}
         />
         {Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7)).flatMap(
           (week) => [
@@ -131,10 +131,11 @@ export const MiniCalendar = memo(function MiniCalendar({
                 <button
                   key={getDateKey(date)}
                   type="button"
-                  className="relative z-[1] grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-sm tabular-nums text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[outside=true]:text-tertiary data-[today=true]:bg-accent-subtle data-[today=true]:font-semibold aria-pressed:font-semibold aria-pressed:text-accent-foreground"
+                  className="relative z-[1] grid size-7 min-w-0 cursor-pointer place-items-center justify-self-center rounded-round border-0 bg-transparent p-0 text-xs tabular-nums text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[outside=true]:text-tertiary data-[today=true]:bg-accent data-[today=true]:font-semibold data-[today=true]:text-accent-foreground data-[today=true]:aria-pressed:bg-transparent aria-pressed:font-semibold pointer-coarse:size-9"
                   data-outside={outside}
                   data-today={currentDay}
                   data-navigation-id={getDateKey(date)}
+                  data-drop-date={getDateKey(date)}
                   aria-pressed={selected}
                   aria-current={currentDay ? "date" : undefined}
                   aria-label={formatFullCalendarDate(date, dateFormat)}

@@ -1,14 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { tauriWindowRestore } from "../../platform/tauri/windowRestore";
 import { usePreferences } from "../preferences/PreferencesProvider";
 
 export function useWindowRestoreSync(): void {
-  const launchValue = useRef(usePreferences().preferences.restoreWindow);
+  const { restoreWindow } = usePreferences().preferences;
 
   useEffect(() => {
     if (tauriWindowRestore.supported()) {
-      void tauriWindowRestore.setEnabled(launchValue.current).catch(() => undefined);
+      void tauriWindowRestore.setEnabled(restoreWindow).catch(() => undefined);
     }
-  }, []);
+  }, [restoreWindow]);
 }

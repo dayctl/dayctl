@@ -15,7 +15,7 @@ import { MINUTES_PER_DAY, SNAP_MINUTES } from "./timeGridConfig";
 import { getMinuteOfDay } from "./timeGridLayout";
 
 export interface CalendarDropTarget {
-  type: "slot" | "day" | "allday";
+  type: "slot" | "day" | "allday" | "date";
   date: string;
   minute: number;
 }
@@ -66,18 +66,27 @@ export function canGrab(
 export function proposeEvent(
   source: CalendarEventSource,
   target: CalendarDropTarget | null,
+  snap = SNAP_MINUTES,
 ): CreateEventInput | null {
-  if (!target || target.type !== source.type) {
+  if (!target || (target.type !== source.type && target.type !== "date")) {
     return null;
   }
 
   const { kind, event } = source;
 
   try {
+    if (target.type === "date") {
+      const start = event.allDay ? event.startsAt : getDateKey(new Date(event.startsAt));
+
+      return kind === "move"
+        ? moveEventByDays(event, calendarDaysBetween(start, target.date))
+        : null;
+    }
+
     if (kind !== "move") {
       const minute = Math.max(
         0,
-        Math.min(MINUTES_PER_DAY, Math.round(target.minute / SNAP_MINUTES) * SNAP_MINUTES),
+        Math.min(MINUTES_PER_DAY, Math.round(target.minute / snap) * snap),
       );
 
       return resizeTimedEvent(
@@ -85,7 +94,7 @@ export function proposeEvent(
         kind === "resize-start" ? "start" : "end",
         target.date,
         minute,
-        SNAP_MINUTES,
+        Math.min(snap, SNAP_MINUTES),
       );
     }
 
@@ -95,7 +104,7 @@ export function proposeEvent(
 
     const raw = shiftTimePoint(target, -source.grabOffset);
     const start = shiftTimePoint(
-      { date: raw.date, minute: Math.round(raw.minute / SNAP_MINUTES) * SNAP_MINUTES },
+      { date: raw.date, minute: Math.round(raw.minute / snap) * snap },
       0,
     );
 
@@ -108,6 +117,7 @@ export function proposeEvent(
 function proposeSelection(
   source: CalendarCreateSource,
   target: CalendarDropTarget | null,
+  snap: number,
 ): CalendarSelection | null {
   if (!target || target.type !== source.type) {
     return null;
@@ -115,7 +125,7 @@ function proposeSelection(
 
   const selection =
     target.type === "slot"
-      ? getTimedSelection(source.origin, target)
+      ? getTimedSelection(source.origin, target, snap)
       : getAllDaySelection(source.origin.date, target.date);
 
   return selection && isValidSelection(selection) ? selection : null;
@@ -124,8 +134,9 @@ function proposeSelection(
 export function resolveManipulation(
   source: CalendarManipulationSource,
   target: CalendarDropTarget | null,
+  snap = SNAP_MINUTES,
 ): CalendarManipulationResult {
   return source.kind === "create"
-    ? { selection: proposeSelection(source, target), input: null }
-    : { selection: null, input: proposeEvent(source, target) };
+    ? { selection: proposeSelection(source, target, snap), input: null }
+    : { selection: null, input: proposeEvent(source, target, snap) };
 }

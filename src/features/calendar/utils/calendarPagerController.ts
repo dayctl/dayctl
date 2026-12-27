@@ -13,7 +13,14 @@ export function createCalendarPagerController(root: HTMLElement) {
   let dragBase = 0;
   let crossedDuringDrag = false;
   let consumedPages = 0;
-  const tracks = createCalendarPagerTracks(root);
+  let aligning = false;
+  const tracks = createCalendarPagerTracks(root, (previous, width) => {
+    if (!offset || timer !== undefined) return;
+
+    offset *= width / previous;
+    dragBase = offset;
+    place(offset);
+  });
 
   function place(position: number, duration = 0) {
     tracks.place(position, duration);
@@ -38,11 +45,26 @@ export function createCalendarPagerController(root: HTMLElement) {
   function finish() {
     window.clearTimeout(timer);
     timer = undefined;
+    aligning = false;
     flushPosition();
 
     const pending = complete;
     complete = null;
     pending?.();
+  }
+
+  function interrupt() {
+    if (!aligning || timer === undefined) return finish();
+
+    const position = tracks.getPosition();
+
+    window.clearTimeout(timer);
+    timer = undefined;
+    aligning = false;
+    complete = null;
+    offset = position;
+    dragBase = position;
+    place(position);
   }
 
   function schedulePlace(x: number) {
@@ -122,10 +144,19 @@ export function createCalendarPagerController(root: HTMLElement) {
     crossedDuringDrag = false;
 
     if (!snap) {
-      clearFrame();
-      offset = total;
-      dragBase = total;
-      place(total);
+      const columns = tracks.getColumnCount();
+      const column = columns ? width / columns : 0;
+      const steps = column ? Math.round(total / column) : 0;
+      const aligned = column ? steps * column : total;
+      const crossed = columns > 0 && Math.abs(steps) >= columns;
+
+      settle(total, aligned, velocity, () => {
+        offset = crossed ? 0 : column ? (steps * getPageWidth()) / columns : aligned;
+        dragBase = offset;
+        if (crossed) commitSwipe(onSwipe, steps < 0 ? 1 : -1);
+        place(offset);
+      });
+      aligning = timer !== undefined;
       return;
     }
 
@@ -139,24 +170,35 @@ export function createCalendarPagerController(root: HTMLElement) {
     });
   }
 
-  function slide(direction: -1 | 1, onSwipe: SwipeHandler, done: () => void) {
+  function slide(
+    direction: -1 | 1,
+    byDay: boolean,
+    commit: () => void,
+    done: (steppedByDay: boolean) => void,
+  ) {
     finish();
 
     const width = getPageWidth();
-    const target = offset - direction * width;
+    const columns = byDay && tracks.hasDayColumns() ? tracks.getColumnCount() : 1;
+    const target = offset - (direction * width) / columns;
+    const crossed = Math.abs(target) >= width - 1;
 
+    tracks.reveal(direction);
     settle(offset, target, 0, () => {
-      commitSwipe(onSwipe, direction);
-      offset = target + direction * width;
+      offset = crossed ? target + direction * width : target;
+      if (Math.abs(offset) < 1) offset = 0;
       dragBase = offset;
       place(offset);
-      done();
+      if (crossed) commit();
+      tracks.settle();
+      done(columns > 1);
     });
   }
 
   function reset() {
     window.clearTimeout(timer);
     timer = undefined;
+    aligning = false;
     clearFrame();
     complete = null;
     offset = 0;
@@ -180,5 +222,5 @@ export function createCalendarPagerController(root: HTMLElement) {
     tracks.dispose();
   }
 
-  return { drag, release, slide, finish, reset, cancelDrag, dispose };
+  return { drag, release, slide, finish, interrupt, reset, cancelDrag, dispose };
 }

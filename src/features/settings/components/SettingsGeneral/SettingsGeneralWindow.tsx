@@ -2,9 +2,8 @@ import { useState } from "react";
 
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { tauriWindowRestore } from "../../../../platform/tauri/windowRestore";
-import { SettingsSection } from "../SettingsSection";
 import { SettingsSwitch } from "../SettingsSwitch";
-import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 
 export function SettingsGeneralWindow() {
   const { preferences, update } = usePreferences();
@@ -28,16 +27,12 @@ export function SettingsGeneralWindow() {
   }
 
   return (
-    <SettingsSection title="Window">
-      <SettingsSwitch
-        id={SETTINGS_SEARCH_IDS.restoreWindow}
-        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.restoreWindow].label}
-        description={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.restoreWindow].description}
-        error={error}
-        checked={preferences.restoreWindow}
-        disabled={pending}
-        onCheckedChange={(restoreWindow) => void change(restoreWindow)}
-      />
-    </SettingsSection>
+    <SettingsSwitch
+      id={SETTINGS_SEARCH_IDS.restoreWindow}
+      error={error}
+      checked={preferences.restoreWindow}
+      disabled={pending}
+      onCheckedChange={(restoreWindow) => void change(restoreWindow)}
+    />
   );
 }

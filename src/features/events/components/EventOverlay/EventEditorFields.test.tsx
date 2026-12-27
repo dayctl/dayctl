@@ -82,12 +82,9 @@ it("groups calendar names by storage and Google account without repeating email 
 
   expect(await screen.findByRole("group", { name: "On my Mac" })).toBeTruthy();
   expect(screen.getByRole("group", { name: "name@example.com" })).toBeTruthy();
-  expect(screen.getByRole("group", { name: "other@example.com" })).toBeTruthy();
   expect(screen.getByRole("option", { name: "Work meetings" })).toBeTruthy();
-  expect(screen.getByRole("option", { name: "Birthdays" }).getAttribute("aria-disabled")).toBe(
-    "true",
-  );
-  fireEvent.keyDown(screen.getByRole("option", { name: "Work meetings" }), { key: "Enter" });
+  expect(screen.queryByRole("option", { name: "Birthdays" })).toBeNull();
+  fireEvent.click(screen.getByRole("option", { name: "Work meetings" }));
   expect(onChange).toHaveBeenCalledWith("calendarId", "google-work");
 });
 
@@ -237,7 +234,7 @@ it("offers CalDAV calendars under their account with one calendar icon", async (
   expect(
     screen.getByRole("option", { name: "TEST CALDAV" }).getAttribute("aria-disabled"),
   ).not.toBe("true");
-  expect(screen.getByRole("option", { name: "Shared" }).getAttribute("aria-disabled")).toBe("true");
+  expect(screen.queryByRole("option", { name: "Shared" })).toBeNull();
 });
 
 it("offers only local calendars as destinations when moving an existing event", () => {

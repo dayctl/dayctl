@@ -26,17 +26,18 @@ export function SettingsUpdates() {
     <div className="settings-group">
       <SettingsSwitch
         id={SETTINGS_SEARCH_IDS.automaticPatches}
-        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.automaticPatches].label}
         accessibleLabel="Automatic patch updates"
-        description={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.automaticPatches].description}
         checked={preferences.automaticPatchUpdates}
         onCheckedChange={(automaticPatchUpdates) => update({ automaticPatchUpdates })}
       />
 
-      <SettingsField
-        id={SETTINGS_SEARCH_IDS.releaseChannel}
-        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.releaseChannel].label}
-      >
+      <SettingsSwitch
+        id={SETTINGS_SEARCH_IDS.showWhatsNew}
+        checked={preferences.showWhatsNew}
+        onCheckedChange={(showWhatsNew) => update({ showWhatsNew })}
+      />
+
+      <SettingsField id={SETTINGS_SEARCH_IDS.releaseChannel}>
         <span className="text-xs text-secondary">Stable</span>
       </SettingsField>
 

@@ -377,12 +377,13 @@ test("the depth change is animated briefly by default and Settings turns motion 
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  const motion = page.getByRole("combobox", { name: "Animations" });
+  const motion = page
+    .getByRole("group", { name: "Animations" })
+    .getByRole("button", { name: "Off", exact: true });
   await motion.click();
-  await page.getByRole("option", { name: "Off" }).click();
 
   await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
-  await expect(motion).toHaveText(/Off/);
+  await expect(motion).toHaveAttribute("aria-pressed", "true");
   expect(await duration()).toBeLessThanOrEqual(0.00001);
   await page.keyboard.press("Escape");
   await expect(motion).toBeHidden();

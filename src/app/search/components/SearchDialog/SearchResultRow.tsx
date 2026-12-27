@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { Check, ChevronRight } from "lucide-react";
+
+import { getCommandIcon } from "./commandIcons";
 import type { SearchResult } from "./searchDialog.types";
-import { CornerDownLeft, Terminal } from "lucide-react";
 
 interface SearchResultRowProps {
   id: string;
@@ -10,7 +13,7 @@ interface SearchResultRowProps {
 }
 
 function ResultIcon({ result }: { result: SearchResult }) {
-  if (result.kind === "event") {
+  if (result.kind === "event" || result.color) {
     return (
       <span
         aria-hidden="true"
@@ -20,7 +23,11 @@ function ResultIcon({ result }: { result: SearchResult }) {
     );
   }
 
-  return <Terminal aria-hidden="true" className="search-dialog__result-icon" strokeWidth={1.6} />;
+  return createElement(getCommandIcon(result.id), {
+    "aria-hidden": true,
+    className: "search-dialog__result-icon",
+    strokeWidth: 1.6,
+  });
 }
 
 export function SearchResultRow({
@@ -30,15 +37,21 @@ export function SearchResultRow({
   onActivate,
   onSelect,
 }: SearchResultRowProps) {
+  const command = result.kind === "command" ? result : null;
+  const description = [command?.shortcut, command?.detail].filter(Boolean).join(", ");
+
   return (
     <div
       id={id}
       role="option"
       aria-selected={active}
-      aria-label={result.kind === "command" ? result.title : undefined}
-      aria-description={result.kind === "command" ? result.shortcut : undefined}
+      aria-checked={command?.selected}
+      aria-disabled={command?.disabled}
+      aria-label={command?.title}
+      aria-description={description || undefined}
       className="search-dialog__result"
       data-active={active}
+      data-disabled={command?.disabled}
       onPointerMove={onActivate}
       onMouseDown={(event) => {
         event.preventDefault();
@@ -57,14 +70,15 @@ export function SearchResultRow({
         )}
       </span>
 
-      {result.kind === "command" && result.shortcut && (
-        <kbd className="search-dialog__shortcut">{result.shortcut}</kbd>
+      {command?.detail && <span className="search-dialog__detail">{command.detail}</span>}
+      {command?.shortcut && <kbd className="search-dialog__shortcut">{command.shortcut}</kbd>}
+      {command?.selected && (
+        <Check aria-hidden="true" className="search-dialog__trailing-icon" strokeWidth={1.8} />
       )}
-
-      {active && (
-        <CornerDownLeft
+      {command?.nested && !command.disabled && (
+        <ChevronRight
           aria-hidden="true"
-          className="search-dialog__enter-icon"
+          className="search-dialog__trailing-icon"
           strokeWidth={1.6}
         />
       )}

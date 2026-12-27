@@ -19,8 +19,10 @@ import {
   selectCalendarView,
   stubCompactLayout,
 } from "./CalendarScreen.testSupport";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(new Date().setHours(9, 0, 0, 0)));
 });
@@ -502,7 +504,7 @@ it("keeps the selected calendar when creating an all-day event", async () => {
 
   const calendar = screen.getByRole("combobox", { name: "Calendar" });
   fireEvent.keyDown(calendar, { key: "Enter" });
-  fireEvent.keyDown(await screen.findByRole("option", { name: "Work" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Work" }));
   fireEvent.click(screen.getByRole("switch", { name: "All day" }));
 
   const startsDate = screen.getByLabelText("Starts date");
@@ -588,7 +590,7 @@ it("creates an all-day event with ga in the selected writable calendar", async (
   fireEvent.change(screen.getByLabelText("Event title"), { target: { value: "All day via Vim" } });
   const selector = screen.getByRole("combobox", { name: "Calendar" });
   fireEvent.keyDown(selector, { key: "Enter" });
-  fireEvent.keyDown(await screen.findByRole("option", { name: "Work" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("option", { name: "Work" }));
   fireEvent.change(screen.getByLabelText("Starts time"), { target: { value: "11:15" } });
   fireEvent.change(screen.getByLabelText("Ends time"), { target: { value: "12:45" } });
   pressEscape();

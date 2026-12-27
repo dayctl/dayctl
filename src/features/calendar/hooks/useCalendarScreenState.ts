@@ -6,12 +6,15 @@ import {
 } from "../../../app/keyboard/applicationShortcuts";
 import { isApplePlatform } from "../../../shared/platform";
 import { useSidebarLayout } from "../../../app/layouts/useSidebarLayout";
+import { useLayoutPresetSidebar } from "../../../app/layouts/useLayoutPresetSidebar";
 import { usePanelFocusRestore } from "../../../app/layouts/usePanelFocusRestore";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
+import { useStableCallback } from "../../../shared/useStableCallback";
 import { useCompactLayout } from "../../../shared/useCompactLayout";
 import { useEventOverlay } from "../../events/hooks/useEventOverlay";
 import { getWritableCalendarIds } from "../../events/utils/eventPermissions";
+import type { CalendarEvent } from "../../events/event.types";
 import type { EventRepository } from "../../events/repositories/eventRepository";
 import type { CalendarRepository } from "../../calendars/calendarRepository";
 import { useCalendars } from "../../calendars/useCalendars";
@@ -29,7 +32,7 @@ import { useCalendarUpdateSafety } from "./useCalendarUpdateSafety";
 import { selectionToDraft } from "../utils/calendarSelection";
 import { useCalendarZoom } from "./useCalendarZoom";
 import { useCalendarViewport } from "./useCalendarViewport";
-import type { SearchMode } from "../../../app/search/components/SearchDialog/searchDialog.types";
+import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
 import { useCalendarScreenSearch } from "./useCalendarScreenSearch";
 
 export function useCalendarScreenState(
@@ -39,16 +42,27 @@ export function useCalendarScreenState(
   const compact = useCompactLayout();
   const { preferences, update } = usePreferences();
   const { vimEnabled } = preferences;
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [searchMode, setSearchMode] = useState<SearchMode | null>(null);
-  const searchOpen = searchMode !== null;
+  const [compactScheduleOpen, setCompactScheduleOpen] = useState(false);
+  const scheduleOpen = compact ? compactScheduleOpen : preferences.showContextPanel;
+  const setScheduleOpen = useStableCallback((value: boolean | ((open: boolean) => boolean)) => {
+    const next = typeof value === "function" ? value(scheduleOpen) : value;
+
+    if (compact) {
+      setCompactScheduleOpen(next);
+    } else {
+      update({ showContextPanel: next });
+    }
+  });
+  const [searchRequest, setSearchRequest] = useState<SearchRequest | null>(null);
+  const searchOpen = searchRequest !== null;
   const gestureRef = useRef<HTMLDivElement>(null);
   const navigation = useCalendarSessionNavigation(preferences);
   const { selectedDate, anchorDate, visibleRange, view, selectVisibleDate } = navigation;
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);
   const overlay = useEventOverlay();
-  const data = useCalendarEventData(repository, navigation);
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
+  const data = useCalendarEventData(repository, navigation, draggedEvent);
   const { library, onShowLaterOccurrences } = data;
   const calendars = useCalendars(calendarRepository);
   const events = usePermittedEvents(data.store.events, calendars.calendars);
@@ -73,6 +87,12 @@ export function useCalendarScreenState(
     rootRef: gestureRef,
     events: visibleEvents,
     enabled: dragEnabled,
+    timeFormat: preferences.timeFormat,
+    dateFormat: preferences.dateFormat,
+    haptics: preferences.dragHaptics,
+    snapMinutes: preferences.snapInterval,
+    isSaving: (id) => reschedule.pendingEvents.some((event) => event.id === id),
+    onSourceChange: setDraggedEvent,
     onCommit: (before, input) => void reschedule.reschedule(before, input),
     onSelectRange: (selection, releaseDate, releasePoint) => {
       selectVisibleDate(calendarDateToLocalDate(releaseDate));
@@ -99,17 +119,13 @@ export function useCalendarScreenState(
     workspaceBlocked,
     searchOpen,
     isResizing: sidebar.isResizing,
+    calendars,
+    onOpenSearch: setSearchRequest,
     onOpenPanel: sidebar.openPanel,
     onClosePanel: sidebar.closePanel,
   });
-  const searchBlocked =
-    overlay.state.mode !== "closed" ||
-    manipulating ||
-    Boolean(reschedule.scopePrompt) ||
-    keyboard.commandLine.open ||
-    keyboard.installationLocked ||
-    keyboard.mode !== "normal";
-  if (searchBlocked && searchOpen) setSearchMode(null);
+  const { searchBlocked } = keyboard;
+  if (searchBlocked && searchOpen) setSearchRequest(null);
   const actions = useCalendarEventActions({ navigation, keyboard, overlay, manipulating });
   const navigationEnabled =
     overlay.state.mode === "closed" &&
@@ -124,6 +140,8 @@ export function useCalendarScreenState(
     alignmentRevision: navigation.alignmentRevision,
     navigationEnabled,
     snap: preferences.calendarScrollSnap,
+    dragSensitivity: preferences.dragSensitivity,
+    longPressDrag: preferences.longPressDrag,
     onNavigationStart: keyboard.eventHints.cancel,
     onSwipe: (direction, count = 1) => {
       keyboard.eventHints.cancel();
@@ -134,7 +152,7 @@ export function useCalendarScreenState(
       setScheduleOpen(true);
     },
     onCreate: actions.createAt,
-    onDrag: dragEnabled ? manipulation.onDrag : undefined,
+    onDrag: dragEnabled || manipulating ? manipulation.onDrag : undefined,
     menu: { keyboard, navigation },
   });
   useCalendarZoom({
@@ -148,23 +166,22 @@ export function useCalendarScreenState(
     onTransitionStart: keyboard.eventHints.cancel,
   });
   const search = useCalendarScreenSearch({
-    mode: searchMode,
-    setMode: setSearchMode,
+    request: searchRequest,
+    onRequestChange: setSearchRequest,
     blocked: searchBlocked,
-    isResizing: sidebar.isResizing,
     keyboard,
     actions,
     library,
     calendars,
     dateFormat: preferences.dateFormat,
     timeFormat: preferences.timeFormat,
-    run: keyboard.run,
     dismissSettings: () => {
       const open = sidebar.panel === "settings" && !sidebar.layout.collapsed;
       if (open) sidebar.closePanel();
       return open;
     },
   });
+  useLayoutPresetSidebar(preferences.layoutPreset, sidebar, compact);
   usePanelFocusRestore(sidebar.panel);
   useEffect(() => update({ lastView: view }), [update, view]);
 
@@ -196,12 +213,13 @@ export function useCalendarScreenState(
     touch,
     settingsShortcut: formatApplicationShortcut(SETTINGS_SHORTCUT, isApplePlatform()),
     statusbarActive:
-      vimEnabled &&
-      (keyboard.context === "eventEditor" ||
-        keyboard.mode !== "normal" ||
-        keyboard.pending !== "" ||
-        keyboard.eventFocusScope ||
-        keyboard.eventHints.active),
+      keyboard.mode === "command" ||
+      (vimEnabled &&
+        (keyboard.context === "eventEditor" ||
+          keyboard.mode !== "normal" ||
+          keyboard.pending !== "" ||
+          keyboard.eventFocusScope ||
+          keyboard.eventHints.active)),
     searchBlocked,
     search,
     library,

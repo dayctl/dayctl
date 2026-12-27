@@ -1,13 +1,7 @@
 import { memo } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
-import {
-  getDateKey,
-  getToday,
-  isSameDay,
-  isSameMonth,
-  isWeekend,
-} from "../../../../shared/calendarDate";
+import { getDateKey, getToday, isSameDay, isSameMonth } from "../../../../shared/calendarDate";
 import { formatFullCalendarDate } from "../../../../shared/formatters";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import type { CalendarEvent } from "../../../events/event.types";
@@ -54,13 +48,12 @@ function MonthViewDayContent({
 
   return (
     <div
-      className="month-view__day relative flex min-h-0 min-w-0 flex-col items-stretch gap-1 overflow-hidden border-b border-border bg-background p-[var(--month-cell-padding)] text-primary data-[weekend=true]:bg-surface-muted data-[outside=true]:text-tertiary"
+      className="month-view__day relative flex min-h-0 min-w-0 flex-col items-stretch gap-1 overflow-hidden border-b border-border bg-background p-[var(--month-cell-padding)] text-primary data-[outside=true]:text-tertiary"
       style={style}
       data-selected={selected}
       data-cursor={selected && cursorEnabled}
       data-today={today}
       data-outside={outside}
-      data-weekend={isWeekend(date)}
       data-week-first={style?.gridColumn === 1}
       data-gesture="day"
       data-date={key}
@@ -84,7 +77,7 @@ function MonthViewDayContent({
         }}
         onKeyDown={(key) => onKeyDown(key, date)}
       >
-        <span className="inline-flex size-[26px] items-center justify-center rounded-control text-sm tabular-nums group-data-[outside=true]:text-tertiary group-data-[today=true]:bg-accent-subtle group-data-[today=true]:font-semibold group-aria-pressed:!bg-accent group-aria-pressed:font-semibold group-aria-pressed:text-accent-foreground">
+        <span className="inline-flex size-[26px] items-center justify-center rounded-round text-sm font-medium tabular-nums group-data-[outside=true]:font-normal group-data-[outside=true]:text-tertiary group-aria-pressed:bg-[var(--surface-pressed)] group-data-[today=true]:!bg-accent group-data-[today=true]:font-semibold group-data-[today=true]:!text-accent-foreground">
           {date.getDate()}
         </span>
       </button>

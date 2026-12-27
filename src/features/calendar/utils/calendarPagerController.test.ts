@@ -58,6 +58,28 @@ describe("createCalendarPagerController", () => {
     expect(onSwipe).not.toHaveBeenCalled();
   });
 
+  it("settles free scrolling of a timed view on a whole day", () => {
+    vi.useFakeTimers();
+    const { root, track } = createRoot();
+    const page = document.createElement("div");
+    const pager = createCalendarPagerController(root);
+    const onSwipe = vi.fn();
+
+    page.dataset.pagerCurrent = "";
+    page.dataset.pagerColumns = "5";
+    root.append(page);
+
+    pager.release(-140, -1, onSwipe, false);
+    vi.advanceTimersByTime(400);
+    expect(track.style.transform).toBe("translate3d(-120px, 0px, 0px)");
+    expect(onSwipe).not.toHaveBeenCalled();
+
+    pager.release(-170, -1, onSwipe, false);
+    vi.advanceTimersByTime(400);
+    expect(onSwipe.mock.calls).toEqual([[1]]);
+    expect(track.style.transform).toBe("");
+  });
+
   it("drops a pending transition on reset", () => {
     vi.useFakeTimers();
     const pager = createCalendarPagerController(createRoot().root);
@@ -124,17 +146,31 @@ describe("createCalendarPagerController", () => {
     expect(track.style.transform).toBe("");
   });
 
-  it("preserves the one-argument callback contract for explicit slides", () => {
+  it("slides by one page, or by one day until the page boundary is reached", () => {
     vi.useFakeTimers();
     document.documentElement.dataset.motion = "off";
-    const pager = createCalendarPagerController(createRoot().root);
-    const onSwipe = vi.fn();
+    const { root, track } = createRoot();
+    const page = document.createElement("div");
+    Object.assign(page.dataset, { pagerCurrent: "", pagerColumns: "3", pagerDayCount: "3" });
+    root.append(page);
+    const pager = createCalendarPagerController(root);
+    const commit = vi.fn();
     const done = vi.fn();
 
-    pager.slide(1, onSwipe, done);
+    pager.slide(1, false, commit, done);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenLastCalledWith(false);
+    expect(track.style.transform).toBe("");
 
-    expect(onSwipe.mock.calls).toEqual([[1]]);
-    expect(done).toHaveBeenCalledOnce();
+    pager.slide(1, true, commit, done);
+    pager.slide(1, true, commit, done);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenLastCalledWith(true);
+    expect(track.style.transform).toBe("translate3d(-200px, 0px, 0px)");
+
+    pager.slide(1, true, commit, done);
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(track.style.transform).toBe("");
     delete document.documentElement.dataset.motion;
   });
 });

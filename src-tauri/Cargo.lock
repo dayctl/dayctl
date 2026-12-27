@@ -608,12 +608,14 @@ dependencies = [
 name = "dayctl"
 version = "0.2.7"
 dependencies = [
+ "block2",
  "chrono",
  "chrono-tz",
  "iana-time-zone",
  "ical-rs",
  "oauth2",
  "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "objc2-service-management",
  "percent-encoding",
@@ -631,6 +633,7 @@ dependencies = [
  "tauri-plugin-updater",
  "time",
  "tiny_http",
+ "toml_edit",
  "uuid",
 ]
 
@@ -4284,8 +4287,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "88497dab46de5bf343ec66b05c251e48c6213f3e9170c70a70a823f7abe886a4"
 dependencies = [
  "indexmap 2.14.2",
+ "serde_core",
+ "serde_spanned",
  "toml_datetime",
  "toml_parser",
+ "toml_writer",
  "winnow",
 ]
 

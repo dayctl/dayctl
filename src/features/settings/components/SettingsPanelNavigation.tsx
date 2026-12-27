@@ -1,16 +1,21 @@
 import type { KeyboardEvent, Ref } from "react";
 
 import { NavigationIndicator } from "../../../design-system/components";
-import { SETTINGS_SECTIONS } from "../settingsSections";
-import type { SettingsSectionId } from "../settingsSections";
+import type { SettingsSectionDefinition, SettingsSectionId } from "../settingsSections";
 
 interface SettingsPanelNavigationProps {
   ref?: Ref<HTMLElement>;
+  sections: readonly SettingsSectionDefinition[];
   active: SettingsSectionId;
   onSelect: (section: SettingsSectionId) => void;
 }
 
-export function SettingsPanelNavigation({ ref, active, onSelect }: SettingsPanelNavigationProps) {
+export function SettingsPanelNavigation({
+  ref,
+  sections,
+  active,
+  onSelect,
+}: SettingsPanelNavigationProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
@@ -30,12 +35,11 @@ export function SettingsPanelNavigation({ ref, active, onSelect }: SettingsPanel
       onKeyDown={handleKeyDown}
     >
       <NavigationIndicator active={active} />
-      {SETTINGS_SECTIONS.map(({ id, label, icon: Icon, secondary }) => (
+      {sections.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
           type="button"
           className="settings-panel__navigation-item"
-          data-secondary={secondary}
           data-navigation-id={id}
           aria-current={id === active ? "page" : undefined}
           onClick={() => onSelect(id)}

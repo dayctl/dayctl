@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "../../../events/event.types";
+import { isEventPast } from "../../../events/utils/eventRange";
 import { useEventStackHover } from "../../hooks/useEventStackHover";
 import { useEventPreview } from "../../context/eventPreviewContext";
 import type { TimeGridRange } from "../../utils/timeGridGeometry";
@@ -8,6 +9,7 @@ import { TimeGridEventLayer } from "./TimeGridEventLayer";
 interface TimeGridEventStackProps {
   items: PositionedEvent[];
   date: Date;
+  now: Date;
   range: TimeGridRange;
   selectedEventId: string | null;
   draggingEventId: string | null;
@@ -18,6 +20,7 @@ interface TimeGridEventStackProps {
 export function TimeGridEventStack({
   items,
   date,
+  now,
   range,
   selectedEventId,
   draggingEventId,
@@ -94,6 +97,7 @@ export function TimeGridEventStack({
           item={item}
           date={date}
           range={range}
+          past={isEventPast(item.event, now)}
           selected={item.event.id === selectedEventId}
           hovered={item.event.id === hoveredEventId}
           dragging={item.event.id === draggingEventId}

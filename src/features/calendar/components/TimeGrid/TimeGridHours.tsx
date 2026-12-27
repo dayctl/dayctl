@@ -14,9 +14,9 @@ export function TimeGridHours({ startHour, hourCount }: TimeGridHoursProps) {
       {Array.from({ length: hourCount }, (_, index) => startHour + index).map((hour) => (
         <div
           key={hour}
-          className="time-grid__hour h-[var(--time-grid-hour-height)] select-none px-2 pt-[3px] text-right text-xs tabular-nums text-secondary"
+          className="time-grid__hour h-[var(--time-grid-hour-height)] select-none px-2 text-right tabular-nums text-tertiary"
         >
-          {formatClockMinute(hour * 60, timeFormat)}
+          <span className="time-grid__hour-label">{formatClockMinute(hour * 60, timeFormat)}</span>
         </div>
       ))}
     </div>

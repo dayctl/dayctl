@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_PREFERENCES,
+  LEGACY_DEFAULT_PREFERENCES,
   PREFERENCES_STORAGE_KEY,
   PREFERENCES_VERSION,
   getStartupView,
@@ -15,30 +16,46 @@ import {
 
 beforeEach(() => localStorage.clear());
 
-it("uses the current application behavior as defaults", () => {
+it("starts new installations with the everyday defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
-    showCursor: true,
-    showStatusBar: true,
-    showScheduledTime: true,
+    advancedSettings: false,
+    showCursor: false,
+    showStatusBar: false,
+    showScheduledTime: false,
     shortcutHints: true,
     keymap: {},
+    commandAliases: {},
+    keybindings: {},
     appearance: "system",
     theme: "default",
-    startupView: "last",
-    lastView: "month",
+    darkTheme: "default",
+    accent: "automatic",
+    sidebarMaterial: "automatic",
+    density: "comfortable",
+    radius: 6,
+    layoutPreset: "essential",
+    sidebarPosition: "left",
+    showToolbar: true,
+    showContextPanel: false,
+    showGridLines: true,
+    eventStyle: "soft",
+    dimPastEvents: true,
+    startupView: "week",
+    lastView: "week",
     firstDayOfWeek: "monday",
     timeFormat: "24h",
     dateFormat: "DD.MM.YYYY",
     eventDuration: 60,
-    vimEnabled: true,
+    vimEnabled: false,
     visibleHours: {
       fullDay: true,
       startHour: 6,
       endHour: 24,
     },
     automaticPatchUpdates: true,
+    showWhatsNew: true,
     calendarZoomMode: "time-grid",
-    showWeekNumbers: true,
+    showWeekNumbers: false,
     calendarScrollSnap: false,
     restoreSession: false,
     restoreWindow: false,
@@ -46,11 +63,51 @@ it("uses the current application behavior as defaults", () => {
     fontSize: 13,
     calendarFont: "system",
     calendarFontSize: 12,
-    motion: "system",
-    activityIndicators: true,
-    sidebarSections: DEFAULT_PREFERENCES.sidebarSections,
+    motion: "balanced",
+    activityIndicators: false,
+    sidebarSections: [
+      { id: "miniCalendar", visible: true },
+      { id: "timeline", visible: false },
+      { id: "calendars", visible: true },
+    ],
+    dragHaptics: false,
+    dragTilt: true,
+    dragSensitivity: "standard",
+    longPressDrag: false,
+    snapInterval: 15,
     repeatingDrag: "ask",
   });
+});
+
+it("keeps the previous defaults for records written before the everyday defaults", () => {
+  expect(parsePreferences({ version: 1 })).toEqual({
+    ...DEFAULT_PREFERENCES,
+    advancedSettings: true,
+    accent: "theme",
+    layoutPreset: "workspace",
+    startupView: "last",
+    lastView: "month",
+    showCursor: true,
+    showStatusBar: true,
+    showScheduledTime: true,
+    showWeekNumbers: true,
+    activityIndicators: true,
+    vimEnabled: true,
+    sidebarSections: DEFAULT_PREFERENCES.sidebarSections.map(({ id }) => ({ id, visible: true })),
+  });
+});
+
+it("recognizes an existing installation that never changed a preference", () => {
+  localStorage.setItem(SIDEBAR_STORAGE_KEY, "{}");
+
+  expect(loadPreferences()).toEqual(LEGACY_DEFAULT_PREFERENCES);
+});
+
+it("keeps the everyday defaults on the second launch of a new installation", () => {
+  expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
+  localStorage.setItem(SIDEBAR_STORAGE_KEY, "{}");
+
+  expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
 });
 
 it("round-trips saved preferences", () => {
@@ -85,10 +142,10 @@ it("falls back per field for invalid values", () => {
       eventDuration: 45,
       vimEnabled: "yes",
     }),
-  ).toEqual(DEFAULT_PREFERENCES);
+  ).toEqual(LEGACY_DEFAULT_PREFERENCES);
 
   expect(parsePreferences({ version: 1, appearance: "dark", eventDuration: 15 })).toEqual({
-    ...DEFAULT_PREFERENCES,
+    ...LEGACY_DEFAULT_PREFERENCES,
     appearance: "dark",
     eventDuration: 15,
   });
@@ -108,7 +165,7 @@ it("defaults the theme when it is missing and falls back when it is invalid", ()
 });
 
 it("ignores unknown versions and malformed storage", () => {
-  expect(parsePreferences({ version: 2, appearance: "dark" })).toEqual(DEFAULT_PREFERENCES);
+  expect(parsePreferences({ version: 3, appearance: "dark" })).toEqual(DEFAULT_PREFERENCES);
   expect(parsePreferences(null)).toEqual(DEFAULT_PREFERENCES);
   expect(parsePreferences("dark")).toEqual(DEFAULT_PREFERENCES);
 
@@ -210,7 +267,7 @@ it("rejects invalid automatic patch update preferences", () => {
 it("defaults calendar navigation preferences for old records and rejects malformed values", () => {
   expect(parsePreferences({ version: PREFERENCES_VERSION })).toMatchObject({
     calendarZoomMode: "time-grid",
-    showWeekNumbers: true,
+    showWeekNumbers: false,
     calendarScrollSnap: false,
   });
   expect(
@@ -222,7 +279,7 @@ it("defaults calendar navigation preferences for old records and rejects malform
     }),
   ).toMatchObject({
     calendarZoomMode: "time-grid",
-    showWeekNumbers: true,
+    showWeekNumbers: false,
     calendarScrollSnap: false,
   });
 });
@@ -262,9 +319,9 @@ it.each([undefined, "comic", 7, "Inter"])(
 it("enables animations for records written before the preference existed", () => {
   expect(parsePreferences({ version: 1, appearance: "dark" })).toMatchObject({
     appearance: "dark",
-    motion: "system",
+    motion: "balanced",
     activityIndicators: true,
-    sidebarSections: DEFAULT_PREFERENCES.sidebarSections,
+    sidebarSections: LEGACY_DEFAULT_PREFERENCES.sidebarSections,
     repeatingDrag: "ask",
   });
 });
@@ -272,8 +329,17 @@ it("enables animations for records written before the preference existed", () =>
 it("replaces a malformed animation value without resetting other preferences", () => {
   expect(parsePreferences({ version: 1, appearance: "dark", motion: "no" })).toMatchObject({
     appearance: "dark",
-    motion: "system",
+    motion: "balanced",
   });
+});
+
+it.each([
+  ["system", "balanced"],
+  ["on", "balanced"],
+  ["off", "off"],
+  ["playful", "playful"],
+])("reads the stored animation choice %s as %s", (stored, expected) => {
+  expect(parsePreferences({ version: 2, motion: stored }).motion).toBe(expected);
 });
 
 it("persists disabled animations", () => {

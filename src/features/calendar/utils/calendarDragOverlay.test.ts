@@ -11,7 +11,7 @@ const session = {
 } as unknown as CalendarDragSession;
 
 beforeEach(() => {
-  document.documentElement.dataset.motion = "on";
+  document.documentElement.dataset.motion = "balanced";
   root = document.createElement("div");
   root.innerHTML =
     '<div class="time-grid__event" data-event-id="event"><span class="time-grid__event-title">Title</span></div>';
@@ -51,4 +51,20 @@ it("replaces a lingering overlay when a new drag starts and disposes on unmount"
   expect(overlays()).toBe(1);
   next?.dispose();
   expect(overlays()).toBe(0);
+});
+
+it("moves beside the pointer over a small target and keeps the destination in the window", () => {
+  const overlay = createCalendarDragOverlay(root, session);
+  const element = document.querySelector<HTMLElement>(".calendar-drag-overlay")!;
+  const destination = element.querySelector<HTMLElement>(".calendar-drag-overlay__destination")!;
+  Object.defineProperty(destination, "offsetWidth", { value: 100 });
+
+  overlay?.setDestination("Monday", true);
+  expect(element.hasAttribute("data-beside-pointer")).toBe(true);
+  overlay?.setDestination("Tuesday");
+  expect(element.hasAttribute("data-beside-pointer")).toBe(false);
+
+  overlay?.move({ x: window.innerWidth, y: 30 });
+  expect(destination.style.translate).toMatch(/^-98px/);
+  overlay?.dispose();
 });

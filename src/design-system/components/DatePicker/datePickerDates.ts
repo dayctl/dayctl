@@ -2,9 +2,11 @@ import {
   calendarDateToLocalDate,
   endOfMonth,
   getDateKey,
+  getToday,
   isCalendarDate,
   startOfMonth,
 } from "../../../shared/calendarDate";
+import { parseDateExpression } from "../../../shared/dateExpression";
 import { padDateFields, parseFormattedDate } from "../../../shared/dateFormat";
 import type { DateFormat } from "../../../shared/dateFormat";
 
@@ -72,7 +74,15 @@ export function parseDateInput(input: string, format: DateFormat): string | null
 
   if (iso) return iso;
 
-  return format === "YYYY-MM-DD"
-    ? parseShorthand(text, "DD.MM.YYYY")
-    : parseShorthand(text, format);
+  const shorthand = parseShorthand(text, format === "YYYY-MM-DD" ? "DD.MM.YYYY" : format);
+
+  if (shorthand || !/^[+\-\p{L}]/u.test(text)) return shorthand;
+
+  const result = parseDateExpression(text, {
+    today: getToday(),
+    format,
+    locale: navigator.language,
+  });
+
+  return result.ok && result.minute === undefined ? getDateKey(result.date) : null;
 }

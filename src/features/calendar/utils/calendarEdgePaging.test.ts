@@ -5,6 +5,14 @@ import { EDGE_PAGING, createEdgePager, getEdgeDirection } from "./calendarEdgePa
 const bounds = { left: 100, right: 900 };
 
 describe("getEdgeDirection", () => {
+  it("covers the hour labels and the start of the first day", () => {
+    const withLabels = { left: 256, right: 1440, contentLeft: 312 };
+    expect(getEdgeDirection(264, withLabels)).toBe(-1);
+    expect(getEdgeDirection(322, withLabels)).toBe(-1);
+    expect(getEdgeDirection(353, withLabels)).toBe(0);
+    expect(getEdgeDirection(200, withLabels)).toBe(0);
+  });
+
   it("detects the left and right zones only", () => {
     expect(getEdgeDirection(100 + EDGE_PAGING.zone, bounds)).toBe(-1);
     expect(getEdgeDirection(101 + EDGE_PAGING.zone, bounds)).toBe(0);
@@ -46,13 +54,11 @@ describe("createEdgePager", () => {
 
     vi.advanceTimersByTime(1);
     expect(pages).toEqual([-1]);
-    expect(pager.isPaging()).toBe(true);
 
     vi.advanceTimersByTime(EDGE_PAGING.repeatMs * 3);
     expect(pages).toEqual([-1]);
 
     finishers[0]();
-    expect(pager.isPaging()).toBe(false);
     vi.advanceTimersByTime(EDGE_PAGING.repeatMs);
     expect(pages).toEqual([-1, -1]);
   });

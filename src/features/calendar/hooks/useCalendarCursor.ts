@@ -54,28 +54,22 @@ export function useCalendarCursor({
   const commands = useMemo<CommandRegistry>(
     () => ({
       "calendar.nextDay": {
-        label: "Next day",
         execute: (count = 1) => move({ kind: "day", steps: count }),
       },
       "calendar.previousDay": {
-        label: "Previous day",
         execute: (count = 1) => move({ kind: "day", steps: -count }),
       },
       "calendar.nextSlot": {
-        label: "Next time slot",
         execute: (count = 1) => move({ kind: "vertical", steps: count }),
       },
       "calendar.previousSlot": {
-        label: "Previous time slot",
         execute: (count = 1) => move({ kind: "vertical", steps: -count }),
       },
       "calendar.firstSlot": {
-        label: "First time slot",
         enabled: axis === "time",
         execute: () => move({ kind: "edge", edge: "first" }),
       },
       "calendar.lastSlot": {
-        label: "Last time slot",
         enabled: axis === "time",
         execute: () => move({ kind: "edge", edge: "last" }),
       },

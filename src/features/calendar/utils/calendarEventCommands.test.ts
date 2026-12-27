@@ -33,6 +33,9 @@ function commands(writable: string[]) {
     focus: {} as Parameters<typeof createEventCommands>[0]["focus"],
     openEventHints: () => false,
     eventHintsEnabled: false,
+    calendars: [],
+    dates: { today: new Date(2026, 11, 9), format: "DD.MM.YYYY", timeFormat: "24h" },
+    onReveal: vi.fn(),
   });
 }
 
@@ -79,6 +82,9 @@ it("uses the explicit event anchor for contextual commands", () => {
     focus: {} as Parameters<typeof createEventCommands>[0]["focus"],
     openEventHints: () => false,
     eventHintsEnabled: false,
+    calendars: [],
+    dates: { today: new Date(2026, 11, 9), format: "DD.MM.YYYY", timeFormat: "24h" },
+    onReveal: vi.fn(),
   });
 
   registry["event.open"]?.execute();

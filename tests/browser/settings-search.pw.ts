@@ -51,8 +51,11 @@ test("Settings search navigates controls and remains usable at narrow widths", a
   await page.screenshot({ path: testInfo.outputPath("settings-keyboard.png") });
 
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await page.getByRole("combobox", { name: "Color mode" }).click();
-  await page.getByRole("option", { name: "Dark" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Color mode" })
+    .locator("label")
+    .filter({ hasText: "Dark" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("combobox", { name: "Interface font", exact: true }).click();
   await page.getByRole("option", { name: "JetBrains Mono" }).click();

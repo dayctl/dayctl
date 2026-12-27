@@ -107,8 +107,10 @@ export const TimeGrid = memo(function TimeGrid({
           className="time-grid__scroll relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
         >
           <div className="time-grid__content min-h-full min-w-0">
-            <div ref={headerRef} className="time-grid__header sticky top-0 z-[4] bg-background">
-              <div />
+            <div ref={headerRef} className="time-grid__header sticky top-0 z-10 bg-background">
+              <div className="time-grid__all-day-label" aria-hidden="true">
+                all-day
+              </div>
               <CalendarPager pages={pages} className="time-grid__header-pager">
                 {(page) => (
                   <TimeGridHeaderPage

@@ -1,18 +1,22 @@
-import type { Dispatch, SetStateAction } from "react";
-
-import type { CommandId, CommandRegistry } from "../../../app/commands/command.types";
+import { resolveArgument } from "../../../app/commands/commandArguments";
+import { getCommandDefinition } from "../../../app/commands/commandCatalog";
+import type {
+  CommandId,
+  CommandOutput,
+  CommandRegistry,
+} from "../../../app/commands/command.types";
+import type { CalendarKeyBinding } from "../../../app/keyboard/keybindings";
 import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useKeyboard } from "../../../app/keyboard/useKeyboard";
 import type { KeyboardMode } from "../../../app/keyboard/keyboardEngine";
-import type { CommandLineAction } from "../utils/calendarCommandLine";
-import type { useCalendarNavigation } from "./useCalendarNavigation";
+import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
 import type { useCalendarEventHints } from "./useCalendarEventHints";
-import { usePreferences } from "../../../app/preferences/PreferencesProvider";
-import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
-import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
+
+export type RunCommand = (id: CommandId, count?: number, argument?: string) => void;
 
 interface CalendarCommandDispatchOptions {
-  commands: CommandRegistry;
+  calendarCommands: CommandRegistry;
+  applicationCommands: CommandRegistry;
   editing: boolean;
   manipulating: boolean;
   installationLocked: boolean;
@@ -20,13 +24,13 @@ interface CalendarCommandDispatchOptions {
   isResizing: () => boolean;
   mode: KeyboardMode;
   eventHints: ReturnType<typeof useCalendarEventHints>;
-  setCommandLineOpen: Dispatch<SetStateAction<boolean>>;
-  navigation: ReturnType<typeof useCalendarNavigation>;
-  overlay: EventOverlayController;
+  onOpenSearch: (request: SearchRequest) => void;
+  showOutput: (output: CommandOutput) => void;
 }
 
 export function useCalendarCommandDispatch({
-  commands,
+  calendarCommands,
+  applicationCommands,
   editing,
   manipulating,
   installationLocked,
@@ -34,17 +38,11 @@ export function useCalendarCommandDispatch({
   isResizing,
   mode,
   eventHints,
-  setCommandLineOpen,
-  navigation,
-  overlay,
+  onOpenSearch,
+  showOutput,
 }: CalendarCommandDispatchOptions) {
   const keymap = useKeymap();
-  const { update } = usePreferences();
-  const accounts = useOptionalCalendarAccounts();
-
-  async function synchronize() {
-    for (const account of accounts?.accounts ?? []) await accounts?.synchronize(account.id);
-  }
+  const commands: CommandRegistry = { ...calendarCommands, ...applicationCommands };
   const { pending } = useKeyboard({
     commands,
     bindings: keymap.calendar,
@@ -53,10 +51,11 @@ export function useCalendarCommandDispatch({
     mode,
     isBlocked: isResizing,
     interceptKeyDown: eventHints.handleKeyDown,
+    onCustomBinding: runBinding,
   });
 
-  function run(id: CommandId) {
-    if (installationLocked || isResizing()) return;
+  function run(...[id, count, argument]: Parameters<RunCommand>) {
+    if (!applicationCommands[id] && (installationLocked || isResizing())) return;
 
     if (eventHints.active) {
       eventHints.cancel();
@@ -64,28 +63,31 @@ export function useCalendarCommandDispatch({
     }
 
     const command = commands[id];
-    if (command && command.enabled !== false) command.execute();
-  }
+    const parameter = getCommandDefinition(id).argument;
 
-  function executeCommandLine(action: CommandLineAction) {
-    eventHints.cancel();
-    setCommandLineOpen(false);
-
-    switch (action.type) {
-      case "goto":
-        return navigation.selectVisibleDate(action.date);
-      case "create":
-        if (installationLocked || isResizing()) return;
-        navigation.selectVisibleDate(action.draft.date);
-        return overlay.create(action.draft);
-      case "theme":
-        return update({ theme: action.theme });
-      case "sync":
-        return void synchronize();
-      case "command":
-        return run(action.id);
+    if (!command || command.enabled === false) return;
+    if (parameter && !parameter.optional && argument === undefined) {
+      return onOpenSearch({ mode: "palette", command: id });
     }
+
+    command.execute(count, argument);
   }
 
-  return { pending, run, executeCommandLine };
+  function runBinding({ command: id, argument = "", keys }: CalendarKeyBinding) {
+    const command = commands[id];
+
+    if (!command || command.enabled === false) return;
+    if (!argument) return run(id);
+
+    const result = resolveArgument(id, command, argument);
+
+    if (result.ok) return run(id, undefined, result.argument);
+    showOutput({
+      title: getCommandDefinition(id).label,
+      description: `The shortcut ${keys.join(" ")} could not run. ${result.message}`,
+      rows: [],
+    });
+  }
+
+  return { commands, keymap, pending, run };
 }

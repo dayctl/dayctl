@@ -1,23 +1,14 @@
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { SETTINGS_WIDTH, SIDEBAR_WIDTH } from "./sidebarLayout";
 import type { SidebarLayoutController } from "./useSidebarLayout";
 import { useKeyboardInset } from "./useKeyboardInset";
+import { useWindowActive } from "./useWindowActive";
 import { isNativeMacOS } from "../../platform/tauri/nativePlatform";
 import { PanelLeftClose } from "lucide-react";
 import { IconButton, ResizeHandle } from "../../design-system/components";
 import "./AppShell.css";
-
-function subscribeWindowFocus(notify: () => void) {
-  window.addEventListener("focus", notify);
-  window.addEventListener("blur", notify);
-
-  return () => {
-    window.removeEventListener("focus", notify);
-    window.removeEventListener("blur", notify);
-  };
-}
 
 interface AppShellProps {
   sidebar?: ReactNode;
@@ -32,6 +23,7 @@ interface AppShellProps {
   children: ReactNode;
   sidebarToggleDisabled?: boolean;
   sidebarToggleHint?: string;
+  sidebarPosition?: "left" | "right";
 }
 
 export function AppShell({
@@ -47,15 +39,17 @@ export function AppShell({
   children,
   sidebarToggleDisabled = false,
   sidebarToggleHint,
+  sidebarPosition = "left",
 }: AppShellProps) {
   const shellRef = useRef<HTMLDivElement>(null);
 
   useKeyboardInset();
 
-  const windowActive = useSyncExternalStore(subscribeWindowFocus, () => document.hasFocus());
+  const windowActive = useWindowActive();
 
   const sidebarVisible = sidebar != null && !sidebarLayout?.layout.collapsed;
   const nativeMacOS = isNativeMacOS();
+  const sidebarWindowControls = nativeMacOS && sidebarPosition === "left";
 
   function handleSidebarCollapse() {
     sidebarLayout?.toggle(() =>
@@ -74,6 +68,7 @@ export function AppShell({
       ref={shellRef}
       className="app-shell bg-background text-primary"
       data-sidebar-visible={sidebarVisible}
+      data-sidebar-position={sidebarPosition}
       data-sidebar-workspace={sidebarWorkspace}
       style={
         sidebarLayout
@@ -94,7 +89,7 @@ export function AppShell({
           aria-hidden={!sidebarVisible}
           inert={!sidebarVisible}
         >
-          {nativeMacOS && (
+          {sidebarWindowControls && (
             <div className="app-shell__window-controls">
               <div className="app-shell__window-drag" data-tauri-drag-region aria-hidden="true" />
 
@@ -136,6 +131,10 @@ export function AppShell({
       )}
 
       <div className="app-shell__workspace" data-mobile-navigation={mobileNavigation != null}>
+        {nativeMacOS && !toolbar && !sidebarWindowControls && (
+          <div className="app-shell__drag-strip" data-tauri-drag-region aria-hidden="true" />
+        )}
+
         {toolbar && (
           <header
             data-keyboard-region="toolbar"

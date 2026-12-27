@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useContext } from "react";
 
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
-import { formatClockMinute, formatMinute } from "../../../../shared/formatters";
+import { formatClockMinute, formatDuration, formatMinute } from "../../../../shared/formatters";
 import type { TimeFormat } from "../../../../shared/formatters";
 import type { CalendarSelectionSegment } from "../../utils/calendarSelection";
 import { isValidSelection } from "../../utils/calendarSelection";
@@ -35,15 +35,6 @@ function getLabel(
   }
 
   return last ? `– ${formatClockMinute(endMinute, format)}` : "";
-}
-
-function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-
-  return [hours > 0 ? `${hours}h` : "", remainder > 0 ? `${remainder}m` : ""]
-    .filter(Boolean)
-    .join(" ");
 }
 
 export function TimeGridSelectionPreview({

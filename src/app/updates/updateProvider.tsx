@@ -19,13 +19,17 @@ import { tauriUpdateBackend } from "../../platform/tauri/updater";
 import { supportsAutomaticUpdates } from "./updatePolicy";
 import { UpdateContext } from "./updateContext";
 import { createUpdateManager } from "./updateManager";
+import { useUpdateHost } from "./updateBridge";
+import { readDismissal, writeDismissal } from "./updateMemory";
+import { getUpdateNotice, isNoticeDismissed } from "./updateNotice";
+import type { UpdateDismissal } from "./updateNotice";
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const { preferences } = usePreferences();
   const [supported, setSupported] = useState(false);
   const [manager] = useState(() => createUpdateManager(tauriUpdateBackend));
   const [quitController] = useState(() => createUpdateQuitController(manager, quitApplication));
-  const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
+  const [dismissal, setDismissal] = useState(readDismissal);
   const automatic = useRef(preferences.automaticPatchUpdates);
   const installSafety = useRef<(() => (() => void) | null) | null>(null);
   const scheduler = useRef<UpdateCheckScheduler | null>(null);
@@ -70,17 +74,22 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     };
   }, [manager]);
 
-  const manualCheck = useCallback(async () => {
-    setDismissedVersion(null);
-    await scheduler.current?.request("manual");
+  const changeDismissal = useCallback((next: UpdateDismissal | null) => {
+    setDismissal(next);
+    writeDismissal(next);
   }, []);
+
+  const manualCheck = useCallback(async () => {
+    changeDismissal(null);
+    await scheduler.current?.request("manual");
+  }, [changeDismissal]);
 
   const download = useCallback(async () => {
     if (supported) {
-      setDismissedVersion(null);
+      changeDismissal(null);
       await manager.download();
     }
-  }, [manager, supported]);
+  }, [changeDismissal, manager, supported]);
 
   const install = useCallback(
     () =>
@@ -147,16 +156,24 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     };
   }, [supported, manager]);
 
-  const version = "update" in state ? state.update.version : null;
-  const dismiss = useCallback(() => setDismissedVersion(version), [version]);
+  const notice = useMemo(
+    () => getUpdateNotice(state, preferences.automaticPatchUpdates),
+    [state, preferences.automaticPatchUpdates],
+  );
+  const noticeVisible = supported && notice !== null && !isNoticeDismissed(notice, dismissal);
+  const dismiss = useCallback(
+    () => notice && changeDismissal({ version: notice.update.version, stage: notice.stage }),
+    [changeDismissal, notice],
+  );
   const value = useMemo(
     () => ({
       supported,
       state,
-      dismissed: version !== null && dismissedVersion === version,
+      noticeVisible,
       check: manualCheck,
       download,
       install,
+      retry: () => manager.retry(),
       retryActivation: () => manager.retryActivation(),
       requestQuit,
       registerInstallSafety,
@@ -165,8 +182,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     [
       supported,
       state,
-      version,
-      dismissedVersion,
+      noticeVisible,
       manualCheck,
       download,
       install,
@@ -176,6 +192,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       dismiss,
     ],
   );
+
+  useUpdateHost(value);
 
   return <UpdateContext.Provider value={value}>{children}</UpdateContext.Provider>;
 }

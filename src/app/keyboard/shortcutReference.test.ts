@@ -5,7 +5,7 @@ import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEdito
 import { EVENT_EDITOR_EX_COMMANDS } from "../../features/events/keyboard/eventEditorCommandLine";
 import { KEY_BINDINGS, getBindingLabel } from "./keybindings";
 import { APPLICATION_SHORTCUTS, formatApplicationShortcut } from "./applicationShortcuts";
-import { COMMAND_LINE_ENTRIES } from "../../features/calendar/utils/calendarCommandLine";
+import { COMMAND_LINE_ENTRIES } from "../commands/commandLine/registryCommandLine";
 
 describe("contextual status bar hints", () => {
   it("preserves calendar shortcuts by default", () => {

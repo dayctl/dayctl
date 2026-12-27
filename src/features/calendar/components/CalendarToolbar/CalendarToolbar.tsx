@@ -7,7 +7,7 @@ import type { CalendarView } from "../../calendar.types";
 import type { CalendarEvent } from "../../../events/event.types";
 import { CalendarToolbarHeading } from "./CalendarToolbarHeading";
 import { CalendarToolbarNavigation } from "./CalendarToolbarNavigation";
-import { CalendarToolbarViewSelect } from "./CalendarToolbarViewSelect";
+import { CalendarToolbarViewSwitch } from "./CalendarToolbarViewSwitch";
 import type { CalendarVisibleRange } from "../../utils/calendarViewport";
 
 interface CalendarToolbarProps {
@@ -111,6 +111,10 @@ export function CalendarToolbar({
       </div>
 
       <div className="flex min-w-0 shrink-0 items-center justify-end gap-2 compact:col-span-2 compact:justify-between compact:gap-1">
+        <CalendarToolbarNavigation onPrevious={onPrevious} onNext={onNext} onToday={onToday} />
+
+        <CalendarToolbarViewSwitch view={view} onViewChange={onViewChange} />
+
         {!compact && (
           <IconButton
             icon={Search}
@@ -121,9 +125,6 @@ export function CalendarToolbar({
             onClick={onOpenSearch}
           />
         )}
-        <CalendarToolbarNavigation onPrevious={onPrevious} onNext={onNext} onToday={onToday} />
-
-        <CalendarToolbarViewSelect view={view} onViewChange={onViewChange} />
 
         {!compact && (
           <IconButton

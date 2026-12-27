@@ -1,7 +1,7 @@
 import type { ShortcutReferenceGroup } from "./shortcutReference";
 import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEditorBindings";
 import { EVENT_EDITOR_EX_COMMANDS } from "../../features/events/keyboard/eventEditorCommandLine";
-import { COMMAND_LINE_ENTRIES } from "../../features/calendar/utils/calendarCommandLine";
+import { COMMAND_LINE_ENTRIES } from "../commands/commandLine/registryCommandLine";
 import { isApplePlatform } from "../../shared/platform";
 import { getBindingLabel } from "./keybindings";
 import type { KeyBinding } from "./keyboardEngine";

@@ -154,7 +154,7 @@ export function attachCalendarWheelPaging({
     if (current.axis === "pending") {
       if (Math.abs(current.distance) > Math.abs(current.vertical) * WHEEL_AXIS_RATIO) {
         current.axis = "horizontal";
-        pager.finish();
+        pager.interrupt();
         onNavigationStart();
       } else if (Math.abs(current.vertical) > Math.abs(current.distance) * WHEEL_AXIS_RATIO) {
         current.axis = "vertical";

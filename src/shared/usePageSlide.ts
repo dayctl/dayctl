@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { isMotionEnabled } from "./motion";
+import { isMotionEnabled, playMotion } from "./motion";
 
 const OFFSET_PX = 12;
 
@@ -17,16 +17,16 @@ export function usePageSlide(
     previous.current = page;
     const target = element.current;
 
-    if (!direction || !target?.animate || !motionEnabled) return;
+    if (!direction || !target || !motionEnabled) return;
 
-    const styles = getComputedStyle(target);
-    const animation = target.animate(
+    const animation = playMotion(
+      target,
       [{ opacity: 0, translate: `${direction * OFFSET_PX}px 0` }, {}],
-      {
-        duration: parseFloat(styles.getPropertyValue("--motion-duration-section")) || 0,
-        easing: styles.getPropertyValue("--motion-easing-enter") || "ease-out",
-      },
+      "navigation",
+      "enter",
     );
+    if (!animation) return;
+
     const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const cancelIfDisabled = () => {
       if (!isMotionEnabled()) animation.cancel();

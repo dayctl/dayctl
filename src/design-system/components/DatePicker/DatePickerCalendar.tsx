@@ -32,7 +32,7 @@ interface DatePickerCalendarProps {
 }
 
 const DAY_CLASS =
-  "grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-control border-0 bg-transparent p-0 text-sm tabular-nums text-primary hover:bg-surface-hover data-[outside=true]:text-tertiary data-[today=true]:bg-accent-subtle data-[today=true]:font-semibold data-[selected=true]:!bg-accent data-[selected=true]:font-semibold data-[selected=true]:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:aspect-auto pointer-coarse:min-h-control-touch";
+  "grid aspect-square w-full min-w-0 cursor-pointer place-items-center rounded-round border-0 bg-transparent p-0 text-sm tabular-nums text-primary hover:bg-surface-hover data-[outside=true]:text-tertiary data-[today=true]:font-semibold data-[today=true]:shadow-[inset_0_0_0_1.5px_var(--accent)] data-[selected=true]:!bg-accent data-[selected=true]:font-semibold data-[selected=true]:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:aspect-auto pointer-coarse:min-h-control-touch";
 
 export function DatePickerCalendar({
   picker,

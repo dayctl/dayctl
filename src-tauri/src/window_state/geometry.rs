@@ -19,6 +19,10 @@ impl Rect {
         width.max(0.0) * height.max(0.0)
     }
 
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
+    }
+
     fn is_valid(&self) -> bool {
         [self.x, self.y, self.width, self.height]
             .iter()

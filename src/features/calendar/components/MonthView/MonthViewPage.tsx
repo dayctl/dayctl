@@ -19,6 +19,7 @@ import { usePreferences } from "../../../../app/preferences/PreferencesProvider"
 interface MonthViewPageProps {
   periodKey: string;
   events: readonly CalendarEvent[];
+  now: Date;
   selectedDate: Date | null;
   selectedEventId: string | null;
   selection: CalendarSelection | null;
@@ -33,6 +34,7 @@ interface MonthViewPageProps {
 function MonthViewPageContent({
   periodKey,
   events,
+  now,
   selectedDate,
   ...dayProps
 }: MonthViewPageProps) {
@@ -98,6 +100,7 @@ function MonthViewPageContent({
 
             <MonthViewWeekEvents
               days={weekDays[weekIndex]}
+              now={now}
               events={layout.events}
               selectedEventId={dayProps.selectedEventId}
               onSelectEvent={dayProps.onSelectEvent}

@@ -47,6 +47,7 @@ function TimeGridHeaderPageContent({
       />
       <TimeGridAllDayRow
         days={days}
+        now={now}
         eventsByDate={eventIndex.byDate}
         selection={selection}
         selectedEventId={selectedEventId}

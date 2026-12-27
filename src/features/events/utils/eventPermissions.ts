@@ -1,12 +1,9 @@
+import { isWritableCalendar } from "../../calendars/calendarLabels";
 import type { Calendar } from "../../calendars/calendar.types";
 import type { CalendarEvent } from "../event.types";
 
 export function getWritableCalendarIds(calendars: readonly Calendar[]): Set<string> {
-  return new Set(
-    calendars
-      .filter((calendar) => calendar.accessLevel === "owner" || calendar.accessLevel === "writer")
-      .map((calendar) => calendar.id),
-  );
+  return new Set(calendars.filter(isWritableCalendar).map((calendar) => calendar.id));
 }
 
 export function withEventPermissions<T extends readonly CalendarEvent[]>(

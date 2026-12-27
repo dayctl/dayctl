@@ -13,26 +13,47 @@ export interface CommandSearchResult {
   id: CommandId;
   title: string;
   group: string;
+  argument?: string;
   shortcut?: string;
+  detail?: string;
+  color?: string;
+  selected?: boolean;
+  disabled?: boolean;
+  nested?: boolean;
+}
+
+export interface SearchStep {
+  label: string;
+  prompt: string;
 }
 
 export type SearchResult = EventSearchResult | CommandSearchResult;
 
 export type SearchMode = "search" | "palette";
 
+export interface SearchRequest {
+  mode: SearchMode;
+  query?: string;
+  command?: CommandId;
+}
+
 export interface SearchDialogProps {
   open: boolean;
   mode: SearchMode;
   query: string;
+  step?: SearchStep | null;
   results: readonly SearchResult[];
   loading?: boolean;
   error?: string | null;
   notice?: string | null;
   onQueryChange: (query: string) => void;
   onOpenChange: (open: boolean) => void;
+  onBack?: () => void;
   onSelect: (result: SearchResult) => boolean | void;
 }
 
 export function getSearchResultKey(result: SearchResult): string {
-  return `${result.kind}:${result.id}`;
+  return result.kind === "event"
+    ? `event:${result.id}`
+    : ["command", result.id, result.argument, result.group, result.title].join(":");
 }

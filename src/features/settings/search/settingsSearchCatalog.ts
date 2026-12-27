@@ -1,4 +1,8 @@
 import {
+  ACCENT_OPTIONS,
+  DRAG_SENSITIVITY_OPTIONS,
+  MOTION_OPTIONS,
+  SNAP_INTERVAL_OPTIONS,
   DATE_FORMAT_OPTIONS,
   TIME_FORMAT_OPTIONS,
   APPEARANCE_OPTIONS,
@@ -9,6 +13,12 @@ import {
   DURATION_OPTIONS,
   FIRST_DAY_OPTIONS,
   STARTUP_VIEW_OPTIONS,
+  DENSITY_OPTIONS,
+  EVENT_STYLE_OPTIONS,
+  LAYOUT_PRESET_OPTIONS,
+  RADIUS_OPTIONS,
+  SIDEBAR_MATERIAL_OPTIONS,
+  SIDEBAR_POSITION_OPTIONS,
 } from "../utils/settingsOptions";
 import { THEMES } from "../../../design-system/themes/themes";
 import type { SettingsSearchEntry } from "./settingsSearch.types";
@@ -17,6 +27,8 @@ import { SETTINGS_SEARCH_IDS } from "./settingsSearchIds";
 
 export { SETTINGS_SEARCH_IDS };
 
+const advanced = true;
+
 type SearchDefinition = Omit<SettingsSearchEntry, "section"> & { section: SettingsSectionId };
 
 function definition(
@@ -24,56 +36,175 @@ function definition(
   section: SettingsSectionId,
   group: string,
   label: string,
-  details: Pick<SearchDefinition, "description" | "keywords" | "options"> = {},
+  details: Pick<SearchDefinition, "description" | "keywords" | "options" | "advanced"> = {},
 ): SearchDefinition {
   return { id, section, group, label, ...details };
 }
 
 export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
-  definition(SETTINGS_SEARCH_IDS.launchAtLogin, "general", "Application", "Launch at login", {
-    description: "Start dayctl when you sign in.",
+  definition(SETTINGS_SEARCH_IDS.launchAtLogin, "general", "Startup", "Launch at login", {
     keywords: ["startup", "open at login"],
   }),
-  definition(SETTINGS_SEARCH_IDS.restoreSession, "general", "Application", "Restore last session", {
-    description: "Resume with the last selected date.",
-    keywords: ["remember", "last date"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.dateFormat, "general", "Regional formats", "Date format", {
-    options: DATE_FORMAT_OPTIONS.map(({ label }) => label),
-    keywords: ["regional", "dates"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.timeFormat, "general", "Regional formats", "Time format", {
-    options: TIME_FORMAT_OPTIONS.map(({ label }) => label),
-    keywords: ["12-hour", "24-hour", "clock"],
+  definition(SETTINGS_SEARCH_IDS.restoreSession, "general", "Startup", "Return to the last date", {
+    description: "Otherwise dayctl opens on today.",
+    keywords: ["remember", "restore last session", "resume", "selected date"],
   }),
   definition(
     SETTINGS_SEARCH_IDS.restoreWindow,
     "general",
-    "Window",
+    "Startup",
     "Restore window size and position",
+    { keywords: ["window restoration", "geometry"] },
+  ),
+  definition(SETTINGS_SEARCH_IDS.dateFormat, "general", "Date and time", "Date format", {
+    options: DATE_FORMAT_OPTIONS.map(({ label }) => label),
+    keywords: ["regional", "dates"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.timeFormat, "general", "Date and time", "Time format", {
+    options: TIME_FORMAT_OPTIONS.map(({ label }) => label),
+    keywords: ["regional", "12-hour", "24-hour", "clock"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.accounts, "accounts", "Accounts", "Calendar accounts", {
+    keywords: ["connect", "Google", "CalDAV", "synchronization"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.defaultCalendar, "calendar", "New events", "Default calendar", {
+    keywords: ["events", "new event"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.eventDuration, "calendar", "New events", "Event duration", {
+    options: DURATION_OPTIONS.map(({ label }) => label),
+    keywords: ["default event length"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.startupView, "calendar", "View", "Startup view", {
+    options: STARTUP_VIEW_OPTIONS.map(({ label }) => label),
+    keywords: ["day", "week", "month"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.firstDay, "calendar", "View", "Week starts on", {
+    options: FIRST_DAY_OPTIONS.map(({ label }) => label),
+    keywords: ["first day of week"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.weekNumbers, "calendar", "View", "Week numbers", {
+    keywords: ["ISO week", "week number"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.fullDay, "calendar", "View", "Show full day", {
+    keywords: ["visible hours"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.visibleFrom, "calendar", "View", "From", {
+    keywords: ["visible hours", "start time"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.visibleUntil, "calendar", "View", "Until", {
+    keywords: ["visible hours", "end time"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.showGridLines, "calendar", "View", "Show grid lines", {
+    advanced,
+    description: "Hour and day separators in timed views.",
+    keywords: ["grid", "lines", "separators"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.pinchGesture, "calendar", "Scrolling", "Pinch gesture", {
+    advanced,
+    options: CALENDAR_ZOOM_OPTIONS.map(({ label }) => label),
+    keywords: ["zoom", "semantic zoom", "time grid"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.snapToPeriod, "calendar", "Scrolling", "Snap to period", {
+    advanced,
+    description: "Stop on whole weeks or months. When off, scrolling stops on any day.",
+    keywords: ["scroll", "snapping"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.snapInterval, "calendar", "Moving events", "Snap to", {
+    advanced,
+    options: SNAP_INTERVAL_OPTIONS.map(({ label }) => label),
+    keywords: ["interval", "grid", "drag", "resize", "minutes"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.dragSensitivity, "calendar", "Moving events", "Drag sensitivity", {
+    advanced,
+    description: "How far the pointer moves before a drag starts.",
+    options: DRAG_SENSITIVITY_OPTIONS.map(({ label }) => label),
+    keywords: ["threshold", "distance", "mouse"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.longPressDrag, "calendar", "Moving events", "Hold to pick up", {
+    advanced,
+    description: "Hold an event still to lift it. Short clicks open it as usual.",
+    keywords: ["long press", "press and hold", "drag"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.dragTilt, "calendar", "Moving events", "Tilt while dragging", {
+    advanced,
+    description: "Used with Balanced and Playful animations.",
+    keywords: ["rotate", "lean", "motion", "animation"],
+  }),
+  definition(
+    SETTINGS_SEARCH_IDS.dragHaptics,
+    "calendar",
+    "Moving events",
+    "Haptic feedback while dragging",
     {
-      description: "Remember the window between launches.",
-      keywords: ["window restoration", "geometry"],
+      advanced,
+      description: "Feel hours and days on a Force Touch trackpad.",
+      keywords: ["trackpad", "vibration", "snap", "drag"],
     },
   ),
-  definition(SETTINGS_SEARCH_IDS.colorMode, "appearance", "General", "Color mode", {
+  definition(
+    SETTINGS_SEARCH_IDS.repeatingDrag,
+    "calendar",
+    "Moving events",
+    "When moving or resizing repeating events",
+    {
+      advanced,
+      description: "The series never changes unasked.",
+      options: ["Ask every time", "Change this event only"],
+      keywords: ["recurring", "drag", "resize", "scope"],
+    },
+  ),
+  definition(SETTINGS_SEARCH_IDS.colorMode, "appearance", "Color mode", "Color mode", {
     options: APPEARANCE_OPTIONS.map(({ label }) => label),
     keywords: ["light", "dark", "system default"],
   }),
-  definition(SETTINGS_SEARCH_IDS.theme, "appearance", "Theme", "Theme", {
-    description: "Choose the color palette for the interface.",
+  definition(SETTINGS_SEARCH_IDS.accent, "appearance", "Color", "Accent color", {
+    options: ACCENT_OPTIONS.map(({ label }) => label),
+    keywords: ["highlight", "system accent"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.customAccent, "appearance", "Color", "Custom accent color", {
+    advanced,
+    keywords: ["highlight", "hex", "color picker", "custom color"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.sidebarMaterial, "appearance", "Color", "Sidebar background", {
+    options: SIDEBAR_MATERIAL_OPTIONS.map(({ label }) => label),
+    keywords: ["translucent", "transparency", "material", "vibrancy", "glass"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.eventStyle, "appearance", "Events", "Event style", {
+    options: EVENT_STYLE_OPTIONS.map(({ label }) => label),
+    keywords: ["soft", "solid", "outline", "minimal", "classic", "appearance"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.dimPastEvents, "appearance", "Events", "Dim past events", {
+    keywords: ["past", "ended", "fade", "opacity"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.animations, "appearance", "Motion", "Animations", {
+    description: "Reduce Motion in macOS always turns animations off.",
+    options: MOTION_OPTIONS.map(({ label }) => label),
+    keywords: ["motion", "transitions", "animation", "reduce motion", "intensity"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.theme, "appearance", "Themes", "Light theme", {
+    advanced,
+    description: "The palette used in light mode.",
     options: [...new Set(THEMES.flatMap(({ label, names }) => [label, names.light, names.dark]))],
-    keywords: ["palette", "colors", "color scheme"],
+    keywords: ["theme", "palette", "colors", "color scheme"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.darkTheme, "appearance", "Themes", "Dark theme", {
+    advanced,
+    description: "The palette used in dark mode.",
+    options: [...new Set(THEMES.flatMap(({ label, names }) => [label, names.dark]))],
+    keywords: ["theme", "palette", "colors", "dark"],
   }),
   definition(SETTINGS_SEARCH_IDS.fontFamily, "appearance", "Typography", "Interface font", {
+    advanced,
     options: FONT_OPTIONS.map(({ label }) => label),
     keywords: ["font family", "typeface", "system default", "jetbrains mono"],
   }),
   definition(SETTINGS_SEARCH_IDS.fontSize, "appearance", "Typography", "Interface font size", {
+    advanced,
     options: INTERFACE_FONT_SIZE_OPTIONS.map(({ label }) => label),
     keywords: ["text size", "scale"],
   }),
   definition(SETTINGS_SEARCH_IDS.calendarFont, "appearance", "Typography", "Calendar font", {
+    advanced,
     options: FONT_OPTIONS.map(({ label }) => label),
     keywords: ["font family", "typeface", "grid", "events"],
   }),
@@ -83,101 +214,125 @@ export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
     "Typography",
     "Calendar font size",
     {
+      advanced,
       options: CALENDAR_FONT_SIZE_OPTIONS.map(({ label }) => label),
       keywords: ["text size", "event text", "time labels"],
     },
   ),
+  definition(SETTINGS_SEARCH_IDS.density, "appearance", "Spacing and shape", "Density", {
+    advanced,
+    options: DENSITY_OPTIONS.map(({ label }) => label),
+    keywords: ["compact", "spacing", "comfortable"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.radius, "appearance", "Spacing and shape", "Corner radius", {
+    advanced,
+    options: RADIUS_OPTIONS.map(({ label }) => label),
+    keywords: ["rounded", "square", "corners"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.keymap, "keyboard", "Navigation", "Keymap", {
+    advanced,
+    options: ["Standard", "Vim"],
+    keywords: ["keyboard navigation", "modal", "profile", "vim mode"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.showCursor, "keyboard", "Navigation", "Keyboard cursor", {
+    advanced,
+    description: "Highlight the day and time that keys act on.",
+    keywords: ["cursor visibility"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.shortcutHints, "keyboard", "Navigation", "Shortcut hints", {
+    advanced,
+    description: "Show shortcuts in tooltips and the status bar.",
+    keywords: ["tooltips", "status bar"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.layoutPreset, "workspace", "Layout", "Layout", {
+    advanced,
+    description: "A starting point for the arrangement below.",
+    options: LAYOUT_PRESET_OPTIONS.map(({ label }) => label),
+    keywords: ["preset", "workspace", "focus", "classic", "essential"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.sidebarPosition, "workspace", "Sidebar", "Sidebar position", {
+    advanced,
+    options: SIDEBAR_POSITION_OPTIONS.map(({ label }) => label),
+    keywords: ["left", "right", "side"],
+  }),
   definition(
     SETTINGS_SEARCH_IDS.activityIndicators,
     "workspace",
     "Sidebar",
     "Activity indicators",
-    { keywords: ["dots", "mini calendar", "events"] },
-  ),
-  definition(SETTINGS_SEARCH_IDS.animations, "appearance", "Motion", "Animations", {
-    description: "Animate interface transitions and interactions.",
-    keywords: ["motion", "transitions", "animation", "reduce motion"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.defaultCalendar, "calendar", "Defaults", "Default calendar", {
-    keywords: ["events", "new event"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.startupView, "calendar", "Defaults", "Startup view", {
-    options: STARTUP_VIEW_OPTIONS.map(({ label }) => label),
-    keywords: ["day", "week", "month"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.firstDay, "calendar", "Defaults", "Week starts on", {
-    options: FIRST_DAY_OPTIONS.map(({ label }) => label),
-    keywords: ["first day of week"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.eventDuration, "calendar", "Defaults", "Event duration", {
-    options: DURATION_OPTIONS.map(({ label }) => label),
-    keywords: ["default event length"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.weekNumbers, "calendar", "Display", "Week numbers", {
-    keywords: ["ISO week", "week number"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.fullDay, "calendar", "Display", "Show full day", {
-    keywords: ["visible hours"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.visibleFrom, "calendar", "Display", "From", {
-    keywords: ["visible hours", "start time"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.visibleUntil, "calendar", "Display", "Until", {
-    keywords: ["visible hours", "end time"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.pinchGesture, "calendar", "Navigation", "Pinch gesture", {
-    description: "Choose how pinching changes the calendar.",
-    options: CALENDAR_ZOOM_OPTIONS.map(({ label }) => label),
-    keywords: ["zoom", "semantic zoom", "time grid"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.snapToPeriod, "calendar", "Navigation", "Snap to period", {
-    description: "Align the calendar to a full period after scrolling.",
-    keywords: ["scroll", "snapping"],
-  }),
-  definition(
-    SETTINGS_SEARCH_IDS.repeatingDrag,
-    "calendar",
-    "Repeating events",
-    "When moving or resizing repeating events",
     {
-      description: "Apply a drag to one event without asking. The series never changes unasked.",
-      options: ["Ask every time", "Change this event only"],
-      keywords: ["recurring", "drag", "resize", "scope"],
+      advanced,
+      description: "Mark days with events in the small calendar.",
+      keywords: ["dots", "mini calendar", "events"],
     },
   ),
-  definition(SETTINGS_SEARCH_IDS.keymap, "keyboard", "Keyboard", "Keymap", {
-    description: "Standard or Vim.",
-    options: ["Standard", "Vim"],
-    keywords: ["keyboard navigation", "modal", "profile", "vim mode"],
+  definition(SETTINGS_SEARCH_IDS.showToolbar, "workspace", "Calendar", "Show toolbar", {
+    advanced,
+    keywords: ["header", "hide toolbar"],
   }),
-  definition(SETTINGS_SEARCH_IDS.showScheduledTime, "workspace", "Toolbar", "Scheduled time", {
+  definition(SETTINGS_SEARCH_IDS.showScheduledTime, "workspace", "Calendar", "Scheduled time", {
+    advanced,
     description: "Show the hours booked in the visible days.",
     keywords: ["workload", "toolbar"],
   }),
-  definition(SETTINGS_SEARCH_IDS.showCursor, "workspace", "Calendar", "Keyboard cursor", {
-    description: "Highlight the day and time that keys act on.",
-    keywords: ["cursor visibility"],
+  definition(SETTINGS_SEARCH_IDS.showContextPanel, "workspace", "Calendar", "Show context panel", {
+    advanced,
+    description: "The day agenda and selected event details.",
+    keywords: ["right panel", "details", "agenda"],
   }),
-  definition(SETTINGS_SEARCH_IDS.showStatusBar, "workspace", "Status bar", "Status bar", {
-    description: "Keyboard mode and hints. The command line still opens.",
+  definition(SETTINGS_SEARCH_IDS.showStatusBar, "workspace", "Calendar", "Status bar", {
+    advanced,
+    description: "Keyboard mode and hints.",
     keywords: ["footer", "hide"],
   }),
-  definition(SETTINGS_SEARCH_IDS.shortcutHints, "workspace", "Status bar", "Shortcut hints", {
-    description: "Show shortcuts in the status bar and tooltips.",
-    keywords: ["tooltips", "status bar"],
+  definition(SETTINGS_SEARCH_IDS.configurationFile, "configuration", "File", "Configuration file", {
+    advanced,
+    keywords: ["toml", "config", "dotfile", "open", "reload"],
   }),
+  definition(
+    SETTINGS_SEARCH_IDS.configurationImport,
+    "configuration",
+    "Transfer",
+    "Import settings",
+    {
+      advanced,
+      keywords: ["toml", "config", "restore"],
+    },
+  ),
+  definition(
+    SETTINGS_SEARCH_IDS.configurationExport,
+    "configuration",
+    "Transfer",
+    "Export settings",
+    {
+      advanced,
+      keywords: ["toml", "config", "backup"],
+    },
+  ),
+  definition(
+    SETTINGS_SEARCH_IDS.configurationReset,
+    "configuration",
+    "Reset",
+    "Reset all settings",
+    {
+      advanced,
+      keywords: ["defaults", "toml", "config"],
+    },
+  ),
   definition(SETTINGS_SEARCH_IDS.automaticPatches, "about", "Updates", "Automatic patches", {
     description: "Download patch updates automatically.",
     keywords: ["automatic patch updates"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.showWhatsNew, "about", "Updates", "Show what’s new", {
+    description: "Offer the release notes once after an update.",
+    keywords: ["release notes", "what's new", "changelog"],
+    advanced: true,
   }),
   definition(SETTINGS_SEARCH_IDS.releaseChannel, "about", "Updates", "Release channel", {
     keywords: ["stable"],
   }),
   definition(SETTINGS_SEARCH_IDS.checkUpdates, "about", "Updates", "Check for updates", {
     keywords: ["update"],
-  }),
-  definition(SETTINGS_SEARCH_IDS.accounts, "accounts", "Accounts", "Calendar accounts", {
-    keywords: ["connect", "Google", "CalDAV", "synchronization"],
   }),
   definition(SETTINGS_SEARCH_IDS.changelog, "about", "About", "Changelog", {
     keywords: ["release notes", "what's new"],
@@ -198,11 +353,23 @@ export function getSettingsSearchEntries(availability: {
   updates: boolean;
   launchAtLogin: boolean;
   restoreWindow: boolean;
+  sidebarMaterial: boolean;
+  haptics: boolean;
+  configuration: boolean;
 }): SettingsSearchEntry[] {
   return SETTINGS_SEARCH_DEFINITIONS.filter((entry) => {
     if (entry.group === "Updates" && !availability.updates) return false;
     if (entry.id === SETTINGS_SEARCH_IDS.launchAtLogin && !availability.launchAtLogin) return false;
     if (entry.id === SETTINGS_SEARCH_IDS.restoreWindow && !availability.restoreWindow) return false;
+    if (entry.id === SETTINGS_SEARCH_IDS.dragHaptics && !availability.haptics) return false;
+    if (entry.section === "configuration" && !availability.configuration) return false;
+    if (entry.id === SETTINGS_SEARCH_IDS.sidebarMaterial && !availability.sidebarMaterial) {
+      return false;
+    }
     return true;
   });
+}
+
+export function findSettingsDefinition(id: string | undefined): SearchDefinition | undefined {
+  return SETTINGS_SEARCH_DEFINITIONS.find((entry) => entry.id === id);
 }

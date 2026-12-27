@@ -7,6 +7,7 @@ import { getWeekdays } from "../../../../shared/weekdays";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
 import { CalendarPager } from "../CalendarPager/CalendarPager";
+import { useCurrentTime } from "../../hooks/useCurrentTime";
 import { MonthViewPage } from "./MonthViewPage";
 import { getPeriodPages } from "../../utils/calendarPeriod";
 import { getPageSelectedDate } from "../../utils/calendarPeriod";
@@ -34,6 +35,7 @@ export const MonthView = memo(function MonthView({
 }: MonthViewProps) {
   const gridRef = useRef<HTMLDivElement>(null);
   const weekStart = useWeekStart();
+  const now = useCurrentTime();
   const pages = getPeriodPages(selectedDate, anchorDate, "month", weekStart);
 
   const handleKeyDown = useCallback(
@@ -84,6 +86,7 @@ export const MonthView = memo(function MonthView({
                 {...dayProps}
                 periodKey={page.key}
                 events={events}
+                now={now}
                 selectedDate={getPageSelectedDate(page)}
                 onSelectDate={onSelectDate}
                 onKeyDown={handleKeyDown}

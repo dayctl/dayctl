@@ -8,8 +8,10 @@ interface GestureMovement {
   armed: boolean;
   manipulable: boolean;
   immediate: boolean;
+  requiresHold?: boolean;
   dx: number;
   dy: number;
+  thresholdScale?: number;
 }
 
 export function decideGesture({
@@ -17,16 +19,18 @@ export function decideGesture({
   armed,
   manipulable,
   immediate,
+  requiresHold = false,
   dx,
   dy,
+  thresholdScale = 1,
 }: GestureMovement): CalendarGestureDecision {
   const mouse = pointerType === "mouse";
 
-  if (!exceedsDragThreshold(dx, dy, pointerType)) {
+  if (!exceedsDragThreshold(dx, dy, pointerType, thresholdScale)) {
     return "wait";
   }
 
-  if (manipulable && (mouse || armed || immediate)) {
+  if (manipulable && ((mouse && !requiresHold) || armed || immediate)) {
     return "manipulate";
   }
 

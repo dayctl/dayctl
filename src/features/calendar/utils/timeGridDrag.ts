@@ -7,11 +7,19 @@ const SCROLL_STEP = 12;
 
 const DROP_SELECTOR = '[data-gesture="slot"], [data-gesture="day"], [data-gesture="allday"]';
 
+const SCROLLBAR_WIDTH = 16;
+
 export function getDropCell(
   root: HTMLElement,
   position: CalendarPointerPosition,
 ): HTMLElement | null {
-  const hit = document.elementFromPoint?.(position.x, position.y);
+  let hit = document.elementFromPoint?.(position.x, position.y);
+  if (hit?.matches(".time-grid__scroll")) {
+    hit = document.elementFromPoint(position.x - SCROLLBAR_WIDTH, position.y);
+  }
+  const miniDate = hit?.closest<HTMLElement>("[data-drop-date]");
+  if (miniDate) return miniDate;
+
   let cell = hit?.closest<HTMLElement>(DROP_SELECTOR);
 
   if (!cell && hit?.closest(".month-view__event-layer, .time-grid__all-day-events")) {
@@ -43,6 +51,8 @@ export function getDropTarget(
   cell: HTMLElement | null,
   clientY: number,
 ): CalendarDropTarget | null {
+  if (cell?.dataset.dropDate) return { type: "date", date: cell.dataset.dropDate, minute: 0 };
+
   const date = cell?.dataset.date;
   const type = cell?.dataset.gesture;
 
@@ -61,6 +71,16 @@ export function getColumnMinute(root: HTMLElement, date: string, clientY: number
   );
 
   return column ? getColumnGridMinute(column, clientY) : null;
+}
+
+const FRAME_MS = 1000 / 60;
+const MAXIMUM_FRAME_MS = 50;
+
+export function getAutoScrollDistance(step: number, elapsed: number, remainder: number) {
+  const exact = (step * Math.min(elapsed, MAXIMUM_FRAME_MS)) / FRAME_MS + remainder;
+  const distance = Math.trunc(exact);
+
+  return { distance, remainder: exact - distance };
 }
 
 export function getAutoScrollStep(clientY: number, top: number, bottom: number): number {

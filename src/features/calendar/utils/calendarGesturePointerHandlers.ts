@@ -1,6 +1,6 @@
 import { isApplePlatform } from "../../../shared/platform";
 import type { CalendarGestureHandlers, CalendarDragPhase } from "./calendarGesture.types";
-import { LONG_PRESS_MS } from "./calendarGestureConfig";
+import { CALENDAR_GESTURE, DRAG_THRESHOLD_SCALE, LONG_PRESS_MS } from "./calendarGestureConfig";
 import { decideGesture } from "./calendarGestureMachine";
 import { getGestureTarget, getManipulation, isReservedStart } from "./calendarGestureTarget";
 import type { createClickSuppressor } from "../../../shared/interactions/clickSuppressor";
@@ -89,6 +89,12 @@ export function createCalendarGesturePointerHandlers(options: PointerHandlerOpti
           current.target.setAttribute("data-armed", "true");
         }
       }, LONG_PRESS_MS);
+    } else if (!touch && handlers.current.longPressDrag && manipulation?.kind === "move") {
+      current.timer = window.setTimeout(() => {
+        if (getGesture() !== current || current.phase !== "pending") return;
+        current.phase = "manipulating";
+        emit(current, "start");
+      }, CALENDAR_GESTURE.holdMs);
     }
   }
 
@@ -105,8 +111,11 @@ export function createCalendarGesturePointerHandlers(options: PointerHandlerOpti
         armed: current.phase === "armed",
         manipulable: current.manipulation !== null,
         immediate: current.manipulation?.kind.startsWith("resize") ?? false,
+        requiresHold:
+          handlers.current.longPressDrag === true && current.manipulation?.kind === "move",
         dx,
         dy: current.position.y - current.origin.y,
+        thresholdScale: DRAG_THRESHOLD_SCALE[handlers.current.dragSensitivity ?? "standard"],
       });
 
       if (decision === "wait") return;
@@ -145,7 +154,7 @@ export function createCalendarGesturePointerHandlers(options: PointerHandlerOpti
       });
     } else {
       edge.update(current.position.x);
-      if (!edge.isPaging()) emit(current, "move");
+      emit(current, "move");
     }
   }
 

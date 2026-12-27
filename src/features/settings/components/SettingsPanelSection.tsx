@@ -3,6 +3,7 @@ import { SettingsAbout } from "./SettingsAbout/SettingsAbout";
 import { SettingsAccounts } from "./SettingsAccounts/SettingsAccounts";
 import { SettingsAppearance } from "./SettingsAppearance/SettingsAppearance";
 import { SettingsCalendar } from "./SettingsCalendar/SettingsCalendar";
+import { SettingsConfiguration } from "./SettingsConfiguration/SettingsConfiguration";
 import { SettingsGeneral } from "./SettingsGeneral/SettingsGeneral";
 import { SettingsKeyboard } from "./SettingsKeyboard/SettingsKeyboard";
 import { SettingsWorkspace } from "./SettingsWorkspace/SettingsWorkspace";
@@ -33,6 +34,8 @@ export function SettingsPanelSection({
       return <SettingsAccounts onReviewConflicts={onReviewConflicts} />;
     case "workspace":
       return <SettingsWorkspace />;
+    case "configuration":
+      return <SettingsConfiguration />;
     case "about":
       return <SettingsAbout onOpenChangelog={onOpenChangelog} onOpenLicenses={onOpenLicenses} />;
   }

@@ -6,11 +6,13 @@ import { createMemoryEventRepository } from "../events/repositories/memoryEventR
 import { localDateTimeToIso } from "../events/utils/eventDate";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { CalendarScreen } from "./CalendarScreen";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 12));
   vi.stubGlobal(

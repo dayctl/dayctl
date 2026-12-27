@@ -5,7 +5,7 @@ import type { TimeFormat } from "../../../../app/preferences/preferences";
 
 import { SettingsSelect } from "../SettingsSelect";
 import { SettingsSwitch } from "../SettingsSwitch";
-import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 
 function getHourOptions(min: number, max: number, timeFormat: TimeFormat): SelectItem<string>[] {
   return Array.from({ length: max - min + 1 }, (_, index) => {
@@ -35,7 +35,6 @@ export function SettingsCalendarVisibleHours() {
     <>
       <SettingsSwitch
         id={SETTINGS_SEARCH_IDS.fullDay}
-        label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.fullDay].label}
         checked={visibleHours.fullDay}
         onCheckedChange={(fullDay) => update({ visibleHours: { ...visibleHours, fullDay } })}
       />
@@ -44,7 +43,6 @@ export function SettingsCalendarVisibleHours() {
         <>
           <SettingsSelect
             id={SETTINGS_SEARCH_IDS.visibleFrom}
-            label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.visibleFrom].label}
             accessibleLabel="Visible hours from"
             value={String(visibleHours.startHour)}
             options={startOptions}
@@ -55,7 +53,6 @@ export function SettingsCalendarVisibleHours() {
 
           <SettingsSelect
             id={SETTINGS_SEARCH_IDS.visibleUntil}
-            label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.visibleUntil].label}
             accessibleLabel="Visible hours until"
             value={String(visibleHours.endHour)}
             options={endOptions}

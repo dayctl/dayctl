@@ -1,10 +1,12 @@
 import { memo } from "react";
 import type { MonthWeekEvent } from "../../utils/monthWeekLayout";
 import { getDateKey } from "../../../../shared/calendarDate";
+import { isEventPast } from "../../../events/utils/eventRange";
 import { MonthViewEvent } from "./MonthViewEvent";
 
 interface MonthViewWeekEventsProps {
   days: readonly Date[];
+  now: Date;
   events: readonly MonthWeekEvent[];
   selectedEventId: string | null;
   onSelectEvent: (event: MonthWeekEvent["event"], date: Date, edit?: boolean) => void;
@@ -13,6 +15,7 @@ interface MonthViewWeekEventsProps {
 
 function MonthViewWeekEventsContent({
   days,
+  now,
   events,
   selectedEventId,
   onSelectEvent,
@@ -30,6 +33,7 @@ function MonthViewWeekEventsContent({
           startColumn={startColumn}
           endColumn={endColumn}
           lane={lane}
+          past={isEventPast(event, now)}
           selected={event.id === selectedEventId}
           onSelect={onSelectEvent}
         />

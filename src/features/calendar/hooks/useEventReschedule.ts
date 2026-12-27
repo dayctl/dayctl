@@ -113,7 +113,10 @@ export function useEventReschedule(
     });
 
     if (saved) {
-      setNotice({ message: "Event rescheduled", failed: false, undo: { before, saved } });
+      const message =
+        before.calendarId === saved.calendarId ? "Event rescheduled" : "Calendar changed";
+
+      setNotice({ message, failed: false, undo: { before, saved } });
     }
   }
 

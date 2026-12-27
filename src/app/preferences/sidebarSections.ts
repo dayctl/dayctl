@@ -13,12 +13,20 @@ export interface SidebarSectionPreference {
   visible: boolean;
 }
 
-export const DEFAULT_SIDEBAR_SECTIONS: readonly SidebarSectionPreference[] = SIDEBAR_SECTIONS.map(
+export const ALL_SIDEBAR_SECTIONS: readonly SidebarSectionPreference[] = SIDEBAR_SECTIONS.map(
   (id) => ({ id, visible: true }),
 );
 
-export function parseSidebarSections(value: unknown): SidebarSectionPreference[] {
-  const stored = Array.isArray(value) ? (value as unknown[]) : [];
+export const DEFAULT_SIDEBAR_SECTIONS: readonly SidebarSectionPreference[] =
+  ALL_SIDEBAR_SECTIONS.map(({ id }) => ({ id, visible: id !== "timeline" }));
+
+export function parseSidebarSections(
+  value: unknown,
+  defaults: readonly SidebarSectionPreference[] = DEFAULT_SIDEBAR_SECTIONS,
+): readonly SidebarSectionPreference[] {
+  if (!Array.isArray(value)) return defaults;
+
+  const stored = value as unknown[];
   const parsed = new Map<SidebarSectionId, boolean>();
 
   for (const entry of stored) {

@@ -2,34 +2,33 @@ import { useId } from "react";
 
 import { Switch } from "../../../design-system/components";
 import type { SwitchProps } from "../../../design-system/components/Switch";
+import { findSettingsDefinition } from "../search/settingsSearchCatalog";
+import type { SettingsSearchId } from "../search/settingsSearchIds";
 import { SettingsField } from "./SettingsField";
-import type { SettingsFieldProps } from "./SettingsField";
 
-type SettingsSwitchProps = Pick<SettingsFieldProps, "id" | "label" | "description" | "error"> &
-  Pick<SwitchProps, "checked" | "onCheckedChange" | "disabled"> & { accessibleLabel?: string };
+type SettingsSwitchProps = Pick<SwitchProps, "checked" | "onCheckedChange" | "disabled"> & {
+  id: SettingsSearchId;
+  accessibleLabel?: string;
+  description?: string;
+  error?: string;
+};
 
 export function SettingsSwitch({
-  label,
   id,
-  accessibleLabel = label,
+  accessibleLabel,
   description,
   error,
   ...props
 }: SettingsSwitchProps) {
   const descriptionId = useId();
+  const definition = findSettingsDefinition(id);
 
   return (
-    <SettingsField
-      label={label}
-      id={id}
-      description={description}
-      descriptionId={descriptionId}
-      error={error}
-    >
+    <SettingsField id={id} description={description} descriptionId={descriptionId} error={error}>
       <Switch
         {...props}
-        aria-label={accessibleLabel}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-label={accessibleLabel ?? definition?.label ?? ""}
+        aria-describedby={(description ?? definition?.description) ? descriptionId : undefined}
       />
     </SettingsField>
   );

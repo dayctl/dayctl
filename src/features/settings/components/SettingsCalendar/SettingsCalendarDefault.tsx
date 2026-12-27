@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 
-import { Select } from "../../../../design-system/components";
+import { CalendarPicker } from "../../../calendars/CalendarPicker";
 import type { Calendar } from "../../../calendars/calendar.types";
+import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { tauriCalendarRepository } from "../../../../platform/tauri/tauriCalendarRepository";
 import { SettingsField } from "../SettingsField";
-import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 
 export function SettingsCalendarDefault() {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const selected =
-    calendars.find(
-      (calendar) =>
-        calendar.isDefault &&
-        (calendar.accessLevel === "owner" || calendar.accessLevel === "writer"),
-    )?.id ?? "";
+  const writable = calendars.filter(isWritableCalendar);
+  const selected = writable.find((calendar) => calendar.isDefault)?.id ?? "";
 
   useEffect(() => {
     let active = true;
@@ -52,25 +49,13 @@ export function SettingsCalendarDefault() {
   }, []);
 
   return (
-    <SettingsField
-      id={SETTINGS_SEARCH_IDS.defaultCalendar}
-      label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.defaultCalendar].label}
-    >
-      <Select
+    <SettingsField id={SETTINGS_SEARCH_IDS.defaultCalendar}>
+      <CalendarPicker
         label="Default calendar"
         size="compact"
+        className="w-56 max-w-full"
         value={selected}
-        options={calendars
-          .filter(
-            (calendar) => calendar.accessLevel === "owner" || calendar.accessLevel === "writer",
-          )
-          .map((calendar) => ({
-            value: calendar.id,
-            label:
-              calendar.source !== "local" && calendar.accountEmail
-                ? `${calendar.accountEmail} · ${calendar.name}`
-                : calendar.name,
-          }))}
+        calendars={writable}
         onChange={(id) => {
           void tauriCalendarRepository.updatePresentation({ id, isDefault: true }).then(
             (saved) => {
@@ -82,7 +67,7 @@ export function SettingsCalendarDefault() {
             () => setError("Unable to update the default calendar."),
           );
         }}
-        disabled={loading || Boolean(error) || calendars.length === 0}
+        disabled={loading || Boolean(error) || writable.length === 0}
       />
       {loading && (
         <p className="m-0 text-xs text-secondary" role="status">

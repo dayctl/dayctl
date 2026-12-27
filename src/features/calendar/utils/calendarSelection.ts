@@ -9,7 +9,7 @@ import {
 import { formToEvent } from "../../events/utils/eventForm";
 import type { EventFormValues } from "../../events/utils/eventForm";
 import { MINUTES_PER_DAY, SLOT_DURATION_MINUTES, SNAP_MINUTES } from "./timeGridConfig";
-import { snapGridMinute } from "./timeGridGeometry";
+import { FULL_DAY_RANGE, snapGridMinute } from "./timeGridGeometry";
 
 export interface CalendarTimePoint {
   date: string;
@@ -51,9 +51,16 @@ export function getTimePointOffset(from: CalendarTimePoint, to: CalendarTimePoin
 export function getTimedSelection(
   origin: CalendarTimePoint,
   current: CalendarTimePoint,
+  snap = SNAP_MINUTES,
 ): TimedCalendarSelection | null {
-  const a = { date: origin.date, minute: snapGridMinute(origin.minute, "floor") };
-  const b = { date: current.date, minute: snapGridMinute(current.minute, "floor") };
+  const a = {
+    date: origin.date,
+    minute: snapGridMinute(origin.minute, "floor", FULL_DAY_RANGE, snap),
+  };
+  const b = {
+    date: current.date,
+    minute: snapGridMinute(current.minute, "floor", FULL_DAY_RANGE, snap),
+  };
 
   if (!Number.isFinite(a.minute) || !Number.isFinite(b.minute)) {
     return null;
@@ -61,7 +68,7 @@ export function getTimedSelection(
 
   const [first, last] = getTimePointOffset(a, b) < 0 ? [b, a] : [a, b];
 
-  return { kind: "timed", start: first, end: shiftTimePoint(last, SNAP_MINUTES) };
+  return { kind: "timed", start: first, end: shiftTimePoint(last, snap) };
 }
 
 export function getSlotSelection(date: string, minute: number): TimedCalendarSelection {

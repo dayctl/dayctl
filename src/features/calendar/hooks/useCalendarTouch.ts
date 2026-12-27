@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { RefObject } from "react";
 
+import type { DragSensitivity } from "../../../app/preferences/preferences";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 import type { CalendarDragHandler } from "../utils/calendarGesture.types";
 import { getSlotSelection } from "../utils/calendarSelection";
@@ -14,6 +15,8 @@ interface UseCalendarTouchOptions {
   alignmentRevision: number;
   navigationEnabled: boolean;
   snap: boolean;
+  dragSensitivity: DragSensitivity;
+  longPressDrag: boolean;
   onNavigationStart: () => void;
   onSwipe: (direction: -1 | 1, count?: number) => void;
   onSelectDay: (date: Date) => void;
@@ -27,6 +30,8 @@ export function useCalendarTouch({
   alignmentRevision,
   navigationEnabled,
   snap,
+  dragSensitivity,
+  longPressDrag,
   onNavigationStart,
   onSwipe,
   onSelectDay,
@@ -43,6 +48,8 @@ export function useCalendarTouch({
     {
       navigationEnabled,
       snap,
+      dragSensitivity,
+      longPressDrag,
       onNavigationStart,
       onSwipe: (direction, count) => {
         setSlot(null);

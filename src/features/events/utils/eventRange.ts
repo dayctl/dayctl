@@ -12,6 +12,10 @@ export function getEventEnd(event: CalendarEvent): Date {
   return event.allDay ? calendarDateToLocalDate(event.endsAt) : new Date(event.endsAt);
 }
 
+export function isEventPast(event: CalendarEvent, now: Date): boolean {
+  return getEventEnd(event) <= now;
+}
+
 export function eventOccursOnDate(event: CalendarEvent, date: Date): boolean {
   if (event.allDay) {
     const key = getDateKey(date);
