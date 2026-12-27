@@ -20,7 +20,14 @@ async function openAppearance(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).first().click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
-  await expect(page.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+  await openThemes(page);
+}
+
+async function openThemes(page: Page) {
+  for (const label of ["Light theme", "Dark theme"]) {
+    await page.locator("summary").filter({ hasText: label }).click();
+    await expect(page.getByRole("radiogroup", { name: label })).toBeVisible();
+  }
 }
 
 const token = (page: Page, name: string) =>
@@ -29,8 +36,16 @@ const token = (page: Page, name: string) =>
     name,
   );
 
-const card = (page: Page, label: string) =>
-  page.getByRole("radio", { name: new RegExp(`^${label}`) });
+const group = (page: Page, appearance: "light" | "dark" = "light") =>
+  page.getByRole("radiogroup", { name: appearance === "dark" ? "Dark theme" : "Light theme" });
+
+const card = (page: Page, label: string, appearance: "light" | "dark" = "light") =>
+  group(page, appearance).getByRole("radio", { name: new RegExp(`^${label}`) });
+
+const cardTarget = (page: Page, label: string, appearance: "light" | "dark" = "light") =>
+  group(page, appearance)
+    .locator("label")
+    .filter({ hasText: new RegExp(`^${label}`) });
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -38,15 +53,18 @@ test.beforeEach(async ({ page }) => {
 
 for (const appearance of ["light", "dark"] as const) {
   test(`applies every theme in ${appearance} mode without remounting`, async ({ page }) => {
-    await seed(page, { appearance, theme: "tokyo-night" });
+    const stored = appearance === "dark" ? "darkTheme" : "theme";
+
+    await seed(page, { appearance, theme: "tokyo-night", darkTheme: "tokyo-night" });
     await openAppearance(page);
     await page.evaluate(() => {
       (document.querySelector("#root > *") as HTMLElement & { marker?: boolean }).marker = true;
     });
 
     for (const theme of manifest.themes) {
-      await card(page, theme.label).check({ force: true });
+      await cardTarget(page, theme.label, appearance).click();
 
+      await expect(card(page, theme.label, appearance)).toBeChecked();
       await expect(page.locator("html")).toHaveAttribute("data-theme-family", theme.id);
       expect(await token(page, "--background")).toBe(theme[appearance].background);
       expect(await token(page, "--accent")).toBe(theme[appearance].accent);
@@ -56,12 +74,14 @@ for (const appearance of ["light", "dark"] as const) {
       );
       expect(
         await page.evaluate(
-          () =>
-            (JSON.parse(localStorage.getItem("dayctl.preferences.v1")!) as { theme?: string })
-              .theme,
+          (key) =>
+            (JSON.parse(localStorage.getItem("dayctl.preferences.v1")!) as Record<string, unknown>)[
+              key
+            ],
+          stored,
         ),
       ).toBe(theme.id);
-      await expect(card(page, theme.label)).toBeChecked();
+      await expect(card(page, theme.label, appearance)).toBeChecked();
     }
 
     expect(
@@ -77,7 +97,9 @@ test("previews show their own theme regardless of the active one", async ({ page
   await openAppearance(page);
 
   for (const theme of manifest.themes) {
-    const preview = page.locator(`[data-theme-family="${theme.id}"][aria-hidden="true"]`);
+    const preview = group(page, "dark")
+      .locator(`[data-theme-family="${theme.id}"][aria-hidden="true"]`)
+      .first();
     await expect(preview).toBeVisible();
     const background = await preview.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
@@ -97,7 +119,7 @@ test("previews show their own theme regardless of the active one", async ({ page
 
 test("follows system appearance changes without a reload", async ({ page }) => {
   const dracula = manifest.themes.find((theme) => theme.id === "dracula")!;
-  await seed(page, { appearance: "system", theme: "dracula" });
+  await seed(page, { appearance: "system", theme: "dracula", darkTheme: "dracula" });
   await page.emulateMedia({ colorScheme: "light" });
   await openAppearance(page);
   expect(await token(page, "--background")).toBe(dracula.light.background);
@@ -108,18 +130,23 @@ test("follows system appearance changes without a reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => token(page, "--background")).toBe(dracula.light.background);
 
-  await page.getByRole("combobox", { name: "Color mode" }).click();
-  await page.getByRole("option", { name: "Dark" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Color mode" })
+    .locator("label")
+    .filter({ hasText: "Dark" })
+    .click();
   await expect.poll(() => token(page, "--background")).toBe(dracula.dark.background);
 });
 
 test("persists the theme across reloads and ignores invalid stored values", async ({ page }) => {
   await seed(page, { appearance: "light" });
   await openAppearance(page);
-  await card(page, "Nord").check({ force: true });
+  await cardTarget(page, "Nord").click();
   await page.reload();
   await page.getByRole("button", { name: "Settings", exact: true }).first().click();
   await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await expect(page.locator("summary").filter({ hasText: "Light theme" })).toContainText("Nord");
+  await openThemes(page);
   await expect(card(page, "Nord")).toBeChecked();
   await expect(page.locator("html")).toHaveAttribute("data-theme-family", "nord");
 
@@ -161,7 +188,7 @@ test("finds themes from Settings search and focuses the selected card", async ({
   await page.getByRole("button", { name: "Settings", exact: true }).first().click();
 
   await page.getByRole("searchbox", { name: "Search settings" }).fill("alucard");
-  await page.getByRole("button", { name: /Theme.*Appearance/ }).click();
+  await page.getByRole("button", { name: /Light theme.*Appearance/ }).click();
 
   await expect(page.getByRole("heading", { level: 3, name: "Appearance" })).toBeVisible();
   await expect(card(page, "Gruvbox")).toBeFocused();
@@ -169,14 +196,14 @@ test("finds themes from Settings search and focuses the selected card", async ({
 
 test("keeps reduced motion and focus visible on every theme", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await seed(page, { appearance: "dark", theme: "tokyo-night" });
+  await seed(page, { appearance: "dark", theme: "tokyo-night", darkTheme: "tokyo-night" });
   await openAppearance(page);
 
-  expect(await token(page, "--motion-duration-normal")).toBe("0ms");
+  expect(await token(page, "--motion-duration-selection")).toBe("0ms");
   await page.keyboard.press("Tab");
   await card(page, "Default").focus();
   const outline = await page
-    .locator("label:has(input:focus-visible)")
+    .locator("label:has(input:focus-visible) .settings-choice__preview")
     .evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).toBe("solid");
 });

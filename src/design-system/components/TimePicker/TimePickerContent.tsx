@@ -55,7 +55,7 @@ export function TimePickerContent({
         sideOffset={4}
         collisionPadding={8}
         aria-label={`${label} picker`}
-        className="ds-popover z-50 p-1"
+        className="ds-popover ds-overlay-enter z-50 p-1"
         data-keyboard-ignore
         onOpenAutoFocus={(event) => {
           event.preventDefault();

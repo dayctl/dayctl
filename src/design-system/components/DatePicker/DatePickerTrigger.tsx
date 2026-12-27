@@ -1,11 +1,11 @@
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export type DatePickerVariant = "field" | "heading";
 
 interface DatePickerTriggerProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  text: string;
+  text: ReactNode;
   variant: DatePickerVariant;
 }
 

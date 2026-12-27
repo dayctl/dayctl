@@ -1,4 +1,4 @@
-import type { EventDateWindow } from "../../events/event.types";
+import type { CalendarEvent, EventDateWindow } from "../../events/event.types";
 import type { CalendarView } from "../calendar.types";
 import {
   addDays,
@@ -28,6 +28,12 @@ export function getRenderedWindow(
     startDate: getDateKey(days[0]),
     endDate: getDateKey(addDays(days[days.length - 1], 1)),
   };
+}
+
+export function getStartWindow(event: CalendarEvent): EventDateWindow {
+  const startDate = event.allDay ? event.startsAt : getDateKey(new Date(event.startsAt));
+
+  return { startDate, endDate: getDateKey(addDays(calendarDateToLocalDate(startDate), 1)) };
 }
 
 export function getTimelineWindow(

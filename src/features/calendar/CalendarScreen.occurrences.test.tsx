@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import type { CalendarEvent, RangeFailure } from "../events/event.types";
@@ -120,6 +121,7 @@ const titles = () => [...chips()].map(eventTitle);
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 12));
 });

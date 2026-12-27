@@ -9,6 +9,7 @@ export interface SettingsSearchEntry {
   description?: string;
   keywords?: readonly string[];
   options?: readonly string[];
+  advanced?: boolean;
 }
 
 export interface SettingsSearchResult extends SettingsSearchEntry {

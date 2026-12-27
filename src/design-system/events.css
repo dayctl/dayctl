@@ -1,0 +1,137 @@
+@layer components {
+  .ds-event {
+    --event-color: var(--calendar-color, #64748b);
+    --event-fill: color-mix(
+      in srgb,
+      var(--event-color) var(--calendar-event-background-strength),
+      var(--background)
+    );
+    --event-fill-hover: color-mix(
+      in srgb,
+      var(--event-color) var(--calendar-event-hover-strength),
+      var(--background)
+    );
+    --event-fill-selected: color-mix(
+      in srgb,
+      var(--event-color) var(--calendar-event-selected-strength),
+      var(--background)
+    );
+    --event-text: var(--text-primary);
+    --event-text-selected: var(--event-text);
+    --event-edge: var(--event-color);
+    --event-fade: 0%;
+    --event-text-fade: 0%;
+
+    border: 0 solid color-mix(in srgb, var(--background) var(--event-fade), var(--event-edge));
+    border-radius: var(--ds-radius-event);
+    background-color: color-mix(in srgb, var(--background) var(--event-fade), var(--event-fill));
+    color: color-mix(in srgb, var(--background) var(--event-text-fade), var(--event-text));
+  }
+
+  @supports (color: light-dark(red, red)) and (color: oklch(from red l c h)) {
+    .ds-event {
+      --event-fill: light-dark(
+        oklch(from var(--event-color) 0.94 min(c, 0.045) h),
+        oklch(from var(--event-color) 0.34 min(c, 0.065) h)
+      );
+      --event-fill-hover: light-dark(
+        oklch(from var(--event-color) 0.91 min(c, 0.06) h),
+        oklch(from var(--event-color) 0.38 min(c, 0.075) h)
+      );
+      --event-fill-selected: oklch(
+        from var(--event-color) calc(l - clamp(0, (0.72 - l) * 1000, 1) * max(0, l - 0.52)) c h
+      );
+      --event-text: light-dark(
+        oklch(from var(--event-color) 0.36 min(c, 0.1) h),
+        oklch(from var(--event-color) 0.9 min(c, 0.07) h)
+      );
+      --event-text-selected: oklch(from var(--event-color) clamp(0.15, (0.72 - l) * 1000, 1) 0 0);
+    }
+  }
+
+  :is(
+    :root[data-event-style="soft"] .ds-event:not([data-event-style]),
+    .ds-event[data-event-style="soft"]
+  ) {
+    border-inline-start-width: 3px;
+  }
+
+  :is(
+    :root[data-event-style="solid"] .ds-event:not([data-event-style]),
+    .ds-event[data-event-style="solid"]
+  ) {
+    --event-fill: var(--event-fill-selected);
+    --event-fill-hover: color-mix(in srgb, black 8%, var(--event-fill-selected));
+    --event-text: var(--event-text-selected);
+  }
+
+  :is(
+    :root[data-event-style="outline"] .ds-event:not([data-event-style]),
+    .ds-event[data-event-style="outline"]
+  ) {
+    --event-fill: color-mix(in srgb, var(--event-color) 5%, var(--background));
+    --event-fill-hover: color-mix(in srgb, var(--event-color) 12%, var(--background));
+
+    border-width: 1px;
+  }
+
+  :is(
+    :root[data-event-style="minimal"] .ds-event:not([data-event-style]),
+    .ds-event[data-event-style="minimal"]
+  ) {
+    --event-fill: var(--background);
+    --event-fill-hover: color-mix(in srgb, var(--event-color) 10%, var(--background));
+
+    border-inline-start-width: 2px;
+    border-radius: 0;
+  }
+
+  :is(
+    :root[data-event-style="classic"] .ds-event:not([data-event-style]),
+    .ds-event[data-event-style="classic"]
+  ) {
+    --event-fill-selected: color-mix(in srgb, var(--event-color) 24%, var(--event-fill));
+    --event-text-selected: var(--event-text);
+
+    border-radius: var(--ds-radius-sm);
+  }
+
+  :root[data-event-style] .ds-event[data-first="false"] {
+    border-inline-start-width: 0;
+  }
+
+  .ds-event[data-sync-state] {
+    border-style: dashed;
+  }
+
+  .ds-event[data-sync-state]:not([data-first="false"]) {
+    border-width: 1px;
+  }
+
+  :root[data-dim-past="true"] .ds-event[data-past]:not([data-selected="true"]) {
+    --event-fade: 40%;
+    --event-text-fade: 15%;
+  }
+
+  @media (hover: hover) {
+    .ds-event:hover {
+      background-color: var(--event-fill-hover);
+    }
+  }
+
+  .ds-event:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .ds-event[data-selected="true"] {
+    border-color: var(--event-fill-selected);
+    background-color: var(--event-fill-selected);
+    color: var(--event-text-selected);
+  }
+
+  :root[data-event-style="solid"] .ds-event[data-selected="true"] {
+    outline: 2px solid color-mix(in srgb, var(--event-color) 55%, var(--text-primary));
+    outline-offset: 1px;
+  }
+}

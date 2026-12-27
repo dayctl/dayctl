@@ -15,22 +15,25 @@
 
   --letter-spacing-label: 0;
   --letter-spacing-tight: -0.025em;
+  --density-scale: 1;
   --space-0: 0;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --ds-radius-sm: 0.25rem;
-  --ds-radius-control: 0.375rem;
-  --ds-radius-panel: 0.625rem;
+  --space-1: calc(0.25rem * var(--density-scale));
+  --space-2: calc(0.5rem * var(--density-scale));
+  --space-3: calc(0.75rem * var(--density-scale));
+  --space-4: calc(1rem * var(--density-scale));
+  --space-5: calc(1.25rem * var(--density-scale));
+  --space-6: calc(1.5rem * var(--density-scale));
+  --space-8: calc(2rem * var(--density-scale));
+  --space-10: calc(2.5rem * var(--density-scale));
+  --radius-base: 6px;
+  --ds-radius-sm: calc(var(--radius-base) * 0.5);
+  --ds-radius-event: calc(var(--radius-base) * 0.85);
+  --ds-radius-control: var(--radius-base);
+  --ds-radius-panel: calc(var(--radius-base) * 2);
   --ds-radius-round: 9999px;
-  --ds-radius-sheet: 1.125rem;
-  --control-compact: 1.75rem;
-  --control-regular: 2rem;
+  --ds-radius-sheet: calc(var(--radius-base) * 3);
+  --control-compact: calc(1.75rem * var(--density-scale));
+  --control-regular: calc(2rem * var(--density-scale));
   --control-touch: 2.75rem;
   --switch-track-width: 2.25rem;
   --switch-track-height: 1.25rem;
@@ -50,9 +53,17 @@
 
   --surface-pressed: color-mix(in srgb, var(--text-primary) 10%, var(--surface-hover));
   --surface-selected: var(--accent-subtle);
+  --control-selected-background: light-dark(
+    var(--background),
+    color-mix(in srgb, var(--text-primary) 22%, var(--background))
+  );
+  --shadow-control:
+    0 0 0 0.5px color-mix(in srgb, var(--text-primary) 10%, transparent),
+    0 1px 2px color-mix(in srgb, var(--overlay) 25%, transparent);
   --shadow-overlay:
-    0 2px 6px color-mix(in srgb, var(--overlay) 12%, transparent),
-    0 8px 24px color-mix(in srgb, var(--overlay) 25%, transparent);
+    0 0 0 0.5px color-mix(in srgb, var(--text-primary) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--overlay) 10%, transparent),
+    0 12px 32px color-mix(in srgb, var(--overlay) 28%, transparent);
 
   --focus-background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   --focus-foreground: var(--text-primary);
@@ -62,24 +73,30 @@
   --calendar-selection-foreground: var(--text-primary);
 
   --calendar-draft-strength: 32%;
-  --motion-duration-fast: 100ms;
-  --motion-duration-normal: 150ms;
-  --motion-duration-slow: 240ms;
-  --motion-duration-overlay: 140ms;
-  --motion-duration-section: 180ms;
-  --motion-duration-panel: 200ms;
-  --motion-duration-sheet: 160ms;
-  --motion-duration-highlight: 1200ms;
-  --motion-duration-lift: 150ms;
-  --motion-duration-sort: 170ms;
-  --motion-duration-settle: 220ms;
-  --motion-duration-indicator: 180ms;
-  --motion-duration-page: 200ms;
-  --motion-duration-menu-enter: 130ms;
-  --motion-duration-menu-exit: 90ms;
+}
 
-  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
+:root[data-accent="custom"][data-theme-family="default"] {
+  --time-grid-now-color: var(--accent);
+}
+
+:root[data-density="compact"] {
+  --density-scale: 0.875;
+}
+
+:root[data-density="spacious"] {
+  --density-scale: 1.125;
+}
+
+:root:root[data-accent="custom"] {
+  --accent: var(--accent-custom);
+  --accent-subtle: color-mix(in srgb, var(--accent-custom) 18%, var(--background));
+  --interactive-pressed: var(--accent-subtle);
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root:root[data-accent="custom"] {
+    --accent-foreground: oklch(from var(--accent-custom) clamp(0.15, (0.62 - l) * 1000, 1) 0 0);
+  }
 }
 
 :root,
@@ -99,40 +116,10 @@
   font-family: var(--font-family-calendar);
 }
 
-:root[data-motion="off"] {
-  --motion-duration-fast: 0ms;
-  --motion-duration-normal: 0ms;
-  --motion-duration-slow: 0ms;
-  --motion-duration-overlay: 0ms;
-  --motion-duration-section: 0ms;
-  --motion-duration-panel: 0ms;
-  --motion-duration-sheet: 0ms;
-  --motion-duration-highlight: 0ms;
-  --motion-duration-lift: 0ms;
-  --motion-duration-sort: 0ms;
-  --motion-duration-settle: 0ms;
-  --motion-duration-indicator: 0ms;
-  --motion-duration-page: 0ms;
-  --motion-duration-menu-enter: 0ms;
-  --motion-duration-menu-exit: 0ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="on"]) {
-    --motion-duration-fast: 0ms !important;
-    --motion-duration-normal: 0ms !important;
-    --motion-duration-slow: 0ms !important;
-    --motion-duration-overlay: 0ms !important;
-    --motion-duration-section: 0ms !important;
-    --motion-duration-panel: 0ms !important;
-    --motion-duration-sheet: 0ms !important;
-    --motion-duration-highlight: 0ms !important;
-    --motion-duration-lift: 0ms !important;
-    --motion-duration-sort: 0ms !important;
-    --motion-duration-settle: 0ms !important;
-    --motion-duration-indicator: 0ms !important;
-    --motion-duration-page: 0ms !important;
-    --motion-duration-menu-enter: 0ms !important;
-    --motion-duration-menu-exit: 0ms !important;
+@media (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong) !important;
+    --text-secondary: var(--text-primary) !important;
+    --text-tertiary: var(--text-primary) !important;
   }
 }

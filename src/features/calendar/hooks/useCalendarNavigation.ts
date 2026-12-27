@@ -151,48 +151,54 @@ export function useCalendarNavigation(
   const commands = useMemo<CommandRegistry>(
     () => ({
       "calendar.today": {
-        label: "Go to today",
         execute: () => setSelectedDate(getToday()),
       },
 
       "calendar.nextMonth": {
-        label: "Next month",
         execute: (count = 1) => setSelectedDate((date) => addMonths(date, count)),
       },
 
       "calendar.previousMonth": {
-        label: "Previous month",
         execute: (count = 1) => setSelectedDate((date) => addMonths(date, -count)),
       },
 
       "calendar.startOfMonth": {
-        label: "Start of month",
         execute: () => setSelectedDate(startOfMonth),
       },
 
       "calendar.endOfMonth": {
-        label: "End of month",
         execute: () => setSelectedDate(endOfMonth),
       },
 
       "calendar.nextPeriod": {
-        label: "Next period",
         execute: (count) => movePage(1, count),
       },
 
       "calendar.previousPeriod": {
-        label: "Previous period",
         execute: (count) => movePage(-1, count),
       },
 
       ...Object.fromEntries(
-        CALENDAR_VIEWS.map(({ value, label }) => [
+        CALENDAR_VIEWS.map(({ value }) => [
           getViewCommand(value),
-          { label: `${label} view`, execute: () => setView(value) },
+          { selected: value === view, execute: () => setView(value) },
         ]),
       ),
+      "calendar.view": {
+        options: () =>
+          CALENDAR_VIEWS.map(({ value, label }) => ({
+            value: String(value),
+            label,
+            selected: value === view,
+          })),
+        execute: (_, name) => {
+          const next = CALENDAR_VIEWS.find(({ value }) => String(value) === name);
+
+          if (next) setView(next.value);
+        },
+      },
     }),
-    [setView, setSelectedDate, movePage],
+    [view, setView, setSelectedDate, movePage],
   );
 
   return {

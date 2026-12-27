@@ -16,6 +16,7 @@ import type { CalendarRepository } from "../calendars/calendarRepository";
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 9));
   vi.stubGlobal(
@@ -133,7 +134,7 @@ describe("cursor motions", () => {
   it("formats cursor time from the 12-hour preference", async () => {
     localStorage.setItem(
       PREFERENCES_STORAGE_KEY,
-      JSON.stringify({ ...DEFAULT_PREFERENCES, version: PREFERENCES_VERSION, timeFormat: "12h" }),
+      JSON.stringify({ version: 1, timeFormat: "12h" }),
     );
     await setup();
 
@@ -422,8 +423,7 @@ describe("visual selection", () => {
     await setup();
 
     press("v2l");
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Calendar view" }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("option", { name: /Month/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Month" }));
 
     expect(status()).toBe("NORMAL");
     expect(document.querySelectorAll(".calendar-draft-chip")).toHaveLength(0);
@@ -775,7 +775,7 @@ describe("command line and help", () => {
     const input = screen.getByLabelText("Calendar command");
 
     fireEvent.change(input, { target: { value: "w" } });
-    expect(screen.getByRole("option", { name: /week/ })).toBeTruthy();
+    expect(screen.getAllByRole("option", { name: /week/ }).length).toBeGreaterThan(0);
     fireEvent.keyDown(input, { key: "Tab" });
 
     expect((input as HTMLInputElement).value).toBe("week ");

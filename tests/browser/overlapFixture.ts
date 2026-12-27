@@ -17,6 +17,7 @@ interface FixtureOptions {
   realTimeProfiling?: boolean;
   vimEnabled?: boolean;
   holdCreate?: boolean;
+  preferences?: Record<string, string | boolean>;
 }
 
 const event = (id: string, title: string, day: string, start: string, end: string) => ({
@@ -54,6 +55,7 @@ export async function openOverlapCalendar(
     realTimeProfiling = false,
     vimEnabled = true,
     holdCreate = false,
+    preferences = {},
   }: FixtureOptions = {},
 ) {
   const fixtureDate = new Date("2026-01-05T08:00:00");
@@ -137,7 +139,9 @@ export async function openOverlapCalendar(
           transformCallback: () => 1,
           unregisterCallback: () => undefined,
           invoke: (command: string, args: never) =>
-            Promise.resolve(command === "plugin:event|listen" ? 1 : handlers[command]?.(args)),
+            command === "open_settings_window"
+              ? Promise.reject(new Error("unavailable"))
+              : Promise.resolve(command === "plugin:event|listen" ? 1 : handlers[command]?.(args)),
         },
       });
       localStorage.setItem(
@@ -156,10 +160,11 @@ export async function openOverlapCalendar(
           vimEnabled: setup.vimEnabled,
           visibleHours: { start: 8, end: 18 },
           automaticPatchUpdates: false,
+          ...setup.preferences,
         }),
       );
     },
-    { events, view, appearance, font, animationsEnabled, vimEnabled, holdCreate },
+    { events, view, appearance, font, animationsEnabled, vimEnabled, holdCreate, preferences },
   );
   await page.goto("/");
   if (events.length)

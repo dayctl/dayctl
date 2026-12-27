@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
@@ -6,7 +6,7 @@ import { createMemoryEventRepository } from "../events/repositories/memoryEventR
 import { CalendarScreen } from "./CalendarScreen";
 import { selectCalendarView } from "./CalendarScreen.testSupport";
 
-it("switches between calendar views using the dropdown", async () => {
+it("switches between calendar views using the switch", async () => {
   render(
     <PreferencesProvider>
       <CalendarScreen repository={createMemoryEventRepository()} />
@@ -26,32 +26,6 @@ it("switches between calendar views using the dropdown", async () => {
   await selectCalendarView("Month");
 
   expect(screen.getByRole("region", { name: "Month calendar" })).toBeTruthy();
-});
-
-it("selects a calendar view using a shortcut inside the dropdown", async () => {
-  render(
-    <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
-    </PreferencesProvider>,
-  );
-
-  const trigger = screen.getByRole("combobox", { name: "Calendar view" });
-
-  fireEvent.keyDown(trigger, { key: "Enter" });
-
-  const menu = await screen.findByRole("listbox");
-
-  fireEvent.keyDown(menu, { key: "w" });
-
-  await waitFor(() => {
-    expect(screen.queryByRole("listbox")).toBeNull();
-
-    expect(
-      screen.getByRole("region", {
-        name: "Week calendar",
-      }),
-    ).toBeTruthy();
-  });
 });
 
 it("switches calendar views with global Vim shortcuts", () => {
@@ -86,61 +60,48 @@ it("switches calendar views with global Vim shortcuts", () => {
   ).toBeTruthy();
 });
 
-it.each([
-  ["d", "Day"],
-  ["w", "Week"],
-  ["m", "Month"],
-])("selects the %s view from the open dropdown", async (shortcut, label) => {
+it("offers Day, Week and Month and adds the active custom range", () => {
   render(
     <PreferencesProvider>
       <CalendarScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
+  const views = () =>
+    within(screen.getByRole("group", { name: "Calendar view" }))
+      .getAllByRole("button")
+      .map((button) => [button.textContent, button.getAttribute("aria-pressed")]);
 
-  const trigger = screen.getByRole("combobox", { name: "Calendar view" });
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  const menu = await screen.findByRole("listbox");
-  fireEvent.keyDown(menu, { key: shortcut });
+  expect(views()).toEqual([
+    ["Day", "false"],
+    ["Week", "false"],
+    ["Month", "true"],
+  ]);
 
-  await waitFor(() => {
-    expect(screen.queryByRole("listbox")).toBeNull();
-    expect(screen.getByRole("region", { name: `${label} calendar` })).toBeTruthy();
-  });
+  fireEvent.keyDown(window, { key: "g" });
+  fireEvent.keyDown(window, { key: "4" });
+
+  expect(views()).toEqual([
+    ["Day", "false"],
+    ["4 days", "true"],
+    ["Week", "false"],
+    ["Month", "false"],
+  ]);
 });
 
-it("selects a custom day view by typing its two-key shortcut in the dropdown", async () => {
+it("names the effective shortcut of each view and ignores Vim letters when Vim mode is off", () => {
   render(
     <PreferencesProvider>
       <CalendarScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
+  const week = screen.getByRole("button", { name: "Week" });
 
-  fireEvent.keyDown(screen.getByRole("combobox", { name: "Calendar view" }), { key: "Enter" });
-  const menu = await screen.findByRole("listbox");
-  fireEvent.keyDown(menu, { key: "g" });
-  fireEvent.keyDown(menu, { key: "4" });
-
-  expect(screen.getByRole("region", { name: "4 day calendar" })).toBeTruthy();
-});
-
-it("shows the effective Standard view shortcuts and ignores Vim letters when Vim mode is off", async () => {
-  render(
-    <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
-    </PreferencesProvider>,
-  );
-
+  expect(week.title).toBe("Week (w)");
   fireEvent.click(screen.getByRole("button", { name: "Vim keyboard mode" }));
-  const trigger = screen.getByRole("combobox", { name: "Calendar view" });
+  expect(week.title).toMatch(/2/);
 
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  const menu = await screen.findByRole("listbox");
-  expect(menu.querySelector("kbd")?.textContent).not.toBe("d");
-  expect(menu.querySelector("kbd")?.textContent).toMatch(/1/);
-
-  fireEvent.keyDown(menu, { key: "w" });
-  expect(screen.getByRole("listbox")).toBe(menu);
-  expect(screen.getByRole("option", { name: "Month" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.keyDown(window, { key: "w" });
+  expect(week.getAttribute("aria-pressed")).toBe("false");
 });
 
 it("switches to custom day ranges with g and a number", () => {

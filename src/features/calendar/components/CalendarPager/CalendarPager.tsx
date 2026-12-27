@@ -2,36 +2,18 @@ import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { CalendarPeriodPage } from "../../utils/calendarPeriod";
-import { dispatchPagerTrackChange, PAGER_STRUCTURE_CHANGE } from "../../utils/calendarPagerTracks";
+import {
+  dispatchPagerTrackChange,
+  PAGER_SETTLE,
+  PAGER_STRUCTURE_CHANGE,
+  setPageVisibility,
+} from "../../utils/calendarPagerTracks";
 import "./CalendarPager.css";
 
 interface CalendarPagerProps {
   pages: readonly CalendarPeriodPage[];
   className?: string;
   children: (page: CalendarPeriodPage, index: number) => ReactNode;
-}
-
-function setPageVisibility(page: HTMLElement, visible: boolean) {
-  const hidden = !visible;
-
-  if (page.inert !== hidden) {
-    page.inert = hidden;
-  }
-
-  if (page.hasAttribute("inert") !== hidden) {
-    page.toggleAttribute("inert", hidden);
-  }
-
-  if (page.hasAttribute("aria-hidden") !== hidden) {
-    if (hidden) page.setAttribute("aria-hidden", "true");
-    else page.removeAttribute("aria-hidden");
-  }
-
-  const value = String(visible);
-
-  if (page.dataset.pagerVisible !== value) {
-    page.dataset.pagerVisible = value;
-  }
 }
 
 export function CalendarPager({ pages, className = "", children }: CalendarPagerProps) {
@@ -126,8 +108,14 @@ export function CalendarPager({ pages, className = "", children }: CalendarPager
       if (event.propertyName === "transform") recomputeRef.current();
     }
 
+    const onSettle = () => recomputeRef.current();
+
     root.addEventListener("transitionend", onTransitionEnd);
-    return () => root.removeEventListener("transitionend", onTransitionEnd);
+    root.addEventListener(PAGER_SETTLE, onSettle);
+    return () => {
+      root.removeEventListener("transitionend", onTransitionEnd);
+      root.removeEventListener(PAGER_SETTLE, onSettle);
+    };
   }, []);
 
   return (

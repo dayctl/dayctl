@@ -30,7 +30,14 @@ it("keeps trailing calendar actions in a fixed column for long names across prov
   ];
   const { rerender } = render(
     <CalendarSidebarCalendarGroup
-      group={{ id: "local", label: "On my Mac", source: "local", calendars: [calendars[0]] }}
+      group={{
+        id: "local",
+        label: "On my Mac",
+        provider: "On my Mac",
+        account: null,
+        source: "local",
+        calendars: [calendars[0]],
+      }}
       expanded
       onToggle={vi.fn()}
       onToggleCalendar={vi.fn()}
@@ -44,6 +51,8 @@ it("keeps trailing calendar actions in a fixed column for long names across prov
       group={{
         id: "google:account",
         label: "person@example.com",
+        provider: "Google",
+        account: "person@example.com",
         source: "google",
         calendars: [calendars[1]],
       }}

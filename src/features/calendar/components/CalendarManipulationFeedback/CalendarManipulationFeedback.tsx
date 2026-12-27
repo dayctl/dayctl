@@ -105,7 +105,7 @@ export function CalendarManipulationFeedback({
   const timeFormat = useTimeFormat();
   const dateFormat = useDateFormat();
 
-  if (!manipulation && !notice) {
+  if (manipulation ? manipulation.moving : !notice) {
     return null;
   }
 

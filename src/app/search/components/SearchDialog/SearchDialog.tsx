@@ -13,7 +13,7 @@ const COPY = {
   search: { title: "Search events", placeholder: "Search events...", empty: "Search for an event" },
   palette: {
     title: "Command palette",
-    placeholder: "Type a command...",
+    placeholder: "Search commands, events and settings...",
     empty: "No commands available",
   },
 } as const;
@@ -22,12 +22,14 @@ export function SearchDialog({
   open,
   mode,
   query,
+  step,
   results,
   loading = false,
   error,
   notice,
   onQueryChange,
   onOpenChange,
+  onBack,
   onSelect,
 }: SearchDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,8 +58,17 @@ export function SearchDialog({
     onQueryChange(value);
   }
 
+  function goBack(back: () => void) {
+    setActiveKey(null);
+    back();
+  }
+
   function select(result: SearchResult) {
     transferFocusRef.current = onSelect(result) !== false;
+    if (result.kind === "command" && result.nested) {
+      setActiveKey(null);
+      inputRef.current?.focus();
+    }
     panelFocusRef.current =
       transferFocusRef.current &&
       result.kind === "command" &&
@@ -73,6 +84,12 @@ export function SearchDialog({
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (event.key === "Backspace" && query === "" && onBack && !event.repeat) {
+      event.preventDefault();
+      goBack(onBack);
+      return;
+    }
 
     switch (event.key) {
       case "ArrowDown":
@@ -134,6 +151,11 @@ export function SearchDialog({
               document.getElementById("main-content")?.focus({ preventScroll: true });
             }
           }}
+          onEscapeKeyDown={(event) => {
+            if (!onBack) return;
+            event.preventDefault();
+            goBack(onBack);
+          }}
           onKeyDown={(event) => {
             if (event.target !== inputRef.current) event.stopPropagation();
           }}
@@ -141,12 +163,13 @@ export function SearchDialog({
           <Dialog.Title className="search-dialog__sr-only">{copy.title}</Dialog.Title>
           <div className="search-dialog__header">
             <Search aria-hidden="true" className="search-dialog__search-icon" strokeWidth={1.7} />
+            {step && <span className="search-dialog__step">{step.label}</span>}
             <input
               ref={inputRef}
               className="search-dialog__input"
               type="text"
               role="combobox"
-              aria-label={copy.title}
+              aria-label={step?.label ?? copy.title}
               aria-autocomplete="list"
               aria-expanded={open}
               aria-controls={listId}
@@ -154,7 +177,7 @@ export function SearchDialog({
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
-              placeholder={copy.placeholder}
+              placeholder={step?.prompt ?? copy.placeholder}
               value={query}
               onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={handleKeyDown}
@@ -200,12 +223,12 @@ export function SearchDialog({
               {notice}
             </div>
           )}
-          {!loading && !error && !results.length && (
+          {!loading && !error && !notice && !results.length && (
             <div role="status" className="search-dialog__empty">
               {query.trim() ? "No results found" : copy.empty}
             </div>
           )}
-          <SearchDialogFooter />
+          <SearchDialogFooter mode={mode} nested={onBack !== undefined} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

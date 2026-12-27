@@ -2,6 +2,7 @@ import type { CommandRegistry } from "../../../app/commands/command.types";
 import type { OpenSidebarPanel } from "../../../app/layouts/useSidebarLayout";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 import type { useVisualSelection } from "../hooks/useVisualSelection";
+import { SETTINGS_SECTIONS, findSettingsSection } from "../../settings/settingsSections";
 import { selectionToDraft } from "./calendarSelection";
 import type { CalendarSelection, CalendarTimePoint } from "./calendarSelection";
 
@@ -46,7 +47,6 @@ export function createEscapeCommand({
 }): CommandRegistry {
   return {
     "event.escape": {
-      label: "Cancel",
       enabled:
         !manipulating &&
         (commandLineOpen ||
@@ -82,17 +82,14 @@ export function createInterfaceCommands({
 }: InterfaceCommandContext): CommandRegistry {
   return {
     "selection.visual": {
-      label: "Select a time range",
       enabled: !busy,
       execute: () => visual.start("visual", cursorPoint),
     },
     "selection.visualLine": {
-      label: "Select whole days",
       enabled: !busy,
       execute: () => visual.start("visualLine", cursorPoint),
     },
     "selection.create": {
-      label: "New event from the selection",
       enabled: selection !== null && !busy,
       execute: () => {
         if (selection) {
@@ -101,29 +98,40 @@ export function createInterfaceCommands({
       },
     },
     "sidebar.toggle": {
-      label: "Toggle the sidebar",
       enabled: sidebarEnabled,
       execute: toggleSidebar,
     },
     "commandLine.open": {
-      label: "Open the command line",
       enabled: !busy,
       execute: openCommandLine,
     },
     "help.open": {
-      label: "Keyboard shortcuts",
       enabled: panelsAvailable,
       execute: () => onOpenPanel("settings", "keyboard"),
     },
     "calendar.open": {
-      label: "Open calendar",
       enabled: panelsAvailable,
       execute: () => onOpenPanel("calendar"),
     },
-    "settings.open": {
-      label: "Settings",
+    "keyboard.customize": {
       enabled: panelsAvailable,
-      execute: () => onOpenPanel("settings"),
+      execute: () => {
+        onOpenPanel("settings", "keyboard");
+        setTimeout(
+          () => document.querySelector<HTMLElement>('[data-keymap-nav][tabindex="0"]')?.focus(),
+          50,
+        );
+      },
+    },
+    "settings.open": {
+      enabled: panelsAvailable,
+      options: () =>
+        SETTINGS_SECTIONS.map(({ id, label }) => ({
+          value: id,
+          label,
+          title: `Open ${label} settings`,
+        })),
+      execute: (_, section) => onOpenPanel("settings", findSettingsSection(section)),
     },
   };
 }

@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 
-import { getDateKey, isSameDay } from "../../../../shared/calendarDate";
+import { addDays, getDateKey, isSameDay } from "../../../../shared/calendarDate";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection, TimedCalendarSelection } from "../../utils/calendarSelection";
 import { layoutDayEvents } from "../../utils/timeGridLayout";
@@ -27,6 +27,10 @@ interface TimeGridBodyPageProps extends TimeGridInteraction {
   range: TimeGridRange;
 }
 
+function eventCoversDate(event: CalendarEvent, date: Date) {
+  return new Date(event.startsAt) < addDays(date, 1) && new Date(event.endsAt) > date;
+}
+
 function TimeGridBodyPageContent({
   periodKey,
   view,
@@ -34,6 +38,7 @@ function TimeGridBodyPageContent({
   events,
   now,
   selectedDate,
+  dragPreview,
   ...columnProps
 }: TimeGridBodyPageProps) {
   const { days, eventIndex } = useCalendarPeriodEvents(periodKey, view, weekStart, events);
@@ -61,6 +66,7 @@ function TimeGridBodyPageContent({
         <TimeGridDayColumn
           {...columnProps}
           key={getDateKey(date)}
+          dragPreview={dragPreview && eventCoversDate(dragPreview, date) ? dragPreview : null}
           range={range}
           date={date}
           now={now}

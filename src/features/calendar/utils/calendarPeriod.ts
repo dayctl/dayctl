@@ -6,6 +6,8 @@ import {
   calendarDateToLocalDate,
   getDateKey,
   getMonthGridDays,
+  isSameDay,
+  isSameMonth,
   startOfMonth,
   startOfWeek,
 } from "../../../shared/calendarDate";
@@ -71,6 +73,30 @@ export function getCalendarPeriodLabel(
   const days = getVisibleDays(date, view, weekStart);
 
   return rangeFormatter.formatRange(days[0], days[days.length - 1]);
+}
+
+const titleFormatters = {
+  month: new Intl.DateTimeFormat("en", { month: "long" }),
+  day: new Intl.DateTimeFormat("en", { month: "long", day: "numeric" }),
+  shortMonth: new Intl.DateTimeFormat("en", { month: "short" }),
+};
+
+export interface CalendarPeriodTitle {
+  title: string;
+  year: string;
+}
+
+export function getCalendarPeriodTitle(start: Date, end: Date): CalendarPeriodTitle {
+  const year = String(end.getFullYear());
+
+  if (isSameDay(start, end)) return { title: titleFormatters.day.format(end), year };
+  if (isSameMonth(start, end)) return { title: titleFormatters.month.format(end), year };
+
+  const first = titleFormatters.shortMonth.format(start);
+  const last = titleFormatters.shortMonth.format(end);
+  const startYear = start.getFullYear() === end.getFullYear() ? "" : ` ${start.getFullYear()}`;
+
+  return { title: `${first}${startYear} – ${last}`, year };
 }
 
 export function getPeriodPages(

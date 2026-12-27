@@ -15,7 +15,7 @@
 }
 
 .command-line__input {
-  min-width: 0;
+  min-width: 40%;
   flex: 1;
   border: 0;
   background: transparent;
@@ -109,14 +109,17 @@
   color: var(--text-primary);
 }
 
-.command-line__error {
-  display: block;
-  flex-basis: 100%;
+.command-line__message {
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 100%;
+  text-align: end;
   font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
   white-space: normal;
+  color: var(--text-secondary);
+}
+
+.command-line__message[data-failed="true"] {
   color: var(--danger);
 }
 

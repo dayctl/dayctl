@@ -42,7 +42,7 @@
 
 .settings-keymap__heading::after {
   content: "›";
-  transition: transform var(--motion-duration-fast);
+  transition: transform var(--motion-duration-feedback);
 }
 
 .settings-keymap__group[open] > .settings-keymap__heading::after {

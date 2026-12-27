@@ -98,5 +98,10 @@ export function searchSettings(
       })),
   );
 
-  return [...settings, ...editable, ...fixed];
+  const startsWithQuery = ({ label }: SettingsSearchResult) =>
+    Number(normalize(label).startsWith(normalizedQuery));
+
+  return [...settings, ...editable, ...fixed].sort(
+    (first, second) => startsWithQuery(second) - startsWithQuery(first),
+  );
 }

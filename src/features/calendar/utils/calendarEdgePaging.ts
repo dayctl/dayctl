@@ -1,25 +1,37 @@
 export const EDGE_PAGING = {
   zone: 40,
-  dwellMs: 500,
-  repeatMs: 800,
+  dwellMs: 350,
+  repeatMs: 700,
+  dayRepeatMs: 320,
 } as const;
 
 interface EdgeBounds {
   left: number;
   right: number;
+  contentLeft?: number;
 }
 
 interface EdgePagerOptions {
   getBounds: () => EdgeBounds;
-  page: (direction: -1 | 1, done: () => void) => void;
+  page: (direction: -1 | 1, done: (repeatMs?: number) => void) => void;
 }
 
-export function getEdgeDirection(x: number, { left, right }: EdgeBounds): -1 | 0 | 1 {
-  if (x <= left + EDGE_PAGING.zone) {
-    return -1;
+export function getEdgeDirection(
+  x: number,
+  { left, right, contentLeft = left }: EdgeBounds,
+  viewportWidth = window.innerWidth,
+): -1 | 0 | 1 {
+  const { zone } = EDGE_PAGING;
+
+  if (x <= contentLeft + zone) {
+    return left > zone && x < left - zone ? 0 : -1;
   }
 
-  return x >= right - EDGE_PAGING.zone ? 1 : 0;
+  if (x < right - zone) {
+    return 0;
+  }
+
+  return right < viewportWidth - zone && x > right + zone ? 0 : 1;
 }
 
 export function createEdgePager({ getBounds, page }: EdgePagerOptions) {
@@ -34,11 +46,11 @@ export function createEdgePager({ getBounds, page }: EdgePagerOptions) {
       }
 
       paging = true;
-      page(side, () => {
+      page(side, (repeatMs = EDGE_PAGING.repeatMs) => {
         paging = false;
 
         if (side !== 0) {
-          schedule(EDGE_PAGING.repeatMs);
+          schedule(repeatMs);
         }
       });
     }, delay);
@@ -64,5 +76,5 @@ export function createEdgePager({ getBounds, page }: EdgePagerOptions) {
     side = 0;
   }
 
-  return { update, stop, isPaging: () => paging };
+  return { update, stop };
 }

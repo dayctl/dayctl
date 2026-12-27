@@ -1,166 +1,188 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import type { CommandAliases } from "../../commands/commandAliases";
+import { getUnavailableReason } from "../../commands/commandArguments";
+import { getCommandDefinition } from "../../commands/commandCatalog";
+import { getFrequentCommands, recordCommand } from "../../commands/commandUsage";
 import type { CommandId, CommandRegistry } from "../../commands/command.types";
 import type { CalendarEvent } from "../../../features/events/event.types";
-import type { SearchMode, SearchResult } from "../components/SearchDialog/searchDialog.types";
+import type {
+  CommandSearchResult,
+  SearchMode,
+  SearchRequest,
+  SearchResult,
+} from "../components/SearchDialog/searchDialog.types";
 import type { SearchCalendar } from "../searchResultAdapters";
 
+import { buildCommandOptions } from "../paletteResults";
 import { buildSearchResults } from "../searchResultAdapters";
-import { SEARCHABLE_COMMANDS } from "../searchableCommands";
 
-const RECENT_LIMIT = 4;
+const FOCUS_TRANSFER: ReadonlySet<CommandId> = new Set([
+  "search.open",
+  "commandLine.open",
+  "event.create",
+  "event.open",
+  "event.edit",
+  "event.duplicate",
+  "event.delete",
+  "event.paste",
+  "event.focus",
+  "help.open",
+  "settings.open",
+  "keyboard.customize",
+]);
 
 interface GlobalSearchOptions {
-  mode: SearchMode | null;
-  onModeChange: (mode: SearchMode | null) => void;
+  request: SearchRequest | null;
+  onRequestChange: (request: SearchRequest | null) => void;
   events: readonly CalendarEvent[];
   calendars: readonly SearchCalendar[];
   commands: CommandRegistry;
   blocked: boolean;
   formatEventDate: (event: CalendarEvent) => string;
   shortcuts?: Readonly<Record<string, string>>;
+  aliases?: CommandAliases;
   onSelectEvent: (event: CalendarEvent) => void;
-  onExecuteCommand: (id: CommandId) => void;
+  onExecuteCommand: (id: CommandId, argument?: string) => void;
 }
 
 export function useGlobalSearch({
-  mode,
-  onModeChange,
+  request,
+  onRequestChange,
   events,
   calendars,
   commands,
   blocked,
   formatEventDate,
   shortcuts,
+  aliases,
   onSelectEvent,
   onExecuteCommand,
 }: GlobalSearchOptions) {
+  const [shown, setShown] = useState<SearchRequest | null>(null);
+  const [mode, setMode] = useState<SearchMode>("search");
   const [query, setQuery] = useState("");
+  const [step, setStep] = useState<CommandId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [recent, setRecent] = useState<readonly CommandId[]>([]);
-  const [shownMode, setShownMode] = useState<SearchMode>(mode ?? "search");
-  const open = mode !== null;
-  const selected = useRef(false);
-  const previousMode = useRef(mode);
+  const selected = useRef<SearchRequest | null>(null);
+  const open = request !== null && !blocked;
 
-  if (mode && mode !== shownMode) setShownMode(mode);
+  if (request !== shown) {
+    setShown(request);
 
-  useEffect(() => {
-    if (mode && mode !== previousMode.current) {
-      selected.current = false;
-      setQuery("");
+    if (request) {
+      setMode(request.mode);
+      setQuery(request.query ?? "");
+      setStep(request.command ?? null);
       setNotice(null);
+      setRecent(getFrequentCommands());
     }
+  }
 
-    previousMode.current = mode;
-  }, [mode]);
+  const { results, message } = useMemo(() => {
+    if (!open) return { results: [], message: null };
+    if (step) return buildCommandOptions(commands, step, query);
 
-  const results = useMemo(
-    () =>
-      open && !blocked
-        ? buildSearchResults({
-            events,
-            calendars,
-            commands,
-            query,
-            mode: shownMode,
-            recent,
-            formatEventDate,
-            shortcuts,
-          })
-        : [],
-    [
-      open,
-      blocked,
-      events,
-      calendars,
-      commands,
-      query,
-      shownMode,
-      recent,
-      formatEventDate,
-      shortcuts,
-    ],
-  );
+    return {
+      message: null,
+      results: buildSearchResults({
+        events,
+        calendars,
+        commands,
+        query,
+        mode,
+        recent,
+        aliases,
+        formatEventDate,
+        shortcuts,
+      }),
+    };
+  }, [
+    open,
+    step,
+    events,
+    calendars,
+    commands,
+    query,
+    mode,
+    recent,
+    aliases,
+    formatEventDate,
+    shortcuts,
+  ]);
 
-  function close() {
-    onModeChange(null);
+  function changeStep(next: CommandId | null) {
+    setStep(next);
     setQuery("");
     setNotice(null);
   }
 
-  function changeOpen(next: boolean) {
-    if (!next) {
-      close();
-      return;
+  function finish() {
+    selected.current = request;
+    onRequestChange(null);
+  }
+
+  function selectEvent(id: string): boolean {
+    const event = events.find((item) => item.id === id);
+    const calendar = calendars.find((item) => item.id === (event?.calendarId ?? "local-personal"));
+
+    if (!event || !calendar || calendar.accessLevel === "freeBusyReader") {
+      setNotice("This event is no longer available.");
+      return false;
     }
 
-    if (!blocked) {
-      setQuery("");
-      setNotice(null);
-      selected.current = false;
-      onModeChange(shownMode);
+    finish();
+    onSelectEvent(event);
+
+    return true;
+  }
+
+  function selectCommand({ id, argument, nested }: CommandSearchResult): boolean {
+    const reason = getUnavailableReason(
+      Object.prototype.hasOwnProperty.call(commands, id) ? commands[id] : undefined,
+    );
+
+    if (reason) {
+      setNotice(reason);
+      return false;
     }
+
+    if (nested) {
+      changeStep(id);
+      return false;
+    }
+
+    finish();
+    recordCommand(id);
+    onExecuteCommand(id, argument);
+
+    return FOCUS_TRANSFER.has(id);
   }
 
   function select(result: SearchResult): boolean {
-    if (!open || blocked || selected.current) return false;
+    if (!open || selected.current === request) return false;
 
-    if (result.kind === "event") {
-      const event = events.find((item) => item.id === result.id);
-
-      if (!event) {
-        setNotice("This event is no longer available.");
-        return false;
-      }
-
-      const calendar = calendars.find((item) => item.id === (event.calendarId ?? "local-personal"));
-
-      if (!calendar || calendar.accessLevel === "freeBusyReader") {
-        setNotice("This event is no longer available.");
-        return false;
-      }
-
-      selected.current = true;
-      close();
-      onSelectEvent(event);
-      return true;
-    }
-
-    const allowed = SEARCHABLE_COMMANDS.some((command) => command.id === result.id);
-
-    if (!allowed || !Object.prototype.hasOwnProperty.call(commands, result.id)) {
-      return false;
-    }
-
-    const command = commands[result.id];
-
-    if (!command || command.enabled === false) {
-      return false;
-    }
-
-    selected.current = true;
-    setRecent((ids) => [result.id, ...ids.filter((id) => id !== result.id)].slice(0, RECENT_LIMIT));
-    close();
-    onExecuteCommand(result.id);
-    return [
-      "search.open",
-      "event.create",
-      "event.edit",
-      "help.open",
-      "settings.open",
-      "keyboard.customize",
-    ].includes(result.id);
+    return result.kind === "event" ? selectEvent(result.id) : selectCommand(result);
   }
 
+  const definition = step && getCommandDefinition(step);
+
   return {
-    open: open && !blocked,
-    mode: shownMode,
+    open,
+    mode,
     query,
     results,
-    notice,
-    onOpenChange: changeOpen,
-    onQueryChange: setQuery,
+    step: definition && { label: definition.label, prompt: definition.argument?.prompt ?? "" },
+    notice: notice ?? message,
+    onBack: step && step !== request?.command ? () => changeStep(null) : undefined,
+    onOpenChange: (next: boolean) => {
+      if (!next) onRequestChange(null);
+    },
+    onQueryChange: (next: string) => {
+      setQuery(next);
+      setNotice(null);
+    },
     onSelect: select,
   };
 }

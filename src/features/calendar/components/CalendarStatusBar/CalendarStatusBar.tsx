@@ -56,7 +56,7 @@ export function CalendarStatusBar({
         <span className="shrink-0 font-mono text-xs text-secondary">{contextLabel}</span>
       )}
 
-      {vimEnabled && mode === "command" && !editing ? (
+      {mode === "command" && !editing ? (
         commandLine
       ) : (
         <>

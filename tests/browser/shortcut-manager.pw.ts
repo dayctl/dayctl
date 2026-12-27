@@ -29,7 +29,7 @@ async function open(page: Page, extra: Record<string, unknown> = {}, width = 128
   await page.goto("/");
   await page.keyboard.press(`${mod}+,`);
   await page.getByRole("button", { name: "Keyboard", exact: true }).click();
-  await page.getByRole("combobox", { name: "Keymap" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("group", { name: "Keymap" })).toBeVisible();
 }
 
 for (const [appearance, width] of [
@@ -81,7 +81,9 @@ test("settings search confirms switching to the other keymap before showing its 
   await page.getByRole("button", { name: /Start of month.*Vim/ }).click();
   await page.getByRole("button", { name: "Switch and show" }).click();
 
-  await expect(page.getByRole("combobox", { name: "Keymap" })).toContainText("Vim");
+  await expect(
+    page.getByRole("group", { name: "Keymap" }).getByRole("button", { name: "Vim" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByRole("button", { name: /shortcut for Start of month/ }).first(),
   ).toBeFocused();

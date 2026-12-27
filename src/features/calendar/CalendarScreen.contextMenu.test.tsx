@@ -9,6 +9,7 @@ import type { CalendarEvent } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
 import { CalendarScreen } from "./CalendarScreen";
 import { findDetails, overlay } from "./CalendarScreen.testSupport";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 const press = (key: string) => fireEvent.keyDown(window, { key });
@@ -89,6 +90,7 @@ async function choose(name: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 12));
 });
@@ -435,7 +437,7 @@ describe("clipboard calendar", () => {
     expect(save).not.toHaveBeenCalled();
 
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Calendar" }), { key: "Enter" });
-    fireEvent.keyDown(await screen.findByRole("option", { name: /Personal/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: /Personal/ }));
     fireEvent.click(create());
     await flush();
 

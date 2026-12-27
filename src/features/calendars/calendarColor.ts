@@ -32,5 +32,5 @@ export function getCalendarContrastColor(color: string): string {
 
   const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 
-  return luminance > 0.179 ? "#000000" : "#ffffff";
+  return luminance > 0.3 ? "#000000" : "#ffffff";
 }

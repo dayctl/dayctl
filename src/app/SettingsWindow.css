@@ -1,0 +1,62 @@
+.settings-window {
+  --toolbar-height: 52px;
+  --settings-window-controls: 44px;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.settings-window__drag {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--settings-window-controls);
+}
+
+.settings-window .settings-panel__column {
+  background: var(--surface-muted);
+  padding-top: var(--settings-window-controls);
+}
+
+.settings-window .settings-panel__content {
+  background: var(--background);
+  padding-top: var(--settings-window-controls);
+}
+
+.settings-window[data-window-active="false"] .settings-panel__navigation {
+  opacity: 0.7;
+}
+
+@media (forced-colors: active), (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .settings-window[data-window-active="false"] .settings-panel__navigation {
+    opacity: 1;
+  }
+}
+
+:root[data-reduce-transparency="true"]
+  .settings-window[data-window-active="false"]
+  .settings-panel__navigation {
+  opacity: 1;
+}
+
+:root[data-sidebar-material="translucent"],
+:root[data-sidebar-material="translucent"] body,
+:root[data-sidebar-material="translucent"] .settings-window {
+  background: transparent;
+}
+
+:root[data-sidebar-material="translucent"] .settings-window .settings-panel__column {
+  --surface-hover: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --border: color-mix(in srgb, var(--text-primary) 12%, transparent);
+
+  background: transparent;
+}
+
+:root[data-sidebar-material="translucent"]:not([data-theme-family="default"])
+  .settings-window
+  .settings-panel__column {
+  background: color-mix(in srgb, var(--surface-muted) 60%, transparent);
+}

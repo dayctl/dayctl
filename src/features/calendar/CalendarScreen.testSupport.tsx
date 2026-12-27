@@ -5,8 +5,10 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { CalendarScreen } from "./CalendarScreen";
 import type { EventEditorMode } from "../events/eventOverlay.types";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(() => {
     const rects = [new DOMRect(0, 0, 100, 30)];
 
@@ -32,15 +34,12 @@ afterEach(async () => {
 });
 
 export async function selectCalendarView(view: "Day" | "Week" | "Month") {
-  const trigger = screen.getByRole("combobox", { name: "Calendar view" });
-  fireEvent.keyDown(trigger, { key: "Enter" });
-  const option = await screen.findByRole("option", { name: new RegExp(`^${view}`, "i") });
-  fireEvent.keyDown(option, { key: "Enter" });
-
-  await waitFor(() => {
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toContain(view);
+  const button = within(screen.getByRole("group", { name: "Calendar view" })).getByRole("button", {
+    name: view,
   });
+  fireEvent.click(button);
+
+  await waitFor(() => expect(button.getAttribute("aria-pressed")).toBe("true"));
 }
 
 export const overlay = () =>

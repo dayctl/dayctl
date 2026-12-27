@@ -1,10 +1,11 @@
-import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import type { KeyboardProfile } from "../../../../app/keyboard/keymap";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import { SettingsSection } from "../SettingsSection";
-import { SettingsSelect } from "../SettingsSelect";
-import { SettingsKeymap } from "./SettingsKeymap";
+import { SettingsSegmented } from "../SettingsSegmented";
+import { SettingsSwitch } from "../SettingsSwitch";
 import { SettingsKeyboardShortcuts } from "./SettingsKeyboardShortcuts";
-import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SettingsKeymap } from "./SettingsKeymap";
 
 const KEYMAPS = [
   { value: "standard", label: "Standard" },
@@ -17,13 +18,22 @@ export function SettingsKeyboard() {
 
   return (
     <>
-      <SettingsSection title="Input">
-        <SettingsSelect<KeyboardProfile>
+      <SettingsSection title="Navigation" advanced>
+        <SettingsSegmented<KeyboardProfile>
           id={SETTINGS_SEARCH_IDS.keymap}
-          label="Keymap"
           value={profile}
           options={KEYMAPS}
           onChange={(value) => update({ vimEnabled: value === "vim" })}
+        />
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.showCursor}
+          checked={preferences.showCursor}
+          onCheckedChange={(showCursor) => update({ showCursor })}
+        />
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.shortcutHints}
+          checked={preferences.shortcutHints}
+          onCheckedChange={(shortcutHints) => update({ shortcutHints })}
         />
       </SettingsSection>
 

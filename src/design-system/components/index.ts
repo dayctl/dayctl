@@ -29,3 +29,4 @@ export type { ContextMenuItem } from "./ContextMenu";
 export { SearchField } from "./SearchField";
 export { NavigationIndicator } from "./NavigationIndicator";
 export { ResizeHandle } from "./ResizeHandle";
+export { SegmentedControl } from "./SegmentedControl";

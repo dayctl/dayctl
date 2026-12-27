@@ -39,6 +39,7 @@ export const STANDARD_DEFAULTS: Record<string, readonly string[]> = {
   "event.escape": ["Escape"],
   "sidebar.toggle": ["Mod+b"],
   "help.open": ["F1", "Mod+/"],
+  "commandLine.open": ["Mod+Shift+k"],
   ...SHARED_DEFAULTS,
 };
 

@@ -5,13 +5,19 @@ import { DEFAULT_FONT_ID, findFont } from "../../design-system/typography/fonts"
 import { DATE_FORMATS, DEFAULT_DATE_FORMAT } from "../../shared/dateFormat";
 import type { DateFormat } from "../../shared/dateFormat";
 import type { VisibleHours } from "./visibleHours";
-import { DEFAULT_SIDEBAR_SECTIONS, parseSidebarSections } from "./sidebarSections";
+import {
+  ALL_SIDEBAR_SECTIONS,
+  DEFAULT_SIDEBAR_SECTIONS,
+  parseSidebarSections,
+} from "./sidebarSections";
 import type { SidebarSectionPreference } from "./sidebarSections";
+import { SIDEBAR_STORAGE_KEY } from "../layouts/sidebarLayout";
 import { parseKeymap } from "../keyboard/keymap";
 import type { KeymapOverrides } from "../keyboard/keymap";
 
 export const PREFERENCES_STORAGE_KEY = "dayctl.preferences.v1";
-export const PREFERENCES_VERSION = 1;
+export const PREFERENCES_VERSION = 2;
+const LEGACY_PREFERENCES_VERSION = 1;
 
 export const APPEARANCES = ["system", "light", "dark"] as const;
 export const FIRST_DAYS_OF_WEEK = ["monday", "sunday"] as const;
@@ -23,7 +29,19 @@ export const CALENDAR_ZOOM_MODES = ["semantic", "time-grid"] as const;
 
 export const INTERFACE_FONT_SIZES = [12, 13, 14, 15] as const;
 export const CALENDAR_FONT_SIZES = [10, 11, 12, 13, 14] as const;
-export const MOTION_MODES = ["system", "on", "off"] as const;
+export const MOTION_INTENSITIES = ["off", "subtle", "balanced", "playful"] as const;
+export const SNAP_INTERVALS = [5, 10, 15, 30] as const;
+export const DRAG_SENSITIVITIES = ["low", "standard", "high"] as const;
+export const LAYOUT_PRESETS = ["workspace", "essential", "focus", "classic"] as const;
+export const SIDEBAR_POSITIONS = ["left", "right"] as const;
+export const EVENT_STYLES = ["soft", "solid", "outline", "minimal", "classic"] as const;
+export const DENSITIES = ["compact", "comfortable", "spacious"] as const;
+export const RADIUS_STEPS = [0, 2, 4, 6, 8, 12] as const;
+export const SIDEBAR_MATERIALS = ["automatic", "solid", "translucent"] as const;
+export const AUTOMATIC_ACCENT = "automatic";
+export const SYSTEM_ACCENT = "system";
+export const THEME_ACCENT = "theme";
+const ACCENT_KEYWORDS: readonly string[] = [AUTOMATIC_ACCENT, SYSTEM_ACCENT, THEME_ACCENT];
 export const REPEATING_DRAG = ["ask", "occurrence"] as const;
 export type Appearance = (typeof APPEARANCES)[number];
 export type FirstDayOfWeek = (typeof FIRST_DAYS_OF_WEEK)[number];
@@ -33,12 +51,33 @@ export type StartupView = (typeof STARTUP_VIEWS)[number];
 export type CalendarZoomMode = (typeof CALENDAR_ZOOM_MODES)[number];
 export type InterfaceFontSize = (typeof INTERFACE_FONT_SIZES)[number];
 export type CalendarFontSize = (typeof CALENDAR_FONT_SIZES)[number];
-export type MotionMode = (typeof MOTION_MODES)[number];
+export type MotionIntensity = (typeof MOTION_INTENSITIES)[number];
+export type SnapInterval = (typeof SNAP_INTERVALS)[number];
+export type DragSensitivity = (typeof DRAG_SENSITIVITIES)[number];
+export type LayoutPreset = (typeof LAYOUT_PRESETS)[number];
+export type SidebarPosition = (typeof SIDEBAR_POSITIONS)[number];
+export type EventStyle = (typeof EVENT_STYLES)[number];
+export type Density = (typeof DENSITIES)[number];
+export type RadiusStep = (typeof RADIUS_STEPS)[number];
+export type SidebarMaterial = (typeof SIDEBAR_MATERIALS)[number];
 export type RepeatingDrag = (typeof REPEATING_DRAG)[number];
 
 export interface Preferences {
+  advancedSettings: boolean;
   appearance: Appearance;
   theme: string;
+  darkTheme: string;
+  accent: string;
+  sidebarMaterial: SidebarMaterial;
+  density: Density;
+  radius: RadiusStep;
+  layoutPreset: LayoutPreset;
+  sidebarPosition: SidebarPosition;
+  showToolbar: boolean;
+  showContextPanel: boolean;
+  showGridLines: boolean;
+  eventStyle: EventStyle;
+  dimPastEvents: boolean;
   startupView: StartupView;
   lastView: CalendarView;
   firstDayOfWeek: FirstDayOfWeek;
@@ -48,6 +87,7 @@ export interface Preferences {
   vimEnabled: boolean;
   visibleHours: VisibleHours;
   automaticPatchUpdates: boolean;
+  showWhatsNew: boolean;
   calendarZoomMode: CalendarZoomMode;
   showWeekNumbers: boolean;
   calendarScrollSnap: boolean;
@@ -57,7 +97,7 @@ export interface Preferences {
   fontSize: InterfaceFontSize;
   calendarFont: string;
   calendarFontSize: CalendarFontSize;
-  motion: MotionMode;
+  motion: MotionIntensity;
   activityIndicators: boolean;
   sidebarSections: readonly SidebarSectionPreference[];
   shortcutHints: boolean;
@@ -65,23 +105,44 @@ export interface Preferences {
   showStatusBar: boolean;
   showScheduledTime: boolean;
   keymap: KeymapOverrides;
+  commandAliases: Readonly<Record<string, string>>;
+  keybindings: Readonly<Record<string, string>>;
   repeatingDrag: RepeatingDrag;
+  dragHaptics: boolean;
+  dragTilt: boolean;
+  dragSensitivity: DragSensitivity;
+  longPressDrag: boolean;
+  snapInterval: SnapInterval;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  advancedSettings: false,
   appearance: "system",
   theme: DEFAULT_THEME_ID,
-  startupView: "last",
-  lastView: "month",
+  darkTheme: DEFAULT_THEME_ID,
+  accent: AUTOMATIC_ACCENT,
+  sidebarMaterial: "automatic",
+  density: "comfortable",
+  radius: 6,
+  layoutPreset: "essential",
+  sidebarPosition: "left",
+  showToolbar: true,
+  showContextPanel: false,
+  showGridLines: true,
+  eventStyle: "soft",
+  dimPastEvents: true,
+  startupView: "week",
+  lastView: "week",
   firstDayOfWeek: "monday",
   timeFormat: "24h",
   dateFormat: DEFAULT_DATE_FORMAT,
   eventDuration: 60,
-  vimEnabled: true,
+  vimEnabled: false,
   visibleHours: DEFAULT_VISIBLE_HOURS,
   automaticPatchUpdates: true,
+  showWhatsNew: true,
   calendarZoomMode: "time-grid",
-  showWeekNumbers: true,
+  showWeekNumbers: false,
   calendarScrollSnap: false,
   restoreSession: false,
   restoreWindow: false,
@@ -89,23 +150,66 @@ export const DEFAULT_PREFERENCES: Preferences = {
   fontSize: 13,
   calendarFont: DEFAULT_FONT_ID,
   calendarFontSize: 12,
-  motion: "system",
-  activityIndicators: true,
+  motion: "balanced",
+  activityIndicators: false,
   sidebarSections: DEFAULT_SIDEBAR_SECTIONS,
   shortcutHints: true,
+  showCursor: false,
+  showStatusBar: false,
+  showScheduledTime: false,
+  keymap: {},
+  commandAliases: {},
+  keybindings: {},
+  repeatingDrag: "ask",
+  dragHaptics: false,
+  dragTilt: true,
+  dragSensitivity: "standard",
+  longPressDrag: false,
+  snapInterval: 15,
+};
+
+export const LEGACY_DEFAULT_PREFERENCES: Preferences = {
+  ...DEFAULT_PREFERENCES,
+  advancedSettings: true,
+  accent: THEME_ACCENT,
+  layoutPreset: "workspace",
+  startupView: "last",
+  lastView: "month",
+  vimEnabled: true,
+  showWeekNumbers: true,
+  activityIndicators: true,
+  sidebarSections: ALL_SIDEBAR_SECTIONS,
   showCursor: true,
   showStatusBar: true,
   showScheduledTime: true,
-  keymap: {},
-  repeatingDrag: "ask",
 };
 
 function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
   return options.find((option) => option === value) ?? fallback;
 }
 
+export function parseAccent(value: unknown, fallback: string): string {
+  const accent = typeof value === "string" ? value.toLowerCase() : "";
+
+  return ACCENT_KEYWORDS.includes(accent) || /^#[0-9a-f]{6}$/.test(accent) ? accent : fallback;
+}
+
+export function parseMotion(value: unknown): unknown {
+  return value === "system" || value === "on" ? "balanced" : value;
+}
+
 function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function parseCommandTable(value: unknown): Readonly<Record<string, string>> {
+  return typeof value !== "object" || value === null || Array.isArray(value)
+    ? {}
+    : Object.fromEntries(
+        Object.entries(value).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      );
 }
 
 export function parsePreferences(value: unknown): Preferences {
@@ -115,76 +219,114 @@ export function parsePreferences(value: unknown): Preferences {
 
   const data = value as Record<string, unknown>;
 
-  if (data.version !== PREFERENCES_VERSION) {
-    return DEFAULT_PREFERENCES;
+  if (data.version === LEGACY_PREFERENCES_VERSION) {
+    return completePreferences(data, LEGACY_DEFAULT_PREFERENCES);
   }
 
+  return data.version === PREFERENCES_VERSION
+    ? completePreferences(data, DEFAULT_PREFERENCES)
+    : DEFAULT_PREFERENCES;
+}
+
+export function completePreferences(
+  data: Record<string, unknown>,
+  defaults: Preferences,
+): Preferences {
   return {
-    appearance: pick(APPEARANCES, data.appearance, DEFAULT_PREFERENCES.appearance),
-    theme: findTheme(data.theme)?.id ?? DEFAULT_PREFERENCES.theme,
-    startupView: pick(STARTUP_VIEWS, data.startupView, DEFAULT_PREFERENCES.startupView),
-    lastView: pick(VIEWS, data.lastView, DEFAULT_PREFERENCES.lastView),
-    firstDayOfWeek: pick(
-      FIRST_DAYS_OF_WEEK,
-      data.firstDayOfWeek,
-      DEFAULT_PREFERENCES.firstDayOfWeek,
-    ),
-    timeFormat: pick(TIME_FORMATS, data.timeFormat, DEFAULT_PREFERENCES.timeFormat),
-    dateFormat: pick(DATE_FORMATS, data.dateFormat, DEFAULT_PREFERENCES.dateFormat),
-    eventDuration: pick(EVENT_DURATIONS, data.eventDuration, DEFAULT_PREFERENCES.eventDuration),
-    vimEnabled: flag(data.vimEnabled, DEFAULT_PREFERENCES.vimEnabled),
+    advancedSettings: flag(data.advancedSettings, defaults.advancedSettings),
+    appearance: pick(APPEARANCES, data.appearance, defaults.appearance),
+    theme: findTheme(data.theme)?.id ?? defaults.theme,
+    darkTheme: findTheme(data.darkTheme)?.id ?? findTheme(data.theme)?.id ?? defaults.darkTheme,
+    accent: parseAccent(data.accent, defaults.accent),
+    sidebarMaterial: pick(SIDEBAR_MATERIALS, data.sidebarMaterial, defaults.sidebarMaterial),
+    density: pick(DENSITIES, data.density, defaults.density),
+    radius: pick(RADIUS_STEPS, data.radius, defaults.radius),
+    layoutPreset: pick(LAYOUT_PRESETS, data.layoutPreset, defaults.layoutPreset),
+    sidebarPosition: pick(SIDEBAR_POSITIONS, data.sidebarPosition, defaults.sidebarPosition),
+    showToolbar: flag(data.showToolbar, defaults.showToolbar),
+    showContextPanel: flag(data.showContextPanel, defaults.showContextPanel),
+    showGridLines: flag(data.showGridLines, defaults.showGridLines),
+    eventStyle: pick(EVENT_STYLES, data.eventStyle, defaults.eventStyle),
+    dimPastEvents: flag(data.dimPastEvents, defaults.dimPastEvents),
+    startupView: pick(STARTUP_VIEWS, data.startupView, defaults.startupView),
+    lastView: pick(VIEWS, data.lastView, defaults.lastView),
+    firstDayOfWeek: pick(FIRST_DAYS_OF_WEEK, data.firstDayOfWeek, defaults.firstDayOfWeek),
+    timeFormat: pick(TIME_FORMATS, data.timeFormat, defaults.timeFormat),
+    dateFormat: pick(DATE_FORMATS, data.dateFormat, defaults.dateFormat),
+    eventDuration: pick(EVENT_DURATIONS, data.eventDuration, defaults.eventDuration),
+    vimEnabled: flag(data.vimEnabled, defaults.vimEnabled),
     visibleHours: parseVisibleHours(data.visibleHours),
-    automaticPatchUpdates: flag(
-      data.automaticPatchUpdates,
-      DEFAULT_PREFERENCES.automaticPatchUpdates,
-    ),
-    calendarZoomMode: pick(
-      CALENDAR_ZOOM_MODES,
-      data.calendarZoomMode,
-      DEFAULT_PREFERENCES.calendarZoomMode,
-    ),
-    showWeekNumbers: flag(data.showWeekNumbers, DEFAULT_PREFERENCES.showWeekNumbers),
-    calendarScrollSnap: flag(data.calendarScrollSnap, DEFAULT_PREFERENCES.calendarScrollSnap),
-    restoreSession: flag(data.restoreSession, DEFAULT_PREFERENCES.restoreSession),
-    restoreWindow: flag(data.restoreWindow, DEFAULT_PREFERENCES.restoreWindow),
-    font: findFont(data.font)?.id ?? DEFAULT_PREFERENCES.font,
-    fontSize: pick(INTERFACE_FONT_SIZES, data.fontSize, DEFAULT_PREFERENCES.fontSize),
+    automaticPatchUpdates: flag(data.automaticPatchUpdates, defaults.automaticPatchUpdates),
+    showWhatsNew: flag(data.showWhatsNew, defaults.showWhatsNew),
+    calendarZoomMode: pick(CALENDAR_ZOOM_MODES, data.calendarZoomMode, defaults.calendarZoomMode),
+    showWeekNumbers: flag(data.showWeekNumbers, defaults.showWeekNumbers),
+    calendarScrollSnap: flag(data.calendarScrollSnap, defaults.calendarScrollSnap),
+    restoreSession: flag(data.restoreSession, defaults.restoreSession),
+    restoreWindow: flag(data.restoreWindow, defaults.restoreWindow),
+    font: findFont(data.font)?.id ?? defaults.font,
+    fontSize: pick(INTERFACE_FONT_SIZES, data.fontSize, defaults.fontSize),
     calendarFont:
-      findFont(data.calendarFont)?.id ??
-      findFont(data.font)?.id ??
-      DEFAULT_PREFERENCES.calendarFont,
-    calendarFontSize: pick(
-      CALENDAR_FONT_SIZES,
-      data.calendarFontSize,
-      DEFAULT_PREFERENCES.calendarFontSize,
-    ),
+      findFont(data.calendarFont)?.id ?? findFont(data.font)?.id ?? defaults.calendarFont,
+    calendarFontSize: pick(CALENDAR_FONT_SIZES, data.calendarFontSize, defaults.calendarFontSize),
     motion: pick(
-      MOTION_MODES,
-      data.motion,
-      data.animationsEnabled === false ? "off" : DEFAULT_PREFERENCES.motion,
+      MOTION_INTENSITIES,
+      parseMotion(data.motion),
+      data.animationsEnabled === false ? "off" : defaults.motion,
     ),
-    activityIndicators: flag(data.activityIndicators, DEFAULT_PREFERENCES.activityIndicators),
-    sidebarSections: parseSidebarSections(data.sidebarSections),
-    shortcutHints: flag(data.shortcutHints, DEFAULT_PREFERENCES.shortcutHints),
-    showCursor: flag(data.showCursor, DEFAULT_PREFERENCES.showCursor),
-    showStatusBar: flag(data.showStatusBar, DEFAULT_PREFERENCES.showStatusBar),
-    showScheduledTime: flag(data.showScheduledTime, DEFAULT_PREFERENCES.showScheduledTime),
+    activityIndicators: flag(data.activityIndicators, defaults.activityIndicators),
+    sidebarSections: parseSidebarSections(data.sidebarSections, defaults.sidebarSections),
+    shortcutHints: flag(data.shortcutHints, defaults.shortcutHints),
+    showCursor: flag(data.showCursor, defaults.showCursor),
+    showStatusBar: flag(data.showStatusBar, defaults.showStatusBar),
+    showScheduledTime: flag(data.showScheduledTime, defaults.showScheduledTime),
     keymap: parseKeymap(data.keymap),
-    repeatingDrag: pick(REPEATING_DRAG, data.repeatingDrag, DEFAULT_PREFERENCES.repeatingDrag),
+    commandAliases: parseCommandTable(data.commandAliases),
+    keybindings: parseCommandTable(data.keybindings),
+    repeatingDrag: pick(REPEATING_DRAG, data.repeatingDrag, defaults.repeatingDrag),
+    dragHaptics: flag(data.dragHaptics, defaults.dragHaptics),
+    dragTilt: flag(data.dragTilt, defaults.dragTilt),
+    dragSensitivity: pick(DRAG_SENSITIVITIES, data.dragSensitivity, defaults.dragSensitivity),
+    longPressDrag: flag(data.longPressDrag, defaults.longPressDrag),
+    snapInterval: pick(SNAP_INTERVALS, data.snapInterval, defaults.snapInterval),
   };
 }
 
-export function loadPreferences(): Preferences {
+export function readStoredPreferences(): unknown {
   try {
     const stored = localStorage.getItem(PREFERENCES_STORAGE_KEY);
 
-    return stored ? parsePreferences(JSON.parse(stored)) : DEFAULT_PREFERENCES;
+    if (stored) return JSON.parse(stored);
+
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY)
+      ? { version: LEGACY_PREFERENCES_VERSION }
+      : null;
   } catch {
-    return DEFAULT_PREFERENCES;
+    return null;
   }
 }
 
+export function hasLegacyPreferences(stored: unknown): boolean {
+  return (
+    typeof stored === "object" &&
+    stored !== null &&
+    "version" in stored &&
+    stored.version === LEGACY_PREFERENCES_VERSION
+  );
+}
+
+export function loadPreferences(): Preferences {
+  const stored = readStoredPreferences();
+
+  if (stored === null) storePreferences({});
+
+  return parsePreferences(stored);
+}
+
 export function savePreferences(preferences: Preferences): void {
+  storePreferences(preferences);
+}
+
+function storePreferences(preferences: Partial<Preferences>): void {
   try {
     localStorage.setItem(
       PREFERENCES_STORAGE_KEY,

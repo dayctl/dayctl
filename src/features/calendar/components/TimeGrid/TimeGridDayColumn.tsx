@@ -1,6 +1,7 @@
+import { memo } from "react";
 import type { MouseEvent } from "react";
 
-import { getDateKey, isSameDay, isWeekend } from "../../../../shared/calendarDate";
+import { getDateKey, isSameDay } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { formatClockMinute, formatFullCalendarDate } from "../../../../shared/formatters";
@@ -35,7 +36,7 @@ interface TimeGridDayColumnProps extends TimeGridInteraction {
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
 }
 
-export function TimeGridDayColumn({
+export const TimeGridDayColumn = memo(function TimeGridDayColumn({
   date,
   now,
   selected,
@@ -69,8 +70,7 @@ export function TimeGridDayColumn({
 
   return (
     <div
-      className="time-grid__day data-[weekend=true]:bg-surface-muted"
-      data-weekend={isWeekend(date)}
+      className="time-grid__day"
       data-selected={selected}
       data-gesture="slot"
       data-date={dateKey}
@@ -97,6 +97,7 @@ export function TimeGridDayColumn({
       <TimeGridEventStack
         items={items}
         date={date}
+        now={now}
         range={range}
         selectedEventId={selectedEventId}
         draggingEventId={draggingEventId}
@@ -114,11 +115,11 @@ export function TimeGridDayColumn({
 
       {isSameDay(date, now) && isGridMinuteVisible(nowMinute, range) && (
         <div
-          className="time-grid__now pointer-events-none absolute left-0 right-0 z-[3] h-px bg-time-grid-now"
+          className="time-grid__now pointer-events-none absolute left-0 right-0 z-[3] bg-time-grid-now"
           aria-hidden="true"
           style={{ top: getGridPosition(nowMinute, range) }}
         />
       )}
     </div>
   );
-}
+});

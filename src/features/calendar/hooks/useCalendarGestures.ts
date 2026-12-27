@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { attachPointerListeners } from "../../../shared/interactions/pointerListeners";
 import { createClickSuppressor } from "../../../shared/interactions/clickSuppressor";
 import type { CalendarDragPhase, CalendarGestureHandlers } from "../utils/calendarGesture.types";
 import { LONG_PRESS_MS } from "../utils/calendarGestureConfig";
-import { createEdgePager } from "../utils/calendarEdgePaging";
+import { createEdgePager, EDGE_PAGING } from "../utils/calendarEdgePaging";
 import { createCalendarPagerController } from "../utils/calendarPagerController";
 import { createCalendarGesturePointerHandlers } from "../utils/calendarGesturePointerHandlers";
 import { settleGesture } from "../utils/calendarGestureRelease";
 import { attachCalendarWheelPaging } from "../utils/calendarWheelPaging";
+import { useWeekStart } from "../../../app/preferences/useWeekStart";
 import { trackGesture } from "../utils/calendarGestureSession";
 import type { CalendarGesture as Gesture } from "../utils/calendarGestureSession";
 
@@ -19,6 +21,7 @@ export function useCalendarGestures(
   handlers: CalendarGestureHandlers,
   alignmentRevision = 0,
 ) {
+  const weekStart = useWeekStart();
   const handlersRef = useRef(handlers);
   const alignmentRef = useRef<(() => void) | null>(null);
 
@@ -49,12 +52,21 @@ export function useCalendarGestures(
     };
 
     const edge = createEdgePager({
-      getBounds: () => root.getBoundingClientRect(),
+      getBounds: () => {
+        const { left, right } = root.getBoundingClientRect();
+        const content = root.querySelector(".calendar-pager")?.getBoundingClientRect();
+        return { left, right, contentLeft: content?.left };
+      },
       page: (direction, done) =>
-        pager.slide(direction, onSwipe, () => {
-          done();
-          if (gesture?.phase === "manipulating") emit(gesture, "move");
-        }),
+        pager.slide(
+          direction,
+          !handlersRef.current.snap,
+          () => flushSync(() => handlersRef.current.onSwipe(direction)),
+          (steppedByDay) => {
+            done(steppedByDay ? EDGE_PAGING.dayRepeatMs : undefined);
+            if (gesture?.phase === "manipulating") emit(gesture, "move");
+          },
+        ),
     });
 
     const wheel = attachCalendarWheelPaging({
@@ -151,20 +163,18 @@ export function useCalendarGestures(
 
       if (!gesture || event.pointerId !== gesture.id) return;
 
+      const { x, y } = gesture.position;
       trackGesture(gesture, event);
 
       const current = release();
       if (!current) return;
 
       if (current.phase === "manipulating") {
-        const paging = edge.isPaging();
-
+        if (current.position.x !== x || current.position.y !== y) emit(current, "move");
         edge.stop();
         suppress(current);
-
-        if (paging) pager.finish();
-
-        emit(current, paging ? "cancel" : "end");
+        pager.finish();
+        emit(current, "end");
         return;
       }
 
@@ -240,5 +250,5 @@ export function useCalendarGestures(
 
   useLayoutEffect(() => {
     alignmentRef.current?.();
-  }, [alignmentRevision]);
+  }, [alignmentRevision, weekStart]);
 }

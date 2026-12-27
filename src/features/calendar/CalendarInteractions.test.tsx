@@ -9,10 +9,12 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { CalendarScreen } from "./CalendarScreen";
 import { getPeriodPages, getVisibleDays, movePeriod } from "./utils/calendarPeriod";
 import { CALENDAR_VIEWS } from "./utils/calendarViews";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 const DAY_MS = 86_400_000;
 
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 7, 12));
   vi.stubGlobal(
@@ -206,7 +208,7 @@ describe("auto-scroll", () => {
     const before = preview();
 
     for (let step = 0; step < 10; step++) {
-      act(() => frames.shift()?.(0));
+      act(() => frames.shift()?.((step + 1) * 16));
     }
 
     expect(scroll.scrollTop).toBeGreaterThan(60);

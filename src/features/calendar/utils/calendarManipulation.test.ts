@@ -254,3 +254,56 @@ it("grabs a recurring occurrence like an ordinary event", () => {
   expect(canGrab(occurrence, "move", "slot")).toBe(true);
   expect(canGrab(occurrence, "resize-start", "slot")).toBe(true);
 });
+
+describe("small calendar and snap interval", () => {
+  const source = (event: CalendarEvent) => ({
+    kind: "move" as const,
+    event,
+    type: "slot" as const,
+    date: "2026-03-28",
+    grabOffset: 0,
+  });
+  const timed: CalendarEvent = {
+    id: "timed",
+    title: "Timed",
+    startsAt: localDateTimeToIso("2026-03-28", "09:20"),
+    endsAt: localDateTimeToIso("2026-03-28", "10:50"),
+  };
+
+  it("keeps local time and duration when the date changes across a DST boundary", () => {
+    const input = proposeEvent(source(timed), { type: "date", date: "2026-03-30", minute: 0 })!;
+
+    expect(input.startsAt).toBe(localDateTimeToIso("2026-03-30", "09:20"));
+    expect(Date.parse(input.endsAt) - Date.parse(input.startsAt)).toBe(90 * 60_000);
+  });
+
+  it("moves all-day events by date and refuses to resize onto a date", () => {
+    const allDay: CalendarEvent = {
+      id: "all",
+      title: "All",
+      allDay: true,
+      startsAt: "2026-03-28",
+      endsAt: "2026-03-30",
+    };
+    const target = { type: "date" as const, date: "2026-04-01", minute: 0 };
+
+    expect(proposeEvent({ ...source(allDay), type: "allday" }, target)).toMatchObject({
+      startsAt: "2026-04-01",
+      endsAt: "2026-04-03",
+    });
+    expect(proposeEvent({ ...source(timed), kind: "resize-end" }, target)).toBeNull();
+  });
+
+  it.each([
+    [5, "09:35"],
+    [10, "09:40"],
+    [15, "09:30"],
+    [30, "09:30"],
+  ])("snaps to %i minutes", (snap, time) => {
+    const target = { type: "slot" as const, date: "2026-03-28", minute: 9 * 60 + 36 };
+
+    expect(proposeEvent(source(timed), target, snap)!.startsAt).toBe(
+      localDateTimeToIso("2026-03-28", time),
+    );
+  });
+});

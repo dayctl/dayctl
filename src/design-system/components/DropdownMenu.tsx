@@ -50,7 +50,7 @@ export function DropdownMenu(props: DropdownMenuProps) {
       </DropdownMenuPrimitive.Trigger>
       <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
-          className="z-30 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-40 max-w-72 overflow-y-auto rounded-panel bg-surface p-1 text-sm text-primary"
+          className="ds-popover ds-overlay-enter z-30 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-40 max-w-72 overflow-y-auto p-1 text-sm"
           sideOffset={4}
           collisionPadding={8}
           onCloseAutoFocus={props.onCloseAutoFocus}

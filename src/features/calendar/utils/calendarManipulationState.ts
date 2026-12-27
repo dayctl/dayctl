@@ -4,6 +4,7 @@ import type { CalendarSelection } from "./calendarSelection";
 
 export interface CalendarManipulationState {
   eventId: string | null;
+  moving: boolean;
   preview: CalendarEvent | null;
   selection: CalendarSelection | null;
   releaseDate: string | null;

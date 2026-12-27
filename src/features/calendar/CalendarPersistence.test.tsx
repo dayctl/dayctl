@@ -1,9 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi, beforeEach } from "vitest";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { CalendarScreen } from "./CalendarScreen";
+import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
+
+beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
+});
 
 afterEach(cleanup);
 

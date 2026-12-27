@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { formatClockMinute, formatClockTime, formatMinute } from "./formatters";
+import { formatClockMinute, formatClockTime, formatDuration, formatMinute } from "./formatters";
 
 it("keeps the internal minute format as 24-hour wall-clock text", () => {
   expect(formatMinute(0)).toBe("00:00");
@@ -28,4 +28,10 @@ it("formats dates from local wall-clock time", () => {
 
   expect(formatClockTime(date, "24h")).toBe("15:20");
   expect(formatClockTime(date, "12h")).toBe("3:20 PM");
+});
+
+it("formats a duration without empty parts", () => {
+  expect(formatDuration(45)).toBe("45m");
+  expect(formatDuration(120)).toBe("2h");
+  expect(formatDuration(210)).toBe("3h 30m");
 });

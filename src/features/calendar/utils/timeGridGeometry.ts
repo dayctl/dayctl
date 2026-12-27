@@ -41,11 +41,12 @@ export function snapGridMinute(
   minute: number,
   mode: "floor" | "nearest" = "nearest",
   range: TimeGridRange = FULL_DAY_RANGE,
+  snap = SNAP_MINUTES,
 ): number {
   const round = mode === "floor" ? Math.floor : Math.round;
-  const snapped = round(minute / SNAP_MINUTES) * SNAP_MINUTES;
+  const snapped = round(minute / snap) * snap;
 
-  return Math.max(range.startMinute, Math.min(range.endMinute - SNAP_MINUTES, snapped));
+  return Math.max(range.startMinute, Math.min(range.endMinute - snap, snapped));
 }
 
 export function readGridRange(column: HTMLElement): TimeGridRange {

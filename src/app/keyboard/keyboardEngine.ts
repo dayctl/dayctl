@@ -11,6 +11,7 @@ export interface KeyBinding<Command extends string = string> {
   command: Command;
   group: string;
   description: string;
+  argument?: string;
   countable?: boolean;
   repeatable?: boolean;
   hint?: boolean;

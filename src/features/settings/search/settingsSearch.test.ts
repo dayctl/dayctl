@@ -8,6 +8,9 @@ const entries = getSettingsSearchEntries({
   updates: true,
   launchAtLogin: true,
   restoreWindow: true,
+  sidebarMaterial: true,
+  haptics: true,
+  configuration: true,
 });
 
 describe("settings search", () => {
@@ -72,10 +75,15 @@ describe("settings search", () => {
       updates: false,
       launchAtLogin: false,
       restoreWindow: false,
+      sidebarMaterial: false,
+      haptics: false,
+      configuration: false,
     });
 
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.launchAtLogin);
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.restoreWindow);
+    expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.sidebarMaterial);
+    expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.dragHaptics);
     expect(available.some(({ group }) => group === "Updates")).toBe(false);
   });
 
@@ -85,15 +93,18 @@ describe("settings search", () => {
   });
 
   it("keeps setting results in catalog order", () => {
-    expect(searchSettings(entries, "appearance").map(({ id }) => id)).toEqual([
-      SETTINGS_SEARCH_IDS.colorMode,
-      SETTINGS_SEARCH_IDS.theme,
-      SETTINGS_SEARCH_IDS.fontFamily,
-      SETTINGS_SEARCH_IDS.fontSize,
-      SETTINGS_SEARCH_IDS.calendarFont,
-      SETTINGS_SEARCH_IDS.calendarFontSize,
-      SETTINGS_SEARCH_IDS.animations,
-    ]);
+    const ids = searchSettings(entries, "appearance").map(({ id }) => id);
+
+    expect(ids).toEqual(entries.map(({ id }) => id).filter((id) => ids.includes(id)));
+    expect(ids[0]).toBe(SETTINGS_SEARCH_IDS.colorMode);
+    expect(ids).toContain(SETTINGS_SEARCH_IDS.eventStyle);
+  });
+
+  it("marks options that only advanced settings show", () => {
+    const find = (query: string) => searchSettings(entries, query)[0];
+
+    expect(find("corner radius").advanced).toBe(true);
+    expect(find("color mode").advanced).toBeUndefined();
   });
 
   it.each([
@@ -120,6 +131,10 @@ describe("settings search", () => {
       );
     },
   );
+
+  it("lists labels that start with the query first", () => {
+    expect(searchSettings(entries, "next month")[0]?.label).toBe("Next month");
+  });
 
   it("keeps setting IDs unique", () => {
     const ids = entries.map(({ id }) => id);

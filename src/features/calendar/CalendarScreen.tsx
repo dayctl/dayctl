@@ -15,6 +15,7 @@ import { useCalendarScreenState } from "./hooks/useCalendarScreenState";
 import { getViewCommand } from "./utils/calendarViews";
 import { CalendarColorProvider } from "../calendars/CalendarColorProvider";
 import type { ConflictRepository } from "../accounts/conflictRepository";
+import { CommandOutputDialog } from "../../app/commands/CommandOutputDialog";
 import { SearchDialog } from "../../app/search/components/SearchDialog/SearchDialog";
 
 const defaultCalendarRepository = createMemoryCalendarRepository();
@@ -49,7 +50,7 @@ function CalendarScreenContent({
   conflictRepository?: ConflictRepository;
 }) {
   const { hint } = useKeymap();
-  const { showStatusBar } = usePreferences().preferences;
+  const { showStatusBar, showToolbar, sidebarPosition } = usePreferences().preferences;
   const {
     compact,
     update,
@@ -103,6 +104,7 @@ function CalendarScreenContent({
           sidebarResizeDisabled={manipulating || Boolean(reschedule.scopePrompt)}
           sidebarToggleDisabled={sidebarBusy}
           sidebarToggleHint={hint("sidebar.toggle")}
+          sidebarPosition={sidebarPosition}
           sidebar={
             compact ? undefined : (
               <CalendarSidebarPanels
@@ -151,28 +153,30 @@ function CalendarScreenContent({
             ) : undefined
           }
           toolbar={
-            <CalendarToolbar
-              selectedDate={selectedDate}
-              periodDate={visibleRange?.referenceDate ?? anchorDate}
-              visibleRange={visibleRange}
-              view={view}
-              scheduleOpen={scheduleOpen}
-              onSelectDate={navigation.setSelectedDate}
-              onToggleSchedule={() => setScheduleOpen((open) => !open)}
-              onOpenSettings={() => run("settings.open")}
-              onOpenSearch={() => search.onOpenChange(true)}
-              searchDisabled={searchBlocked}
-              onViewChange={(next) => run(getViewCommand(next))}
-              onPrevious={() => run("calendar.previousPeriod")}
-              onNext={() => run("calendar.nextPeriod")}
-              onToday={() => run("calendar.today")}
-              sidebarCollapsed={sidebar.layout.collapsed}
-              sidebarToggleDisabled={sidebarBusy}
-              onToggleSidebar={() => sidebar.toggle()}
-              onCreateEvent={() => run("event.create")}
-              createDisabled={manipulating}
-              events={visibleStore.events}
-            />
+            !showToolbar ? undefined : (
+              <CalendarToolbar
+                selectedDate={selectedDate}
+                periodDate={visibleRange?.referenceDate ?? anchorDate}
+                visibleRange={visibleRange}
+                view={view}
+                scheduleOpen={scheduleOpen}
+                onSelectDate={navigation.setSelectedDate}
+                onToggleSchedule={() => setScheduleOpen((open) => !open)}
+                onOpenSettings={() => run("settings.open")}
+                onOpenSearch={() => run("search.open")}
+                searchDisabled={searchBlocked}
+                onViewChange={(next) => run(getViewCommand(next))}
+                onPrevious={() => run("calendar.previousPeriod")}
+                onNext={() => run("calendar.nextPeriod")}
+                onToday={() => run("calendar.today")}
+                sidebarCollapsed={sidebar.layout.collapsed}
+                sidebarToggleDisabled={sidebarBusy}
+                onToggleSidebar={() => sidebar.toggle()}
+                onCreateEvent={() => run("event.create")}
+                createDisabled={manipulating}
+                events={visibleStore.events}
+              />
+            )
           }
           statusbarActive={statusbarActive}
           statusbar={
@@ -180,7 +184,6 @@ function CalendarScreenContent({
               <CalendarScreenStatusbar
                 vimEnabled={vimEnabled}
                 keyboard={keyboard}
-                calendars={calendars.calendars}
                 onToggleVim={() => update({ vimEnabled: !vimEnabled })}
               />
             ) : undefined
@@ -202,6 +205,7 @@ function CalendarScreenContent({
           />
         </AppShell>
         <SearchDialog {...search} loading={searchLoading} error={searchError} />
+        <CommandOutputDialog output={keyboard.output} onClose={keyboard.closeOutput} />
       </CalendarEventOverlay>
     </CalendarColorProvider>
   );

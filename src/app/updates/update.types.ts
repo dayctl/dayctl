@@ -19,9 +19,11 @@ export type UpdateProgress =
 
 export type UpdateOperation = "check" | "download" | "install";
 
+export type UpdateFailureReason = "signature" | "package" | "network" | "install" | "unknown";
+
 export type UpdateState =
   | { status: "idle" }
-  | { status: "checking" }
+  | { status: "checking"; update?: UpdateInfo }
   | { status: "upToDate" }
   | { status: "available"; update: UpdateInfo }
   | {
@@ -35,7 +37,9 @@ export type UpdateState =
   | {
       status: "error";
       operation: UpdateOperation;
+      reason: UpdateFailureReason;
       message: string;
+      update?: UpdateInfo;
     };
 
 export interface UpdateCandidate {

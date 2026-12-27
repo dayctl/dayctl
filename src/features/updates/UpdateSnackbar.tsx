@@ -1,117 +1,177 @@
-import { ArrowDownCircle, CheckCircle, X } from "lucide-react";
-
-import { useUpdates } from "../../app/updates/useUpdates";
-import { Button, Dialog, IconButton } from "../../design-system/components";
+import { X } from "lucide-react";
 import { useState } from "react";
-import { getSafeReleaseNotes } from "./releaseNotes";
+import type { ReactNode } from "react";
+
+import type { UpdateInfo, UpdateState } from "../../app/updates/update.types";
+import { getUpdateFailureAdvice } from "../../app/updates/updateFailure";
+import { getUpdatePercentage } from "../../app/updates/updatePresentation";
+import { useUpdates } from "../../app/updates/useUpdates";
+import { Button, IconButton } from "../../design-system/components";
+import { parseReleaseNotes } from "./releaseNotes";
+import { UpdateWhatsNew } from "./UpdateWhatsNew";
+import { useInstalledRelease } from "./useInstalledRelease";
 
 import "./UpdateSnackbar.css";
-import { getUpdatePercentage, getUpdateStatusLabel } from "../../app/updates/updatePresentation";
 
-export function UpdateSnackbar() {
-  const [notesOpen, setNotesOpen] = useState(false);
-  const { supported, state, dismissed, dismiss, download, install } = useUpdates();
+function describeUpdate(
+  state: UpdateState,
+  { currentVersion, version, kind }: UpdateInfo,
+  blocked: boolean,
+): { title: string; detail?: string } {
+  switch (state.status) {
+    case "downloading": {
+      const percentage = getUpdatePercentage(state.progress);
 
-  if (!supported || dismissed || !("update" in state) || state.update.kind === "patch") {
-    return null;
+      return {
+        title: `Downloading dayctl ${version}`,
+        detail: percentage === null ? "Starting…" : `${percentage}%`,
+      };
+    }
+    case "ready":
+      return {
+        title: `dayctl ${version} is ready to install`,
+        detail: blocked
+          ? "Finish what you are editing, then restart."
+          : kind === "patch"
+            ? "It is installed when you quit, or restart now."
+            : "dayctl restarts to install it.",
+      };
+    case "installing":
+      return { title: `Installing dayctl ${version}`, detail: "dayctl restarts when it is done." };
+    case "installed":
+      return state.activationPending
+        ? { title: "Restart to finish updating", detail: "dayctl could not restart by itself." }
+        : { title: "Restarting dayctl" };
+    case "error":
+      return {
+        title: `dayctl ${version} could not be ${
+          state.operation === "install" ? "installed" : "downloaded"
+        }`,
+        detail: `${getUpdateFailureAdvice(state.reason)} You are still using ${currentVersion}.`,
+      };
+    default:
+      return { title: `dayctl ${version} is available`, detail: `You have ${currentVersion}.` };
   }
+}
 
-  if (state.status !== "available" && state.status !== "downloading" && state.status !== "ready") {
-    return null;
-  }
-
-  const available = state.status === "available";
-  const downloading = state.status === "downloading";
-
-  const percentage = downloading ? getUpdatePercentage(state.progress) : null;
-
-  const Icon = state.status === "ready" ? CheckCircle : ArrowDownCircle;
-  const notes = available ? getSafeReleaseNotes(state.update.notes) : null;
-
+function UpdateSnackbarFrame({
+  title,
+  detail,
+  failed = false,
+  onClose,
+  children,
+}: {
+  title: string;
+  detail?: string;
+  failed?: boolean;
+  onClose?: () => void;
+  children?: ReactNode;
+}) {
   return (
     <aside className="update-snackbar ds-popover" aria-label="Application update">
-      <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-5 shrink-0 text-secondary" aria-hidden="true" />
-
-        <div className="min-w-0 flex-1" role="status" aria-live="polite">
-          <p className="m-0 text-sm font-medium text-primary">
-            {available
-              ? `dayctl ${state.update.version} is available`
-              : state.status === "ready"
-                ? "Update downloaded"
-                : "Downloading update"}
-          </p>
-
-          <p className="mt-1 mb-0 text-xs text-secondary">
-            {available
-              ? "A new version is available to download."
-              : downloading
-                ? "You can continue using dayctl."
-                : "The update is ready for installation."}
-          </p>
-        </div>
-
-        <IconButton
-          icon={X}
-          aria-label="Dismiss update notification"
-          onClick={dismiss}
-          size="compact"
-        />
+      <div className="update-snackbar__text">
+        <p className="update-snackbar__title" role={failed ? "alert" : "status"}>
+          {title}
+        </p>
+        {detail && <p className="update-snackbar__detail">{detail}</p>}
       </div>
+      <div className="update-snackbar__actions">
+        {children}
+        {onClose && (
+          <IconButton
+            icon={X}
+            aria-label="Dismiss"
+            title="Dismiss"
+            size="compact"
+            onClick={onClose}
+          />
+        )}
+      </div>
+    </aside>
+  );
+}
 
-      {available && notes && (
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-secondary">Release notes available.</span>
-          <Button size="compact" variant="quiet" onClick={() => setNotesOpen(true)}>
-            What’s new
+export function UpdateSnackbar() {
+  const updates = useUpdates();
+  const { state, noticeVisible, dismiss } = updates;
+  const installed = useInstalledRelease();
+  const [blocked, setBlocked] = useState(false);
+
+  if (noticeVisible && "update" in state && state.update) {
+    const { version } = state.update;
+    const notes = parseReleaseNotes(state.update.notes);
+    const text = describeUpdate(state, state.update, blocked);
+    const waiting = state.status === "downloading" || state.status === "installing";
+    const pending = state.status === "installed" && state.activationPending;
+
+    return (
+      <UpdateSnackbarFrame
+        {...text}
+        failed={state.status === "error"}
+        onClose={state.status === "downloading" || state.status === "error" ? dismiss : undefined}
+      >
+        {!waiting && state.status !== "error" && notes && (
+          <UpdateWhatsNew version={version} notes={notes} />
+        )}
+        {(state.status === "available" ||
+          state.status === "checking" ||
+          state.status === "ready" ||
+          pending) && (
+          <Button size="compact" variant="quiet" onClick={dismiss}>
+            Later
           </Button>
-          <Dialog
-            open={notesOpen}
-            onOpenChange={setNotesOpen}
-            title={`What’s new in ${state.update.version}`}
-            description="Release notes"
+        )}
+        {(state.status === "available" || state.status === "checking") && (
+          <Button
+            size="compact"
+            variant="accent"
+            disabled={state.status === "checking"}
+            onClick={() => void updates.download()}
           >
-            <pre className="m-0 max-h-80 overflow-auto whitespace-pre-wrap break-words text-sm text-primary">
-              {notes}
-            </pre>
-          </Dialog>
-        </div>
-      )}
-
-      {downloading && (
-        <div className="grid gap-1">
+            Update
+          </Button>
+        )}
+        {state.status === "ready" && (
+          <Button
+            size="compact"
+            variant="accent"
+            onClick={() => void updates.install().then((started) => setBlocked(!started))}
+          >
+            Restart now
+          </Button>
+        )}
+        {pending && (
+          <Button size="compact" variant="accent" onClick={() => void updates.retryActivation()}>
+            Restart now
+          </Button>
+        )}
+        {state.status === "error" && (
+          <Button size="compact" variant="accent" onClick={() => void updates.retry()}>
+            Try again
+          </Button>
+        )}
+        {state.status === "downloading" && (
           <progress
             className="update-snackbar__progress"
             aria-label="Update download progress"
             max={100}
-            value={percentage ?? undefined}
+            value={getUpdatePercentage(state.progress) ?? undefined}
           />
+        )}
+      </UpdateSnackbarFrame>
+    );
+  }
 
-          <span className="text-xs tabular-nums text-secondary">{getUpdateStatusLabel(state)}</span>
-        </div>
-      )}
+  if (installed.release) {
+    return (
+      <UpdateSnackbarFrame
+        title={`dayctl was updated to ${installed.release.version}`}
+        onClose={installed.dismiss}
+      >
+        <UpdateWhatsNew version={installed.release.version} notes={installed.release.entries} />
+      </UpdateSnackbarFrame>
+    );
+  }
 
-      {available && (
-        <div className="flex justify-end gap-2">
-          <Button size="compact" variant="quiet" onClick={dismiss}>
-            Later
-          </Button>
-          <Button size="compact" variant="accent" onClick={() => void download()}>
-            Download
-          </Button>
-        </div>
-      )}
-
-      {state.status === "ready" && (
-        <div className="flex justify-end gap-2">
-          <Button size="compact" variant="quiet" onClick={dismiss}>
-            Later
-          </Button>
-          <Button size="compact" variant="accent" onClick={() => void install()}>
-            Install and restart
-          </Button>
-        </div>
-      )}
-    </aside>
-  );
+  return null;
 }

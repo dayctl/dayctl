@@ -9,15 +9,15 @@ import { createCommandDeduper } from "./commandDeduper";
 import { useNativeMenu } from "./useNativeMenu";
 
 export function useApplicationCommands(
-  run: (id: CommandId) => void,
+  run: (id: CommandId, count?: number, argument?: string) => void,
   dismiss?: (id: CommandId) => boolean,
 ) {
   const [accept] = useState(createCommandDeduper);
 
   const accepts = useCallback((id: CommandId) => !shortcutRecording.active && accept(id), [accept]);
   const runOnce = useCallback(
-    (id: CommandId) => {
-      if (accepts(id)) run(id);
+    (id: CommandId, count?: number, argument?: string) => {
+      if (accepts(id)) run(id, count, argument);
     },
     [accepts, run],
   );

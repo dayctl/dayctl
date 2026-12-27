@@ -57,3 +57,29 @@ it("cancels on Escape and does not execute during IME composition", () => {
   fireEvent.keyDown(input, { key: "Escape" });
   expect(onCancel).toHaveBeenCalledOnce();
 });
+
+it("recalls earlier commands from an empty line and completes a chosen suggestion", () => {
+  const onExecute = vi.fn();
+  render(
+    <CommandLine
+      definition={EVENT_EDITOR_COMMAND_LINE}
+      onExecute={onExecute}
+      onCancel={vi.fn()}
+      history={["w", "wq"]}
+    />,
+  );
+
+  const input = screen.getByRole<HTMLInputElement>("combobox", { name: "Command" });
+
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  expect(input.value).toBe("wq");
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  expect(input.value).toBe("w");
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  expect(input.value).toBe("");
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onExecute).not.toHaveBeenCalled();
+  expect(input.value).not.toBe("");
+});

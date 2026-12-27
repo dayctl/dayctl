@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "macos-window-drag",
-  "description": "Allow the main window title bar to start window dragging on macOS",
+  "description": "Allow the title bars to start window dragging on macOS",
   "platforms": ["macOS"],
-  "windows": ["main"],
+  "windows": ["main", "settings"],
   "permissions": ["core:window:allow-start-dragging"]
 }

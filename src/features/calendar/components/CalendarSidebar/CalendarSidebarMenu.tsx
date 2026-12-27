@@ -11,7 +11,7 @@ import {
 import type { SidebarLayoutState, SidebarSection } from "../../../../app/layouts/sidebarLayout";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import {
-  DEFAULT_SIDEBAR_SECTIONS,
+  ALL_SIDEBAR_SECTIONS,
   moveVisibleSidebarSection,
   SECTION_LABELS,
 } from "../../../../app/preferences/sidebarSections";
@@ -103,8 +103,8 @@ export function CalendarSidebarMenu({
       icon: RotateCcw,
       separatorBefore: target !== undefined || hidden.length > 0,
       onSelect: () => {
-        update({ sidebarSections: DEFAULT_SIDEBAR_SECTIONS });
-        for (const { id } of DEFAULT_SIDEBAR_SECTIONS) {
+        update({ sidebarSections: ALL_SIDEBAR_SECTIONS });
+        for (const { id } of ALL_SIDEBAR_SECTIONS) {
           if (!expanded[id]) onToggleSection(id);
         }
       },

@@ -1,3 +1,4 @@
+import { classifyUpdateFailure, getUpdateFailureAdvice } from "./updateFailure";
 import type { UpdateCandidate, UpdateInfo, UpdateInstallMode, UpdateState } from "./update.types";
 
 type ReleaseLock = () => void;
@@ -64,12 +65,16 @@ export function createUpdateInstaller(options: UpdateInstallerOptions) {
     try {
       try {
         await candidate.install();
-      } catch {
+      } catch (error) {
+        const reason = classifyUpdateFailure("install", error);
+
         await options.discardCandidate();
         options.publish({
           status: "error",
           operation: "install",
-          message: "Unable to install the update. Try again later.",
+          reason,
+          message: `Unable to install the update. ${getUpdateFailureAdvice(reason)}`,
+          update,
         });
         release();
         return false;

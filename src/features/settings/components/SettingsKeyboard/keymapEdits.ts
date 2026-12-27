@@ -1,6 +1,5 @@
 import {
   findConflicts,
-  formatSequence,
   getCommandMeta,
   getDefaultSequences,
   getSequences,
@@ -97,10 +96,8 @@ export function groupCommands(
   profile: KeyboardProfile,
   keymap: KeymapOverrides,
   filter: KeymapFilter,
-  query = "",
 ): [string, string[]][] {
   const result = new Map<string, string[]>();
-  const needle = query.trim().toLowerCase();
 
   for (const id of KEYMAP_COMMAND_IDS) {
     const meta = getCommandMeta(id);
@@ -116,15 +113,6 @@ export function groupCommands(
     ) {
       continue;
     }
-    if (
-      needle &&
-      ![meta.description, ...sequences.map((sequence) => formatSequence(sequence))].some((text) =>
-        text.toLowerCase().includes(needle),
-      )
-    ) {
-      continue;
-    }
-
     result.set(meta.group, [...(result.get(meta.group) ?? []), id]);
   }
 

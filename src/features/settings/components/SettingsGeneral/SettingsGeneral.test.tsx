@@ -2,7 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
-import { PREFERENCES_STORAGE_KEY } from "../../../../app/preferences/preferences";
+import {
+  PREFERENCES_VERSION,
+  PREFERENCES_STORAGE_KEY,
+} from "../../../../app/preferences/preferences";
 import type { LoginItemStatus } from "../../../../platform/tauri/loginItem";
 import { SettingsGeneral } from "./SettingsGeneral";
 
@@ -56,7 +59,7 @@ describe("launch at login", () => {
     await ready();
     expect(checked("Launch at login")).toBe("true");
     expect(native.setLoginItem).not.toHaveBeenCalled();
-    expect(stored()).toEqual({});
+    expect(stored()).toEqual({ version: PREFERENCES_VERSION });
   });
 
   it("updates the switch immediately and blocks concurrent changes", async () => {
@@ -150,7 +153,7 @@ describe("window restoration", () => {
 
     await screen.findByText("Unable to change window restoration.");
     expect(checked("Restore window size and position")).toBe("false");
-    expect(stored()).toEqual({});
+    expect(stored()).toEqual({ version: PREFERENCES_VERSION });
   });
 });
 
@@ -159,8 +162,8 @@ it("hides desktop controls where they are unsupported", () => {
   setup();
 
   expect(screen.queryByRole("switch", { name: "Launch at login" })).toBeNull();
-  expect(screen.queryByRole("region", { name: "Window" })).toBeNull();
-  expect(toggle("Restore last session")).toBeTruthy();
+  expect(screen.queryByRole("switch", { name: "Restore window size and position" })).toBeNull();
+  expect(toggle("Return to the last date")).toBeTruthy();
   expect(screen.getByRole("combobox", { name: "Date format" })).toBeTruthy();
   expect(native.status).not.toHaveBeenCalled();
 });

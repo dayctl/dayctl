@@ -1,4 +1,5 @@
 export const PAGER_STRUCTURE_CHANGE = "calendar:pagerstructurechange";
+export const PAGER_SETTLE = "calendar:pagersettle";
 export const PAGER_TRACK_CHANGE = "calendar:pagertrackchange";
 
 export interface PagerTrackChange {
@@ -10,7 +11,33 @@ export function getPagerTracks(root: HTMLElement) {
   return Array.from(root.querySelectorAll<HTMLElement>("[data-pager-track]"));
 }
 
-export function createCalendarPagerTracks(root: HTMLElement) {
+export function setPageVisibility(page: HTMLElement, visible: boolean) {
+  const hidden = !visible;
+
+  if (page.inert !== hidden) {
+    page.inert = hidden;
+  }
+
+  if (page.hasAttribute("inert") !== hidden) {
+    page.toggleAttribute("inert", hidden);
+  }
+
+  if (page.hasAttribute("aria-hidden") !== hidden) {
+    if (hidden) page.setAttribute("aria-hidden", "true");
+    else page.removeAttribute("aria-hidden");
+  }
+
+  const value = String(visible);
+
+  if (page.dataset.pagerVisible !== value) {
+    page.dataset.pagerVisible = value;
+  }
+}
+
+export function createCalendarPagerTracks(
+  root: HTMLElement,
+  onResize: (previous: number, width: number) => void,
+) {
   let tracks = getPagerTracks(root);
   let pageWidth = 0;
 
@@ -18,8 +45,15 @@ export function createCalendarPagerTracks(root: HTMLElement) {
     pageWidth = (tracks[0]?.clientWidth ?? 0) / 3 || root.clientWidth;
   }
 
+  function handleResize() {
+    const previous = pageWidth;
+
+    measurePageWidth();
+    if (previous > 0 && pageWidth > 0 && previous !== pageWidth) onResize(previous, pageWidth);
+  }
+
   const resizeObserver =
-    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measurePageWidth);
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(handleResize);
 
   function observeTracks() {
     resizeObserver?.disconnect();
@@ -45,6 +79,30 @@ export function createCalendarPagerTracks(root: HTMLElement) {
     getPageWidth() {
       if (!resizeObserver || pageWidth <= 0) measurePageWidth();
       return pageWidth;
+    },
+    getColumnCount() {
+      const page = root.querySelector<HTMLElement>("[data-pager-current]");
+
+      return Number(page?.dataset.pagerColumns) || 0;
+    },
+    hasDayColumns() {
+      const { pagerColumns, pagerDayCount } =
+        root.querySelector<HTMLElement>("[data-pager-current]")?.dataset ?? {};
+
+      return pagerColumns !== undefined && pagerColumns === pagerDayCount;
+    },
+    reveal(direction: -1 | 1) {
+      for (const track of tracks) {
+        const page = track.querySelector("[data-pager-current]");
+        const next = direction === 1 ? page?.nextElementSibling : page?.previousElementSibling;
+        if (next instanceof HTMLElement) setPageVisibility(next, true);
+      }
+    },
+    settle() {
+      for (const track of tracks) track.dispatchEvent(new Event(PAGER_SETTLE, { bubbles: true }));
+    },
+    getPosition() {
+      return tracks[0] ? new DOMMatrixReadOnly(getComputedStyle(tracks[0]).transform).m41 : 0;
     },
     place(x: number, duration = 0) {
       for (const track of tracks) {

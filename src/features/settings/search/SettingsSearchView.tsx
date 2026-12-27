@@ -7,8 +7,11 @@ import { SETTINGS_SEARCH_SHORTCUT } from "../../../app/keyboard/applicationShort
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import type { SettingsSearchResult } from "./settingsSearch.types";
 import { searchSettings } from "./settingsSearch";
+import { tauriHaptics } from "../../../platform/tauri/haptics";
+import { tauriSystemAppearance } from "../../../platform/tauri/systemAppearance";
 import { getSettingsSearchEntries } from "./settingsSearchCatalog";
-import { KeymapSwitchDialog } from "./KeymapSwitchDialog";
+import { SettingsConfirmDialog } from "../components/SettingsConfirmDialog";
+import { tauriConfigurationFile } from "../../../platform/tauri/configurationFile";
 
 interface SettingsSearchProps {
   resetKey: string;
@@ -16,8 +19,26 @@ interface SettingsSearchProps {
   launchAtLoginSupported: boolean;
   restoreWindowSupported: boolean;
   onSelect: (result: SettingsSearchResult) => void;
-  onEmptyEscape: () => void;
+  onEmptyEscape?: () => void;
   children: ReactNode;
+}
+
+function getRevealCopy(result: SettingsSearchResult | null) {
+  if (result?.keymap) {
+    const label = result.keymap.profile === "vim" ? "Vim" : "Standard";
+
+    return {
+      title: `Switch to the ${label} keymap?`,
+      description: `This shortcut belongs to the ${label} keymap. Showing it makes ${label} your active keymap.`,
+      action: "Switch and show",
+    };
+  }
+
+  return {
+    title: "Show advanced settings?",
+    description: `“${result?.label ?? ""}” is an advanced setting. You can hide advanced settings again at any time.`,
+    action: "Show advanced settings",
+  };
 }
 
 export function SettingsSearchView({
@@ -30,8 +51,8 @@ export function SettingsSearchView({
   children,
 }: SettingsSearchProps) {
   const { preferences, update } = usePreferences();
-  const { vimEnabled, keymap } = preferences;
-  const [switching, setSwitching] = useState<SettingsSearchResult | null>(null);
+  const { vimEnabled, keymap, advancedSettings } = preferences;
+  const [revealing, setRevealing] = useState<SettingsSearchResult | null>(null);
   const [query, setQuery] = useState("");
   const [activeResult, setActiveResult] = useState(0);
   const [seenResetKey, setSeenResetKey] = useState(resetKey);
@@ -43,6 +64,9 @@ export function SettingsSearchView({
         updates: updatesSupported,
         launchAtLogin: launchAtLoginSupported,
         restoreWindow: restoreWindowSupported,
+        sidebarMaterial: tauriSystemAppearance.supported(),
+        haptics: tauriHaptics.supported(),
+        configuration: tauriConfigurationFile.supported(),
       }),
     [launchAtLoginSupported, restoreWindowSupported, updatesSupported],
   );
@@ -55,7 +79,7 @@ export function SettingsSearchView({
     setSeenResetKey(resetKey);
     setQuery("");
     setActiveResult(0);
-    setSwitching(null);
+    setRevealing(null);
   }
 
   function changeQuery(value: string) {
@@ -64,12 +88,15 @@ export function SettingsSearchView({
   }
 
   function selectResult(result: SettingsSearchResult, confirmed = false) {
-    if (result.keymap && !confirmed && (result.keymap.profile === "vim") !== vimEnabled) {
-      return setSwitching(result);
-    }
+    const hidden = result.keymap
+      ? (result.keymap.profile === "vim") !== vimEnabled
+      : result.advanced && !advancedSettings;
+
+    if (hidden && !confirmed) return setRevealing(result);
 
     if (result.keymap) update({ vimEnabled: result.keymap.profile === "vim" });
-    setSwitching(null);
+    else if (hidden) update({ advancedSettings: true });
+    setRevealing(null);
     changeQuery("");
     onSelect(result);
   }
@@ -83,7 +110,7 @@ export function SettingsSearchView({
     }
     if (event.key === "Escape") {
       event.preventDefault();
-      onEmptyEscape();
+      onEmptyEscape?.();
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -165,7 +192,7 @@ export function SettingsSearchView({
                       <span className="settings-panel__result-label">{result.label}</span>
                       <span className="settings-panel__result-location">
                         {SETTINGS_SECTIONS.find((item) => item.id === result.section)?.label} ·{" "}
-                        {result.group}
+                        {result.advanced && !advancedSettings ? "Advanced" : result.group}
                       </span>
                     </span>
                     {result.shortcut && (
@@ -181,10 +208,12 @@ export function SettingsSearchView({
         </div>
       )}
 
-      <KeymapSwitchDialog
-        result={switching}
-        onConfirm={(result) => selectResult(result, true)}
-        onCancel={() => setSwitching(null)}
+      <SettingsConfirmDialog
+        keepFocus
+        open={revealing !== null}
+        {...getRevealCopy(revealing)}
+        onConfirm={() => revealing && selectResult(revealing, true)}
+        onCancel={() => setRevealing(null)}
       />
     </>
   );

@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CircleUserRound,
+  FileCog,
   Info,
   Keyboard,
   PanelsTopLeft,
@@ -10,51 +11,33 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 export type SettingsSectionId =
-  "general" | "appearance" | "workspace" | "calendar" | "keyboard" | "accounts" | "about";
+  | "general"
+  | "accounts"
+  | "calendar"
+  | "appearance"
+  | "keyboard"
+  | "workspace"
+  | "configuration"
+  | "about";
 
-export const SETTINGS_SECTIONS: readonly {
+export interface SettingsSectionDefinition {
   id: SettingsSectionId;
   label: string;
-  description: string;
   icon: LucideIcon;
-  secondary?: boolean;
-}[] = [
-  {
-    id: "general",
-    label: "General",
-    description: "Startup, formats and window behavior.",
-    icon: SlidersHorizontal,
-  },
-  {
-    id: "appearance",
-    label: "Appearance",
-    description: "Color, type and motion.",
-    icon: SunMoon,
-  },
-  {
-    id: "workspace",
-    label: "Workspace",
-    description: "Sidebar and status bar.",
-    icon: PanelsTopLeft,
-  },
-  {
-    id: "calendar",
-    label: "Calendar",
-    description: "New events, views and scrolling.",
-    icon: CalendarDays,
-  },
-  { id: "keyboard", label: "Keyboard", description: "Keymap and shortcuts.", icon: Keyboard },
-  {
-    id: "accounts",
-    label: "Accounts",
-    description: "Calendars synced from other services.",
-    icon: CircleUserRound,
-  },
-  {
-    id: "about",
-    label: "About",
-    description: "Version, updates and licenses.",
-    icon: Info,
-    secondary: true,
-  },
+  advanced?: boolean;
+}
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionDefinition[] = [
+  { id: "general", label: "General", icon: SlidersHorizontal },
+  { id: "accounts", label: "Accounts", icon: CircleUserRound },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "appearance", label: "Appearance", icon: SunMoon },
+  { id: "keyboard", label: "Keyboard", icon: Keyboard },
+  { id: "workspace", label: "Workspace", icon: PanelsTopLeft, advanced: true },
+  { id: "configuration", label: "Configuration", icon: FileCog, advanced: true },
+  { id: "about", label: "About", icon: Info },
 ];
+
+export function findSettingsSection(id: unknown): SettingsSectionId | undefined {
+  return SETTINGS_SECTIONS.find((section) => section.id === id)?.id;
+}

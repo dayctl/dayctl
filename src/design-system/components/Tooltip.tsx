@@ -16,7 +16,7 @@ export function Tooltip({ children, content, shortcut, side = "top" }: TooltipPr
 
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Content
-            className="z-30 flex max-w-64 items-center gap-3 rounded-md bg-neutral-800 px-2 py-1.5 text-xs leading-none text-white shadow-md dark:bg-neutral-200 dark:text-neutral-900"
+            className="ds-overlay-enter z-30 flex max-w-64 items-center gap-3 rounded-md bg-neutral-800 px-2 py-1.5 text-xs leading-none text-white shadow-md dark:bg-neutral-200 dark:text-neutral-900"
             side={side}
             sideOffset={6}
             collisionPadding={8}

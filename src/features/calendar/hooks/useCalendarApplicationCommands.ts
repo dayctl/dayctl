@@ -1,85 +1,168 @@
-import { useApplicationCommands } from "../../../app/commands/useApplicationCommands";
-import type { CommandId, CommandRegistry } from "../../../app/commands/command.types";
+import { useState } from "react";
+import { changelog } from "virtual:dayctl-changelog";
+
+import type {
+  CommandId,
+  CommandOutput,
+  CommandRegistry,
+} from "../../../app/commands/command.types";
+import { COMMAND_IDS, getCommandDefinition } from "../../../app/commands/commandCatalog";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
-import type { Preferences } from "../../../app/preferences/preferences";
+import { useDarkMode } from "../../../app/preferences/useActiveTheme";
+import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useUpdates } from "../../../app/updates/useUpdates";
-import { useApplicationOperationLock } from "../../../shared/useApplicationOperationLock";
+import { getAppInfo } from "../../../platform/tauri/appInfo";
+import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
+import type { useCalendars } from "../../calendars/useCalendars";
+import { createAccountCommands } from "../utils/calendarAccountCommands";
+import { createPreferenceCommands } from "../utils/calendarPreferenceCommands";
+import {
+  getCalendarListReport,
+  getConfigurationReport,
+  getDiagnosticsReport,
+  getHelpReport,
+  getSyncReport,
+  getVersionReport,
+} from "../utils/commandReports";
 
-const PREFERENCE_COMMANDS: Partial<Record<CommandId, [string, Partial<Preferences>]>> = {
-  "appearance.system": ["Use system appearance", { appearance: "system" }],
-  "appearance.light": ["Use light appearance", { appearance: "light" }],
-  "appearance.dark": ["Use dark appearance", { appearance: "dark" }],
-  "keyboard.standard": ["Use Standard keyboard profile", { vimEnabled: false }],
-  "keyboard.vim": ["Use Vim keyboard profile", { vimEnabled: true }],
-};
+type Report =
+  | { id: "help"; command?: CommandId }
+  | { id: "calendars" | "sync" | "configuration" }
+  | { id: "version" | "diagnostics"; version: string | null }
+  | { id: "message"; output: CommandOutput };
 
-const TOGGLE_COMMANDS: Partial<Record<CommandId, [string, "showStatusBar" | "showCursor"]>> = {
-  "view.toggleStatusBar": ["Toggle status bar", "showStatusBar"],
-  "view.toggleCursor": ["Toggle keyboard cursor", "showCursor"],
-};
+interface CalendarApplicationCommandsOptions {
+  calendars: ReturnType<typeof useCalendars>;
+  installationLocked: boolean;
+  openShortcuts: () => void;
+}
 
-const SETTINGS_JUMPS: Partial<Record<CommandId, [string, string]>> = {
-  "keyboard.customize": ["Customize keyboard shortcuts", '[data-keymap-nav][tabindex="0"]'],
-};
-
-export function useCalendarApplicationCommands(
-  run: (id: CommandId) => void,
-  dismiss: (id: CommandId) => boolean,
-) {
+export function useCalendarApplicationCommands({
+  calendars: { calendars, update: updateCalendar },
+  installationLocked,
+  openShortcuts,
+}: CalendarApplicationCommandsOptions) {
   const updates = useUpdates();
-  const installationLocked = useApplicationOperationLock();
-  const { preferences, update } = usePreferences();
+  const accounts = useOptionalCalendarAccounts();
+  const { preferences, update, configuration } = usePreferences();
+  const { profile, aliases, custom, shortcuts } = useKeymap();
+  const darkMode = useDarkMode(preferences);
+  const [report, setReport] = useState<Report | null>(null);
+  const configurable = {
+    enabled: configuration.supported,
+    unavailable: "The configuration file is only available in the installed app.",
+  };
 
-  function toggle(key: "showStatusBar" | "showCursor") {
-    update({ [key]: !preferences[key] });
+  async function showVersioned(id: "version" | "diagnostics") {
+    const version = await getAppInfo().then(
+      (info) => info.version,
+      () => null,
+    );
+
+    setReport({ id, version });
+  }
+
+  function showFailure(title: string, task: Promise<void>) {
+    task.catch((error: unknown) => {
+      const message =
+        typeof error === "object" && error !== null && "message" in error
+          ? String(error.message)
+          : "Something went wrong.";
+
+      showOutput({ title, description: message, rows: [] });
+    });
+  }
+
+  function showOutput(output: CommandOutput) {
+    setReport({ id: "message", output });
+  }
+
+  function getOutput(): CommandOutput | null {
+    switch (report?.id) {
+      case undefined:
+        return null;
+      case "help":
+        return getHelpReport(report.command, aliases, shortcuts);
+      case "calendars":
+        return getCalendarListReport(calendars);
+      case "sync":
+        return getSyncReport(
+          accounts?.accounts ?? [],
+          preferences.dateFormat,
+          preferences.timeFormat,
+        );
+      case "configuration":
+        return getConfigurationReport(configuration);
+      case "version":
+        return getVersionReport(report.version, changelog);
+      case "diagnostics":
+        return getDiagnosticsReport({
+          version: report.version,
+          configuration,
+          update: updates.state,
+          updatesSupported: updates.supported,
+          profile,
+          aliasCount: Object.keys(aliases).length,
+          bindingCount: custom.length,
+          calendars,
+          accounts: accounts?.accounts ?? [],
+        });
+      case "message":
+        return report.output;
+    }
   }
 
   const commands: CommandRegistry = {
-    ...Object.fromEntries(
-      Object.entries(SETTINGS_JUMPS).map(([id, [label]]) => [
-        id,
-        { label, execute: () => undefined },
-      ]),
-    ),
-    ...Object.fromEntries(
-      Object.entries(PREFERENCE_COMMANDS).map(([id, [label, patch]]) => [
-        id,
-        { label, execute: () => update(patch) },
-      ]),
-    ),
-    ...Object.fromEntries(
-      Object.entries(TOGGLE_COMMANDS).map(([id, [label, key]]) => [
-        id,
-        { label, execute: () => toggle(key) },
-      ]),
-    ),
+    ...createPreferenceCommands({ preferences, darkMode, update }),
+    ...createAccountCommands({ calendars, updateCalendar, accounts }),
+    "calendars.list": { execute: () => setReport({ id: "calendars" }) },
+    "sync.status": { execute: () => setReport({ id: "sync" }) },
     "updates.check": {
-      label: "Check for updates",
-      enabled: !installationLocked,
+      enabled: updates.supported && !installationLocked,
+      unavailable: updates.supported
+        ? "An update is being installed."
+        : "Updates are only available in the installed app.",
       execute: () => void updates.check(),
     },
+    "config.open": {
+      ...configurable,
+      execute: () => showFailure("Configuration", configuration.open()),
+    },
+    "config.reveal": {
+      ...configurable,
+      execute: () => showFailure("Configuration", configuration.reveal()),
+    },
+    "config.reload": {
+      ...configurable,
+      execute: () => void configuration.reload(),
+    },
+    "config.validate": {
+      ...configurable,
+      execute: () => void configuration.reload().then(() => setReport({ id: "configuration" })),
+    },
+    "config.export": {
+      ...configurable,
+      execute: () => showFailure("Configuration", configuration.exportFile()),
+    },
+    "application.version": { execute: () => void showVersioned("version") },
+    "application.diagnostics": { execute: () => void showVersioned("diagnostics") },
+    "application.help": {
+      options: () =>
+        COMMAND_IDS.flatMap((id) => {
+          const { names, label } = getCommandDefinition(id);
+
+          return (names ?? []).map((name) => ({ value: id, label, input: name }));
+        }),
+      execute: (_, id) => {
+        const command = COMMAND_IDS.find((item) => item === id);
+
+        if (command) setReport({ id: "help", command });
+        else openShortcuts();
+      },
+    },
+    "application.commands": { execute: () => setReport({ id: "help" }) },
+    "application.quit": { execute: () => void updates.requestQuit() },
   };
 
-  const dispatch = useApplicationCommands((id) => {
-    const preference = PREFERENCE_COMMANDS[id];
-
-    const jump = SETTINGS_JUMPS[id];
-
-    if (jump) {
-      run("help.open");
-      setTimeout(() => document.querySelector<HTMLElement>(jump[1])?.focus(), 50);
-    } else if (preference) {
-      update(preference[1]);
-    } else if (TOGGLE_COMMANDS[id]) {
-      toggle(TOGGLE_COMMANDS[id][1]);
-    } else if (id === "updates.check") {
-      void updates.check();
-    } else if (id === "application.quit") {
-      void updates.requestQuit();
-    } else {
-      run(id);
-    }
-  }, dismiss);
-
-  return { commands, dispatch };
+  return { commands, output: getOutput(), showOutput, closeOutput: () => setReport(null) };
 }

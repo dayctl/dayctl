@@ -1,6 +1,6 @@
 import { useLoginItem } from "../../hooks/useLoginItem";
 import { SettingsSwitch } from "../SettingsSwitch";
-import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
+import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 
 export function SettingsGeneralLoginItem() {
   const { status, checked, pending, error, setEnabled } = useLoginItem();
@@ -10,7 +10,6 @@ export function SettingsGeneralLoginItem() {
   return (
     <SettingsSwitch
       id={SETTINGS_SEARCH_IDS.launchAtLogin}
-      label={SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.launchAtLogin].label}
       description={
         status === "requiresApproval"
           ? "Allow dayctl in System Settings > General > Login Items."

@@ -6,10 +6,20 @@ use tauri::menu::{
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::commands::repository::open_repository_page;
+use crate::settings_window;
 
 pub const MENU_ACTION_EVENT: &str = "menu-action";
 const REPOSITORY_ITEM: &str = "repository";
 const QUIT_ITEM: &str = "quit";
+const SETTINGS_ITEM: &str = "settings";
+const CALENDAR_ACTIONS: [&str; 6] = [
+    "new-event",
+    "view-day",
+    "view-week",
+    "view-month",
+    "today",
+    "toggle-sidebar",
+];
 const ACTIONS: [&str; 9] = [
     "settings",
     "new-event",
@@ -32,7 +42,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .version(Some(env!("CARGO_PKG_VERSION")))
         .build();
 
-    let settings = MenuItemBuilder::with_id("settings", "Settings…")
+    let settings = MenuItemBuilder::with_id(SETTINGS_ITEM, "Settings…")
         .accelerator("CmdOrCtrl+,")
         .build(app)?;
     let new_event = MenuItemBuilder::with_id("new-event", "New Event").build(app)?;
@@ -99,8 +109,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()
 }
 
-pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
+pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     let id = event.id().as_ref();
+
+    if id == SETTINGS_ITEM && settings_window::open(app, None).is_ok() {
+        return;
+    }
 
     if id == QUIT_ITEM {
         if app.get_webview_window("main").is_none() {
@@ -119,6 +133,11 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     } else if id == REPOSITORY_ITEM {
         let _ = open_repository_page();
     } else if is_action(id) {
+        if CALENDAR_ACTIONS.contains(&id)
+            && let Some(main) = app.get_webview_window("main")
+        {
+            let _ = main.set_focus();
+        }
         let _ = app.emit_to("main", MENU_ACTION_EVENT, id);
     }
 }

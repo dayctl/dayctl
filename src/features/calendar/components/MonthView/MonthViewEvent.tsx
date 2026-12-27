@@ -18,6 +18,7 @@ interface MonthViewEventProps {
   lane: number;
   startColumn: number;
   endColumn: number;
+  past: boolean;
   selected: boolean;
   onSelect: (event: CalendarEvent, date: Date, edit?: boolean) => void;
 }
@@ -30,6 +31,7 @@ export function MonthViewEvent({
   lane,
   startColumn,
   endColumn,
+  past,
   selected,
   onSelect,
 }: MonthViewEventProps) {
@@ -60,7 +62,7 @@ export function MonthViewEvent({
   return (
     <button
       type="button"
-      className="month-view__event ds-event relative flex min-w-0 cursor-pointer items-center gap-[5px] overflow-hidden border-0 px-[5px] py-[3px] text-left text-xs leading-tight"
+      className="month-view__event ds-event relative flex min-w-0 cursor-pointer items-center gap-[5px] overflow-hidden px-[5px] py-[3px] text-left text-xs leading-tight"
       data-event-id={event.id}
       data-gesture="event"
       data-date={key}
@@ -73,6 +75,7 @@ export function MonthViewEvent({
       data-last={rangeEnd === endKey || (!event.allDay && endKey < rangeEnd)}
       data-draggable={!event.readOnly}
       data-selected={selected}
+      data-past={past || undefined}
       data-sync-state={event.syncState}
       aria-pressed={selected}
       aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${formatEventTitle(event.title)}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}

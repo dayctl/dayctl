@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderPlain, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PreferencesProvider } from "../../../app/preferences/PreferencesProvider";
+import { PREFERENCES_STORAGE_KEY } from "../../../app/preferences/preferences";
 import type { EventEditorMode } from "../eventOverlay.types";
 import { useEventEditorKeyboard } from "./useEventEditorKeyboard";
 import { useEventEditorSequence } from "./useEventEditorSequence";
@@ -120,7 +123,10 @@ function expectMode(mode: EventEditorMode) {
   expect(screen.getByTestId("mode").textContent).toBe(mode);
 }
 
+const render = (editor: ReactElement) => renderPlain(editor, { wrapper: PreferencesProvider });
+
 beforeEach(() => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(() => {
     const rects = [new DOMRect(0, 0, 100, 30)];
 

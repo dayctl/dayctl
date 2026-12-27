@@ -25,11 +25,9 @@ export function TimeGridHeader({ days, now, selectedDate, onSelectDate }: TimeGr
           aria-label={formatFullCalendarDate(date, dateFormat)}
           onClick={() => onSelectDate(date)}
         >
-          <span className="text-xs text-secondary group-data-[today=true]:font-semibold group-data-[today=true]:text-primary">
-            {WEEKDAYS[(date.getDay() + 6) % 7].short}
-          </span>
+          <span className="text-xs text-secondary">{WEEKDAYS[(date.getDay() + 6) % 7].short}</span>
 
-          <span className="grid size-7 place-items-center rounded-control text-base font-medium tabular-nums group-data-[today=true]:bg-accent-subtle group-aria-pressed:!bg-accent group-aria-pressed:font-semibold group-aria-pressed:text-accent-foreground">
+          <span className="grid size-7 place-items-center rounded-round text-base font-semibold tabular-nums group-aria-pressed:bg-[var(--surface-pressed)] group-data-[today=true]:!bg-accent group-data-[today=true]:text-accent-foreground">
             {date.getDate()}
           </span>
         </button>

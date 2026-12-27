@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
+import { PREFERENCES_STORAGE_KEY, PREFERENCES_VERSION } from "../../app/preferences/preferences";
 import { UpdateContext } from "../../app/updates/updateContext";
 import type { UpdateController } from "../../app/updates/updateContext";
 import type { CalendarAccount } from "../accounts/account.types";
@@ -12,7 +13,10 @@ import { CalendarAccountsProvider } from "../accounts/hooks/CalendarAccountsProv
 import { SettingsPanel } from "./SettingsPanel";
 import type { SettingsSectionId } from "./settingsSections";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const account: CalendarAccount = {
   id: "account-one",
@@ -55,7 +59,8 @@ const conflicts: ConflictRepository = {
 const updates: UpdateController = {
   supported: true,
   state: { status: "idle" },
-  dismissed: false,
+  noticeVisible: false,
+  retry: () => Promise.resolve(),
   check,
   download: () => Promise.resolve(),
   install: () => Promise.resolve(false),
@@ -93,6 +98,60 @@ function setup(initial: SettingsSectionId) {
   );
 }
 
+const showAdvanced = () =>
+  localStorage.setItem(
+    PREFERENCES_STORAGE_KEY,
+    JSON.stringify({ version: PREFERENCES_VERSION, advancedSettings: true }),
+  );
+const sectionNames = () =>
+  within(screen.getByRole("navigation", { name: "Settings sections" }))
+    .getAllByRole("button")
+    .map((button) => button.textContent);
+
+it("reveals advanced sections and options with one switch", () => {
+  setup("general");
+  expect(sectionNames()).toEqual([
+    "General",
+    "Accounts",
+    "Calendar",
+    "Appearance",
+    "Keyboard",
+    "About",
+  ]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
+  expect(screen.queryByRole("region", { name: "Themes" })).toBeNull();
+  expect(screen.queryByLabelText("Custom accent color")).toBeNull();
+
+  fireEvent.click(screen.getByRole("switch", { name: "Advanced settings" }));
+  expect(screen.getByRole("region", { name: "Themes" })).toBeTruthy();
+  expect(screen.getByLabelText("Custom accent color")).toBeTruthy();
+  expect(sectionNames()).toContain("Workspace");
+
+  fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Advanced settings" }));
+  expect(screen.getByRole("heading", { level: 3, name: "General" })).toBeTruthy();
+});
+
+it("offers to reveal an advanced search result", () => {
+  setup("general");
+  const search = () => screen.getByRole("searchbox", { name: "Search settings" });
+  const open = () => {
+    fireEvent.change(search(), { target: { value: "corner radius" } });
+    fireEvent.click(screen.getByRole("button", { name: /Corner radius.*Advanced/ }));
+  };
+
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("heading", { level: 3, name: "General" })).toBeTruthy();
+
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Show advanced settings" }));
+  expect(screen.getByRole("heading", { level: 3, name: "Appearance" })).toBeTruthy();
+  expect(document.activeElement?.closest("#settings-appearance-radius")).toBeTruthy();
+  expect(sectionNames()).toContain("Workspace");
+});
+
 it("manages accounts and returns from conflict review to Accounts", async () => {
   setup("accounts");
 
@@ -121,12 +180,12 @@ it("offers update controls where updates are supported", () => {
 it("shows keyboard preferences and shortcuts in the same section", () => {
   setup("keyboard");
 
-  expect(screen.getByRole("combobox", { name: "Keymap" })).toBeTruthy();
-
+  expect(screen.getByRole("region", { name: "Keybindings" })).toBeTruthy();
   expect(screen.getByText("Other shortcuts")).toBeTruthy();
 });
 
 it("searches setting aliases and opens the matching control", () => {
+  showAdvanced();
   setup("general");
   const search = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" });
 
@@ -151,6 +210,7 @@ it("searches setting aliases and opens the matching control", () => {
 });
 
 it("supports keyboard result navigation and a concise empty state", () => {
+  localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ version: 1 }));
   setup("general");
   const search = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search settings" });
 

@@ -16,6 +16,7 @@ interface UseKeyboardOptions {
   scoped?: boolean;
   isBlocked?: () => boolean;
   interceptKeyDown?: (event: KeyboardEvent) => boolean;
+  onCustomBinding?: (binding: CalendarKeyBinding) => void;
 }
 
 export function useKeyboard({
@@ -26,6 +27,7 @@ export function useKeyboard({
   scoped = false,
   isBlocked,
   interceptKeyDown,
+  onCustomBinding,
 }: UseKeyboardOptions) {
   const [pending, setPending] = useState({ mode, text: "" });
   const latest = useRef({
@@ -36,6 +38,7 @@ export function useKeyboard({
     scoped,
     isBlocked,
     interceptKeyDown,
+    onCustomBinding,
   });
 
   useLayoutEffect(() => {
@@ -47,6 +50,7 @@ export function useKeyboard({
       scoped,
       isBlocked,
       interceptKeyDown,
+      onCustomBinding,
     };
   });
 
@@ -128,6 +132,12 @@ export function useKeyboard({
 
       if (outcome.type === "consume") {
         event.preventDefault();
+        return;
+      }
+
+      if (outcome.binding.argument !== undefined) {
+        event.preventDefault();
+        current.onCustomBinding?.(outcome.binding);
         return;
       }
 

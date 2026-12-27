@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { stepHistory } from "./commandHistory";
 import type { CommandLineDefinition } from "./commandLine.types";
 import "./CommandLine.css";
 
 interface CommandLineProps<TAction> {
   definition: CommandLineDefinition<TAction>;
   onExecute: (action: TAction) => void;
+  history?: readonly string[];
   onCancel: () => void;
   className?: string;
   label?: string;
@@ -14,6 +16,7 @@ interface CommandLineProps<TAction> {
 export function CommandLine<TAction>({
   definition,
   onExecute,
+  history = [],
   onCancel,
   className,
   label = "Command",
@@ -24,10 +27,13 @@ export function CommandLine<TAction>({
 
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState<number | null>(null);
+  const [position, setPosition] = useState<number | null>(null);
+  const [opener] = useState(() => document.activeElement);
 
   const suggestions = definition.suggest(value);
-  const current = suggestions[Math.min(active, suggestions.length - 1)];
+  const current = suggestions[Math.min(active ?? 0, suggestions.length - 1)];
+  const description = error === null ? definition.describe?.(value) : null;
   const hasSuggestions = suggestions.length > 0;
   const listId = `${id}-list`;
   const optionId = (name: string) => `${id}-${name.replace(/\s+/g, "-")}`;
@@ -39,11 +45,42 @@ export function CommandLine<TAction>({
     });
   }, [active, current?.name]);
 
-  function complete(name: string) {
-    setValue(`${name} `);
+  useEffect(
+    () => () => {
+      queueMicrotask(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+
+        if (lost && opener instanceof HTMLElement && opener.isConnected) {
+          opener.focus({ preventScroll: true });
+        }
+      });
+    },
+    [opener],
+  );
+
+  function change(next: string) {
+    setValue(next);
     setError(null);
-    setActive(0);
+    setActive(null);
+    setPosition(null);
+  }
+
+  function complete(name: string) {
+    change(`${name} `);
     inputElementRef.current?.focus();
+  }
+
+  function recall(direction: -1 | 1): boolean {
+    if (value !== "" && position === null) return false;
+
+    const next = stepHistory(history, position, direction);
+
+    if (next === null && position === null) return false;
+
+    change(next === null ? "" : history[next]);
+    setPosition(next);
+
+    return true;
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -59,19 +96,21 @@ export function CommandLine<TAction>({
       return;
     }
 
-    if (event.key === "Tab" && current) {
+    if (event.key === "Tab" && !event.shiftKey && current) {
       event.preventDefault();
       complete(current.name);
       return;
     }
 
-    if (hasSuggestions && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       event.stopPropagation();
 
       const step = event.key === "ArrowDown" ? 1 : -1;
 
-      setActive((index) => (index + step + suggestions.length) % suggestions.length);
+      if ((active !== null || !recall(step)) && hasSuggestions) {
+        setActive((index) => ((index ?? 0) + step + suggestions.length) % suggestions.length);
+      }
 
       return;
     }
@@ -86,6 +125,8 @@ export function CommandLine<TAction>({
 
       if (result.ok) {
         onExecute(result.action);
+      } else if (active !== null && current) {
+        complete(current.name);
       } else {
         setError(result.message);
       }
@@ -110,22 +151,23 @@ export function CommandLine<TAction>({
         aria-controls={hasSuggestions ? listId : undefined}
         aria-activedescendant={current ? optionId(current.name) : undefined}
         aria-invalid={error !== null}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error || description ? `${id}-message` : undefined}
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
         value={value}
-        onChange={(event) => {
-          setValue(event.target.value);
-          setError(null);
-          setActive(0);
-        }}
+        onChange={(event) => change(event.target.value)}
         onKeyDown={handleKeyDown}
       />
 
-      {error && (
-        <span id={`${id}-error`} role="status" className="command-line__error">
-          {error}
+      {(error || description) && (
+        <span
+          id={`${id}-message`}
+          role="status"
+          className="command-line__message"
+          data-failed={error !== null}
+        >
+          {error ?? description}
         </span>
       )}
 
@@ -161,6 +203,10 @@ export function CommandLine<TAction>({
 
             <span>
               <kbd>Tab</kbd> Complete
+            </span>
+
+            <span>
+              <kbd>↵</kbd> Run
             </span>
 
             <span>

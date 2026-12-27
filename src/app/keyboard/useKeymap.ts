@@ -1,37 +1,51 @@
 import { useMemo } from "react";
 
 import type { EventEditorCommandId } from "../../features/events/keyboard/eventEditorBindings";
-import { getBindingLabel } from "./keybindings";
 import { usePreferences } from "../preferences/PreferencesProvider";
+import { resolveCommandKeyboard } from "./commandBindings";
+import { getBindingLabel } from "./keybindings";
 import { APPLICATION_COMMANDS, buildBindings } from "./keymap";
 import type { KeyboardProfile } from "./keymap";
 import type { KeyBinding } from "./keyboardEngine";
 
 export function useKeymap() {
-  const { vimEnabled, keymap, shortcutHints } = usePreferences().preferences;
+  const { vimEnabled, keymap, commandAliases, keybindings, shortcutHints } =
+    usePreferences().preferences;
   const profile: KeyboardProfile = vimEnabled ? "vim" : "standard";
 
   return useMemo(() => {
-    const bindings = buildBindings(profile, keymap);
+    const builtIn = buildBindings(profile, keymap);
+    const { aliases, bindings: custom } = resolveCommandKeyboard({
+      commandAliases,
+      keybindings,
+      keymap,
+      vimEnabled,
+    });
+    const bindings = [...builtIn, ...custom];
     const isEditor = (command: string) => command.startsWith("editor.");
+    const shortcuts: Record<string, string> = {};
 
-    const hint = (command: string) => {
-      const binding = shortcutHints ? bindings.find((item) => item.command === command) : undefined;
-
-      return binding ? getBindingLabel(binding) : undefined;
-    };
+    for (const binding of bindings) {
+      if (!binding.argument) shortcuts[binding.command] ??= getBindingLabel(binding);
+    }
 
     return {
       profile,
-      hint,
+      aliases,
+      custom,
       bindings,
-      calendar: bindings.filter(
-        ({ command }) => !APPLICATION_COMMANDS.has(command) && !isEditor(command),
-      ),
-      application: bindings.filter(({ command }) => APPLICATION_COMMANDS.has(command)),
-      editor: bindings.filter(({ command }) =>
+      shortcuts,
+      hint: (command: string) => (shortcutHints ? shortcuts[command] : undefined),
+      calendar: [
+        ...custom,
+        ...builtIn.filter(
+          ({ command }) => !APPLICATION_COMMANDS.has(command) && !isEditor(command),
+        ),
+      ],
+      application: builtIn.filter(({ command }) => APPLICATION_COMMANDS.has(command)),
+      editor: builtIn.filter(({ command }) =>
         isEditor(command),
       ) as unknown as readonly KeyBinding<EventEditorCommandId>[],
     };
-  }, [profile, keymap, shortcutHints]);
+  }, [profile, vimEnabled, keymap, commandAliases, keybindings, shortcutHints]);
 }

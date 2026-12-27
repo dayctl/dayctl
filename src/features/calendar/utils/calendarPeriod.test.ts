@@ -4,6 +4,7 @@ import type { TimeGridView } from "../calendar.types";
 import { getDateKey } from "../../../shared/calendarDate";
 import {
   getCalendarPeriodLabel,
+  getCalendarPeriodTitle,
   getPeriodDays,
   getPeriodPages,
   getVisibleDays,
@@ -113,5 +114,14 @@ describe("calendar periods", () => {
 
     expect(februaryPages[1].dayCount).toBe(35);
     expect(marchPages[1].dayCount).toBe(42);
+  });
+
+  it.each([
+    [new Date(2026, 11, 16), new Date(2026, 11, 16), "December 16", "2026"],
+    [new Date(2026, 11, 14), new Date(2026, 11, 20), "December", "2026"],
+    [new Date(2026, 10, 30), new Date(2026, 11, 6), "Nov – Dec", "2026"],
+    [new Date(2026, 11, 28), new Date(2027, 0, 3), "Dec 2026 – Jan", "2027"],
+  ])("splits the period title from its year", (start, end, title, year) => {
+    expect(getCalendarPeriodTitle(start, end)).toEqual({ title, year });
   });
 });

@@ -45,3 +45,12 @@ export function formatClockMinute(minute: number, format: TimeFormat): string {
 export function formatClockTime(date: Date, format: TimeFormat): string {
   return formatClockMinute(date.getHours() * 60 + date.getMinutes(), format);
 }
+
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+
+  return [hours > 0 ? `${hours}h` : "", remainder > 0 ? `${remainder}m` : ""]
+    .filter(Boolean)
+    .join(" ");
+}

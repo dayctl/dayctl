@@ -102,7 +102,7 @@ for (const animationsEnabled of [true, false]) {
       };
     });
 
-    expect(style.name).toBe("ds-menu-enter");
+    expect(style.name).toBe("ds-overlay-enter");
     expect(style.duration > 0.1).toBe(animationsEnabled);
     expect(style.row).toBeGreaterThanOrEqual(28);
     expect(style.row).toBeLessThanOrEqual(32);

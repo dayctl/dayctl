@@ -2,101 +2,137 @@ import {
   createContext,
   useCallback,
   useContext,
-  useLayoutEffect,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
+
 import { parseVisibleHours } from "./visibleHours";
-import { applyTheme } from "../../design-system/themes/applyTheme";
-import { applyFont } from "../../design-system/typography/applyFont";
+import { useAppearanceTokens } from "./useAppearanceTokens";
+import { useSidebarMaterial } from "./useSidebarMaterial";
+import { useSystemAppearance } from "./useSystemAppearance";
+import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
+import { findLayoutPreset } from "../layouts/layoutPresets";
+import { useConfigurationFile } from "../configuration/useConfigurationFile";
+import type { ConfigurationFileController } from "../configuration/useConfigurationFile";
 
 import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from "./preferences";
 import type { Preferences } from "./preferences";
 
+const UNAVAILABLE_CONFIGURATION: ConfigurationFileController = {
+  file: null,
+  error: null,
+  issues: [],
+  recovered: false,
+  unsaved: false,
+  supported: false,
+  reload: () => Promise.resolve(),
+  open: () => Promise.resolve(),
+  reveal: () => Promise.resolve(),
+  exportFile: () => Promise.resolve(),
+  importText: () => Promise.resolve(),
+  reset: () => Promise.resolve(),
+  resetKey: () => undefined,
+  persist: () => undefined,
+};
+
 export interface PreferencesController {
   preferences: Preferences;
   update: (patch: Partial<Preferences>) => void;
+  configuration: ConfigurationFileController;
+  system: SystemAppearance | null;
 }
 
 const PreferencesContext = createContext<PreferencesController>({
   preferences: DEFAULT_PREFERENCES,
   update: () => undefined,
+  configuration: UNAVAILABLE_CONFIGURATION,
+  system: null,
 });
 
-export function PreferencesProvider({ children }: { children: ReactNode }) {
+function normalize(patch: Partial<Preferences>, current: Preferences): Partial<Preferences> {
+  const expanded =
+    patch.layoutPreset === undefined
+      ? patch
+      : { ...findLayoutPreset(patch.layoutPreset)?.preferences, ...patch };
+
+  if (expanded.visibleHours === undefined) {
+    return expanded;
+  }
+
+  const next = parseVisibleHours(expanded.visibleHours);
+  const previous = current.visibleHours;
+  const unchanged =
+    previous.fullDay === next.fullDay &&
+    previous.startHour === next.startHour &&
+    previous.endHour === next.endHour;
+
+  return { ...expanded, visibleHours: unchanged ? previous : next };
+}
+
+interface PreferencesProviderProps {
+  ownsLastView?: boolean;
+  children: ReactNode;
+}
+
+export function PreferencesProvider({ ownsLastView = true, children }: PreferencesProviderProps) {
   const [preferences, setPreferences] = useState(loadPreferences);
   const latest = useRef(preferences);
+  const persist = useRef(UNAVAILABLE_CONFIGURATION.persist);
 
-  const update = useCallback((patch: Partial<Preferences>) => {
-    const current = latest.current;
-
-    const normalized: Partial<Preferences> =
-      patch.visibleHours === undefined
-        ? patch
-        : {
-            ...patch,
-            visibleHours: parseVisibleHours(patch.visibleHours),
-          };
-
-    if (normalized.visibleHours) {
-      const previous = current.visibleHours;
-      const next = normalized.visibleHours;
-
-      if (
-        previous.fullDay === next.fullDay &&
-        previous.startHour === next.startHour &&
-        previous.endHour === next.endHour
-      ) {
-        normalized.visibleHours = previous;
-      }
-    }
-
-    const changed = (Object.keys(normalized) as (keyof Preferences)[]).some(
-      (key) => normalized[key] !== current[key],
-    );
-
-    if (!changed) {
-      return;
-    }
-
-    const next = { ...current, ...normalized };
-
-    latest.current = next;
-    setPreferences(next);
-    savePreferences(next);
-  }, []);
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = preferences.appearance;
-  }, [preferences.appearance]);
-
-  useLayoutEffect(() => applyTheme(preferences.theme), [preferences.theme]);
-
-  useLayoutEffect(() => applyFont(preferences.font), [preferences.font]);
-
-  useLayoutEffect(
-    () => applyFont(preferences.calendarFont, "calendarFont"),
-    [preferences.calendarFont],
+  const commit = useCallback(
+    (next: Preferences) => {
+      latest.current = next;
+      setPreferences(next);
+      savePreferences(ownsLastView ? next : { ...next, lastView: loadPreferences().lastView });
+    },
+    [ownsLastView],
   );
 
-  useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    const scale = (size: number, base: number) => String(size / base);
+  const apply = useCallback(
+    (next: Preferences) => {
+      if (next !== latest.current) commit(next);
+    },
+    [commit],
+  );
 
-    style.setProperty("--ui-font-scale", scale(preferences.fontSize, DEFAULT_PREFERENCES.fontSize));
-    style.setProperty(
-      "--calendar-font-scale",
-      scale(preferences.calendarFontSize, DEFAULT_PREFERENCES.calendarFontSize),
-    );
-  }, [preferences.fontSize, preferences.calendarFontSize]);
+  const update = useCallback(
+    (patch: Partial<Preferences>) => {
+      const current = latest.current;
+      const normalized = normalize(patch, current);
+      const changed = (Object.keys(normalized) as (keyof Preferences)[]).some(
+        (key) => normalized[key] !== current[key],
+      );
 
-  useLayoutEffect(() => {
-    document.documentElement.dataset.motion = preferences.motion;
-  }, [preferences.motion]);
+      if (!changed) {
+        return;
+      }
 
-  const value = useMemo(() => ({ preferences, update }), [preferences, update]);
+      const next = { ...current, ...normalized };
+
+      commit(next);
+      persist.current(Object.keys(normalized) as (keyof Preferences)[], current, next);
+    },
+    [commit],
+  );
+
+  const configuration = useConfigurationFile({ latest, apply });
+
+  useEffect(() => {
+    persist.current = configuration.persist;
+  }, [configuration.persist]);
+
+  const system = useSystemAppearance();
+
+  useAppearanceTokens(preferences, system);
+  useSidebarMaterial(preferences, system);
+
+  const value = useMemo(
+    () => ({ preferences, update, configuration, system }),
+    [preferences, update, configuration, system],
+  );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

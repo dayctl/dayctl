@@ -27,7 +27,7 @@ export function SelectContent({
         align="end"
         sideOffset={6}
         collisionPadding={12}
-        className="ds-popover z-50 max-h-[var(--radix-select-content-available-height)] min-w-[max(10rem,var(--radix-select-trigger-width))] overflow-hidden"
+        className="ds-popover ds-overlay-enter z-50 max-h-[var(--radix-select-content-available-height)] min-w-[max(10rem,var(--radix-select-trigger-width))] overflow-hidden"
         data-keyboard-ignore
         onKeyDownCapture={onKeyDownCapture}
       >

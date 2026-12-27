@@ -12,6 +12,7 @@ interface CalendarSchedulePanelProps {
   selectedEventId: string | null;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
   onClose: () => void;
+  side?: boolean;
 }
 
 const SCOPES = [
@@ -25,13 +26,22 @@ export function CalendarSchedulePanel({
   selectedEventId,
   onSelectEvent,
   onClose,
+  side = false,
 }: CalendarSchedulePanelProps) {
   const [scope, setScope] = useState<(typeof SCOPES)[number]["value"]>("day");
   const visible =
     scope === "day" ? events.filter((event) => eventOccursOnDate(event, selectedDate)) : events;
 
   return (
-    <div className="flex max-h-[40%] min-h-40 shrink-0 flex-col bg-surface-muted short:max-h-none short:w-64">
+    <aside
+      aria-label="Context"
+      data-keyboard-region="context"
+      className={
+        side
+          ? "flex w-[var(--context-panel-width,300px)] min-w-0 shrink-0 flex-col border-s border-border bg-surface-muted"
+          : "flex max-h-[40%] min-h-40 shrink-0 flex-col bg-surface-muted short:max-h-none short:w-64"
+      }
+    >
       <div className="flex items-center gap-1 px-2" role="group" aria-label="Schedule range">
         {SCOPES.map((item) => (
           <Button
@@ -55,7 +65,7 @@ export function CalendarSchedulePanel({
         />
       </div>
 
-      <div className="min-h-0 overflow-y-auto overscroll-contain pb-20">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-20">
         <Timeline
           selectedDate={selectedDate}
           events={visible}
@@ -64,6 +74,6 @@ export function CalendarSchedulePanel({
           onSelectEvent={onSelectEvent}
         />
       </div>
-    </div>
+    </aside>
   );
 }

@@ -1,25 +1,21 @@
 import { Select } from "../../../design-system/components";
 import type { SelectProps } from "../../../design-system/components/Select/Select";
+import { findSettingsDefinition } from "../search/settingsSearchCatalog";
+import type { SettingsSearchId } from "../search/settingsSearchIds";
 import { SettingsField } from "./SettingsField";
-import type { SettingsFieldProps } from "./SettingsField";
 
 type SettingsSelectProps<T extends string> = Pick<
-  SettingsFieldProps,
-  "id" | "label" | "description"
-> &
-  Pick<SelectProps<T>, "value" | "options" | "onChange" | "disabled"> & {
-    accessibleLabel?: string;
-  };
+  SelectProps<T>,
+  "value" | "options" | "onChange" | "disabled"
+> & { id: SettingsSearchId; accessibleLabel?: string };
 
 export function SettingsSelect<T extends string>({
-  label,
   id,
-  accessibleLabel = label,
-  description,
+  accessibleLabel = findSettingsDefinition(id)?.label ?? "",
   ...props
 }: SettingsSelectProps<T>) {
   return (
-    <SettingsField id={id} label={label} description={description}>
+    <SettingsField id={id}>
       <Select<T> {...props} label={accessibleLabel} size="compact" />
     </SettingsField>
   );

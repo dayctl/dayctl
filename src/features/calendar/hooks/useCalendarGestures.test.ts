@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarDragHandler } from "../utils/calendarGesture.types";
 import { EDGE_PAGING } from "../utils/calendarEdgePaging";
 import { LONG_PRESS_MS, useCalendarGestures } from "./useCalendarGestures";
+import { CALENDAR_GESTURE } from "../utils/calendarGestureConfig";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -15,7 +16,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function setup() {
+function setup(options: { longPressDrag?: boolean } = {}) {
   const container = document.createElement("div");
   const slot = document.createElement("div");
   const input = document.createElement("input");
@@ -40,6 +41,7 @@ function setup() {
     onTap: vi.fn(),
     onLongPress: vi.fn(),
     onDrag: vi.fn<CalendarDragHandler>(),
+    ...options,
   };
 
   renderHook(() => useCalendarGestures({ current: container }, handlers));
@@ -280,6 +282,22 @@ describe("useCalendarGestures", () => {
     expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
 
     expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it("requires resting on an event first when holding to pick up is on", () => {
+    const { mouse, event, onDrag } = setup({ longPressDrag: true });
+
+    mouse("pointerDown", 180, 300, event);
+    mouse("pointerMove", 200, 340, event);
+    vi.advanceTimersByTime(CALENDAR_GESTURE.holdMs);
+    mouse("pointerUp", 200, 340, event);
+    expect(onDrag).not.toHaveBeenCalled();
+
+    mouse("pointerDown", 180, 300, event);
+    vi.advanceTimersByTime(CALENDAR_GESTURE.holdMs);
+    mouse("pointerMove", 200, 340, event);
+    mouse("pointerUp", 200, 340, event);
+    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
   });
 
   it("starts a touch drag after a long press", () => {

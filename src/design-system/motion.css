@@ -1,0 +1,194 @@
+:root {
+  --motion-instant: 0ms;
+  --motion-fast: 100ms;
+  --motion-standard: 160ms;
+  --motion-smooth: 220ms;
+  --motion-spring: 320ms;
+
+  --motion-duration-feedback: var(--motion-fast);
+  --motion-duration-selection: var(--motion-standard);
+  --motion-duration-overlay: var(--motion-standard);
+  --motion-duration-overlay-exit: var(--motion-fast);
+  --motion-duration-panel: var(--motion-smooth);
+  --motion-duration-navigation: var(--motion-smooth);
+  --motion-duration-lift: var(--motion-standard);
+  --motion-duration-settle: var(--motion-smooth);
+  --motion-duration-create: var(--motion-smooth);
+  --motion-duration-remove: var(--motion-standard);
+  --motion-duration-complete: var(--motion-spring);
+  --motion-duration-highlight: calc(var(--motion-spring) * 4);
+
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-easing-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  --drag-lift-scale: 1.02;
+  --drag-lift-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 14%);
+  --drag-tilt-angle: 0deg;
+}
+
+:root[data-motion="subtle"] {
+  --motion-fast: 80ms;
+  --motion-standard: 120ms;
+  --motion-smooth: 160ms;
+  --motion-spring: 200ms;
+  --motion-easing-spring: cubic-bezier(0.2, 0, 0, 1);
+  --drag-lift-scale: 1;
+  --drag-lift-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 4px 12px rgb(0 0 0 / 10%);
+}
+
+:root[data-motion="playful"] {
+  --motion-fast: 120ms;
+  --motion-standard: 200ms;
+  --motion-smooth: 280ms;
+  --motion-spring: 420ms;
+  --motion-easing-spring: cubic-bezier(0.3, 1.8, 0.5, 1);
+  --drag-lift-scale: 1.05;
+  --drag-lift-shadow: 0 4px 8px rgb(0 0 0 / 10%), 0 16px 36px rgb(0 0 0 / 18%);
+}
+
+:root[data-drag-tilt="true"][data-motion="balanced"] {
+  --drag-tilt-angle: 2deg;
+}
+
+:root[data-drag-tilt="true"][data-motion="playful"] {
+  --drag-tilt-angle: 5deg;
+}
+
+:root[data-motion="off"] {
+  --motion-fast: var(--motion-instant);
+  --motion-standard: var(--motion-instant);
+  --motion-smooth: var(--motion-instant);
+  --motion-spring: var(--motion-instant);
+  --drag-lift-scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root {
+    --drag-lift-scale: 1;
+    --drag-tilt-angle: 0deg;
+    --motion-fast: var(--motion-instant);
+    --motion-standard: var(--motion-instant);
+    --motion-smooth: var(--motion-instant);
+    --motion-spring: var(--motion-instant);
+  }
+}
+
+@layer components {
+  .ds-pressable {
+    transition:
+      background-color var(--motion-duration-feedback) var(--motion-easing-standard),
+      color var(--motion-duration-feedback) var(--motion-easing-standard),
+      filter var(--motion-duration-feedback) var(--motion-easing-standard),
+      scale var(--motion-duration-feedback) var(--motion-easing-standard);
+  }
+
+  .ds-pressable:active:not(:disabled) {
+    scale: 0.96;
+  }
+
+  .ds-overlay-enter {
+    transform-origin: var(--radix-popper-transform-origin, center);
+    animation: ds-overlay-enter var(--motion-duration-overlay) var(--motion-easing-enter);
+  }
+
+  .ds-overlay-enter[data-state="closed"] {
+    pointer-events: none;
+    animation: ds-overlay-exit var(--motion-duration-overlay-exit) var(--motion-easing-exit)
+      forwards;
+  }
+
+  .ds-backdrop-enter {
+    animation: ds-fade-enter var(--motion-duration-overlay) linear;
+  }
+
+  .ds-backdrop-enter[data-state="closed"] {
+    pointer-events: none;
+    animation: ds-fade-exit var(--motion-duration-overlay-exit) linear forwards;
+  }
+
+  .ds-sheet-enter {
+    animation: ds-sheet-enter var(--motion-duration-panel) var(--motion-easing-enter);
+  }
+
+  .ds-check-enter {
+    animation: ds-check-pop var(--motion-duration-complete) var(--motion-easing-spring);
+  }
+
+  .ds-check-enter path {
+    stroke-dasharray: 24;
+    animation: ds-check-draw var(--motion-duration-complete) var(--motion-easing-enter);
+  }
+}
+
+@keyframes ds-overlay-enter {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes ds-overlay-exit {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@keyframes ds-fade-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-fade-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-sheet-enter {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes ds-check-pop {
+  from {
+    scale: 0.6;
+  }
+}
+
+@keyframes ds-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+.ds-enter {
+  animation: ds-enter var(--motion-duration-navigation) var(--motion-easing-enter);
+}
+
+.ds-enter[data-enter="up"] {
+  --enter-offset: 0 6px;
+}
+
+.ds-enter[data-enter="down"] {
+  --enter-offset: 0 -6px;
+}
+
+.ds-enter[data-enter="forward"] {
+  --enter-offset: 12px 0;
+}
+
+.ds-enter[data-enter="back"] {
+  --enter-offset: -12px 0;
+}
+
+@keyframes ds-enter {
+  from {
+    opacity: 0;
+    translate: var(--enter-offset, 0 0);
+  }
+}

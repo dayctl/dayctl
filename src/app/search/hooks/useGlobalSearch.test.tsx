@@ -32,14 +32,15 @@ interface Props {
 }
 
 function renderSearch(props: Props, mode: "search" | "palette" = "search") {
-  const onModeChange = vi.fn();
+  const request = { mode };
+  const onRequestChange = vi.fn();
   const onSelectEvent = vi.fn();
   const onExecuteCommand = vi.fn();
   const hook = renderHook(
     (current: Props) =>
       useGlobalSearch({
-        mode,
-        onModeChange,
+        request,
+        onRequestChange,
         events: current.events,
         calendars: current.calendars,
         commands: current.commands,
@@ -51,7 +52,7 @@ function renderSearch(props: Props, mode: "search" | "palette" = "search") {
     { initialProps: props },
   );
 
-  return { ...hook, onModeChange, onSelectEvent, onExecuteCommand };
+  return { ...hook, onRequestChange, onSelectEvent, onExecuteCommand };
 }
 
 describe("useGlobalSearch", () => {
@@ -67,7 +68,7 @@ describe("useGlobalSearch", () => {
 
     expect(setup.result.current.notice).toBe("This event is no longer available.");
     expect(setup.onSelectEvent).not.toHaveBeenCalled();
-    expect(setup.onModeChange).not.toHaveBeenCalledWith(null);
+    expect(setup.onRequestChange).not.toHaveBeenCalledWith(null);
   });
 
   it("opens hidden read-only events without changing their calendar state", () => {
@@ -84,7 +85,7 @@ describe("useGlobalSearch", () => {
     });
 
     expect(setup.onSelectEvent).toHaveBeenCalledWith(event);
-    expect(setup.onModeChange).toHaveBeenCalledWith(null);
+    expect(setup.onRequestChange).toHaveBeenCalledWith(null);
   });
 
   it("revalidates command availability before dispatch", () => {
@@ -108,6 +109,66 @@ describe("useGlobalSearch", () => {
       setup.result.current.onSelect(result);
     });
 
+    expect(setup.onExecuteCommand).not.toHaveBeenCalled();
+  });
+
+  it("asks for a required argument and goes back before it closes", () => {
+    const execute = vi.fn();
+    const setup = renderSearch(
+      {
+        events: [],
+        calendars: [],
+        commands: {
+          "calendar.goto": {
+            execute,
+            options: () => [{ value: "2027-01-04", label: "Next Monday" }],
+          },
+        },
+      },
+      "palette",
+    );
+
+    act(() => {
+      expect(setup.result.current.onSelect(setup.result.current.results[0])).toBe(false);
+    });
+    expect(setup.result.current.step?.label).toBe("Go to date");
+    expect(setup.result.current.results.map(({ title }) => title)).toEqual(["Next Monday"]);
+
+    act(() => setup.result.current.onBack?.());
+    expect(setup.result.current.step).toBeNull();
+
+    act(() => {
+      setup.result.current.onSelect(setup.result.current.results[0]);
+    });
+    act(() => {
+      setup.result.current.onSelect(setup.result.current.results[0]);
+    });
+    expect(setup.onExecuteCommand).toHaveBeenCalledWith("calendar.goto", "2027-01-04");
+    expect(setup.onRequestChange).toHaveBeenCalledWith(null);
+  });
+
+  it("explains why a command is unavailable instead of running it", () => {
+    const setup = renderSearch(
+      {
+        events: [],
+        calendars: [],
+        commands: {
+          "event.delete": {
+            execute: vi.fn(),
+            enabled: false,
+            unavailable: "Select an event first.",
+          },
+        },
+      },
+      "palette",
+    );
+
+    act(() => setup.result.current.onQueryChange("delete"));
+    act(() => {
+      setup.result.current.onSelect(setup.result.current.results[0]);
+    });
+
+    expect(setup.result.current.notice).toBe("Select an event first.");
     expect(setup.onExecuteCommand).not.toHaveBeenCalled();
   });
 });

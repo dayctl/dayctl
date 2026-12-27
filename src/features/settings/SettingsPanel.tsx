@@ -8,12 +8,13 @@ import { IconButton, ResizeHandle } from "../../design-system/components";
 import { tauriLoginItem } from "../../platform/tauri/loginItem";
 import { tauriWindowRestore } from "../../platform/tauri/windowRestore";
 import type { ConflictRepository } from "../accounts/conflictRepository";
+import { SettingsAdvancedToggle } from "./components/SettingsAdvancedToggle";
 import { SettingsPanelNavigation } from "./components/SettingsPanelNavigation";
 import { SettingsPanelSubpage } from "./components/SettingsPanelSubpage";
 import type { SettingsSubpage } from "./components/SettingsPanelSubpage";
 import { SettingsPanelSection } from "./components/SettingsPanelSection";
 import { revealSettingsTarget } from "./search/revealSettingsTarget";
-import { SETTINGS_SECTIONS } from "./settingsSections";
+import { useSettingsSections } from "./hooks/useSettingsSections";
 import type { SettingsSectionId } from "./settingsSections";
 import { SettingsSearchView } from "./search/SettingsSearchView";
 import type { SettingsSearchResult } from "./search/settingsSearch.types";
@@ -30,17 +31,17 @@ interface SettingsPanelProps {
   section: SettingsSectionId;
   conflictRepository?: ConflictRepository;
   onSectionChange: (section: SettingsSectionId) => void;
-  onBack: () => void;
+  onBack?: () => void;
   detailOpen: boolean;
   navigationRevision?: number;
-  onDetailOpenChange: (open: boolean) => void;
+  onDetailOpenChange?: (open: boolean) => void;
 }
 
 type Subpage = SettingsSubpage | null;
 type EnterDirection = "up" | "down" | "forward" | "back";
 
 export function SettingsPanel({
-  section,
+  section: requested,
   conflictRepository,
   onSectionChange,
   onBack,
@@ -61,9 +62,11 @@ export function SettingsPanel({
   const keymapTarget = useRef<SettingsSearchResult["keymap"]>(undefined);
   const [targetRequest, setTargetRequest] = useState(0);
   const updates = useUpdates();
+  const sections = useSettingsSections();
+  const current = sections.find((item) => item.id === requested) ?? sections[0];
+  const section = current.id;
   const scope = `${section}:${navigationRevision ?? 0}`;
   const subpage = subpageState.scope === scope ? subpageState.page : null;
-  const current = SETTINGS_SECTIONS.find((item) => item.id === section);
 
   useEffect(() => {
     const keymap = keymapTarget.current;
@@ -86,7 +89,7 @@ export function SettingsPanel({
     if (!navigation?.closest(".settings-panel")?.contains(opener)) {
       navigation
         ?.querySelector<HTMLElement>('[aria-current="page"]')
-        ?.focus({ preventScroll: true });
+        ?.focus({ preventScroll: true, focusVisible: false });
     }
 
     return () => {
@@ -117,15 +120,15 @@ export function SettingsPanel({
     setTargetRequest((request) => request + 1);
     setSubpageState({ scope: `${result.section}:${navigationRevision ?? 0}`, page: null });
     onSectionChange(result.section);
-    onDetailOpenChange(true);
+    onDetailOpenChange?.(true);
   }
 
   function select(next: SettingsSectionId) {
-    const order = SETTINGS_SECTIONS.map((item) => item.id);
+    const order = sections.map((item) => item.id);
     setSubpageState({ scope, page: null });
     setEnter(order.indexOf(next) < order.indexOf(section) ? "down" : "up");
     onSectionChange(next);
-    onDetailOpenChange(true);
+    onDetailOpenChange?.(true);
   }
 
   return (
@@ -135,9 +138,11 @@ export function SettingsPanel({
       data-view={detailOpen ? "detail" : "list"}
       data-keyboard-isolated
     >
-      <div className="settings-panel__header">
-        <SidebarPanelHeader title="Settings" backLabel="Close settings" onBack={onBack} close />
-      </div>
+      {onBack && (
+        <div className="settings-panel__header">
+          <SidebarPanelHeader title="Settings" backLabel="Close settings" onBack={onBack} close />
+        </div>
+      )}
 
       <div
         ref={columnsRef}
@@ -153,8 +158,14 @@ export function SettingsPanel({
             onSelect={openResult}
             onEmptyEscape={onBack}
           >
-            <SettingsPanelNavigation ref={navigationRef} active={section} onSelect={select} />
+            <SettingsPanelNavigation
+              ref={navigationRef}
+              sections={sections}
+              active={section}
+              onSelect={select}
+            />
           </SettingsSearchView>
+          <SettingsAdvancedToggle />
           <ResizeHandle
             className="settings-panel__resize"
             label="Resize settings navigation"
@@ -188,12 +199,9 @@ export function SettingsPanel({
                     className="settings-panel__back"
                     aria-label="Back to settings"
                     title="Back to settings"
-                    onClick={() => onDetailOpenChange(false)}
+                    onClick={() => onDetailOpenChange?.(false)}
                   />
-                  <div className="min-w-0">
-                    <h3 className="settings-panel__title">{current?.label}</h3>
-                    <p className="settings-panel__description">{current?.description}</p>
-                  </div>
+                  <h3 className="settings-panel__title">{current.label}</h3>
                 </header>
                 <div className="settings-panel__body">
                   <SettingsPanelSection
