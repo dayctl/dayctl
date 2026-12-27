@@ -279,7 +279,7 @@ describe("useCalendarGestures", () => {
     mouse("pointerMove", 200, 350);
     mouse("pointerUp", 200, 350);
 
-    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
+    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "move", "end"]);
 
     expect(onSwipe).not.toHaveBeenCalled();
   });
@@ -297,7 +297,7 @@ describe("useCalendarGestures", () => {
     vi.advanceTimersByTime(CALENDAR_GESTURE.holdMs);
     mouse("pointerMove", 200, 340, event);
     mouse("pointerUp", 200, 340, event);
-    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
+    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "move", "end"]);
   });
 
   it("starts a touch drag after a long press", () => {
@@ -311,7 +311,7 @@ describe("useCalendarGestures", () => {
     touch("pointerMove", 240, 380, event);
     touch("pointerUp", 240, 380, event);
 
-    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
+    expect(onDrag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "move", "end"]);
 
     expect(onDrag).toHaveBeenLastCalledWith("end", {
       kind: "move",

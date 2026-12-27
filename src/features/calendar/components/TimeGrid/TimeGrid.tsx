@@ -149,7 +149,7 @@ export const TimeGrid = memo(function TimeGrid({
                     selectedEventId={selectedEventId}
                     onCreateEvent={onCreateEvent}
                     onSelectEvent={onSelectEvent}
-                    dragPreview={page.offset === 0 ? dragPreview : null}
+                    dragPreview={dragPreview}
                     draggingEventId={draggingEventId}
                     resizeEventId={resizeEventId}
                     range={range}

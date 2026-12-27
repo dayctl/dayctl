@@ -163,14 +163,13 @@ export function useCalendarGestures(
 
       if (!gesture || event.pointerId !== gesture.id) return;
 
-      const { x, y } = gesture.position;
       trackGesture(gesture, event);
 
       const current = release();
       if (!current) return;
 
       if (current.phase === "manipulating") {
-        if (current.position.x !== x || current.position.y !== y) emit(current, "move");
+        emit(current, "move");
         edge.stop();
         suppress(current);
         pager.finish();
