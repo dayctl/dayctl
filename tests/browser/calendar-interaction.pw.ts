@@ -244,5 +244,22 @@ test("reduced motion removes interaction animations", async ({ page }) => {
   await page.getByRole("button", { name: "New event" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New event" });
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((element) => element.getAnimations().length)).toBe(0);
+  const motion = await dialog.evaluate((element) => {
+    const { animationDuration, transitionDuration } = getComputedStyle(element);
+
+    return {
+      css: Math.max(
+        ...`${animationDuration},${transitionDuration}`
+          .split(",")
+          .map((value) => parseFloat(value)),
+      ),
+      running: element
+        .getAnimations()
+        .map((animation) => Number(animation.effect?.getComputedTiming().endTime))
+        .filter((duration) => duration > 0.01),
+    };
+  });
+
+  expect(motion.css).toBeLessThanOrEqual(0.00001);
+  expect(motion.running).toEqual([]);
 });

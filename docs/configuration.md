@@ -125,7 +125,7 @@ Both tables run [command line commands](keyboard-shortcuts.md#command-line) and 
 
 An alias is one word. It may stand for another alias, and words typed after it are added to the command. It cannot replace a built-in command with a different one.
 
-A shortcut is a key with any of `cmd`, `ctrl`, `alt` (`option`) and `shift`, or a sequence of keys separated by spaces when the Vim keymap is on. `keyboard.keymap` changes the shortcut of a built-in action; `keybindings` adds a shortcut for a command with its argument, and applies to both keymaps.
+A shortcut is a key with any of `cmd`, `ctrl`, `alt` (`option`) and `shift`, or a sequence of keys separated by spaces when the Vim keymap is on. Outside macOS, `cmd` and `ctrl` are the same modifier. `keyboard.keymap` changes the shortcut of a built-in action; `keybindings` adds a shortcut for a command with its argument, and applies to both keymaps.
 
 A shortcut that is already used, starts or continues another sequence, or is reserved by the system is not applied, and neither is an alias that refers to itself or an entry whose command is unknown. Settings and `:config validate` name each one with the reason. The other entries keep working, and the file is not changed.
 

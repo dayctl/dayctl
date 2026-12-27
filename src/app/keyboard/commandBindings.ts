@@ -1,3 +1,4 @@
+import { isApplePlatform } from "../../shared/platform";
 import { checkAliases, locateCommand } from "../commands/commandAliases";
 import type { CommandAliases, CommandIssue } from "../commands/commandAliases";
 import { getCommandDefinition } from "../commands/commandCatalog";
@@ -43,10 +44,15 @@ const KEY_NAMES: ReadonlyMap<string, string> = new Map([
   ["right", "ArrowRight"],
 ]);
 
-function normalizeToken(token: string): string {
+function normalizeToken(token: string, apple: boolean): string {
   const parts = token.split(/\+(?=.)/);
   const key = parts.pop() ?? "";
-  const modifiers = parts.map((part) => MODIFIER_NAMES[part.toLowerCase()] ?? part);
+  const primary = apple ? "Meta" : "Ctrl";
+  const modifiers = parts.map((part) => {
+    const modifier = MODIFIER_NAMES[part.toLowerCase()] ?? part;
+
+    return modifier === primary ? "Mod" : modifier;
+  });
   const named = KEY_NAMES.get(key.toLowerCase());
 
   if (!named && key.length === 1 && modifiers.length === 1 && modifiers[0] === "Shift") {
@@ -58,8 +64,12 @@ function normalizeToken(token: string): string {
   return [...modifiers, named ?? (modifiers.length > 0 ? key.toLowerCase() : key)].join("+");
 }
 
-export function normalizeSequence(text: string): string {
-  return text.trim().split(/\s+/).map(normalizeToken).join(" ");
+export function normalizeSequence(text: string, apple: boolean = isApplePlatform()): string {
+  return text
+    .trim()
+    .split(/\s+/)
+    .map((token) => normalizeToken(token, apple))
+    .join(" ");
 }
 
 function findSequenceIssue(sequence: string, profile: KeyboardProfile): string | null {
