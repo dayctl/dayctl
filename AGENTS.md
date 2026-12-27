@@ -1,13 +1,14 @@
 # Development rules
 
-Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [design system](docs/design-system.md), [development](docs/development.md).
+Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [design system](docs/design-system.md), [configuration](docs/configuration.md), [development](docs/development.md).
 
 ## Mandatory
 
 - Run `pnpm check` and `git diff --check` before handing work over.
 - Run date tests under `TZ=UTC`, `TZ=Europe/Prague` and `TZ=America/Los_Angeles` after touching date logic.
 - Respect layers: `app` → `features` → `design-system` / `shared`. `design-system` and `shared` never import features.
-- One source of truth. Views come from `features/calendar/utils/calendarViews.ts`, date primitives from `shared/calendarDate.ts`, formatters from `shared/formatters.ts`.
+- One source of truth. Views come from `features/calendar/utils/calendarViews.ts`, date primitives from `shared/calendarDate.ts`, formatters from `shared/formatters.ts`, configuration keys from `app/configuration/configurationSchema.ts`, layout presets from `app/layouts/layoutPresets.ts`.
+- Settings belong in `Preferences` and in the configuration schema. Do not add a second store for them, and do not read or write `~/.config/dayctl` outside `src-tauri/src/config`.
 - Name internal components after their parent: `CalendarToolbarHeading`, not `Heading`.
 - Named exports, type-only imports, no `any`, no commented-out code, no dead code.
 - One responsibility per file. Review files over 150 lines; over 200 needs a reason listed in [development](docs/development.md#file-size-exceptions). Do not split cohesive code only to meet a number.

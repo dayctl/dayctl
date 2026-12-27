@@ -62,7 +62,7 @@ Prefer arrows and `⌘`? Switch to the Standard keymap, or rebind any shortcut i
 
 ### Command line
 
-Type `:` and go: `:today`, `:week`, `:new`, `:theme`, `:sync`, `:goto 24.12`.
+Type `:` (or `⌘⇧K`) and go: `:today`, `:week`, `:new`, `:theme`, `:sync`, `:goto next friday`. See [all commands](docs/keyboard-shortcuts.md#command-line).
 
 <img src="assets/screenshots/command-line.png" alt="Command line with suggestions" width="100%" />
 

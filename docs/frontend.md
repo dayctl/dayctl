@@ -176,9 +176,11 @@ Navigation keeps `selectedDate` and `anchorDate` distinct: `selectedDate` is wha
 
 `CalendarPager` renders previous, current, and next periods. Only the current page accepts interaction; neighbouring pages remain inert and hidden from assistive technology.
 
+While an event is dragged, holding it at the left or right edge of the calendar moves the calendar. Day columns step one day at a time after 350 ms and then every 320 ms, so an event can be dropped on any day; Month and views with "Snap to period" on move a whole page every 700 ms. The left edge includes the hour labels and the start of the first day. The preview is recalculated on every frame of the slide, and the incoming page accepts drops from its first frame. Releasing during a slide drops on the day shown at that moment, then the slide finishes. A pointer over the scrollbar counts as being over the last day. A pointer that leaves the calendar over the sidebar does not move it.
+
 Pointer movement updates transforms directly. The controller commits the selected period after the transition and applies reduced-motion preferences.
 
-The "Snap to period" preference governs whether a pointer or wheel release settles to the nearest page edge or keeps whatever free offset the gesture ended at. Month view always snaps — a swipe or wheel gesture can never leave Month resting between two months — regardless of that preference; Week, Day and custom views respect it. `calendarWheelPaging` reads the snap decision through a `getSnap()` callback evaluated at release time, not a value captured when the gesture listener was attached, so a view switch or a live preference change takes effect on the very next release.
+The "Snap to period" preference governs where a pointer or wheel release settles. With it on, the pager settles on a page edge. With it off, Day, Week and custom views keep the distance travelled and settle on the nearest whole day, so no day stays partly visible and the header, the all-day row and the time grid share one offset. Month keeps the exact offset. A new gesture interrupts the settling motion at once. The offset follows the page width when the window is resized, and changing the first day of the week returns to an aligned page. `calendarWheelPaging` reads the snap decision through a `getSnap()` callback evaluated at release time, not a value captured when the gesture listener was attached, so a view switch or a live preference change takes effect on the very next release.
 
 `CalendarPager` tracks each page's visibility (for `inert`/`aria-hidden` and `data-pager-visible`) from both an `IntersectionObserver` and a `transitionend` listener on the track. The observer alone is not reliable for compositor-only `transform` animations in WebKit, which can skip the final callback right as a swipe settles and leave a neighbouring page marked visible indefinitely; the `transitionend` listener forces one more geometry-based recheck when the settling transition actually finishes.
 
@@ -225,7 +227,17 @@ Move, resize, and creation share one preview lifecycle.
 3. Recalculate the final result on release.
 4. Save once if the result is valid and changed.
 
-Timed manipulation uses 15-minute increments. Invalid, stale, unchanged, or cancelled gestures write nothing.
+Timed manipulation snaps to `events.snap_interval`, 15 minutes by default. Timed moves keep the duration in elapsed time and the local time of the destination day, including across a daylight saving change. An event cannot be dragged again while its previous move is being saved. Invalid, stale, unchanged, or cancelled gestures write nothing.
+
+A day in the mini calendar is a drop target. It moves the event to that date and keeps its local time and duration. The dragged event stays available while the calendar loads other periods, so a long drag does not depend on the range it started in.
+
+`events.drag_sensitivity` scales the distance the pointer travels before a press becomes a drag. With `events.long_press_drag` on, a mouse press on an event has to rest for 300 ms before it can be moved; a click still opens the event at once. Touch input always uses a long press.
+
+The pointer handler moves the drag overlay, or sets `--follow` on the resized block, directly on the element. React renders only when the snapped position changes, and only the day columns that contain the preview receive it. `calendarDragOverlay` clones the rendered event for the overlay, so the copy looks the same in every view. After a drop the new event stays hidden while the overlay settles on it; after a cancel the overlay returns to the source. Scrolling near an edge is based on elapsed time, so its speed does not depend on the refresh rate.
+
+`CalendarEventTransitions` animates events that appear or disappear within the same range. Loading another range, or a change of more than seven events, is not animated. `useCalendarPageMotion` slides the page in the direction of toolbar and keyboard navigation and fades it when the view changes; swipes already move the page.
+
+With `events.drag_haptics` on, crossing an hour or a day and completing a drop ask `tauriHaptics` for feedback. The adapter allows one request every 50 ms and does nothing outside macOS. macOS performs it only on a Force Touch trackpad while a finger rests on it.
 
 Dropping or resizing a repeating event holds it at the proposed position and opens a popover beside it to choose the scope; choosing applies it, `Escape` or clicking outside restores the event. The **Repeating events** calendar setting can apply such drags to the single event without asking. Editing and deleting a series keep their own confirmation.
 
@@ -262,7 +274,7 @@ Shortcut hints and reference documentation derive from the binding registry.
 
 ### Profiles and customization
 
-Standard is the default profile. The Keymap selector in Settings > Keyboard (stored as `vimEnabled`) picks Standard or Vim; it is the only profile state. Both read one registry. User overrides live in the `keymap` preference as `{ standard?: { [command]: string[] }, vim?: { ... } }`. A missing command uses its default and an empty array disables it. Unknown commands and invalid sequences are dropped when preferences load.
+Vim is the default profile. The Keymap selector in Settings > Keyboard (stored as `vimEnabled`) picks Standard or Vim; it is the only profile state. Both read one registry. User overrides live in the `keymap` preference as `{ standard?: { [command]: string[] }, vim?: { ... } }`. A missing command uses its default and an empty array disables it. Unknown commands and invalid sequences are dropped when preferences load.
 
 Standard bindings that have no modifier only run when focus is on the calendar workspace. F6 and Shift+F6 cycle the sidebar, toolbar, and workspace regions.
 
@@ -270,7 +282,7 @@ Settings > Keyboard edits the active keymap and records shortcuts without runnin
 
 Reserved sequences (`Mod+Q`, `Mod+H`, `Mod+M`, and `Mod+W`) cannot be assigned.
 
-Fixed bindings are intentional and not editable: event editor Tab, Shift+Tab, Escape and Command/Ctrl+Enter, the Vim command line keys, the Settings search `/`, event-hint letters, native text-field editing, and control type-ahead such as menus and selects.
+Fixed bindings are intentional and not editable: event editor Tab, Shift+Tab, Escape and Command/Ctrl+Enter, the command line keys, the Settings search `/`, event-hint letters, native text-field editing, and control type-ahead such as menus and selects.
 
 ### Primary action confirmation
 
@@ -322,34 +334,56 @@ Future custom bindings must reference registered commands and pass mode-aware co
 
 Hidden and read-only event calendars remain searchable. Removed calendars and free/busy-only calendars do not.
 
+The empty palette lists actions for the selected event, then frequently used commands. A command that needs an argument opens a second list in place; Backspace on an empty field or Escape returns to the first. Unavailable commands appear only while searching, after the available ones, with the reason. `>`, `@` and `#` limit results to commands, calendars and settings.
+
 Before executing a result, search revalidates the current event, calendar, or command.
 
 Search suspends calendar keyboard handling while open and restores focus on dismissal.
 
 ## Command line
 
-`:new [date] [HH:mm[-HH:mm]] title [@calendar]` opens the event editor with the parsed draft, which is the preview: `Command/Ctrl+Enter` creates and `Escape` discards. Dates are `today`, `tomorrow`, `DD.MM[.YYYY]` or `YYYY-MM-DD`. A missing, ambiguous or read-only calendar is rejected. Without a time the draft is all-day. `:goto`, `:view`, `:theme` and `:sync` act directly. Tab completes theme, view and calendar names.
+`app/commands/commandCatalog.ts` defines every command once: a stable ID, label, category, command line names, search keywords and the kind of argument it takes. Features supply the matching `Command` with its availability, options and execution in a `CommandRegistry`. The palette, command line, keymaps, native menu, toolbar and aliases all run a command through `useCalendarCommandDispatch`, which checks availability and opens the palette on the argument when a required one is missing. A new command needs a catalog entry and a registry entry; the palette and command line do not change.
+
+`registryCommandLine.ts` turns the registry into the definition that the shared `CommandLine` control uses. It parses names, aliases and quoted words, completes arguments from the options of the command and describes the result before it runs. Destructive commands open the same confirmation as their buttons. History stays in memory because lines can contain event titles. `dayctl.command-usage` in localStorage counts command IDs for the empty palette and holds no arguments.
+
+`shared/dateExpression.ts` is the one parser for typed dates. `:goto`, `:move`, the palette and `DatePicker` use it. The forms are listed in [Keyboard shortcuts](keyboard-shortcuts.md#dates).
+
+`:new` opens the event editor with the parsed draft, which is the preview: `Command/Ctrl+Enter` creates and `Escape` discards. A missing, ambiguous or read-only calendar is rejected. Without a time the draft is all-day.
+
+## Calendar picker
+
+`features/calendars/CalendarPicker.tsx` selects a calendar in Settings and the event editor. It groups calendars by account through `groupCalendars`, names the account once per group and adds a search field above eight calendars. A selected calendar whose name is not unique includes its account. The palette uses the same labels from `calendarLabels.ts`. Destinations for events are filtered with `isWritableCalendar`. Values are calendar IDs.
 
 ## Preferences
 
-`PreferencesProvider` owns application preferences. The schema and defaults live in `app/preferences/preferences.ts`.
+`PreferencesProvider` owns application preferences. The schema and defaults live in `app/preferences/preferences.ts`, and `useAppearanceTokens` applies them to the document root. `useSystemAppearance` reads the macOS accent and Reduce Transparency and follows changes while the application runs. Reduce Motion, Increase Contrast and the color scheme come from media queries.
 
-Preferences use the `dayctl.preferences.v1` localStorage key.
+On the native application every preference except the last used view is stored in `~/.config/dayctl/dayctl.toml`, through the key named in `app/configuration/configurationSchema.ts`. Preferences are the defaults, then the layout preset, then the keys in the file, then changes that are not written yet. The `dayctl.preferences.v1` localStorage key is a copy for the first frame and holds the last used view. Without the native application it is the only store. See [Configuration](configuration.md) for precedence, migration and invalid files.
 
-| Preference        | Default    |
-| ----------------- | ---------- |
-| Appearance        | System     |
-| Theme             | Default    |
-| Startup view      | Last used  |
-| Last view         | Month      |
-| First day of week | Monday     |
-| Time format       | 24-hour    |
-| Date format       | DD.MM.YYYY |
-| Event duration    | 60 minutes |
-| Vim mode          | On         |
-| Restore session   | Off        |
-| Restore window    | Off        |
-| Font              | System     |
+`update` applies a change at once and queues the affected keys. `useConfigurationFile` runs reads and writes one at a time and applies the snapshot each one returns, so edits made in the file are never lost to a change made in Settings.
+
+| Preference        | Default     |
+| ----------------- | ----------- |
+| Appearance        | System      |
+| Theme             | Default     |
+| Startup view      | Week        |
+| Last view         | Week        |
+| First day of week | Monday      |
+| Time format       | 24-hour     |
+| Date format       | DD.MM.YYYY  |
+| Event duration    | 60 minutes  |
+| Vim mode          | Off         |
+| Restore session   | Off         |
+| Restore window    | Off         |
+| Font              | System      |
+| Accent            | Automatic   |
+| Advanced settings | Off         |
+| Density           | Comfortable |
+| Corner radius     | 6 px        |
+| Layout            | Essential   |
+| Sidebar position  | Left        |
+| Event style       | Soft        |
+| Grid lines        | On          |
 
 Invalid or missing values use their defaults. Unavailable storage does not prevent startup.
 
@@ -361,17 +395,18 @@ See [Design system](design-system.md).
 
 ## Session and window state
 
-| State              | Storage                    |
-| ------------------ | -------------------------- |
-| Preferences        | `dayctl.preferences.v1`    |
-| Sidebar layout     | `dayctl.sidebar.v1`        |
-| Last selected date | `dayctl.session.v1`        |
-| Window geometry    | Native `window-state.json` |
-| Launch at login    | macOS `SMAppService`       |
+| State              | Storage                        |
+| ------------------ | ------------------------------ |
+| Preferences        | `~/.config/dayctl/dayctl.toml` |
+| Last used view     | `dayctl.preferences.v1`        |
+| Sidebar layout     | `dayctl.sidebar.v1`            |
+| Last selected date | `dayctl.session.v1`            |
+| Window geometry    | Native `window-state.json`     |
+| Launch at login    | macOS `SMAppService`           |
 
 Session restoration preserves the selected date when enabled.
 
-Window restoration runs natively and constrains restored geometry to an available display. Turning restoration off removes the saved geometry.
+Window restoration runs natively and constrains restored geometry to an available display. Turning restoration off removes the saved geometry of the calendar window. The Settings window always opens at 760 × 640, centered on the calendar window and inside its display. Its size is not saved.
 
 Launch at login reflects the registration state reported by macOS.
 
@@ -379,7 +414,7 @@ Launch at login reflects the registration state reported by macOS.
 
 `AppShell` provides the application layout. `CalendarSidebarPanels` and `CalendarPanelContent` render the active panel.
 
-Desktop layouts use the sidebar for calendar and settings panels. Compact layouts reuse the panel content in the main workspace.
+On macOS Settings opens in its own window (see [Settings window](#settings-window)). Where that window is unavailable, desktop layouts show Settings in the sidebar and compact layouts show it in the main workspace.
 
 Sidebar width, collapsed state, and section expansion persist independently of the selected panel.
 
@@ -391,11 +426,23 @@ Calendar views and the sidebar mini calendar are memoized. `CalendarWorkspace` p
 
 The Timeline renders every row when it has up to 120 items. A longer list mounts only the rows near the viewport, plus the selected row and the row that has focus. Row heights are measured with one shared `ResizeObserver`; measurements of rows that are no longer mounted are discarded. Viewport reads are batched through `createFrameScheduler`. When a measurement changes the offset of rows above the first visible row, the scroll position is adjusted so the visible content does not move. Appending later occurrences leaves the scroll position unchanged. Tab and Shift+Tab move focus across the boundary of the mounted rows. When the focused event disappears, focus moves to the next event instead of the document body.
 
-Settings sections derive from typed definitions in `settingsSections.ts`. Narrow layouts display navigation and section content as separate pages.
+Settings sections derive from typed definitions in `settingsSections.ts`. A section, a row or a search entry marked advanced is shown only when the `advancedSettings` preference is on; search lists hidden entries and asks before turning it on. Narrow layouts display navigation and section content as separate pages.
 
-Settings search indexes control metadata and the shortcut reference without mounting inactive sections or reading account data.
+Settings search indexes control metadata and the shortcut reference without mounting inactive sections or reading account data. The Keyboard page has no search of its own; a shortcut result sends its command to the keymap editor, which clears its filter, opens the group and focuses the binding.
 
 Settings controls remain isolated from calendar keyboard bindings.
+
+### Settings window
+
+`main.tsx` renders `SettingsWindow` when the URL asks for it and `App` otherwise. The window mounts preferences and accounts, but no calendar, event data, reminders or update scheduler.
+
+Two `BroadcastChannel` topics in `shared/windowChannel.ts` and native events connect it to the calendar window:
+
+- Configuration: each change is sent as key updates and applied at once. The window that made the change writes it. The other window keeps the same updates and writes them only if they are still unsaved after five seconds, which covers a Settings window that was closed first. A window that opens later asks for unsaved changes.
+- Updates: the calendar window owns the updater. Settings shows its state and sends commands to it.
+- Calendars and accounts use the native `dayctl://` events, which reach every window.
+
+The last used view belongs to the calendar window, so the Settings window never writes it.
 
 ## Native integration
 
@@ -412,6 +459,12 @@ Window dragging, session restoration, login items, and updater controls appear o
 ## Updates
 
 On supported production macOS builds, update checks start three seconds after launch and repeat every 30 minutes. Returning to the app or restoring network connectivity can trigger a throttled check. Failed checks retry after one, five, fifteen and thirty minutes. Stable patch updates download automatically when enabled and install on a safe quit without forcing a restart. Minor and major updates remain available for explicit download and installation. Bundle installation holds the native lifecycle guard; activation is a separate quit or restart request, and failed activation can be retried without reinstalling.
+
+`updateNotice.ts` decides when the snackbar is shown. Failed checks are reported only in Settings. While automatic patch updates are on, a patch stays in the background until it is ready to install or could not be installed. Trying again after a failed download or installation checks again and downloads the same version; a different version asks for approval. An installation that is refused because an event is being edited or saved keeps the update ready and says why.
+
+Dismissing the snackbar stores the version and the stage it was dismissed at in `localStorage`, which is application state and not a preference. The same version appears again only at a later stage. A manual check or download clears the dismissal.
+
+The running version is stored at startup. When it is higher than the stored one, the snackbar offers the bundled release notes once, unless `general.show_whats_new` is off. The first start with this record only stores the version.
 
 ## Calendars and accounts
 

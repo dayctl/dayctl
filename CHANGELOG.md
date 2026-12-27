@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Added:** Redesigned Settings in a separate macOS window with advanced options, visual previews and unified search.
+- **Added:** Custom themes, system accent color, translucent sidebar, event styles and workspace layouts.
+- **Added:** Live TOML configuration with import, export, custom command aliases and keybindings.
+- **Added:** Expanded command palette and command line with fuzzy search, autocomplete, history and application-wide commands.
+- **Added:** Natural language date navigation, including relative dates, week numbers and time expressions.
+- **Added:** Configurable animations, drag sensitivity, snapping, tilt and optional haptic feedback.
+- **Added:** What's new after updates.
+- **Improved:** Calendar appearance, toolbar, typography and default settings.
+- **Improved:** Event dragging and resizing across weeks, months and mini calendar dates.
+- **Improved:** Calendar picker with account groups, calendar colors and search.
+- **Improved:** Update notifications with download progress, release notes, retry and clearer error messages.
+- **Fixed:** Calendar scrolling, cross-week dragging, selected date contrast and keyboard cursor positioning.
+
 ## 0.2.7
 
 - **Improved:** Separate macOS downloads for Apple Silicon and Intel.
