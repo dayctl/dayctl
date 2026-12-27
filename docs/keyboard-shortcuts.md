@@ -57,10 +57,10 @@ Selection (Visual / Visual Line) is Vim-only; Standard mode has no modal selecti
 | ----------------------- | ---------------------------- |
 | Search events           | `Mod+Shift+F`                |
 | Command palette         | `Mod+K`                      |
-| Command line (Vim only) | `:`                          |
+| Command line            | `Mod+Shift+K`, `:` in Vim    |
 | Keyboard shortcuts help | `F1`, `Mod+/`, or `?` in Vim |
 
-Command line commands (verified against `calendarCommandLine.ts`): `:new`, `:new @Calendar name` (create on a specific calendar), `:goto DD.MM`, `:view 2`…`:view 6` (custom day count), `:theme <name>`, `:sync`.
+The palette also accepts a prefix: `>` for commands, `@` for calendars and `#` for settings. A date such as `next friday` offers to go there. See [Command line](#command-line) for the command syntax.
 
 ## Settings and interface
 
@@ -72,3 +72,63 @@ Command line commands (verified against `calendarCommandLine.ts`): `:new`, `:new
 | Cancel / close         | `Escape`                       |
 
 Settings → Keyboard lets you search, filter to customized/unassigned/conflicting bindings, and reset the keymap. Standard bindings with no modifier only act while the calendar workspace has focus.
+
+[Configuration](configuration.md#aliases-and-keybindings) describes shortcuts that run a command with an argument.
+
+## Command line
+
+The command line works in both keymaps. Tab completes, the arrow keys choose a suggestion, Up on an empty line recalls earlier commands, Enter runs and Escape cancels. History lasts until dayctl quits. Put a name that contains spaces in quotes when more words follow: `:calendar hide "Team calendar"`. Any unambiguous beginning of a calendar name is enough. An event command without a selected event explains what is missing.
+
+`<…>` is required and `[…]` is optional.
+
+| Command                                                              | Action                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `:today`, `:next`, `:prev` (`:previous`)                             | Go to today or by one period                                          |
+| `:goto <date>` (`:go`), `:tomorrow`, `:yesterday`                    | Go to a [date](#dates)                                                |
+| `:view <day, week, month or 2 to 6>`, `:day`, `:week`, `:month`      | Change the view                                                       |
+| `:new [date] [time] [title] [@calendar]`                             | Open a new event with these values                                    |
+| `:find [words]` (`:search`)                                          | Search events                                                         |
+| `:open`, `:edit`, `:duplicate`, `:copy`, `:paste`                    | Act on the selected event                                             |
+| `:move <date>` (`:reschedule`)                                       | Move the selected event to a date or time                             |
+| `:calendar move <calendar>`                                          | Move the selected event to another calendar                           |
+| `:delete`                                                            | Delete the selected event after the usual confirmation                |
+| `:undo`                                                              | Undo the last reschedule                                              |
+| `:calendar list` (`:calendars`)                                      | List calendars                                                        |
+| `:calendar show`, `hide` or `toggle <calendar>`                      | Change what is visible                                                |
+| `:calendar default <calendar>`                                       | Choose the calendar for new events                                    |
+| `:sync [account]`, `:sync status`                                    | Synchronize, or show the state of each account                        |
+| `:theme <theme, system, light or dark>`                              | Change the appearance, or the theme of the current light or dark mode |
+| `:accent <automatic, system, theme or #RRGGBB>`                      | Change the accent color                                               |
+| `:style <style>`, `:motion <intensity>`                              | Change event style or motion                                          |
+| `:layout <layout>`, `:focus`                                         | Change the layout                                                     |
+| `:sidebar`, `:timeline`, `:panel`, `:statusbar`, `:toolbar`          | Toggle a part of the window, or add `show` or `hide`                  |
+| `:weeknumbers`, `:scheduled-time`, `:grid`, `:cursor`                | The same for calendar details                                         |
+| `:dim-past [on or off]`                                              | Dim past events                                                       |
+| `:settings [section]`, `:shortcuts`, `:keymap <standard or vim>`     | Open Settings or change the keymap                                    |
+| `:config open` (`:config`), `reveal`, `reload`, `validate`, `export` | Work with the [configuration file](configuration.md)                  |
+| `:update check` (`:update`), `:version` (`:whatsnew`)                | Check for updates, or show the version and its changes                |
+| `:doctor`                                                            | Show diagnostics without event content or account names               |
+| `:help [command]`, `:commands`                                       | Shortcuts, help for one command, or every command                     |
+| `:quit`                                                              | Quit dayctl                                                           |
+
+`:reload-config` still works. The command line in the event editor keeps its own commands, such as `:w` and `:q`.
+
+### Dates
+
+The same forms work in `:goto`, `:move`, the Go to date action and typed date fields. Date fields do not accept a time.
+
+| Form                                                  | Meaning                                                                             |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `today`, `tomorrow`, `yesterday`                      | Relative to today                                                                   |
+| `monday`, `next monday`, `last friday`, `this friday` | The coming day including today, after today, before today, or in this week          |
+| `next week`, `last month`, `next year`                | One unit from today                                                                 |
+| `+3d`, `-2w`, `+1m`, `+1y`                            | Days, weeks, months or years from today. A missing day becomes the end of the month |
+| `2027-01-04`                                          | Always year, month, day                                                             |
+| `4.1.2027`, `4/1`                                     | Read in the order of the date format setting. Without a year, this year             |
+| `week 12`, `w12`, `week 12 2027`                      | Monday of the ISO week                                                              |
+| `january`, `january 2027`, `4 january`                | The first of the month, or that day, in English or the system language              |
+| `2027`                                                | 1 January                                                                           |
+| `14:30`, `2:30 pm`, `now`                             | A time on the selected day. `now` also goes to today                                |
+| `tomorrow 14:30`                                      | A day followed by a time                                                            |
+
+The resolved date is shown before Enter. A date that does not exist, a week the year does not have and a two-digit year are rejected. Dates are local calendar days, so time zones and clock changes do not shift them.

@@ -56,6 +56,10 @@ See [Frontend](frontend.md) and [Design system](design-system.md) for what each 
 | `src/shared`         | Shared types and utilities                                   |
 | `src/platform/tauri` | Native platform adapters and IPC                             |
 
+`src-tauri/src/system_appearance.rs` is the macOS appearance bridge. It reports the system accent and Reduce Transparency, emits `system-appearance-changed` when either changes, and applies the window theme and sidebar material. A transparent web view depends on a WebKit setting that has no public API, which is acceptable for direct downloads and Homebrew but not for the Mac App Store.
+
+`src-tauri/src/settings_window.rs` creates the Settings window on request, focuses the existing one instead of opening another, does not save its geometry, and closes it with the calendar window. Both windows load the same bundle and have the same capabilities.
+
 Features access data through repository interfaces. Native builds use Tauri repositories, while browser development and tests use in-memory implementations.
 
 Production builds never fall back to in-memory storage when the database fails.
@@ -89,7 +93,7 @@ Native events notify the frontend of data and synchronization changes:
 
 ## Storage
 
-SQLite stores calendars, events, recurring series, account metadata, and pending synchronization changes.
+SQLite stores calendars, events, recurring series, account metadata, and pending synchronization changes. Application settings are stored separately as TOML in the user's configuration directory; `src-tauri/src/config` is the only code that reads or writes it, and it never holds credentials or event data. See [Configuration](configuration.md).
 
 Numbered migrations run inside transactions. The native layer serializes database access through a single connection and releases the database lock before expanding recurrence rules.
 
@@ -102,7 +106,7 @@ Calendar views load events within a bounded date range. Search, Timeline, and ca
 - Recurring series distinguish floating, UTC, and zoned time.
 - Date-only values, local times, and absolute timestamps remain separate types.
 
-See [Database](database.md) and [Recurrence](recurrence.md).
+See [Database](database.md), [Recurrence](recurrence.md) and [Configuration](configuration.md).
 
 ## Synchronization
 
@@ -167,7 +171,7 @@ Application shutdown and update installation stop new writes and synchronization
 
 ```mermaid
 flowchart LR
-    CHECK["Check latest.json<br/>(six-hour schedule)"] --> KIND{"Patch, minor<br/>or major?"}
+    CHECK["Check latest.json<br/>(every 30 minutes)"] --> KIND{"Patch, minor<br/>or major?"}
     KIND -->|Patch| AUTO["Download automatically"]
     KIND -->|Minor / major| ASK["Ask for approval"]
     ASK -->|Approved| DOWNLOAD["Download"]
@@ -176,6 +180,8 @@ flowchart LR
     WAIT --> INSTALL["Install and restart"]
 ```
 
+`updateFailure.ts` tells failed signature checks, damaged packages, network failures and installation errors apart from the messages of the updater plugin; an unknown message stays unspecific. A release that finds settings from 0.2.7 or earlier and no recorded version treats its first launch as an upgrade.
+
 `app/updates` owns this policy and state; `platform/tauri` owns the native updater resources and lifecycle commands. Installation waits for the app's own Quit action because Tao has no hook for other terminations — Dock Force Quit and system shutdown skip the update. See [Release](release.md#signing-and-updates) for signing and distribution detail.
 
 ## Further reading
@@ -183,6 +189,7 @@ flowchart LR
 - [Development](development.md)
 - [Frontend](frontend.md)
 - [Design system](design-system.md)
+- [Configuration](configuration.md)
 - [Database](database.md)
 - [Recurrence](recurrence.md)
 - [Calendar providers](calendar-providers.md)

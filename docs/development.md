@@ -75,6 +75,12 @@ Use a separate application identifier so native data — the SQLite database, Ke
 
 For synchronization testing, use a dedicated Google test account and test calendars. A different application identifier isolates _local_ data, not the remote calendar — two different identifiers syncing the same Google or CalDAV account still operate on the same remote data and can still conflict with each other. See [Google Calendar configuration](google-calendar.md) for OAuth setup.
 
+Set `XDG_CONFIG_HOME` to a scratch directory as well, so a development run does not read or write the configuration file of your installed application:
+
+```sh
+XDG_CONFIG_HOME=/tmp/dayctl-dev pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
+```
+
 ### Packaging one architecture
 
 `pnpm tauri dev` and `pnpm tauri build` target the host architecture by default. To package one specific architecture:
@@ -260,13 +266,24 @@ A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and
 ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `tokens.css`. Review files over 150 lines; do not split cohesive code only to meet a number. These production files are large for a reason:
 
 - `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
+- `useCalendarGestures.ts`: one gesture state machine that owns the pager, edge paging and pointer listeners.
 - `useCalendarCommands.ts`: the one place the command registry is assembled.
 - `useCalendarScreenState.ts`: one hook assembling the screen's layout, panel and overlay state.
 - `CalendarScreen.tsx`: composes the controllers and delegates everything else.
 - `SearchDialog.tsx`: search and the command palette share one keyboard and list state machine.
+- `commandCatalog.ts`: one catalog of command names, labels and arguments.
+- `commandReports.ts`: the texts of every command that answers with a report.
+- `calendarEventCommands.ts`: event commands share one selection and its permission checks.
+- `dateExpression.ts`: one grammar for typed dates.
+- `CalendarPicker.tsx`: trigger, search and list share one keyboard and selection state.
 - `ResizeHandle.tsx`: pointer, keyboard and clamping logic for one draggable control.
 - `SettingsKeymap.tsx`: one keymap editor covering the list, conflicts and reset together.
-- `settingsSearchCatalog.ts`: one static catalog mapping every setting to its search entry; splitting it would separate entries from the options they describe.
+- `calendarSelection.ts`: one range model and its pure helpers.
+- `SettingsPanel.tsx`: navigation, search and page focus share one view state.
+- `SettingsSearchView.tsx`: result list, keymap switch and advanced reveal share one selection.
+- `settingsSearchCatalog.ts`: one catalog whose order is the order of the settings pages.
+- `useConfigurationFile.ts`: reading, pending changes and write retries share one state machine.
+- `preferences.ts`: one schema with its defaults and its parser, so a new preference cannot be added to only one of them.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
 - `recurrence/config.rs`: writing a rule and reading it back are inverses.
 - `events/series.rs`: series writes share validation and ownership checks.
