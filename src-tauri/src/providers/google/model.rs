@@ -9,6 +9,8 @@ pub struct EventPage {
     pub next_page_token: Option<String>,
     #[serde(rename = "nextSyncToken")]
     pub next_sync_token: Option<String>,
+    #[serde(rename = "defaultReminders")]
+    pub default_reminders: Option<Value>,
 }
 
 #[derive(Deserialize)]

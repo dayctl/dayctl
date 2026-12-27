@@ -7,7 +7,7 @@ import { Button } from "../../../../design-system/components";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 
 import { getTimelineState, groupTimelineEvents } from "./timelineEvents";
-import { useCurrentTime } from "../../hooks/useCurrentTime";
+import { useCurrentTime } from "../../../../shared/useCurrentTime";
 import { formatTimelineDay } from "./timelineFormat";
 
 import { TimelineWindow } from "./TimelineWindow";

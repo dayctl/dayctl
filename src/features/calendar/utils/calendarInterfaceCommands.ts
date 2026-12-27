@@ -109,6 +109,10 @@ export function createInterfaceCommands({
       enabled: panelsAvailable,
       execute: () => onOpenPanel("settings", "keyboard"),
     },
+    "notifications.settings": {
+      enabled: panelsAvailable,
+      execute: () => onOpenPanel("settings", "notifications"),
+    },
     "calendar.open": {
       enabled: panelsAvailable,
       execute: () => onOpenPanel("calendar"),

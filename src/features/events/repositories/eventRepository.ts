@@ -8,6 +8,7 @@ import type {
   UpdateOccurrenceInput,
   EventRange,
   EventRangeResult,
+  ReminderChange,
   UpdateEventInput,
 } from "../event.types";
 
@@ -15,13 +16,17 @@ export interface EventRepository {
   subscribe?: (onChange: () => void) => Promise<() => void>;
   list: () => Promise<CalendarEvent[]>;
   listRange: (range: EventRange) => Promise<EventRangeResult>;
-  create: (input: CreateEventInput) => Promise<CalendarEvent>;
+  create: (input: CreateEventInput, reminders?: ReminderChange) => Promise<CalendarEvent>;
   createSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
 
   repeatEvent?: (id: string, input: CreateSeriesInput) => Promise<CreatedSeries>;
   updateOccurrence?: (input: UpdateOccurrenceInput) => Promise<SeriesMutationResult>;
   deleteOccurrence?: (input: DeleteOccurrenceInput) => Promise<SeriesMutationResult>;
-  update: (id: string, input: UpdateEventInput) => Promise<CalendarEvent>;
+  update: (
+    id: string,
+    input: UpdateEventInput,
+    reminders?: ReminderChange,
+  ) => Promise<CalendarEvent>;
   delete: (id: string) => Promise<void>;
 }
 

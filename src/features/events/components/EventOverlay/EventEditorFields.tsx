@@ -7,6 +7,7 @@ import type { Calendar } from "../../../calendars/calendar.types";
 import { getInputLockProps } from "../../../../design-system/utils/inputLock";
 import type { EventEditorErrorField } from "../../eventEditor.types";
 import { EventEditorScheduleFields } from "./EventEditorScheduleFields";
+import { EventEditorReminders } from "./EventEditorReminders";
 import { EventEditorRepeatFields } from "./EventEditorRepeatFields";
 import { EventEditorCalendarField } from "./EventEditorCalendarField";
 import type { EventFormValues } from "../../utils/eventForm";
@@ -134,6 +135,14 @@ export function EventEditorFields({
         inputLocked={inputLocked}
         onChange={onChange}
         error={errorField === "repeat" ? error : ""}
+      />
+
+      <EventEditorReminders
+        values={values}
+        calendar={calendars.find((item) => item.id === values.calendarId)}
+        disabled={disabled}
+        inputLocked={inputLocked}
+        onChange={(reminders) => onChange("reminders", reminders)}
       />
 
       <EventPropertyRow icon={MapPin}>

@@ -56,6 +56,8 @@ const values: EventFormValues = {
   location: "",
   description: "",
   repeat: DEFAULT_REPEAT,
+  reminders: [],
+  remindersSynced: false,
 };
 
 it("groups calendar names by storage and Google account without repeating email labels", async () => {

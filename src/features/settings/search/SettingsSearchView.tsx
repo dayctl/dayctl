@@ -11,6 +11,7 @@ import { tauriHaptics } from "../../../platform/tauri/haptics";
 import { tauriSystemAppearance } from "../../../platform/tauri/systemAppearance";
 import { getSettingsSearchEntries } from "./settingsSearchCatalog";
 import { SettingsConfirmDialog } from "../components/SettingsConfirmDialog";
+import { tauriReminders } from "../../../platform/tauri/reminders";
 import { tauriConfigurationFile } from "../../../platform/tauri/configurationFile";
 
 interface SettingsSearchProps {
@@ -67,6 +68,7 @@ export function SettingsSearchView({
         sidebarMaterial: tauriSystemAppearance.supported(),
         haptics: tauriHaptics.supported(),
         configuration: tauriConfigurationFile.supported(),
+        notifications: tauriReminders.supported(),
       }),
     [launchAtLoginSupported, restoreWindowSupported, updatesSupported],
   );

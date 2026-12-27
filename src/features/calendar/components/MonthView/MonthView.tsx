@@ -7,7 +7,7 @@ import { getWeekdays } from "../../../../shared/weekdays";
 import type { CalendarEvent } from "../../../events/event.types";
 import type { CalendarSelection } from "../../utils/calendarSelection";
 import { CalendarPager } from "../CalendarPager/CalendarPager";
-import { useCurrentTime } from "../../hooks/useCurrentTime";
+import { useCurrentTime } from "../../../../shared/useCurrentTime";
 import { MonthViewPage } from "./MonthViewPage";
 import { getPeriodPages } from "../../utils/calendarPeriod";
 import { getPageSelectedDate } from "../../utils/calendarPeriod";

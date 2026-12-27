@@ -168,6 +168,8 @@ describe("editor handoff", () => {
     location: "",
     description: "",
     repeat: DEFAULT_REPEAT,
+    reminders: [],
+    remindersSynced: false,
   };
 
   it("round-trips a timed selection through the editor values", () => {

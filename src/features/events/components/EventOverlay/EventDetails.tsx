@@ -1,4 +1,4 @@
-import { AlignLeft, CalendarDays, MapPin, RefreshCw, Repeat, X } from "lucide-react";
+import { AlignLeft, Bell, CalendarDays, MapPin, RefreshCw, Repeat, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -13,6 +13,9 @@ import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
 import { formatEventTitle } from "../../../../shared/formatters";
+import { formatReminder } from "../../../../shared/reminders";
+import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
+import { describeReminderSource } from "../../utils/reminderSource";
 
 interface EventDetailsProps {
   event: CalendarEvent;
@@ -28,7 +31,9 @@ interface EventDetailsProps {
 
 export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const { timeFormat } = usePreferences().preferences;
   const calendar = calendars.find((item) => item.id === event.calendarId);
+  const reminderSource = describeReminderSource(calendar?.source, event.remindersSynced ?? false);
   const readOnly = !calendar || !["owner", "writer"].includes(calendar.accessLevel);
 
   useLayoutEffect(() => {
@@ -88,6 +93,21 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
             icon={Repeat}
             label="Repeats"
             text={describeOccurrence(event.occurrence)}
+          />
+        )}
+
+        {event.reminders && event.reminders.length > 0 && (
+          <EventDetailsText
+            icon={Bell}
+            label="Reminders"
+            text={[
+              event.reminders
+                .map((minutes) => formatReminder(minutes, event.allDay ?? false, timeFormat))
+                .join(", "),
+              reminderSource,
+            ]
+              .filter(Boolean)
+              .join("\n")}
           />
         )}
 

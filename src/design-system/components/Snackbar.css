@@ -1,0 +1,56 @@
+.ds-snackbar {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: 44px;
+  z-index: 20;
+  display: flex;
+  width: fit-content;
+  max-width: min(34rem, calc(100vw - 32px));
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-inline: auto;
+  overflow: hidden;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  animation: ds-fade-enter var(--motion-duration-navigation) var(--motion-easing-enter);
+}
+
+.ds-snackbar__text {
+  min-width: 0;
+}
+
+.ds-snackbar__title,
+.ds-snackbar__detail {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.ds-snackbar__title {
+  color: var(--text-primary);
+  font-weight: var(--ds-font-weight-medium);
+}
+
+.ds-snackbar__detail {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-snackbar__actions {
+  display: flex;
+  min-height: var(--control-regular);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (width < 480px) {
+  .ds-snackbar {
+    flex-wrap: wrap;
+  }
+
+  .ds-snackbar__actions {
+    margin-inline-start: auto;
+  }
+}

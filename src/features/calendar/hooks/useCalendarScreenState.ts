@@ -28,6 +28,8 @@ import { useCalendarManipulation } from "./useCalendarManipulation";
 import { useCalendarSessionNavigation } from "./useCalendarSessionNavigation";
 import { useCalendarTouch } from "./useCalendarTouch";
 import { useEventReschedule } from "./useEventReschedule";
+import { useCalendarEventTarget } from "./useCalendarEventTarget";
+import { findNextEvent } from "../../events/utils/nextEvent";
 import { useCalendarUpdateSafety } from "./useCalendarUpdateSafety";
 import { selectionToDraft } from "../utils/calendarSelection";
 import { useCalendarZoom } from "./useCalendarZoom";
@@ -104,6 +106,19 @@ export function useCalendarScreenState(
   const sidebarBusy = manipulating || Boolean(reschedule.scopePrompt);
   const panelOpen = sidebar.panel !== "calendar" && (compact || !sidebar.layout.collapsed);
   const workspaceBlocked = compact && sidebar.panel !== "calendar";
+  const openTarget = useCalendarEventTarget({
+    overlay,
+    blocked: sidebarBusy,
+    onSelectDate: selectVisibleDate,
+  });
+
+  async function openNextEvent() {
+    const next = await findNextEvent(repository, calendars.visibleCalendarIds, new Date());
+
+    if (!next) throw new Error("There is no event in the next 31 days.");
+    openTarget({ eventId: next.id, startsAt: next.startsAt, allDay: false });
+  }
+
   const keyboard = useCalendarCommands({
     rootRef: gestureRef,
     navigation,
@@ -123,6 +138,7 @@ export function useCalendarScreenState(
     onOpenSearch: setSearchRequest,
     onOpenPanel: sidebar.openPanel,
     onClosePanel: sidebar.closePanel,
+    openNextEvent,
   });
   const { searchBlocked } = keyboard;
   if (searchBlocked && searchOpen) setSearchRequest(null);

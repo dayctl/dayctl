@@ -203,6 +203,7 @@ impl CalendarProvider for CalDavProvider {
             events: delta.events,
             next_page: None,
             next_cursor: Some(SyncCursor(next)),
+            default_reminders: None,
             rejected: delta.rejected,
         })
     }

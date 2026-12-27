@@ -11,6 +11,7 @@ const entries = getSettingsSearchEntries({
   sidebarMaterial: true,
   haptics: true,
   configuration: true,
+  notifications: true,
 });
 
 describe("settings search", () => {
@@ -78,6 +79,7 @@ describe("settings search", () => {
       sidebarMaterial: false,
       haptics: false,
       configuration: false,
+      notifications: false,
     });
 
     expect(available.map(({ id }) => id)).not.toContain(SETTINGS_SEARCH_IDS.launchAtLogin);

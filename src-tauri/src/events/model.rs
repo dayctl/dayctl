@@ -38,6 +38,12 @@ pub struct Event {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub moving_to: Option<String>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reminders: Option<Vec<i32>>,
+
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reminders_synced: bool,
 }
 
 #[derive(Debug, PartialEq, Serialize)]

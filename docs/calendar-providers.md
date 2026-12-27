@@ -177,6 +177,7 @@ A conflicting series change keeps its scope. “Keep local” is unavailable for
 
 ## Limitations
 
+- Reminders are read from providers but never written to them ([reminders](notifications.md#reminder-data)).
 - A repeat rule cannot be removed, and rules the editor cannot express can only be changed in Google Calendar.
 - “This and following” Google operations are temporarily unavailable; Google offers no cross-resource precondition for exception changes.
 - A series Google does not have yet cannot have single occurrences changed.

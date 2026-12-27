@@ -38,17 +38,18 @@ In the Google Cloud console, under Google Auth Platform, the application name is
 
 Authorization, synchronization, conflicts and disconnection are described in [calendar providers](calendar-providers.md).
 
-| Operation                         | Support                                                                                |
-| --------------------------------- | -------------------------------------------------------------------------------------- |
-| Create, edit, delete events       | In owner and writer calendars, also while offline.                                     |
-| Create a repeating event          | Daily, weekly, monthly, yearly, intervals, weekdays, end date or count.                |
-| Change one instance               | Edit, move, resize, delete.                                                            |
-| Change all events                 | Text, time of day and rule; the date stays. Delete.                                    |
-| Change this and following events  | Temporarily unavailable while concurrent exception changes cannot be protected safely. |
-| Change how a series repeats       | For all events, when the editor can express the rule.                                  |
-| Make an existing event repeat     | Keeps the event and its Google properties.                                             |
-| Remove a repeat rule              | Not available.                                                                         |
-| Move an event to another calendar | Not available.                                                                         |
+| Operation                         | Support                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| Create, edit, delete events       | In owner and writer calendars, also while offline.                                      |
+| Create a repeating event          | Daily, weekly, monthly, yearly, intervals, weekdays, end date or count.                 |
+| Change one instance               | Edit, move, resize, delete.                                                             |
+| Change all events                 | Text, time of day and rule; the date stays. Delete.                                     |
+| Change this and following events  | Temporarily unavailable while concurrent exception changes cannot be protected safely.  |
+| Change how a series repeats       | For all events, when the editor can express the rule.                                   |
+| Make an existing event repeat     | Keeps the event and its Google properties.                                              |
+| Remove a repeat rule              | Not available.                                                                          |
+| Reminders                         | Pop-up reminders are shown. Changes stay [on this Mac](notifications.md#reminder-data). |
+| Move an event to another calendar | Not available.                                                                          |
 
 Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in dayctl.
 

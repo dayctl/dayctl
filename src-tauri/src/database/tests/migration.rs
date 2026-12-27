@@ -501,7 +501,7 @@ fn a_populated_version_14_database_loses_the_sentinel_and_nothing_else() {
             "SELECT group_concat(id || event_id || status || mutation || base_etag) FROM sync_outbox",
             "SELECT group_concat(id || event_id || resolution_status || resolution_event_id || revision) FROM sync_conflicts",
             "SELECT group_concat(calendar_id || sync_token) FROM calendar_sync_state",
-            "SELECT group_concat(name || sql) FROM sqlite_schema WHERE tbl_name = 'events' AND type != 'table'",
+            "SELECT group_concat(name || sql) FROM sqlite_schema WHERE tbl_name = 'events' AND type != 'table' AND name != 'events_remove_reminders'",
         ]
         .into_iter()
         .map(|sql| {

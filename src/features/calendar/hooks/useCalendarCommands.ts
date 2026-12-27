@@ -48,6 +48,7 @@ interface CalendarCommandsOptions {
   onOpenSearch: (request: SearchRequest) => void;
   onOpenPanel: OpenSidebarPanel;
   onClosePanel: () => void;
+  openNextEvent: () => Promise<void>;
 }
 
 export function useCalendarCommands({
@@ -69,6 +70,7 @@ export function useCalendarCommands({
   onOpenSearch,
   onOpenPanel,
   onClosePanel,
+  openNextEvent,
 }: CalendarCommandsOptions) {
   const installationLocked = useApplicationOperationLock();
   const { vimEnabled, eventDuration, visibleHours, dateFormat, timeFormat } =
@@ -89,6 +91,7 @@ export function useCalendarCommands({
     calendars,
     installationLocked,
     openShortcuts: () => onOpenPanel("settings", "keyboard"),
+    openNextEvent,
   });
 
   const clipboard = useEventClipboard();

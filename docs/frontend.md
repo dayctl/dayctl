@@ -56,20 +56,22 @@ Component folders use the name of their primary component. Related child compone
 
 `CalendarScreen` composes feature controllers through `useCalendarScreenState`. Individual hooks own navigation, event data, selection, gestures, and editor state.
 
-| Controller                | Responsibility                           |
-| ------------------------- | ---------------------------------------- |
-| `PreferencesProvider`     | Application preferences                  |
-| `useCalendarNavigation`   | Selected date, anchor, calendar view     |
-| `useCalendarEvents`       | Event loading and mutations              |
-| `useEventRanges`          | Range cache and invalidation             |
-| `useEventLibrary`         | Ordinary event collection                |
-| `useEventOverlay`         | Editor, details, and delete confirmation |
-| `useSidebarLayout`        | Sidebar layout and panel navigation      |
-| `useCalendarCommands`     | Calendar command registry                |
-| `useCalendarGestures`     | Pointer interaction ownership            |
-| `useCalendarManipulation` | Move, resize, and creation previews      |
-| `useEventReschedule`      | Rescheduling, persistence, and undo      |
-| `useEventEditor`          | Form values, validation, and submission  |
+| Controller                | Responsibility                             |
+| ------------------------- | ------------------------------------------ |
+| `PreferencesProvider`     | Application preferences                    |
+| `useCalendarNavigation`   | Selected date, anchor, calendar view       |
+| `useCalendarEvents`       | Event loading and mutations                |
+| `useEventRanges`          | Range cache and invalidation               |
+| `useEventLibrary`         | Ordinary event collection                  |
+| `useEventOverlay`         | Editor, details, and delete confirmation   |
+| `useSidebarLayout`        | Sidebar layout and panel navigation        |
+| `useCalendarCommands`     | Calendar command registry                  |
+| `useCalendarGestures`     | Pointer interaction ownership              |
+| `useCalendarManipulation` | Move, resize, and creation previews        |
+| `useEventReschedule`      | Rescheduling, persistence, and undo        |
+| `useEventEditor`          | Form values, validation, and submission    |
+| `ReminderProvider`        | Reminder alerts, history and their actions |
+| `useCalendarEventTarget`  | Events opened from outside the window      |
 
 Derived state stays with the controller that owns its source. Avoid maintaining independent copies of selected dates, event ranges, and editor values.
 
@@ -135,6 +137,8 @@ Overlay anchors use event identity and date rather than persistent DOM reference
 - Preserve the draft when an occurrence scope selection is cancelled.
 - Restore focus after closing the editor or a nested control.
 - Require confirmation before deleting a stored event.
+
+Reminders travel beside the event: `getReminderChange` returns nothing when they did not change, so moving or resizing an event never touches them. A new event switches between the timed and all-day defaults with its All day setting until its reminders are edited.
 
 The editor validates manual date and time input before submitting or switching to an all-day event.
 
@@ -434,7 +438,7 @@ Settings controls remain isolated from calendar keyboard bindings.
 
 ### Settings window
 
-`main.tsx` renders `SettingsWindow` when the URL asks for it and `App` otherwise. The window mounts preferences and accounts, but no calendar, event data, reminders or update scheduler.
+`main.tsx` renders `SettingsWindow` when the URL asks for it and `App` otherwise. The Settings window mounts preferences and accounts, but no calendar, event data, reminder alerts or update scheduler.
 
 Two `BroadcastChannel` topics in `shared/windowChannel.ts` and native events connect it to the calendar window:
 

@@ -75,6 +75,17 @@ it("starts new installations with the everyday defaults", () => {
     dragSensitivity: "standard",
     longPressDrag: false,
     snapInterval: 15,
+    nativeAlerts: true,
+    inAppAlerts: true,
+    alertSound: true,
+    defaultReminders: [10],
+    allDayReminders: [],
+    syncedReminders: true,
+    snoozeMinutes: 10,
+    missedReminders: "notify",
+    alertDetails: true,
+    alertHistoryDays: 7,
+    runInBackground: false,
     repeatingDrag: "ask",
   });
 });

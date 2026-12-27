@@ -5,6 +5,7 @@ mod projection;
 mod provider_series;
 pub mod range;
 pub(crate) mod range_request;
+pub(crate) mod reminder_edits;
 pub mod repository;
 mod requested;
 #[cfg_attr(not(test), allow(dead_code))]

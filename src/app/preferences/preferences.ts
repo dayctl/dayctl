@@ -12,6 +12,7 @@ import {
 } from "./sidebarSections";
 import type { SidebarSectionPreference } from "./sidebarSections";
 import { SIDEBAR_STORAGE_KEY } from "../layouts/sidebarLayout";
+import { readReminders } from "../../shared/reminders";
 import { parseKeymap } from "../keyboard/keymap";
 import type { KeymapOverrides } from "../keyboard/keymap";
 
@@ -32,6 +33,9 @@ export const CALENDAR_FONT_SIZES = [10, 11, 12, 13, 14] as const;
 export const MOTION_INTENSITIES = ["off", "subtle", "balanced", "playful"] as const;
 export const SNAP_INTERVALS = [5, 10, 15, 30] as const;
 export const DRAG_SENSITIVITIES = ["low", "standard", "high"] as const;
+export const SNOOZE_MINUTES = [5, 10, 15, 30, 60] as const;
+export const MISSED_REMINDERS = ["notify", "history"] as const;
+export const ALERT_HISTORY_DAYS = [0, 1, 7, 30] as const;
 export const LAYOUT_PRESETS = ["workspace", "essential", "focus", "classic"] as const;
 export const SIDEBAR_POSITIONS = ["left", "right"] as const;
 export const EVENT_STYLES = ["soft", "solid", "outline", "minimal", "classic"] as const;
@@ -61,6 +65,9 @@ export type Density = (typeof DENSITIES)[number];
 export type RadiusStep = (typeof RADIUS_STEPS)[number];
 export type SidebarMaterial = (typeof SIDEBAR_MATERIALS)[number];
 export type RepeatingDrag = (typeof REPEATING_DRAG)[number];
+export type SnoozeMinutes = (typeof SNOOZE_MINUTES)[number];
+export type MissedReminders = (typeof MISSED_REMINDERS)[number];
+export type AlertHistoryDays = (typeof ALERT_HISTORY_DAYS)[number];
 
 export interface Preferences {
   advancedSettings: boolean;
@@ -113,6 +120,17 @@ export interface Preferences {
   dragSensitivity: DragSensitivity;
   longPressDrag: boolean;
   snapInterval: SnapInterval;
+  nativeAlerts: boolean;
+  inAppAlerts: boolean;
+  alertSound: boolean;
+  defaultReminders: readonly number[];
+  allDayReminders: readonly number[];
+  syncedReminders: boolean;
+  snoozeMinutes: SnoozeMinutes;
+  missedReminders: MissedReminders;
+  alertDetails: boolean;
+  alertHistoryDays: AlertHistoryDays;
+  runInBackground: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -166,6 +184,17 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dragSensitivity: "standard",
   longPressDrag: false,
   snapInterval: 15,
+  nativeAlerts: true,
+  inAppAlerts: true,
+  alertSound: true,
+  defaultReminders: [10],
+  allDayReminders: [],
+  syncedReminders: true,
+  snoozeMinutes: 10,
+  missedReminders: "notify",
+  alertDetails: true,
+  alertHistoryDays: 7,
+  runInBackground: false,
 };
 
 export const LEGACY_DEFAULT_PREFERENCES: Preferences = {
@@ -288,6 +317,17 @@ export function completePreferences(
     dragSensitivity: pick(DRAG_SENSITIVITIES, data.dragSensitivity, defaults.dragSensitivity),
     longPressDrag: flag(data.longPressDrag, defaults.longPressDrag),
     snapInterval: pick(SNAP_INTERVALS, data.snapInterval, defaults.snapInterval),
+    nativeAlerts: flag(data.nativeAlerts, defaults.nativeAlerts),
+    inAppAlerts: flag(data.inAppAlerts, defaults.inAppAlerts),
+    alertSound: flag(data.alertSound, defaults.alertSound),
+    defaultReminders: readReminders(data.defaultReminders) ?? defaults.defaultReminders,
+    allDayReminders: readReminders(data.allDayReminders) ?? defaults.allDayReminders,
+    syncedReminders: flag(data.syncedReminders, defaults.syncedReminders),
+    snoozeMinutes: pick(SNOOZE_MINUTES, data.snoozeMinutes, defaults.snoozeMinutes),
+    missedReminders: pick(MISSED_REMINDERS, data.missedReminders, defaults.missedReminders),
+    alertDetails: flag(data.alertDetails, defaults.alertDetails),
+    alertHistoryDays: pick(ALERT_HISTORY_DAYS, data.alertHistoryDays, defaults.alertHistoryDays),
+    runInBackground: flag(data.runInBackground, defaults.runInBackground),
   };
 }
 

@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 
 import type {
   CalendarEvent,
@@ -8,9 +7,11 @@ import type {
   EventRangeResult,
   RangeFailure,
   RecurringOccurrence,
+  ReminderChange,
 } from "../../features/events/event.types";
 import { EventRangeTooLargeError } from "../../features/events/repositories/eventRepository";
 import type { EventRepository } from "../../features/events/repositories/eventRepository";
+import { subscribeToCalendarData } from "./calendarData";
 import { toNativeIpcError } from "./nativeIpcError";
 import { assertSingleEventId } from "../../features/events/utils/occurrence";
 
@@ -71,8 +72,12 @@ function toRangeResult({ items, failed }: NativeRangeResult): EventRangeResult {
   };
 }
 
+function reminderArguments(change?: ReminderChange) {
+  return change ? { reminders: change.minutes, remindersOnly: change.remindersOnly } : {};
+}
+
 export const tauriEventRepository: EventRepository = {
-  subscribe: (onChange) => listen<void>("dayctl://calendar-data-changed", () => onChange()),
+  subscribe: subscribeToCalendarData,
   list: () => call<CalendarEvent[]>("list_events"),
   listRange: (range) =>
     invoke<NativeRangeResult>("list_event_range", { request: range }).then(
@@ -82,17 +87,28 @@ export const tauriEventRepository: EventRepository = {
         throw error.code === "INVALID_RANGE" ? new EventRangeTooLargeError(error.message) : error;
       },
     ),
-  create: (input) => call<CalendarEvent>("create_event", { input }),
-  createSeries: ({ event, timeZone, recurrence }) =>
+  create: (input, reminders) =>
+    call<CalendarEvent>("create_event", { input, reminders: reminders?.minutes }),
+  createSeries: ({ event, timeZone, recurrence, reminders }) =>
     call<CreatedSeries>("create_event_series", {
       request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
+      reminders: reminders?.minutes,
     }),
-  repeatEvent: (id, { event, timeZone, recurrence }) =>
+  repeatEvent: (id, { event, timeZone, recurrence, reminders }) =>
     call<CreatedSeries>("repeat_event", {
       id,
       request: { ...event, allDay: event.allDay === true, timeZone, recurrence },
+      reminders: reminders?.minutes,
     }),
-  updateOccurrence: ({ target, scope, event, timeZone, recurrence, discardConfirmation }) =>
+  updateOccurrence: ({
+    target,
+    scope,
+    event,
+    timeZone,
+    recurrence,
+    discardConfirmation,
+    reminders,
+  }) =>
     invoke<SeriesMutationResult>("update_recurring_event", {
       request: {
         seriesId: target.seriesId,
@@ -111,6 +127,7 @@ export const tauriEventRepository: EventRepository = {
         recurrence,
         discardConfirmation,
       },
+      ...reminderArguments(reminders),
     }).catch(rejectWithCode),
   deleteOccurrence: ({ target, scope }) =>
     invoke<SeriesMutationResult>("delete_recurring_event", {
@@ -121,9 +138,13 @@ export const tauriEventRepository: EventRepository = {
         scope,
       },
     }).catch(rejectWithCode),
-  update: async (id, input) => {
+  update: async (id, input, reminders) => {
     assertSingleEventId(id);
-    return invoke<CalendarEvent>("update_event", { id, input }).catch((reason: unknown) => {
+    return invoke<CalendarEvent>("update_event", {
+      id,
+      input,
+      ...reminderArguments(reminders),
+    }).catch((reason: unknown) => {
       throw toNativeIpcError(reason, "Unable to access the event database.");
     });
   },

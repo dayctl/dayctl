@@ -72,6 +72,7 @@ impl CalendarProvider for FakeProvider {
                 events: Vec::new(),
                 next_page: None,
                 next_cursor: Some(SyncCursor("fake-cursor".into())),
+                default_reminders: None,
                 rejected: Vec::new(),
             });
         }
@@ -93,6 +94,7 @@ impl CalendarProvider for FakeProvider {
             }],
             next_page: None,
             next_cursor: Some(SyncCursor("fake-cursor".into())),
+            default_reminders: None,
             rejected: Vec::new(),
         })
     }

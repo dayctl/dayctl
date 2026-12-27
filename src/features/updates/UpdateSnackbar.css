@@ -1,50 +1,3 @@
-.update-snackbar {
-  position: fixed;
-  inset-inline: 16px;
-  bottom: 44px;
-  z-index: 20;
-  display: flex;
-  width: fit-content;
-  max-width: min(34rem, calc(100vw - 32px));
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-  margin-inline: auto;
-  overflow: hidden;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  animation: ds-fade-enter var(--motion-duration-navigation) var(--motion-easing-enter);
-}
-
-.update-snackbar__text {
-  min-width: 0;
-}
-
-.update-snackbar__title,
-.update-snackbar__detail {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-}
-
-.update-snackbar__title {
-  color: var(--text-primary);
-  font-weight: var(--ds-font-weight-medium);
-}
-
-.update-snackbar__detail {
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.update-snackbar__actions {
-  display: flex;
-  min-height: var(--control-regular);
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .update-snackbar__progress {
   position: absolute;
   inset: auto 0 0;
@@ -62,16 +15,6 @@
 
 .update-snackbar__progress::-webkit-progress-value {
   background: var(--accent);
-}
-
-@media (width < 480px) {
-  .update-snackbar {
-    flex-wrap: wrap;
-  }
-
-  .update-snackbar__actions {
-    margin-inline-start: auto;
-  }
 }
 
 .update-notes {

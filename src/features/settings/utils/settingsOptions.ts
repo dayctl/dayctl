@@ -1,10 +1,17 @@
-import type { RepeatingDrag } from "../../../app/preferences/preferences";
+import type {
+  AlertHistoryDays,
+  MissedReminders,
+  RepeatingDrag,
+  SnoozeMinutes,
+} from "../../../app/preferences/preferences";
 import { FONTS } from "../../../design-system/typography/fonts";
 import type { SelectItem } from "../../../design-system/components/Select/Select";
 import {
+  ALERT_HISTORY_DAYS,
   CALENDAR_FONT_SIZES,
   EVENT_DURATIONS,
   INTERFACE_FONT_SIZES,
+  SNOOZE_MINUTES,
   STARTUP_VIEWS,
 } from "../../../app/preferences/preferences";
 import { DATE_FORMATS } from "../../../shared/dateFormat";
@@ -91,6 +98,31 @@ export const DRAG_SENSITIVITY_OPTIONS: readonly SelectItem<DragSensitivity>[] = 
 export const SNAP_INTERVAL_OPTIONS: readonly SelectItem<string>[] = SNAP_INTERVALS.map(
   (minutes) => ({ value: String(minutes), label: `${minutes} minutes` }),
 );
+
+export const SNOOZE_OPTIONS: readonly SelectItem<string>[] = SNOOZE_MINUTES.map((minutes) => ({
+  value: String(minutes),
+  label: minutes === 60 ? "1 hour" : `${minutes} minutes`,
+}));
+
+export const MISSED_REMINDER_OPTIONS: readonly SelectItem<MissedReminders>[] = [
+  { value: "notify", label: "Show them late" },
+  { value: "history", label: "Only add to history" },
+];
+
+export const ALERT_HISTORY_OPTIONS: readonly SelectItem<string>[] = [
+  { value: "0", label: "Off" },
+  { value: "1", label: "1 day" },
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+];
+
+export function parseSnooze(value: string): SnoozeMinutes {
+  return SNOOZE_MINUTES.find((minutes) => String(minutes) === value) ?? 10;
+}
+
+export function parseHistoryDays(value: string): AlertHistoryDays {
+  return ALERT_HISTORY_DAYS.find((days) => String(days) === value) ?? 7;
+}
 
 export const FIRST_DAY_OPTIONS: readonly SelectItem<FirstDayOfWeek>[] = [
   { value: "monday", label: "Monday" },

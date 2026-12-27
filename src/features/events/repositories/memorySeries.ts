@@ -10,11 +10,13 @@ import { WEEKDAYS, weekdayOf, weekdayPosition } from "../utils/recurrenceForm";
 import { addCalendarDays, calendarDaysBetween } from "../utils/eventDate";
 import { eventOverlapsDates } from "../utils/eventRange";
 
+export type MemoryEventInput = CreateEventInput & Pick<CalendarEvent, "reminders">;
+
 export interface MemorySeries {
   id: string;
   input: CreateSeriesInput;
   revision: number;
-  exceptions: Map<string, CreateEventInput | null>;
+  exceptions: Map<string, MemoryEventInput | null>;
 }
 
 const MAX_DAYS = 732;
@@ -63,6 +65,7 @@ function occurrenceOf(series: MemorySeries, day: string): CalendarEvent {
     ...event,
     id: `${series.id}/${originalStartOf(series, day)}`,
     calendarId: event.calendarId,
+    reminders: series.input.reminders?.minutes,
   };
 
   if (event.allDay) {

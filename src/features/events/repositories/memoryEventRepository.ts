@@ -35,22 +35,28 @@ export function createMemoryEventRepository(): EventRepository {
         series.set(created.id, created);
         return { seriesId: created.id, calendarId: input.event.calendarId };
       }),
-    create: (input) =>
+    create: (input, reminders) =>
       run(() => {
         const event = {
           ...input,
           calendarId: input.calendarId ?? "local-personal",
           id: crypto.randomUUID(),
+          reminders: reminders?.minutes,
         };
         events.set(event.id, event);
         return event;
       }),
     updateOccurrence: (input) => run(() => updatePreviewOccurrence(series, input)),
     deleteOccurrence: (input) => run(() => removePreviewOccurrence(series, input)),
-    update: (id, input) =>
+    update: (id, input, reminders) =>
       run(() => {
         requireEvent(id);
-        const event = { ...input, calendarId: input.calendarId ?? events.get(id)?.calendarId, id };
+        const event = {
+          ...input,
+          calendarId: input.calendarId ?? events.get(id)?.calendarId,
+          id,
+          reminders: reminders?.minutes ?? events.get(id)?.reminders,
+        };
         events.set(id, event);
         return event;
       }),

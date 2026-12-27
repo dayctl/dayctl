@@ -13,6 +13,7 @@ use super::series_rows::load;
 use super::sync_state::{self, SyncState};
 use crate::database::{Error, Result};
 use crate::recurrence::{self, Exception, Limits, Occurrence, RecurrenceConfig, Schedule, Window};
+use crate::reminders::store::{self, SeriesReminders};
 
 const DATE: &str = "%Y-%m-%d";
 const TIMESTAMP: &str = "%Y-%m-%dT%H:%M:%S%.3fZ";
@@ -85,6 +86,7 @@ pub struct Snapshot {
     pending: Vec<String>,
     series_only: Vec<String>,
     states: HashMap<String, SyncState>,
+    reminders: HashMap<String, SeriesReminders>,
 }
 
 enum Stored {
@@ -133,12 +135,19 @@ pub fn snapshot(connection: &Connection, window: &Window) -> Result<Snapshot> {
         }
         series.push(Stored::Ready(Box::new(projected)));
     }
+    let mut reminders = HashMap::new();
+    for stored in &series {
+        if let Stored::Ready(series) = stored {
+            reminders.insert(series.id.clone(), store::of_series(connection, &series.id)?);
+        }
+    }
     Ok(Snapshot {
         events,
         series,
         pending,
         series_only,
         states: sync_state::all(connection)?,
+        reminders,
     })
 }
 
@@ -169,6 +178,7 @@ pub fn library(connection: &Connection, today: NaiveDate) -> Result<Vec<Event>> 
             },
             series: vec![Stored::Ready(Box::new(series))],
             states: sync_state::all(connection)?,
+            reminders: HashMap::new(),
         };
         events.extend(
             resolve(snapshot, &window, &limits)?
@@ -258,6 +268,11 @@ pub fn resolve(snapshot: Snapshot, window: &Window, limits: &Limits) -> Result<R
                             .get(&reference.id)
                             .max(snapshot.states.get(&series.id))
                             .copied();
+                        if let Some(reminders) = snapshot.reminders.get(&series.id) {
+                            let found = reminders.at(&reference.original_start);
+                            item.event.reminders = found.minutes;
+                            item.event.reminders_synced = found.synced;
+                        }
                     }
                     (occurrence.schedule.bounds(window.viewer).0, item)
                 }));
@@ -351,6 +366,8 @@ fn item(
             read_only: false,
             sync_state: None,
             moving_to: None,
+            reminders: None,
+            reminders_synced: false,
         },
         occurrence: Some(OccurrenceRef {
             id: format!("{}/{original_start}", series.id),

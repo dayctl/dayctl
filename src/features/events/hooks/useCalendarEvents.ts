@@ -7,6 +7,7 @@ import type {
   CalendarEvent,
   CreateEventInput,
   EventDateWindow,
+  ReminderChange,
   UpdateEventInput,
 } from "../event.types";
 import type { EventRepository } from "../repositories/eventRepository";
@@ -98,9 +99,9 @@ export function useCalendarEvents(
   );
 
   const createEvent = useCallback(
-    (input: CreateEventInput) =>
+    (input: CreateEventInput, reminders?: ReminderChange) =>
       enqueue(async () => {
-        const created = await repository.create(validateEvent(input));
+        const created = await repository.create(validateEvent(input), reminders);
         saved(created);
         return created;
       }),
@@ -108,7 +109,7 @@ export function useCalendarEvents(
   );
 
   const updateEvent = useCallback(
-    (id: string, input: UpdateEventInput) =>
+    (id: string, input: UpdateEventInput, reminders?: ReminderChange) =>
       enqueue(async () => {
         assertSingleEventId(id);
         const current = ranges.events.find((event) => event.id === id);
@@ -117,7 +118,7 @@ export function useCalendarEvents(
           instantAllowed: current !== undefined && current.startsAt === current.endsAt,
           previous: input,
         });
-        const updated = await repository.update(id, checked);
+        const updated = await repository.update(id, checked, reminders);
         saved(updated);
         return updated;
       }),

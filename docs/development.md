@@ -168,6 +168,7 @@ Some behavior only the macOS application can verify:
 - Trackpad gestures and event manipulation.
 - Nested dialogs, menus, and editor interactions.
 - Window state, application lifecycle, and native integrations.
+- Notifications, their actions and permission. These need a bundled application: build one with its own identifier and `XDG_CONFIG_HOME`, so it has separate data, settings and permission.
 - Synchronization, offline changes, and conflict recovery.
 
 None of this is automated: it needs a real user session, Keychain access and native gestures that neither CI nor a scripted local run can provide safely.
@@ -285,12 +286,17 @@ ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `token
 - `CalendarPicker.tsx`: trigger, search and list share one keyboard and selection state.
 - `ResizeHandle.tsx`: pointer, keyboard and clamping logic for one draggable control.
 - `SettingsKeymap.tsx`: one keymap editor covering the list, conflicts and reset together.
+- `eventForm.ts`: one form model with its conversions and validation.
 - `calendarSelection.ts`: one range model and its pure helpers.
 - `SettingsPanel.tsx`: navigation, search and page focus share one view state.
 - `SettingsSearchView.tsx`: result list, keymap switch and advanced reveal share one selection.
 - `settingsSearchCatalog.ts`: one catalog whose order is the order of the settings pages.
 - `useConfigurationFile.ts`: reading, pending changes and write retries share one state machine.
 - `preferences.ts`: one schema with its defaults and its parser, so a new preference cannot be added to only one of them.
+- `reminders/engine.rs`: one transaction decides what is due, shown, handed over and withdrawn.
+- `reminders/native.rs`: the whole macOS notification bridge, with its stand-in for other platforms.
+- `reminders/service.rs`: one owner of the scheduler thread and its state.
+- `reminders/store.rs`: reading, inheriting and writing reminders share one set of owner rules.
 - `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
 - `recurrence/config.rs`: writing a rule and reading it back are inverses.
 - `events/series.rs`: series writes share validation and ownership checks.

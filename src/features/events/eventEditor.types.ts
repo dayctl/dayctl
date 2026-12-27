@@ -2,12 +2,14 @@ import type { RefObject } from "react";
 
 import type { Calendar } from "../calendars/calendar.types";
 import type { EventFormValues } from "./utils/eventForm";
+import type { ReminderDefaults } from "./utils/eventReminders";
 import type {
   CalendarEvent,
   CreatedSeries,
   CreateEventInput,
   CreateSeriesInput,
   RecurringOccurrence,
+  ReminderChange,
   SeriesMutationResult,
   UpdateOccurrenceInput,
 } from "./event.types";
@@ -17,13 +19,18 @@ export interface UseEventEditorOptions {
   state: EventOverlayState;
   events: readonly CalendarEvent[];
   busyRef: RefObject<boolean>;
-  onSubmit: (input: CreateEventInput, eventId: string | null) => Promise<CalendarEvent>;
+  onSubmit: (
+    input: CreateEventInput,
+    eventId: string | null,
+    reminders?: ReminderChange,
+  ) => Promise<CalendarEvent>;
   onSaved: (event: CalendarEvent) => void;
   onCreateSeries?: (input: CreateSeriesInput) => Promise<CreatedSeries>;
   onRepeatEvent?: (id: string, input: CreateSeriesInput) => Promise<CreatedSeries>;
   onSeriesSaved?: (startDate: string) => void;
   onUpdateOccurrence?: (input: UpdateOccurrenceInput) => Promise<SeriesMutationResult>;
   calendars: readonly Calendar[];
+  reminderDefaults: ReminderDefaults;
 }
 
 export interface DiscardConfirmation {

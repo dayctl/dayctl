@@ -33,6 +33,12 @@ const CATALOG: Readonly<Record<CommandId, CommandDefinition>> = {
     names: ["open"],
     keywords: ["show event"],
   },
+  "event.openNext": {
+    label: "Open next event",
+    category: "Events",
+    names: ["upcoming"],
+    keywords: ["next meeting", "coming up"],
+  },
   "event.edit": {
     label: "Edit selected event",
     category: "Events",
@@ -296,6 +302,43 @@ const CATALOG: Readonly<Record<CommandId, CommandDefinition>> = {
     names: ["settings"],
     keywords: ["preferences", "options"],
     argument: { kind: "choice", name: "section", prompt: "Choose a section", optional: true },
+  },
+  "notifications.settings": {
+    label: "Notification settings",
+    category: "Application",
+    names: ["notifications settings"],
+    keywords: ["reminders", "alerts", "sound"],
+  },
+  "notifications.history": {
+    label: "Notification history",
+    category: "Application",
+    names: ["notifications"],
+    keywords: ["reminders", "alerts", "missed", "unread"],
+  },
+  "notifications.test": {
+    label: "Send a test notification",
+    category: "Application",
+    names: ["notifications test"],
+    keywords: ["reminder", "alert", "try"],
+  },
+  "notifications.snooze": {
+    label: "Snooze reminder",
+    category: "Application",
+    names: ["snooze"],
+    keywords: ["remind again", "later"],
+    argument: {
+      kind: "choice",
+      name: "minutes",
+      prompt: "Snooze for",
+      optional: true,
+      searchable: false,
+    },
+  },
+  "notifications.dismiss": {
+    label: "Dismiss reminder",
+    category: "Application",
+    names: ["dismiss"],
+    keywords: ["close alert"],
   },
   "help.open": {
     label: "Keyboard shortcuts",

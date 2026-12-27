@@ -58,7 +58,7 @@ See [Frontend](frontend.md) and [Design system](design-system.md) for what each 
 
 `src-tauri/src/system_appearance.rs` is the macOS appearance bridge. It reports the system accent and Reduce Transparency, emits `system-appearance-changed` when either changes, and applies the window theme and sidebar material. A transparent web view depends on a WebKit setting that has no public API, which is acceptable for direct downloads and Homebrew but not for the Mac App Store.
 
-`src-tauri/src/settings_window.rs` creates the Settings window on request, focuses the existing one instead of opening another, does not save its geometry, and closes it with the calendar window. Both windows load the same bundle and have the same capabilities.
+`src-tauri/src/settings_window.rs` creates the Settings window on request, focuses the existing one instead of opening another, does not save its geometry, and closes it with the calendar window. `src-tauri/src/reminders` schedules reminders without a window; see [Reminders](notifications.md). Both windows load the same bundle and have the same capabilities.
 
 Features access data through repository interfaces. Native builds use Tauri repositories, while browser development and tests use in-memory implementations.
 
@@ -77,6 +77,7 @@ See [Frontend](frontend.md) and [Design system](design-system.md).
 | `accounts`   | Authorization and credential storage                         |
 | `providers`  | Calendar provider interfaces and adapters                    |
 | `sync`       | Scheduling, outbox delivery, conflict resolution             |
+| `reminders`  | Reminder scheduling, delivery and history                    |
 
 The Rust backend owns data validation, persistence, synchronization, and access to native resources.
 
@@ -90,6 +91,8 @@ Native events notify the frontend of data and synchronization changes:
 
 - `dayctl://calendar-data-changed`
 - `dayctl://sync-status-changed`
+- `dayctl://reminders-changed`
+- `dayctl://open-event`
 
 ## Storage
 
@@ -164,6 +167,8 @@ See [Security](../SECURITY.md).
 | Synchronization failure      | Retain cached events and pending changes.         |
 | Incomplete synchronization   | Keep the previous synchronization cursor.         |
 | Remote edit conflict         | Require conflict resolution before proceeding.    |
+| Notifications not allowed    | Show reminders in the calendar window.            |
+| Reminder evaluation failure  | Try again after a minute.                         |
 
 Application shutdown and update installation stop new writes and synchronization passes while active operations finish.
 
@@ -194,4 +199,5 @@ flowchart LR
 - [Recurrence](recurrence.md)
 - [Calendar providers](calendar-providers.md)
 - [Google Calendar](google-calendar.md)
+- [Reminders](notifications.md)
 - [Release](release.md)

@@ -14,6 +14,7 @@ import { canCreateRecurrence } from "../utils/recurrenceForm";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 import { EventFieldValidationError } from "../utils/eventValidation";
 import { getWritableCalendarIds } from "../utils/eventPermissions";
+import { getReminderChange } from "../utils/eventReminders";
 
 type SubmitOptions = Pick<
   UseEventEditorOptions,
@@ -93,6 +94,8 @@ export function useEventEditorSubmit({
       return false;
     }
 
+    const reminders = getReminderChange(session.values, session.eventId ? session.baseline : null);
+
     busyRef.current = true;
 
     setSession((current) => ({
@@ -106,11 +109,14 @@ export function useEventEditorSubmit({
 
     try {
       if (submission.series && session.eventId && onRepeatEvent) {
-        createdSeries = await onRepeatEvent(session.eventId, submission.series);
+        createdSeries = await onRepeatEvent(session.eventId, {
+          ...submission.series,
+          reminders,
+        });
       } else if (submission.series && onCreateSeries) {
-        createdSeries = await onCreateSeries(submission.series);
+        createdSeries = await onCreateSeries({ ...submission.series, reminders });
       } else {
-        saved = await onSubmit(submission.input, session.eventId);
+        saved = await onSubmit(submission.input, session.eventId, reminders);
       }
     } catch (error) {
       fail(error, source);

@@ -2,6 +2,7 @@ import { DEFAULT_PREFERENCES, parseMotion } from "../preferences/preferences";
 import type { Preferences } from "../preferences/preferences";
 import type { SidebarSectionPreference } from "../preferences/sidebarSections";
 import type { VisibleHours } from "../preferences/visibleHours";
+import { areRemindersEqual, readReminders } from "../../shared/reminders";
 
 export const CONFIGURATION_SCHEMA_VERSION = 2;
 export const LEGACY_SCHEMA_VERSION = 1;
@@ -52,6 +53,14 @@ function matchesSections(written: unknown, accepted: unknown): boolean {
       return sections[index]?.id === id && sections[index]?.visible === visible;
     })
   );
+}
+
+const REMINDERS = "up to 8 whole minutes before the event, from -1440 to 40320";
+
+function matchesReminders(written: unknown, accepted: unknown): boolean {
+  const reminders = readReminders(written);
+
+  return reminders !== null && areRemindersEqual(reminders, accepted as readonly number[]);
 }
 
 export const CONFIGURATION_FIELDS: readonly ConfigurationField[] = [
@@ -112,6 +121,21 @@ export const CONFIGURATION_FIELDS: readonly ConfigurationField[] = [
   field("events.drag_sensitivity", "dragSensitivity", "low, standard or high"),
   field("events.long_press_drag", "longPressDrag", FLAG),
   field("events.snap_interval", "snapInterval", "5, 10, 15 or 30"),
+  field("notifications.native", "nativeAlerts", FLAG),
+  field("notifications.in_app", "inAppAlerts", FLAG),
+  field("notifications.sound", "alertSound", FLAG),
+  field("notifications.default_reminders", "defaultReminders", REMINDERS, {
+    matches: matchesReminders,
+  }),
+  field("notifications.all_day_reminders", "allDayReminders", REMINDERS, {
+    matches: matchesReminders,
+  }),
+  field("notifications.synced_reminders", "syncedReminders", FLAG),
+  field("notifications.snooze", "snoozeMinutes", "5, 10, 15, 30 or 60"),
+  field("notifications.missed", "missedReminders", "notify or history"),
+  field("notifications.show_details", "alertDetails", FLAG),
+  field("notifications.history_days", "alertHistoryDays", "0, 1, 7 or 30"),
+  field("notifications.background", "runInBackground", FLAG),
   field("motion.mode", "motion", "off, subtle, balanced or playful", {
     decode: parseMotion,
     matches: (written, accepted) => parseMotion(written) === accepted,

@@ -170,6 +170,7 @@ pub struct SyncPage {
     pub events: Vec<ProviderEvent>,
     pub next_page: Option<String>,
     pub next_cursor: Option<SyncCursor>,
+    pub default_reminders: Option<String>,
 
     pub rejected: Vec<SyncReason>,
 }

@@ -9,6 +9,7 @@ import type { EventOverlayState } from "../eventOverlay.types";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 import { formToEvent, isInstant } from "./eventForm";
 import type { EventFormValues } from "./eventForm";
+import { getReminderChange } from "./eventReminders";
 import { isRepeatChanged, repeatToConfig } from "./recurrenceForm";
 
 export function occurrenceOf(state: EventOverlayState, events: readonly CalendarEvent[]) {
@@ -62,6 +63,7 @@ export function occurrenceUpdate(
     }),
     timeZone: getViewerTimeZone(),
     recurrence: recurrence ?? undefined,
+    reminders: getReminderChange(values, baseline),
   };
   const { confirmation } = session;
 

@@ -7,6 +7,7 @@ use crate::providers::{
     CalendarProvider, ProviderCredential, ProviderError, ProviderErrorKind, SyncCursor, SyncReason,
     log_failure,
 };
+use crate::reminders::store as reminders;
 use std::collections::HashSet;
 
 impl SyncEngine {
@@ -85,6 +86,11 @@ impl SyncEngine {
                 changes.add(self.database.with(|connection| {
                     repository::persist_page(connection, target, generation, mapped)
                 })?);
+                if let Some(defaults) = &page.default_reminders {
+                    changes.updated += self.database.with(|connection| {
+                        reminders::set_calendar_defaults(connection, &target.calendar_id, defaults)
+                    })?;
+                }
                 if let Some(next) = next_page {
                     if !seen.insert(next.clone()) {
                         return Err(pull_failure(SyncReason::InvalidPageToken));
