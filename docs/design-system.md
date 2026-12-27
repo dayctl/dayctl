@@ -138,8 +138,27 @@ Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and pe
 
 ## Brand
 
-The product name is `dayctl`, always lowercase. Brand colors are amber `#F5BF42`, graphite `#1C1C1A` and ivory `#F8F5EC`; brand material is set in JetBrains Mono. The application fonts stay configurable.
+The product name is `dayctl`, always lowercase. Brand yellow is `#FFD43B`, with near-black `#1C1C1C` and off-white `#F5F5F3`; brand material is set in JetBrains Mono. The application fonts stay configurable.
 
-The mark is an asymmetrical jelly silhouette carrying calendar dots. Monochrome and vector uses take a flat version.
+The mark is an asymmetrical jelly silhouette carrying a calendar: a page, a date and rows of days. It is flat, with a slight vertical gradient and a thin inner edge that keeps it visible on a background of its own color. The area outside the silhouette is transparent.
 
-`assets/branding/app-banner.png` is the README banner. `assets/branding/app-icon.png` has no clean transparent background, so the platform icons in `src-tauri/icons` are the usable originals. A new master is a 1024×1024 PNG with a transparent background saved to that path. Regenerate every platform icon from it with `pnpm tauri icon assets/branding/app-icon.png`, copy `src-tauri/icons/ios` over the Apple `AppIcon.appiconset`, and check padding and the 16 and 32 px sizes. `logo.svg` and `wordmark.svg`, with `-light` and `-dark` variants where needed, belong in the same directory once drawn.
+`--brand` and `--brand-foreground` hold the yellow and the text on it. They do not depend on the theme, the accent or a calendar color, and are used only in the menu bar popover: the date tile and the marker for what is on now.
+
+| File in `assets/branding`                  | Use                                      |
+| ------------------------------------------ | ---------------------------------------- |
+| `app-icon.svg`                             | The original drawing                     |
+| `app-icon-yellow.svg`                      | The default application icon             |
+| `app-icon-black.svg`, `app-icon-white.svg` | The other choices in Settings            |
+| `app-icon-small.svg`                       | 16 and 32 px, with fewer and larger dots |
+| `menu-bar-template.svg`                    | The menu bar item, which macOS tints     |
+| `app-icon.png`                             | `app-icon-yellow.svg` at 1024 px         |
+| `app-banner.png`                           | README banner                            |
+
+To regenerate the platform icons, run `pnpm tauri icon assets/branding/app-icon-yellow.svg`, replace the 16 and 32 px images in `icon.icns` and `32x32.png` with renders of `app-icon-small.svg`, and copy the iOS icons over the Apple `AppIcon.appiconset`. `src-tauri/icons/app` holds each choice at 512 px and `src-tauri/icons/menu-bar.png` the template at 36 px.
+
+dayctl has two icons on macOS:
+
+- The packaged icon is `icon.icns` in the signed bundle: transparent images from 16 to 1024 px, always yellow. Finder, notifications and a Dock item that is not running show it. macOS 26 and later draw every packaged icon on a rounded square and add a gray one behind an icon with transparent edges.
+- The running icon is set by `app_icon.rs` when dayctl starts and when `appearance.app_icon` changes. It keeps its transparent outline and never changes the bundle.
+
+An Icon Composer file does not remove the rounded square. Its background can be any opaque color, but a transparent one is drawn gray and a missing one white. Tauri can compile such a file with `actool`; dayctl does not use one.

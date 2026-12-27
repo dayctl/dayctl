@@ -13,6 +13,7 @@ import { SettingsSegmented } from "../SettingsSegmented";
 import { SettingsSelect } from "../SettingsSelect";
 import { SettingsSwitch } from "../SettingsSwitch";
 import { SettingsAccentPicker } from "./SettingsAccentPicker";
+import { SettingsAppIconPicker } from "./SettingsAppIconPicker";
 import { SettingsEventStylePicker } from "./SettingsEventStylePicker";
 import { SettingsModePicker } from "./SettingsModePicker";
 import { SettingsThemePicker } from "./SettingsThemePicker";
@@ -42,6 +43,12 @@ export function SettingsAppearance() {
           />
         )}
       </SettingsSection>
+
+      {system && (
+        <SettingsSection title="App icon">
+          <SettingsAppIconPicker />
+        </SettingsSection>
+      )}
 
       <SettingsSection title="Events">
         <SettingsEventStylePicker />

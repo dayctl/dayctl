@@ -78,6 +78,7 @@ export const CONFIGURATION_FIELDS: readonly ConfigurationField[] = [
     matches: (written, accepted) =>
       typeof written === "string" && written.toLowerCase() === accepted,
   }),
+  field("appearance.app_icon", "appIcon", "yellow, black or white"),
   field("appearance.sidebar_material", "sidebarMaterial", "automatic, solid or translucent"),
   field("appearance.density", "density", "compact, comfortable or spacious"),
   field("appearance.radius", "radius", "0, 2, 4, 6, 8 or 12"),

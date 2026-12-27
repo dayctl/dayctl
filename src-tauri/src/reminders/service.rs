@@ -19,7 +19,7 @@ use crate::config::ConfigurationStore;
 use crate::database::{Database, Error, Result};
 use crate::main_window;
 #[cfg(target_os = "macos")]
-use crate::menu_bar;
+use crate::{app_icon, menu_bar};
 
 const CHANGED_EVENT: &str = "dayctl://reminders-changed";
 const OPEN_EVENT: &str = "dayctl://open-event";
@@ -112,6 +112,8 @@ impl ReminderService {
             .listen_any(CALENDAR_EVENT, move |_| listener.wake());
         native::install(self);
         native::refresh_permission(self);
+        #[cfg(target_os = "macos")]
+        app_icon::apply(&self.app, app_icon::AppIcon::default());
         self.configuration_changed();
 
         let service = Arc::clone(self);
@@ -145,7 +147,10 @@ impl ReminderService {
         let previous = std::mem::replace(&mut *locked(&self.settings), next.clone());
 
         #[cfg(target_os = "macos")]
-        menu_bar::apply(&self.app, next.menu_bar);
+        {
+            menu_bar::apply(&self.app, next.menu_bar);
+            app_icon::apply(&self.app, app_icon::AppIcon::read(snapshot.data.as_ref()));
+        }
         if previous.keeps_running() && !next.keeps_running() {
             main_window::reveal(&self.app);
         }

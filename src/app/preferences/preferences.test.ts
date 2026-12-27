@@ -30,6 +30,7 @@ it("starts new installations with the everyday defaults", () => {
     theme: "default",
     darkTheme: "default",
     accent: "automatic",
+    appIcon: "yellow",
     sidebarMaterial: "automatic",
     density: "comfortable",
     radius: 6,

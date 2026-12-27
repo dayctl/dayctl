@@ -9,6 +9,7 @@ export const SETTINGS_SEARCH_IDS = {
   darkTheme: "settings-appearance-dark-theme",
   accent: "settings-appearance-accent",
   customAccent: "settings-appearance-custom-accent",
+  appIcon: "settings-appearance-app-icon",
   sidebarMaterial: "settings-appearance-sidebar-material",
   density: "settings-appearance-density",
   radius: "settings-appearance-radius",
