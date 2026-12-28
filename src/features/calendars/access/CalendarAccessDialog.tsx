@@ -63,7 +63,7 @@ export function CalendarAccessDialog({
       title={title}
       description={
         needsPermission
-          ? "dayctl needs your permission to manage Google calendars. It lets dayctl change who has access and rename calendars you own."
+          ? "Google asks for more permission before dayctl can see and change who has access to calendars you own, or rename calendars."
           : manageable
             ? `Changes apply in ${text?.service} right away.`
             : `Sharing can only be changed ${text?.place ?? "in the calendar's own app"}.`

@@ -32,7 +32,9 @@ Public users use dayctl's configured client and must not create their own Google
 
 ## Consent screen branding
 
-In the Google Cloud console, under Google Auth Platform, the application name is `dayctl` and the home page `https://github.com/dayctl/dayctl`. Keep the logo, support email, developer contact, authorized domains and any privacy policy address current. Google may require brand verification after the name or logo changes.
+In the Google Cloud console, under Google Auth Platform, the application name is `dayctl`, the home page `https://dayctl.github.io/web/` and the privacy policy `https://dayctl.github.io/web/privacy/`. Keep the logo, support email, developer contact and authorized domains current. Google may require brand verification after the name, logo or addresses change.
+
+The app links to the privacy policy in Settings → About, before Google sign-in and where it asks for the sharing permissions. Change those notices and the policy together with any change to scopes or data handling.
 
 ## Supported operations
 

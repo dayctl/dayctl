@@ -5,7 +5,7 @@ use tauri::menu::{
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use crate::commands::repository::open_repository_page;
+use crate::commands::project_links::{ProjectPage, open_page};
 use crate::{main_window, settings_window};
 
 pub const MENU_ACTION_EVENT: &str = "menu-action";
@@ -136,7 +136,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
     if id == QUIT_ITEM {
         request_quit(app.clone());
     } else if id == REPOSITORY_ITEM {
-        let _ = open_repository_page();
+        let _ = open_page(ProjectPage::Repository);
     } else if is_action(id) {
         if CALENDAR_ACTIONS.contains(&id) {
             main_window::show(app);

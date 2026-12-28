@@ -4,6 +4,7 @@ import type { CalendarAccountsController } from "../../accounts/account.types";
 import { Button } from "../../../design-system/components";
 import type { AddCalendarStepProps } from "./addCalendarStep.types";
 import { AddCalendarFooter } from "./AddCalendarFooter";
+import { AddCalendarSignInDisclosure } from "./AddCalendarSignInDisclosure";
 
 interface AddCalendarSignInProps extends AddCalendarStepProps {
   accounts: CalendarAccountsController;
@@ -43,6 +44,7 @@ export function AddCalendarSignIn({
 
   return (
     <div className="grid gap-3">
+      {service === "google" && <AddCalendarSignInDisclosure />}
       {waiting && (
         <p className="m-0 text-sm text-secondary" role="status">
           {accounts.canceling ? "Canceling…" : "Waiting for you to finish in the browser…"}

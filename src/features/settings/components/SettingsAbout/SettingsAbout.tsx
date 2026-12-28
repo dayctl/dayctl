@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
-import appIcon from "../../../../../src-tauri/icons/128x128.png";
+import appIcon from "../../../../../src-tauri/icons/128x128.png?no-inline";
 
 import { getAppInfo } from "../../../../platform/tauri/appInfo";
 import type { AppInfo } from "../../../../platform/tauri/appInfo";
-import { REPOSITORY_URL, openRepository } from "../../../../platform/tauri/repository";
 import { SettingsUpdates } from "../SettingsUpdates/SettingsUpdates";
+import { SettingsAboutLink } from "./SettingsAboutLink";
 import { SETTINGS_SEARCH_BY_ID, SETTINGS_SEARCH_IDS } from "../../search/settingsSearchCatalog";
 
 interface SettingsAboutProps {
@@ -34,14 +33,6 @@ export function SettingsAbout({ onOpenChangelog, onOpenLicenses }: SettingsAbout
       active = false;
     };
   }, []);
-
-  async function handleClick(event: MouseEvent<HTMLAnchorElement>) {
-    event.preventDefault();
-
-    if (!(await openRepository())) {
-      window.open(REPOSITORY_URL, "_blank", "noopener,noreferrer");
-    }
-  }
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -71,17 +62,9 @@ export function SettingsAbout({ onOpenChangelog, onOpenLicenses }: SettingsAbout
           <ChevronRight className="size-icon-sm shrink-0 text-secondary" aria-hidden="true" />
         </button>
 
-        <a
-          id={SETTINGS_SEARCH_IDS.repository}
-          className="settings-action no-underline"
-          href={REPOSITORY_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          onClick={(event) => void handleClick(event)}
-        >
-          <span>{SETTINGS_SEARCH_BY_ID[SETTINGS_SEARCH_IDS.repository].label}</span>
-          <ArrowUpRight className="size-icon-sm shrink-0 text-secondary" aria-hidden="true" />
-        </a>
+        <SettingsAboutLink id={SETTINGS_SEARCH_IDS.website} page="website" />
+        <SettingsAboutLink id={SETTINGS_SEARCH_IDS.privacyPolicy} page="privacy" />
+        <SettingsAboutLink id={SETTINGS_SEARCH_IDS.repository} page="repository" />
 
         <button
           id={SETTINGS_SEARCH_IDS.licenses}

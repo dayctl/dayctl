@@ -5,7 +5,7 @@
   "description": "A keyboard-first calendar and personal productivity workspace",
   "author": "dayctl",
   "license": "MIT",
-  "homepage": "https://github.com/dayctl/dayctl",
+  "homepage": "https://dayctl.github.io/web/",
   "repository": {
     "type": "git",
     "url": "https://github.com/dayctl/dayctl.git"

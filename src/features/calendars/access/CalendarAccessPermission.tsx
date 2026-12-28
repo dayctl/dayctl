@@ -1,5 +1,6 @@
 import { Button } from "../../../design-system/components";
 import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
+import { CalendarPrivacyLink } from "../CalendarPrivacyLink";
 
 interface CalendarAccessPermissionProps {
   accountId: string | null;
@@ -12,6 +13,7 @@ export function CalendarAccessPermission({ accountId, onClose }: CalendarAccessP
 
   return (
     <div className="grid gap-4 text-sm">
+      <CalendarPrivacyLink />
       {accounts?.operationError && (
         <p className="m-0 break-words text-danger" role="alert">
           {accounts.operationError}

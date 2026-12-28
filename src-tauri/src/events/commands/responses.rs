@@ -62,5 +62,5 @@ pub async fn open_event_meeting(
             .ok_or(Error::NotFound)
     })
     .await?;
-    crate::commands::repository::open_link(&url)
+    crate::commands::project_links::open_link(&url)
 }

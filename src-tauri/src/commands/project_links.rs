@@ -3,6 +3,26 @@ use std::process::Command;
 use super::app_info::IpcError;
 
 pub const REPOSITORY_URL: &str = "https://github.com/dayctl/dayctl";
+pub const WEBSITE_URL: &str = "https://dayctl.github.io/web/";
+pub const PRIVACY_URL: &str = "https://dayctl.github.io/web/privacy/";
+
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ProjectPage {
+    Repository,
+    Website,
+    Privacy,
+}
+
+impl ProjectPage {
+    fn url(self) -> &'static str {
+        match self {
+            Self::Repository => REPOSITORY_URL,
+            Self::Website => WEBSITE_URL,
+            Self::Privacy => PRIVACY_URL,
+        }
+    }
+}
 
 #[cfg(target_os = "macos")]
 fn opener() -> Option<(&'static str, Vec<&'static str>)> {
@@ -24,10 +44,10 @@ fn opener() -> Option<(&'static str, Vec<&'static str>)> {
     None
 }
 
-pub fn open_repository_page() -> Result<(), IpcError> {
-    open(REPOSITORY_URL, || IpcError {
-        code: "OPEN_REPOSITORY_FAILED".to_owned(),
-        message: "Unable to open the project repository".to_owned(),
+pub fn open_page(page: ProjectPage) -> Result<(), IpcError> {
+    open(page.url(), || IpcError {
+        code: "OPEN_LINK_FAILED".to_owned(),
+        message: "Unable to open this link.".to_owned(),
         detail: None,
     })
 }
@@ -57,13 +77,13 @@ fn open(url: &str, failure: impl Fn() -> IpcError) -> Result<(), IpcError> {
 }
 
 #[tauri::command]
-pub fn open_repository() -> Result<(), IpcError> {
-    open_repository_page()
+pub fn open_project_page(page: ProjectPage) -> Result<(), IpcError> {
+    open_page(page)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{REPOSITORY_URL, open_link};
+    use super::{ProjectPage, open_link};
 
     #[test]
     fn refuses_links_that_are_not_web_pages() {
@@ -78,7 +98,13 @@ mod tests {
     }
 
     #[test]
-    fn opens_only_the_project_repository_over_https() {
-        assert!(REPOSITORY_URL.starts_with("https://github.com/"));
+    fn opens_only_official_project_pages() {
+        assert_eq!(
+            ProjectPage::Repository.url(),
+            "https://github.com/dayctl/dayctl"
+        );
+        for page in [ProjectPage::Website, ProjectPage::Privacy] {
+            assert!(page.url().starts_with("https://dayctl.github.io/web/"));
+        }
     }
 }
