@@ -1,7 +1,12 @@
 import { expect, it } from "vitest";
 
 import type { CalendarProviderInfo } from "../../accounts/account.types";
-import { getServerAddress, getSetupServices } from "./calendarServices";
+import {
+  getAccountService,
+  getPresetForServer,
+  getServerAddress,
+  getSetupServices,
+} from "./calendarServices";
 
 const provider = (
   name: CalendarProviderInfo["provider"],
@@ -18,10 +23,31 @@ it("offers only what this build can connect", () => {
 
   expect(ids([])).toEqual(["local"]);
   expect(ids([provider("google", true), provider("caldav", false)])).toEqual(["google", "local"]);
-  expect(ids([provider("caldav", true)])).toEqual(["caldav", "local"]);
+  expect(ids([provider("caldav", true)])).toEqual([
+    "icloud",
+    "nextcloud",
+    "fastmail",
+    "radicale",
+    "caldav",
+    "local",
+  ]);
 });
 
 it("completes server addresses without weakening what was typed", () => {
-  expect(getServerAddress("http://dav.example.com")).toBe("http://dav.example.com");
-  expect(getServerAddress("dav.example.com:5232")).toBe("https://dav.example.com:5232");
+  expect(getServerAddress("icloud", "")).toBe("https://caldav.icloud.com/");
+  expect(getServerAddress("nextcloud", " cloud.example.com/ ")).toBe(
+    "https://cloud.example.com/remote.php/dav/",
+  );
+  expect(getServerAddress("nextcloud", "https://example.com/remote.php/dav")).toBe(
+    "https://example.com/remote.php/dav",
+  );
+  expect(getServerAddress("caldav", "http://dav.example.com")).toBe("http://dav.example.com");
+  expect(getServerAddress("radicale", "dav.example.com:5232")).toBe("https://dav.example.com:5232");
+});
+
+it("recognizes the preset of a connected server", () => {
+  expect(getPresetForServer("https://caldav.fastmail.com")).toBe("fastmail");
+  expect(getPresetForServer("https://radicale.example.com")).toBe("radicale");
+  expect(getPresetForServer("https://dav.example.com")).toBe("caldav");
+  expect(getAccountService("caldav", "https://caldav.icloud.com/")).toBe("icloud");
 });

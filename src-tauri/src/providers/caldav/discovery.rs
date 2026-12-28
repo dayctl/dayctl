@@ -111,7 +111,7 @@ fn hrefs(
 ) -> Result<Vec<String>, ProviderError> {
     let body = login.propfind(url, Depth::Zero, prop)?;
     let document = parse(&body)?;
-    let namespace = if name == "calendar-home-set" {
+    let namespace = if name.starts_with("calendar-") {
         CALDAV
     } else {
         DAV

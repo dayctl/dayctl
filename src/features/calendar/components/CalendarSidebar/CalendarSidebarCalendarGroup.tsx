@@ -5,6 +5,7 @@ import { ChevronRight, CircleAlert } from "lucide-react";
 import { useOptionalCalendarAccounts } from "../../../accounts/hooks/CalendarAccountsProvider";
 import { CalendarServiceIcon } from "../../../calendars/CalendarServiceIcon";
 import type { CalendarGroup } from "../../../calendars/groupCalendars";
+import { getAccountService } from "../../../calendars/setup/calendarServices";
 
 interface CalendarSidebarCalendarGroupProps {
   group: CalendarGroup;
@@ -44,7 +45,10 @@ export function CalendarSidebarCalendarGroup({
           aria-hidden="true"
         />
 
-        <CalendarServiceIcon size="small" service={source} />
+        <CalendarServiceIcon
+          size="small"
+          service={source === "local" ? "local" : getAccountService(source, account?.serverUrl)}
+        />
 
         <span className="min-w-0 truncate">{group.label}</span>
 

@@ -6,6 +6,10 @@ import type { SetupServiceId } from "./setup/calendarServices";
 
 const ARTWORK: Partial<Record<SetupServiceId, string>> = {
   google: "google-calendar",
+  icloud: "icloud",
+  nextcloud: "nextcloud",
+  fastmail: "fastmail",
+  radicale: "radicale",
 };
 const PICTOGRAMS: readonly SetupServiceId[] = ["caldav", "local"];
 

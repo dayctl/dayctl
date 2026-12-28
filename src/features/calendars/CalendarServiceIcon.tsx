@@ -1,7 +1,11 @@
 import { CalendarDays, Server } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import fastmail from "../../../assets/providers/fastmail.svg?no-inline";
 import google from "../../../assets/providers/google-calendar.svg?no-inline";
+import icloud from "../../../assets/providers/icloud.svg?no-inline";
+import nextcloud from "../../../assets/providers/nextcloud.svg?no-inline";
+import radicale from "../../../assets/providers/radicale.svg?no-inline";
 import type { SetupServiceId } from "./setup/calendarServices";
 
 type PictogramId = "caldav" | "local";
@@ -11,8 +15,14 @@ const PICTOGRAMS: Readonly<Record<PictogramId, LucideIcon>> = {
   local: CalendarDays,
 };
 
-const ARTWORK: Readonly<Record<Exclude<SetupServiceId, PictogramId>, { source: string }>> = {
+const ARTWORK: Readonly<
+  Record<Exclude<SetupServiceId, PictogramId>, { source: string; regular?: string; both?: string }>
+> = {
   google: { source: google },
+  icloud: { source: icloud },
+  nextcloud: { source: nextcloud },
+  fastmail: { source: fastmail, regular: "p-0.5", both: "rounded-full bg-white bg-clip-content" },
+  radicale: { source: radicale, regular: "p-px" },
 };
 
 const SIZES = {
@@ -45,7 +55,14 @@ export function CalendarServiceIcon({ service, size = "regular" }: CalendarServi
     );
   }
 
-  const { source } = ARTWORK[service];
+  const { source, regular = "", both = "" } = ARTWORK[service];
 
-  return <img src={source} alt="" draggable={false} className={`${box} shrink-0 object-contain`} />;
+  return (
+    <img
+      src={source}
+      alt=""
+      draggable={false}
+      className={`${box} ${size === "regular" ? regular : ""} ${both} shrink-0 object-contain`}
+    />
+  );
 }

@@ -3,6 +3,7 @@ import { LogIn, MoreHorizontal, RefreshCw } from "lucide-react";
 import type { AccountOperation, CalendarAccount } from "../../../accounts/account.types";
 import { CalendarServiceIcon } from "../../../calendars/CalendarServiceIcon";
 import { PROVIDER_TEXT } from "../../../calendars/calendarProviders";
+import { getAccountService } from "../../../calendars/setup/calendarServices";
 import { Button, DropdownMenu } from "../../../../design-system/components";
 import { SettingsAccountsStatus } from "./SettingsAccountsStatus";
 
@@ -51,7 +52,7 @@ export function SettingsAccountsItem({
   return (
     <article className="settings-account" aria-label={`${label} ${provider.name} account`}>
       <header className="flex min-w-0 items-center gap-3">
-        <CalendarServiceIcon service={account.provider} />
+        <CalendarServiceIcon service={getAccountService(account.provider, account.serverUrl)} />
 
         <div className="min-w-0 flex-1">
           <p className="m-0 truncate text-sm font-semibold text-primary" title={label}>

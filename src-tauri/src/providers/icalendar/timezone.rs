@@ -11,6 +11,7 @@ use ical_wire::{
 };
 
 use super::{CodecError, property};
+use crate::providers::windows_zones;
 use crate::recurrence::Zone;
 
 pub(super) enum EventZone {
@@ -65,6 +66,24 @@ impl EventZone {
     }
 
     pub(super) fn resolve(calendar: &IcalCst<'_>, tzid: &str) -> Result<Self, CodecError> {
+        let found = Self::definition(calendar, tzid).and_then(|definition| {
+            definition
+                .map(|definition| Self::embedded(calendar, definition, tzid))
+                .transpose()
+        });
+        if let Ok(Some(zone)) = found {
+            return Ok(zone);
+        }
+        match windows_zones::zone(tzid) {
+            Some(zone) => Ok(Self::Standard(Zone::Named(zone))),
+            None => Err(found.err().unwrap_or(CodecError::UnsupportedEvent)),
+        }
+    }
+
+    fn definition<'c, 'a>(
+        calendar: &'c IcalCst<'a>,
+        tzid: &str,
+    ) -> Result<Option<&'c IcalCst<'a>>, CodecError> {
         let mut definition = None;
 
         for timezone in calendar.components::<VTIMEZONE>() {
@@ -75,12 +94,14 @@ impl EventZone {
             }
         }
 
-        let Some(definition) = definition else {
-            return Zone::named(tzid)
-                .map(Self::Standard)
-                .map_err(|_| CodecError::UnsupportedEvent);
-        };
+        Ok(definition)
+    }
 
+    fn embedded(
+        calendar: &IcalCst<'_>,
+        definition: &IcalCst<'_>,
+        tzid: &str,
+    ) -> Result<Self, CodecError> {
         let zone =
             IcalTz::of_calendar(&calendar.decode(), tzid).ok_or(CodecError::InvalidResource)?;
 
