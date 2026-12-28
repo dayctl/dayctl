@@ -30,6 +30,15 @@ impl SyncEngine {
         }
     }
 
+    pub(super) fn refresh_requested(&self, account_id: &str) -> bool {
+        self.metadata_refresh.as_ref().is_some_and(|refreshed| {
+            !refreshed
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .contains_key(account_id)
+        })
+    }
+
     pub(super) fn metadata_refreshed(&self, account_id: &str) {
         if let Some(refreshed) = &self.metadata_refresh {
             refreshed

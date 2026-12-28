@@ -6,6 +6,7 @@ export type SetupView =
   | { id: "choice" }
   | { id: "signIn" }
   | { id: "server"; preset: ServerPresetId; url?: string; username?: string }
+  | { id: "subscription"; name?: string }
   | { id: "calendars"; known: readonly string[]; service: SetupServiceId }
   | { id: "local" };
 

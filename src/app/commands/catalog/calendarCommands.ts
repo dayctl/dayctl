@@ -38,7 +38,7 @@ export const CALENDAR_COMMAND_DEFINITIONS = {
     label: "Add calendar",
     category: "Calendars",
     names: ["calendar add"],
-    keywords: ["connect", "account", "google", "icloud", "caldav"],
+    keywords: ["connect", "account", "subscribe", "google", "icloud", "caldav"],
   },
   "sync.run": {
     label: "Sync calendars",

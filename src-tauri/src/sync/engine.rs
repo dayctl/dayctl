@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use crate::database::Database;
 use crate::providers::caldav::CalDavProvider;
+use crate::providers::ics::IcsProvider;
 use crate::providers::{
     CalendarProvider, ProviderAccountIdentity, ProviderError, ProviderId, ProviderResolver,
 };
@@ -52,6 +53,7 @@ impl SyncEngine {
             google: crate::providers::google::GoogleProviderResolver::production()
                 .expect("fixed Google API URL is valid"),
             caldav: CalDavProvider::default(),
+            ics: IcsProvider::default(),
         });
         Self {
             database,
@@ -114,6 +116,7 @@ struct Providers {
     #[cfg(target_os = "macos")]
     google: crate::providers::google::GoogleProviderResolver,
     caldav: CalDavProvider,
+    ics: IcsProvider,
 }
 
 impl ProviderResolver for Providers {
@@ -127,7 +130,8 @@ impl ProviderResolver for Providers {
             ProviderId::Google => self.google.resolve(identity),
             #[cfg(not(target_os = "macos"))]
             ProviderId::Google => Err(unsupported_provider()),
-            ProviderId::Ics | ProviderId::Outlook => Err(unsupported_provider()),
+            ProviderId::Ics => Ok(&self.ics),
+            ProviderId::Outlook => Err(unsupported_provider()),
         }
     }
 }

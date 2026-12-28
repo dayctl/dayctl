@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 
-import type { CalDavLogin, CalendarSyncReport } from "../account.types";
+import type { CalDavLogin, CalendarSyncReport, SubscriptionOutcome } from "../account.types";
 import type { AccountRepository } from "../accountRepository";
 import { isSigningIn } from "../accountOperation";
 import { errorMessage, useAccountOperation } from "./useAccountOperation";
@@ -42,6 +42,29 @@ export function useCalendarAccountActions(
       },
       "Unable to connect CalDAV account.",
     );
+  }
+
+  async function subscribe(url: string, allowPrivate: boolean): Promise<SubscriptionOutcome> {
+    let privateNetwork = false;
+    const subscribed = await runOperation(
+      { kind: "subscribe" },
+      async () => {
+        try {
+          await repository.subscribeCalendar(url, allowPrivate);
+          return true;
+        } catch (reason) {
+          privateNetwork =
+            reason instanceof Error &&
+            "code" in reason &&
+            reason.code === "SUBSCRIPTION_PRIVATE_NETWORK";
+          if (privateNetwork) return false;
+          throw reason;
+        }
+      },
+      "Unable to add this calendar.",
+    );
+
+    return subscribed ? "subscribed" : privateNetwork ? "privateNetwork" : "failed";
   }
 
   function reconnect(accountId: string, manageCalendars?: boolean) {
@@ -118,6 +141,7 @@ export function useCalendarAccountActions(
     canceling,
     connect,
     connectCalDav,
+    subscribe,
     reconnect,
     cancel,
     synchronize,

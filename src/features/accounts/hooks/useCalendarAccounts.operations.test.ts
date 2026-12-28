@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { CalendarSyncReport } from "../account.types";
+import type { AccountRepository } from "../accountRepository";
 import { useCalendarAccounts } from "./useCalendarAccounts";
 import { account, makeReport, makeRepository } from "./useCalendarAccounts.testSupport";
 
@@ -97,4 +98,26 @@ it("removes a disconnected account after refreshing", async () => {
   expect(result.current.accounts).toEqual([]);
   expect(result.current.operation).toBeNull();
   expect(result.current.operationError).toBeNull();
+});
+
+it("reports a private subscription address as a question, not as an error", async () => {
+  const { repository } = makeRepository();
+  const subscribeCalendar = vi.fn<AccountRepository["subscribeCalendar"]>();
+  repository.subscribeCalendar = subscribeCalendar;
+  subscribeCalendar
+    .mockRejectedValueOnce(
+      Object.assign(new Error("private"), { code: "SUBSCRIPTION_PRIVATE_NETWORK" }),
+    )
+    .mockRejectedValueOnce(new Error("This address does not contain a calendar."));
+  const { result } = renderHook(() => useCalendarAccounts(repository));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  await act(async () => {
+    expect(await result.current.subscribe("https://nas.local/a.ics", false)).toBe("privateNetwork");
+  });
+  expect(result.current.operationError).toBeNull();
+  await act(async () => {
+    expect(await result.current.subscribe("https://nas.local/a.ics", true)).toBe("failed");
+  });
+  expect(result.current.operationError).toBe("This address does not contain a calendar.");
 });

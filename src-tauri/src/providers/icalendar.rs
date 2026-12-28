@@ -11,12 +11,15 @@ use ical_wire::{
 };
 
 mod datetime;
+mod feed;
 mod mapping;
 mod recurrence;
 mod series;
 mod timezone;
 mod writer;
+use validation::MAX_DEPTH;
 
+pub use feed::{Feed, FeedResource, MAX_FEED_BYTES, digest};
 pub use recurrence::Instance;
 pub use writer::create_event;
 

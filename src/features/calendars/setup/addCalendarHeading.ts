@@ -30,6 +30,14 @@ export function getHeading(view: SetupView): AddCalendarHeading {
         description: "Select what to show. You can change this in the sidebar.",
         service: view.service,
       };
+    case "subscription":
+      return {
+        title: view.name ? `Reconnect ${view.name}` : "Subscribe to a calendar",
+        description: view.name
+          ? "Enter the same address again. For a new address, add a new subscription and disconnect this one."
+          : "You can see its events but not change them. The address is kept in the macOS Keychain.",
+        service: "subscription",
+      };
     case "local":
       return {
         title: "New local calendar",

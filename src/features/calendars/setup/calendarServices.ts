@@ -3,7 +3,7 @@ import type { CalendarProvider } from "../calendar.types";
 
 export type ServerPresetId = "icloud" | "nextcloud" | "fastmail" | "radicale" | "caldav";
 
-export type SetupServiceId = "google" | ServerPresetId | "local";
+export type SetupServiceId = "google" | ServerPresetId | "subscription" | "local";
 
 export interface SetupService {
   id: SetupServiceId;
@@ -70,6 +70,7 @@ const SERVICES: readonly (Omit<SetupService, "account"> & { provider?: CalendarP
   { id: "fastmail", provider: "caldav", label: "Fastmail" },
   { id: "radicale", provider: "caldav", label: "Radicale" },
   { id: "caldav", provider: "caldav", label: "Other calendar server" },
+  { id: "subscription", provider: "ics", label: "Subscribe to a calendar", note: "Read-only" },
   { id: "local", label: "New local calendar" },
 ];
 
@@ -82,7 +83,7 @@ export function getSetupServices(providers: readonly CalendarProviderInfo[]): Se
     id,
     label,
     note,
-    account: provider !== undefined,
+    account: provider !== undefined && provider !== "ics",
   }));
 }
 
@@ -113,5 +114,5 @@ export function getAccountService(
   serverUrl?: string | null,
 ): SetupServiceId {
   if (provider === "caldav") return getPresetForServer(serverUrl ?? "");
-  return provider;
+  return provider === "ics" ? "subscription" : provider;
 }

@@ -28,10 +28,12 @@ export function SettingsAccounts({
     controller.operation?.kind === "disconnect" &&
     controller.operation.accountId === disconnectingAccount?.id;
 
-  function reconnect({ id, provider, serverUrl, email }: CalendarAccount) {
+  function reconnect({ id, provider, serverUrl, email, displayName }: CalendarAccount) {
     if (provider === "caldav") {
       const url = serverUrl ?? "";
       setup?.open({ id: "server", preset: getPresetForServer(url), url, username: email });
+    } else if (provider === "ics") {
+      setup?.open({ id: "subscription", name: displayName ?? email });
     } else {
       void controller.reconnect(id);
     }

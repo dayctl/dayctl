@@ -34,6 +34,7 @@ export const accounts: AccountRepository = {
   providerInfo: () => Promise.resolve([]),
   connectGoogle: () => Promise.resolve(account),
   connectCalDav: () => Promise.resolve(account),
+  subscribeCalendar: () => Promise.resolve(account),
   reconnect: () => Promise.resolve(account),
   cancelGoogle: () => Promise.resolve(),
   disconnect: () => Promise.resolve(true),
