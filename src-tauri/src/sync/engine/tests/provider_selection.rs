@@ -84,7 +84,7 @@ fn unsupported_provider_authority_is_rejected_before_sync_state_or_authenticatio
 }
 
 #[test]
-fn every_provider_reaches_its_own_adapter() {
+fn every_provider_reaches_its_own_adapter_and_outlook_needs_a_client_id() {
     let engine = SyncEngine::new(Arc::new(crate::database::Database::new(
         TempDatabase::new().path(),
     )));
@@ -100,10 +100,18 @@ fn every_provider_reaches_its_own_adapter() {
             .map(|provider| provider.id())
     };
 
-    for provider in [ProviderId::Google, ProviderId::Caldav, ProviderId::Ics] {
+    for provider in ProviderId::ALL {
         assert_eq!(resolve(provider).unwrap(), provider);
     }
     for info in engine.provider_info() {
+        if info.provider == ProviderId::Outlook {
+            assert_eq!(
+                info.availability.available,
+                option_env!("MICROSOFT_OAUTH_CLIENT_ID").is_some()
+            );
+            assert!(!info.capabilities.conditional_updates);
+            assert!(!info.capabilities.conditional_deletes);
+        }
         if info.provider == ProviderId::Ics {
             assert!(info.availability.available);
         }

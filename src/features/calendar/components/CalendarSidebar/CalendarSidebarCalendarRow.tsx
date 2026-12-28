@@ -68,7 +68,7 @@ export function CalendarSidebarCalendarRow({
 function getCalendarState({ source, accessLevel, accessLost }: Calendar) {
   if (accessLost) return { label: "No longer shared with you", icon: CircleAlert };
   if (!isWritableCalendar({ accessLevel })) return { label: "Read-only", icon: Lock };
-  if (accessLevel === "writer" && source === "google") {
+  if (accessLevel === "writer" && (source === "google" || source === "outlook")) {
     return { label: "Shared with you", icon: Users };
   }
   return null;

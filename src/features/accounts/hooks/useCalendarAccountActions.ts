@@ -44,6 +44,16 @@ export function useCalendarAccountActions(
     );
   }
 
+  function connectOutlook() {
+    return runOperation(
+      { kind: "connectOutlook" },
+      async () => {
+        await repository.connectOutlook();
+      },
+      "Unable to connect Outlook account.",
+    );
+  }
+
   async function subscribe(url: string, allowPrivate: boolean): Promise<SubscriptionOutcome> {
     let privateNetwork = false;
     const subscribed = await runOperation(
@@ -67,11 +77,13 @@ export function useCalendarAccountActions(
     return subscribed ? "subscribed" : privateNetwork ? "privateNetwork" : "failed";
   }
 
-  function reconnect(accountId: string, manageCalendars?: boolean) {
+  function reconnect(accountId: string, manageCalendars?: boolean, provider = "google") {
     return runOperation(
       { kind: "reconnect", accountId },
       async () => {
-        await repository.reconnect(accountId, manageCalendars);
+        await (provider === "outlook"
+          ? repository.connectOutlook(accountId)
+          : repository.reconnect(accountId, manageCalendars));
       },
       "Unable to reconnect this account.",
     );
@@ -141,6 +153,7 @@ export function useCalendarAccountActions(
     canceling,
     connect,
     connectCalDav,
+    connectOutlook,
     subscribe,
     reconnect,
     cancel,

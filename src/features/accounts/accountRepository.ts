@@ -13,6 +13,7 @@ export interface AccountRepository {
   providerInfo(): Promise<CalendarProviderInfo[]>;
   connectGoogle(): Promise<CalendarAccount>;
   connectCalDav(login: CalDavLogin): Promise<CalendarAccount>;
+  connectOutlook(accountId?: string): Promise<CalendarAccount>;
   subscribeCalendar(url: string, allowPrivate: boolean): Promise<CalendarAccount>;
   reconnect(id: string, manageCalendars?: boolean): Promise<CalendarAccount>;
   cancelGoogle(): Promise<void>;

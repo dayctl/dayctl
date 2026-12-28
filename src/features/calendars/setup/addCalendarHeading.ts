@@ -2,6 +2,8 @@ import { SERVER_PRESETS } from "./calendarServices";
 import type { SetupServiceId } from "./calendarServices";
 import type { SetupView } from "./calendarSetupContext";
 
+const SERVICE_NAMES = { google: "Google Calendar", outlook: "Microsoft Outlook" };
+
 interface AddCalendarHeading {
   title: string;
   description: string;
@@ -14,9 +16,12 @@ export function getHeading(view: SetupView): AddCalendarHeading {
       return { title: "Add calendar", description: "" };
     case "signIn":
       return {
-        title: "Connect Google Calendar",
-        description: "Sign in with Google in your browser, then come back here.",
-        service: "google",
+        title: `Connect ${SERVICE_NAMES[view.service]}`,
+        description:
+          view.service === "outlook"
+            ? "Sign in with Microsoft in your browser. You can see these calendars but not change them."
+            : "Sign in with Google in your browser, then come back here.",
+        service: view.service,
       };
     case "server":
       return {

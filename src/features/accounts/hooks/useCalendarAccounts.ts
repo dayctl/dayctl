@@ -91,7 +91,12 @@ export function useCalendarAccounts(repository: AccountRepository) {
     subscriptionError,
     refresh,
     ...actions,
-    reconnect: actions.reconnect,
+    reconnect: (accountId: string, manageCalendars?: boolean) =>
+      actions.reconnect(
+        accountId,
+        manageCalendars,
+        accounts.find((account) => account.id === accountId)?.provider,
+      ),
   };
 }
 

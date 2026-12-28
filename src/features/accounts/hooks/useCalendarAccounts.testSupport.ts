@@ -51,6 +51,7 @@ export function makeRepository() {
     providerInfo: vi.fn().mockResolvedValue([]),
     connectGoogle: vi.fn().mockResolvedValue(account),
     connectCalDav: vi.fn().mockResolvedValue(account),
+    connectOutlook: vi.fn().mockResolvedValue(account),
     subscribeCalendar: vi.fn().mockResolvedValue(account),
     reconnect: vi.fn().mockResolvedValue(account),
     cancelGoogle: vi.fn().mockResolvedValue(undefined),

@@ -6,6 +6,7 @@ import type { SetupServiceId } from "./setup/calendarServices";
 
 const ARTWORK: Partial<Record<SetupServiceId, string>> = {
   google: "google-calendar",
+  outlook: "microsoft-outlook",
   icloud: "icloud",
   nextcloud: "nextcloud",
   fastmail: "fastmail",

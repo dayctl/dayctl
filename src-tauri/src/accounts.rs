@@ -12,6 +12,8 @@ pub(crate) mod credentials;
 #[cfg(target_os = "macos")]
 pub(crate) mod google;
 #[cfg(target_os = "macos")]
+pub(crate) mod microsoft;
+#[cfg(target_os = "macos")]
 pub(crate) mod subscription;
 #[cfg(target_os = "macos")]
 pub(crate) mod token;
