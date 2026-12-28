@@ -26,7 +26,7 @@ pub fn master(
         .and_then(|payload| read_master(&payload)))
 }
 
-fn read_master(payload: &Value) -> Option<Master> {
+pub fn read_master(payload: &Value) -> Option<Master> {
     let side = |name: &str| {
         let value = &payload[name];
         value["date"].as_str().or(value["dateTime"].as_str())

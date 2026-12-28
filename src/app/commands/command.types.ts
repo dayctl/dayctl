@@ -48,6 +48,8 @@ export type CommandId =
   | "calendars.toggle"
   | "calendars.default"
   | "calendars.add"
+  | "calendars.import"
+  | "calendars.export"
   | "sync.run"
   | "sync.status"
   | "sidebar.toggle"

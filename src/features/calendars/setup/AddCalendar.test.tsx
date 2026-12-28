@@ -81,26 +81,21 @@ it("moves through the sources with the arrow keys", () => {
   const onChoose = vi.fn();
   render(
     <AddCalendarChoice
-      services={getSetupServices([
-        {
-          provider: "ics",
-          availability: { available: true, reason: null },
-        } as CalendarAccountsController["providers"][number],
-      ])}
+      services={getSetupServices([], true)}
       loading={false}
       disabled={false}
       onChoose={onChoose}
     />,
   );
-  const [subscription, local] = screen.getAllByRole("button");
+  const [local, file] = screen.getAllByRole("button");
 
-  subscription.focus();
-  fireEvent.keyDown(subscription, { key: "ArrowDown" });
-  expect(document.activeElement).toBe(local);
+  local.focus();
   fireEvent.keyDown(local, { key: "ArrowDown" });
-  expect(document.activeElement).toBe(subscription);
-  fireEvent.click(local);
-  expect(onChoose).toHaveBeenCalledWith("local");
+  expect(document.activeElement).toBe(file);
+  fireEvent.keyDown(file, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(local);
+  fireEvent.click(file);
+  expect(onChoose).toHaveBeenCalledWith("import");
 });
 
 it("groups accounts apart from everything that needs none", () => {
@@ -112,6 +107,7 @@ it("groups accounts apart from everything that needs none", () => {
     <AddCalendarChoice
       services={getSetupServices(
         ["google", "caldav", "ics"].map(provider) as CalendarAccountsController["providers"],
+        true,
       )}
       loading={false}
       disabled={false}
@@ -134,6 +130,7 @@ it("groups accounts apart from everything that needs none", () => {
   expect(names("Add without an account")).toEqual([
     "Subscribe to a calendarRead-only",
     "New local calendar",
+    "Import a calendar file",
   ]);
 });
 

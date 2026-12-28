@@ -39,6 +39,7 @@ ical_wire = { version = "=0.7.3", package = "ical-rs", default-features = false,
 roxmltree = "0.21.3"
 iana-time-zone = "0.1"
 percent-encoding = "2"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 sha2 = "0.10"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = "0.7.1"

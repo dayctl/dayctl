@@ -9,7 +9,7 @@ export function getCalendarMenuItems(
   deletable: boolean,
   actions: CalendarSidebarActions,
 ): DropdownMenuItem[] {
-  const { onShare, onDiscard } = actions;
+  const { onExport, onShare, onDiscard } = actions;
 
   if (calendar.accessLost) {
     return onDiscard
@@ -39,6 +39,20 @@ export function getCalendarMenuItems(
       : []),
     ...(onShare && actions.canShare?.(calendar)
       ? [{ label: "Share…", onSelect: () => onShare(calendar) }]
+      : []),
+    ...(onExport
+      ? [
+          {
+            label: "Export",
+            items: [
+              {
+                label: "Calendar file (.ics)",
+                onSelect: () => onExport(calendar.id, "ics"),
+              },
+              { label: "Spreadsheet (.csv)", onSelect: () => onExport(calendar.id, "csv") },
+            ],
+          },
+        ]
       : []),
     ...(calendar.source === "local"
       ? [

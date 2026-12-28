@@ -6,6 +6,7 @@ import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccoun
 import { CalendarServiceIcon } from "../CalendarServiceIcon";
 import type { CalendarRepository } from "../calendarRepository";
 import { AddCalendarChoice } from "./AddCalendarChoice";
+import { AddCalendarImport } from "./AddCalendarImport";
 import { AddCalendarLocal } from "./AddCalendarLocal";
 import { AddCalendarServer } from "./AddCalendarServer";
 import { AddCalendarSignIn } from "./AddCalendarSignIn";
@@ -15,10 +16,12 @@ import { getHeading } from "./addCalendarHeading";
 import { getSetupServices, isServerPreset } from "./calendarServices";
 import type { SetupServiceId } from "./calendarServices";
 import type { SetupView } from "./calendarSetupContext";
+import type { TransferRepository } from "./transfer.types";
 
 interface AddCalendarProps {
   view: SetupView;
   calendarRepository: CalendarRepository;
+  transferRepository?: TransferRepository;
   onViewChange: (view: SetupView) => void;
   onClose: () => void;
   onCloseAutoFocus: DialogContentProps["onCloseAutoFocus"];
@@ -27,6 +30,7 @@ interface AddCalendarProps {
 export function AddCalendar({
   view,
   calendarRepository,
+  transferRepository,
   onViewChange,
   onClose,
   onCloseAutoFocus,
@@ -34,7 +38,7 @@ export function AddCalendar({
   const accounts = useOptionalCalendarAccounts();
   const [startedWithChoice] = useState(view.id === "choice");
   const [busy, setBusy] = useState(false);
-  const services = getSetupServices(accounts?.providers ?? []);
+  const services = getSetupServices(accounts?.providers ?? [], transferRepository !== undefined);
   const { title, description, service } = getHeading(view);
   const signingIn = view.id === "signIn";
   const step = useRef<HTMLDivElement>(null);
@@ -74,6 +78,7 @@ export function AddCalendar({
   return (
     <Dialog
       open
+      wide={view.id === "import"}
       title={title}
       icon={service && <CalendarServiceIcon service={service} />}
       description={description}
@@ -115,6 +120,14 @@ export function AddCalendar({
           />
         )}
         {view.id === "local" && <AddCalendarLocal repository={calendarRepository} {...shared} />}
+        {view.id === "import" && transferRepository && (
+          <AddCalendarImport
+            repository={transferRepository}
+            calendarRepository={calendarRepository}
+            file={view.file}
+            {...shared}
+          />
+        )}
       </div>
     </Dialog>
   );

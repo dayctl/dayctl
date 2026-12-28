@@ -3,7 +3,8 @@ import type { CalendarProvider } from "../calendar.types";
 
 export type ServerPresetId = "icloud" | "nextcloud" | "fastmail" | "radicale" | "caldav";
 
-export type SetupServiceId = "google" | "outlook" | ServerPresetId | "subscription" | "local";
+export type SetupServiceId =
+  "google" | "outlook" | ServerPresetId | "subscription" | "local" | "import";
 
 export interface SetupService {
   id: SetupServiceId;
@@ -73,13 +74,17 @@ const SERVICES: readonly (Omit<SetupService, "account"> & { provider?: CalendarP
   { id: "caldav", provider: "caldav", label: "Other calendar server" },
   { id: "subscription", provider: "ics", label: "Subscribe to a calendar", note: "Read-only" },
   { id: "local", label: "New local calendar" },
+  { id: "import", label: "Import a calendar file" },
 ];
 
-export function getSetupServices(providers: readonly CalendarProviderInfo[]): SetupService[] {
-  return SERVICES.filter(({ provider }) =>
+export function getSetupServices(
+  providers: readonly CalendarProviderInfo[],
+  importAvailable: boolean,
+): SetupService[] {
+  return SERVICES.filter(({ id, provider }) =>
     provider
       ? providers.some((info) => info.provider === provider && info.availability.available)
-      : true,
+      : id !== "import" || importAvailable,
   ).map(({ id, label, note, provider }) => ({
     id,
     label,

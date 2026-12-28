@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { Calendar } from "../../../calendars/calendar.types";
 import { isWritableCalendar } from "../../../calendars/calendarLabels";
+import { useCalendarSetup } from "../../../calendars/setup/calendarSetupContext";
 import { useCalendarSharing } from "../../../calendars/useCalendarSharing";
 import { groupCalendars } from "../../../calendars/groupCalendars";
 import type { CalendarSidebarActions } from "./calendarSidebarActions.types";
@@ -26,6 +27,7 @@ export function CalendarSidebarCalendars({
   onToggleGroup,
 }: CalendarSidebarCalendarsProps) {
   const canShare = useCalendarSharing();
+  const onExport = useCalendarSetup()?.exportCalendar;
   const accountGroups = useMemo(() => groupCalendars(calendars), [calendars]);
   const deletable =
     calendars.filter((item) => item.source === "local" && isWritableCalendar(item)).length > 1;
@@ -34,7 +36,7 @@ export function CalendarSidebarCalendars({
       key={calendar.id}
       calendar={calendar}
       deletable={deletable}
-      actions={{ ...actions, canShare }}
+      actions={{ ...actions, canShare, onExport }}
     />
   );
 

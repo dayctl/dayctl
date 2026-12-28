@@ -49,5 +49,11 @@ export function getHeading(view: SetupView): AddCalendarHeading {
         description: "Stays on this Mac and needs no account.",
         service: "local",
       };
+    case "import":
+      return {
+        title: "Import a calendar file",
+        description: "Nothing is added until you have seen what the file contains.",
+        service: "import",
+      };
   }
 }

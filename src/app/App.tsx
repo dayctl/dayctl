@@ -16,6 +16,7 @@ import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarReposito
 import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
 import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
 import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
+import { tauriTransferRepository } from "../platform/tauri/tauriTransferRepository";
 import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
 import { seedDemoData } from "./demo/seedDemoData";
 import { calendarDateToLocalDate, getToday } from "../shared/calendarDate";
@@ -105,7 +106,10 @@ function CalendarWithDemoSeed() {
 
   return (
     <CalendarAccountsProvider repository={tauriAccountRepository}>
-      <CalendarSetupProvider calendarRepository={calendarRepository}>
+      <CalendarSetupProvider
+        calendarRepository={calendarRepository}
+        transferRepository={tauriTransferRepository}
+      >
         <CalendarScreen
           repository={eventRepository}
           calendarRepository={calendarRepository}

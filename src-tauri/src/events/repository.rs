@@ -62,6 +62,18 @@ pub(super) fn stored(connection: &Connection, drawn: bool) -> Result<Vec<Event>>
     Ok(events)
 }
 
+pub(super) fn of_calendar(connection: &Connection, calendar_id: &str) -> Result<Vec<Event>> {
+    connection
+        .prepare(concat!(
+            "SELECT ",
+            columns!(),
+            " FROM events WHERE calendar_id = ?1 AND deleted_at IS NULL ORDER BY id"
+        ))?
+        .query_map([calendar_id], read)?
+        .collect::<rusqlite::Result<_>>()
+        .map_err(Into::into)
+}
+
 pub(super) fn list_between(
     connection: &Connection,
     starts: (&str, &str),
