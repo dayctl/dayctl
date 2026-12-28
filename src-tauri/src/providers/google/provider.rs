@@ -1,8 +1,8 @@
 use crate::accounts::token::TokenManager;
 use crate::providers::{
-    CalendarProvider, EventChange, ProviderAccountIdentity, ProviderAvailability, ProviderCalendar,
-    ProviderCredential, ProviderError, ProviderErrorKind, ProviderEvent, ProviderId,
-    SeriesOperation, StoredMutationV1, SyncCursor, SyncPage, SyncReason,
+    AccessChange, AccessRule, CalendarProvider, EventChange, ProviderAccountIdentity,
+    ProviderAvailability, ProviderCalendar, ProviderCredential, ProviderError, ProviderErrorKind,
+    ProviderEvent, ProviderId, SeriesOperation, StoredMutationV1, SyncCursor, SyncPage, SyncReason,
 };
 
 use super::GoogleApi;
@@ -44,6 +44,21 @@ impl CalendarProvider for GoogleProvider {
         name: &str,
     ) -> Result<(), ProviderError> {
         GoogleProvider::rename_calendar(self, credential, calendar_id, scope, name)
+    }
+    fn list_access(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+    ) -> Result<Vec<AccessRule>, ProviderError> {
+        self.access_rules(credential, calendar_id)
+    }
+    fn change_access(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        change: &AccessChange,
+    ) -> Result<(), ProviderError> {
+        self.update_access(credential, calendar_id, change)
     }
     fn synchronize_page(
         &self,

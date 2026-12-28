@@ -128,6 +128,7 @@ function CalendarScreenContent({
                   onSelectDate: navigation.setSelectedDate,
                   onSelectEvent: actions.showTimelineEvent,
                   onToggleCalendar: (id, visible) => void calendars.update({ id, visible }),
+                  canShare: calendarRepository.access !== undefined,
                   onOpenDialog: setDialog,
                   onUpdateCalendar: calendars.save,
                 }}
@@ -179,6 +180,7 @@ function CalendarScreenContent({
             state={dialog}
             events={library.loaded && !library.loading ? library.events : null}
             controller={calendars}
+            access={calendarRepository.access}
             onClose={() => setDialog(null)}
           />
         )}

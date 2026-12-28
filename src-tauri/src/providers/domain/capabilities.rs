@@ -11,6 +11,8 @@ pub struct ProviderCapabilities {
     pub idempotent_creation: bool,
     pub rename_calendars: bool,
     pub move_events: bool,
+    pub list_access: bool,
+    pub manage_access: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]

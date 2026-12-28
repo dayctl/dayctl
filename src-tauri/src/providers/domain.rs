@@ -2,6 +2,7 @@ mod capabilities;
 mod credential;
 mod identity;
 mod model;
+mod sharing;
 pub use capabilities::{ProviderAvailability, ProviderCapabilities, ProviderInfo};
 pub use credential::ProviderCredential;
 pub use identity::{
@@ -9,6 +10,7 @@ pub use identity::{
     UnknownProvider,
 };
 pub use model::{ProviderCalendar, ProviderEvent, SyncCursor, SyncPage};
+pub use sharing::{AccessChange, AccessRule, GrantedRole};
 
 use super::diagnostics::{ProviderError, SyncReason};
 use super::mutation::{
@@ -68,6 +70,21 @@ pub trait CalendarProvider: Send + Sync {
         _calendar_id: &str,
         _scope: crate::calendars::model::RenameScope,
         _name: &str,
+    ) -> Result<(), ProviderError> {
+        unavailable()
+    }
+    fn list_access(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+    ) -> Result<Vec<AccessRule>, ProviderError> {
+        unavailable()
+    }
+    fn change_access(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+        _change: &AccessChange,
     ) -> Result<(), ProviderError> {
         unavailable()
     }

@@ -24,3 +24,18 @@ export interface CalendarUpdate {
   visible?: boolean;
   isDefault?: boolean;
 }
+
+export type GrantedRole = "freeBusyReader" | "reader" | "writer" | "owner";
+
+export interface AccessRule {
+  id: string;
+  kind: string;
+  address: string | null;
+  role: string;
+  editable: boolean;
+}
+
+export type AccessChange =
+  | { kind: "invite"; address: string; role: GrantedRole; notify: boolean }
+  | { kind: "update"; id: string; role: GrantedRole; notify: boolean }
+  | { kind: "remove"; id: string };

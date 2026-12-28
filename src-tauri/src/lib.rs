@@ -112,6 +112,7 @@ pub fn run() {
             events::commands::recurring::repeat_event,
             events::commands::delete_event,
             calendars::commands::list_calendars,
+            calendars::commands::calendar_access,
             calendars::commands::discard_inaccessible_calendar,
             calendars::commands::create_local_calendar,
             calendars::commands::delete_local_calendar,

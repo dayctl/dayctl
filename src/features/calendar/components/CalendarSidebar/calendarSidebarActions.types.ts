@@ -5,5 +5,7 @@ export interface CalendarSidebarActions {
   onEditCalendar: (calendar: Calendar) => void;
   onDeleteCalendar: (calendar: Calendar) => void;
   onSetDefault: (calendar: Calendar) => void;
+  onShare?: (calendar: Calendar) => void;
+  canShare?: (calendar: Calendar) => boolean;
   onDiscard?: (calendar: Calendar) => void;
 }
