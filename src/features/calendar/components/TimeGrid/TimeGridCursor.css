@@ -1,0 +1,123 @@
+.time-grid__now {
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+}
+
+.time-grid__now::before {
+  position: absolute;
+  top: -3px;
+  left: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: inherit;
+  content: "";
+}
+
+@media (hover: hover) {
+  .time-grid__slot:hover {
+    background: var(--surface-hover);
+  }
+}
+
+.time-grid__scroll {
+  scrollbar-width: thin;
+}
+
+@media (width <= 768px), (height <= 500px) {
+  .time-grid__content {
+    padding-bottom: 80px;
+  }
+
+  .time-grid__scroll {
+    scrollbar-width: none;
+  }
+
+  .time-grid__scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@container time-grid (width <= 600px) {
+  .time-grid__header,
+  .time-grid__body {
+    --time-grid-gutter: 40px;
+  }
+
+  .time-grid__hour,
+  .time-grid__all-day-label {
+    padding-inline: 2px;
+  }
+
+  .time-grid__events {
+    inset: 0 1px;
+  }
+
+  .time-grid__event {
+    padding: 1px 2px;
+    font-size: var(--font-size-caption);
+  }
+
+  .time-grid__event[data-clipped-start="true"] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .time-grid__event[data-clipped-end="true"] {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+@media (height <= 500px) {
+  .time-grid__day-header {
+    flex-direction: row;
+    gap: 4px;
+    min-height: 44px;
+  }
+}
+
+.time-grid__cursor {
+  position: absolute;
+  inset-inline: 3px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  border-radius: var(--ds-radius-sm);
+  scroll-margin-block: 128px 24px;
+  background: var(--calendar-cursor-background);
+  color: var(--accent-foreground);
+  font-size: var(--font-size-caption);
+  font-weight: var(--ds-font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  transition: top var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.time-grid__cursor[data-visible="false"] {
+  visibility: hidden;
+}
+
+.time-grid__cursor-label {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 16px;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--ds-radius-sm);
+  background: var(--accent);
+  padding-inline: 5px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: clip;
+}
+
+:root[data-grid-lines="false"] .time-grid__slot {
+  border-bottom-color: transparent;
+}
+
+:root[data-grid-lines="false"] .time-grid__day > *::before {
+  background: transparent;
+}

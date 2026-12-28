@@ -6,7 +6,8 @@ import { pasteEventDraft } from "../../events/utils/eventClipboard";
 import { DEFAULT_START_MINUTE } from "../../events/utils/eventForm";
 import type { CalendarCommandTarget } from "./calendarCommandTarget";
 import { createEventCommands } from "./calendarEventCommands";
-import { getAllDaySelection, selectionToDraft } from "./calendarSelection";
+import { getAllDaySelection } from "./calendarSelection";
+import { selectionToDraft } from "./calendarSelectionDraft";
 
 const TARGET_COMMANDS = {
   event: ["event.open", "event.edit", "event.copy", "event.delete"],

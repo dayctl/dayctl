@@ -9,7 +9,10 @@ import type {
   UseEventEditorOptions,
 } from "../eventEditor.types";
 import type { EventOverlayState } from "../eventOverlay.types";
-import { formToSubmission, isInstant, persistedFormValues, RepeatError } from "../utils/eventForm";
+import { persistedFormValues } from "../utils/eventForm";
+import { isInstant } from "../utils/eventFormSubmission";
+import { formToSubmission } from "../utils/eventFormSubmission";
+import { RepeatError } from "../utils/eventFormSubmission";
 import { canCreateRecurrence } from "../utils/recurrenceForm";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 import { EventFieldValidationError } from "../utils/eventValidation";

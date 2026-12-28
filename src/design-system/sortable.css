@@ -1,0 +1,39 @@
+.ds-sortable-overlay {
+  border-radius: var(--ds-radius-panel);
+  background: var(--surface-muted);
+  outline: 1px solid var(--border-strong);
+  cursor: grabbing;
+}
+
+.ds-sortable-overlay * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.ds-sortable-placeholder {
+  position: absolute;
+  inset-inline: var(--space-1);
+  z-index: 1;
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--ds-radius-panel);
+  background: var(--accent-subtle);
+  pointer-events: none;
+}
+
+[data-sorting] {
+  cursor: grabbing;
+}
+
+[data-sorting] > [data-sortable-id],
+[data-sorting] > .ds-sortable-placeholder {
+  transition: translate var(--motion-duration-selection) var(--motion-easing-standard);
+}
+
+[data-sort-settling] > [data-sortable-id] {
+  transition: none;
+}
+
+[data-sortable-source] {
+  visibility: hidden;
+}

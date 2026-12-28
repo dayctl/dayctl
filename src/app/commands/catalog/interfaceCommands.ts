@@ -1,0 +1,106 @@
+import type { CommandDefinition, CommandId } from "../command.types";
+import { VISIBILITY_ARGUMENT } from "./catalogArguments";
+
+export const INTERFACE_COMMAND_DEFINITIONS = {
+  "sidebar.toggle": {
+    label: "Toggle the sidebar",
+    category: "View",
+    names: ["sidebar"],
+    keywords: ["panel"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleTimeline": {
+    label: "Toggle timeline",
+    category: "View",
+    names: ["timeline"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleContextPanel": {
+    label: "Toggle context panel",
+    category: "View",
+    names: ["panel"],
+    keywords: ["agenda", "details"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleStatusBar": {
+    label: "Toggle status bar",
+    category: "View",
+    names: ["statusbar"],
+    keywords: ["footer"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleToolbar": {
+    label: "Toggle toolbar",
+    category: "View",
+    names: ["toolbar"],
+    keywords: ["header"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleWeekNumbers": {
+    label: "Toggle week numbers",
+    category: "View",
+    names: ["weeknumbers"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.togglePastEvents": {
+    label: "Toggle dimming of past events",
+    category: "View",
+    names: ["dim-past"],
+    keywords: ["finished"],
+    argument: { ...VISIBILITY_ARGUMENT, name: "on|off|toggle", prompt: "Dim past events" },
+  },
+  "view.toggleScheduledTime": {
+    label: "Toggle scheduled time",
+    category: "View",
+    names: ["scheduled-time"],
+    keywords: ["total hours"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleGridLines": {
+    label: "Toggle calendar grid lines",
+    category: "View",
+    names: ["grid"],
+    keywords: ["separators"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "view.toggleCursor": {
+    label: "Toggle keyboard cursor",
+    category: "View",
+    names: ["cursor"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "appearance.theme": {
+    label: "Change theme",
+    category: "Appearance",
+    names: ["theme"],
+    keywords: ["appearance", "colors"],
+    argument: { kind: "choice", name: "theme", prompt: "Choose a theme or light and dark mode" },
+  },
+  "appearance.accent": {
+    label: "Change accent color",
+    category: "Appearance",
+    names: ["accent"],
+    keywords: ["highlight"],
+    argument: { kind: "choice", name: "color|#RRGGBB", prompt: "Choose an accent color" },
+  },
+  "appearance.eventStyle": {
+    label: "Change event style",
+    category: "Appearance",
+    names: ["style"],
+    argument: { kind: "choice", name: "style", prompt: "Choose an event style" },
+  },
+  "appearance.motion": {
+    label: "Change motion intensity",
+    category: "Appearance",
+    names: ["motion"],
+    keywords: ["animation"],
+    argument: { kind: "choice", name: "intensity", prompt: "Choose a motion intensity" },
+  },
+  "appearance.layout": {
+    label: "Change layout",
+    category: "Appearance",
+    names: ["layout"],
+    keywords: ["workspace", "zen"],
+    argument: { kind: "choice", name: "layout", prompt: "Choose a layout" },
+  },
+} satisfies Partial<Record<CommandId, CommandDefinition>>;

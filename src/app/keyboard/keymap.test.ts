@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  buildBindings,
-  findConflicts,
-  formatSequence,
-  getBindingToken,
-  getSequences,
-  isValidSequence,
-  parseKeymap,
-} from "./keymap";
+import { buildBindings, findConflicts, formatSequence, getSequences, parseKeymap } from "./keymap";
+import { isValidSequence } from "./keymapSequences";
+import { getBindingToken } from "./keymapSequences";
 
 const key = (init: Partial<KeyboardEvent>) =>
   ({

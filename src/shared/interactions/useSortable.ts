@@ -1,4 +1,5 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect } from "react";
+import type { RefObject } from "react";
 
 import { useStableCallback } from "../useStableCallback";
 import { createClickSuppressor } from "./clickSuppressor";

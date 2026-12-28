@@ -1,0 +1,199 @@
+.calendar-gestures {
+  touch-action: pan-y pinch-zoom;
+}
+
+.calendar-gestures[data-manipulating="move"] {
+  cursor: grabbing;
+}
+
+.calendar-gestures[data-manipulating^="resize"] {
+  cursor: ns-resize;
+}
+
+.app-shell:has(.calendar-gestures[data-manipulating]) button:disabled {
+  opacity: 1;
+}
+
+.calendar-gestures[data-drop-invalid] {
+  cursor: not-allowed;
+}
+
+.ds-drag-overlay {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 9999;
+  pointer-events: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+
+  box-shadow: var(--ds-drag-shadow);
+  scale: var(--ds-drag-scale);
+  transform-origin: var(--drag-origin-x, 50%) var(--drag-origin-y, 50%);
+  will-change: translate;
+  transition: none;
+  animation: ds-drag-lift var(--motion-duration-lift) var(--motion-easing-enter);
+
+  --ds-drag-scale: var(--drag-lift-scale);
+  --ds-drag-shadow: var(--drag-lift-shadow);
+}
+
+@keyframes ds-drag-lift {
+  from {
+    scale: 1;
+    box-shadow: none;
+  }
+
+  to {
+    scale: var(--ds-drag-scale);
+    box-shadow: var(--ds-drag-shadow);
+  }
+}
+
+:root[data-motion="off"] .ds-drag-overlay {
+  scale: 1;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-drag-overlay.ds-drag-overlay {
+    scale: 1;
+    animation: none;
+  }
+}
+
+.calendar-drag-overlay.ds-drag-overlay {
+  overflow: visible;
+  opacity: 1;
+  rotate: calc(var(--drag-tilt, 0) * var(--drag-tilt-angle));
+  transition:
+    rotate var(--motion-duration-overlay) var(--motion-easing-standard),
+    transform var(--motion-duration-overlay) var(--motion-easing-standard);
+  box-shadow: var(--ds-drag-shadow);
+}
+
+.calendar-drag-overlay.ds-drag-overlay[data-beside-pointer] {
+  max-height: 40px;
+  transform: translate(calc(var(--drag-origin-x) + 14px), calc(var(--drag-origin-y) + 14px));
+}
+
+.calendar-drag-overlay :is(.time-grid__event-title, .time-grid__event-time) {
+  display: block;
+}
+
+.calendar-drag-overlay__destination {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  border-radius: var(--ds-radius-control);
+  background: var(--text-primary);
+  color: var(--background);
+  padding: 2px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--ds-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+}
+
+.calendar-event-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 30;
+  margin: 0;
+  pointer-events: none;
+}
+
+[data-gesture="event"][data-armed="true"] {
+  filter: brightness(0.9);
+}
+
+@media (pointer: coarse) {
+  .calendar-surface {
+    --webkit-touch-callout: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    [role="button"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="combobox"]
+  ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .ds-popover,
+  .ds-context-menu,
+  .ds-event,
+  [role="menu"],
+  [role="dialog"],
+  [role="tooltip"] {
+    border: 1px solid CanvasText;
+  }
+
+  [role="checkbox"] {
+    border: 1px solid ButtonText;
+  }
+
+  [role="checkbox"][data-state="checked"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role="switch"] > span {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  [role="switch"][data-state="checked"] > span {
+    background: Highlight;
+  }
+
+  [role="switch"] > span > span {
+    background: ButtonText;
+  }
+
+  [role="switch"][data-state="checked"] > span > span {
+    background: HighlightText;
+  }
+
+  .ds-menu-item[data-highlighted],
+  .ds-option[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+
+  .ds-field:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:root[data-motion="off"],
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

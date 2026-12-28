@@ -9,11 +9,8 @@ import type { Calendar } from "../../../calendars/calendar.types";
 import type { RecurrenceEnd } from "../../event.types";
 import type { EventFormValues } from "../../utils/eventForm";
 import { describeRecurrence } from "../../utils/recurrenceDescription";
-import {
-  canCreateRecurrence,
-  chooseRepeatPreset,
-  repeatToConfig,
-} from "../../utils/recurrenceForm";
+import { canCreateRecurrence, chooseRepeatPreset } from "../../utils/recurrenceForm";
+import { repeatToConfig } from "../../utils/recurrenceFormConfig";
 import type { RepeatFormValues, RepeatPreset } from "../../utils/recurrenceForm";
 import { EventEditorRepeatCustom } from "./EventEditorRepeatCustom";
 import { EventPropertyRow } from "./EventPropertyRow";

@@ -6,8 +6,8 @@ import { formatClockMinute, formatClockTime } from "../../../../shared/formatter
 import { formatLocalDate } from "../../../../shared/dateFormat";
 import type { TimeFormat } from "../../../../shared/formatters";
 import { addCalendarDays } from "../../../events/utils/eventDate";
-import type { CalendarManipulationState } from "../../hooks/useCalendarManipulation";
-import type { RescheduleNotice } from "../../hooks/useEventReschedule";
+import type { CalendarManipulationState } from "../../utils/calendarManipulationState";
+import type { RescheduleNotice } from "../../hooks/useEventSaves";
 import type { CalendarSelection } from "../../utils/calendarSelection";
 
 interface CalendarManipulationFeedbackProps {

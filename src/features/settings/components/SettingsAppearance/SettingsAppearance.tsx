@@ -1,5 +1,5 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { RADIUS_STEPS } from "../../../../app/preferences/preferences";
+import { RADIUS_STEPS } from "../../../../app/preferences/preferenceOptions";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import {
   DENSITY_OPTIONS,
@@ -19,6 +19,8 @@ import { SettingsModePicker } from "./SettingsModePicker";
 import { SettingsThemePicker } from "./SettingsThemePicker";
 import { SettingsTypography } from "./SettingsTypography";
 import "./SettingsAppearance.css";
+import "./SettingsChoices.css";
+import "./SettingsAccents.css";
 
 export function SettingsAppearance() {
   const { preferences, update, system } = usePreferences();

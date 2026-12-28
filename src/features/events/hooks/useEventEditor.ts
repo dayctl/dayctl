@@ -6,7 +6,8 @@ import type {
   UseEventEditorOptions,
 } from "../eventEditor.types";
 import { errorMessage } from "../utils/errorMessage";
-import { moveFormStart, type EventFormValues } from "../utils/eventForm";
+import { moveFormStart } from "../utils/eventForm";
+import type { EventFormValues } from "../utils/eventForm";
 import { createEditorSession } from "../utils/eventEditorValues";
 import { toggleAllDay } from "../utils/eventReminders";
 import { areEventFormValuesEqual } from "../utils/eventFormEquality";

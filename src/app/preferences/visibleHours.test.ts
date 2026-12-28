@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_VISIBLE_HOURS, parseVisibleHours } from "./visibleHours";
 
-import { parsePreferences, PREFERENCES_VERSION } from "./preferences";
+import { PREFERENCES_VERSION } from "./preferences";
+import { parsePreferences } from "./preferenceParsing";
 
 describe("parseVisibleHours", () => {
   it("uses the full day by default", () => {

@@ -1,8 +1,10 @@
 import { addDays, getDateKey } from "../../../shared/calendarDate";
 
-import { formatCalendarDate, type DateFormat } from "../../../shared/dateFormat";
+import { formatCalendarDate } from "../../../shared/dateFormat";
+import type { DateFormat } from "../../../shared/dateFormat";
 
-import { formatClockTime, type TimeFormat } from "../../../shared/formatters";
+import { formatClockTime } from "../../../shared/formatters";
+import type { TimeFormat } from "../../../shared/formatters";
 
 export function formatLastSyncTimestamp(
   value: string,

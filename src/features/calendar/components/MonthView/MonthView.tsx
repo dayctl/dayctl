@@ -12,6 +12,7 @@ import { MonthViewPage } from "./MonthViewPage";
 import { getPeriodPages } from "../../utils/calendarPeriod";
 import { getPageSelectedDate } from "../../utils/calendarPeriod";
 import "./MonthView.css";
+import "./MonthViewEvents.css";
 
 interface MonthViewProps {
   selectedDate: Date;

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type { CommandId } from "../commands/command.types";
 import { SETTINGS_SEARCH_SHORTCUT } from "./applicationShortcuts";
-import { getBindingToken } from "./keymap";
+import { getBindingToken } from "./keymapSequences";
 import type { CalendarKeyBinding } from "./keybindings";
 import { isApplicationIgnoredTarget, isSettingsSearchIgnoredTarget } from "./keyboardTargets";
 

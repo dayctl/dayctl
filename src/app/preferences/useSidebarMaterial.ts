@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import type { Preferences } from "./preferences";
+import type { Preferences } from "./preferenceDefaults";
 import { DEFAULT_THEME_ID } from "../../design-system/themes/themes";
 import { tauriSystemAppearance } from "../../platform/tauri/systemAppearance";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";

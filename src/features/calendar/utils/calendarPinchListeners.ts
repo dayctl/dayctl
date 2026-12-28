@@ -1,8 +1,15 @@
 import type { CalendarGesturePoint } from "./calendarZoomGeometry";
-import { getPointerDistance } from "./calendarZoomGeometry";
+import { getPointerCenter, getPointerDistance } from "./calendarZoomGeometry";
 import { TIME_GRID_ZOOM } from "./calendarZoomConfig";
 import { normalizeWheelDelta } from "./calendarWheelPaging";
 import type { createCalendarPinchSession } from "./calendarPinchSession";
+import {
+  attachPinchEvents,
+  consumeEvent as consume,
+  getNativePoint,
+  getPointerPoint,
+} from "./calendarPinchEvents";
+import type { NativeGestureEvent } from "./calendarPinchEvents";
 
 type PinchSource = "touch" | "native" | "wheel";
 
@@ -15,12 +22,6 @@ interface PinchListenerOptions {
   onStart: () => void;
 }
 
-type NativeGestureEvent = Event & {
-  scale?: number;
-  clientX?: number;
-  clientY?: number;
-};
-
 const WHEEL_END_MS = 240;
 
 export function attachCalendarPinchListeners({
@@ -29,9 +30,6 @@ export function attachCalendarPinchListeners({
   createSession,
   onStart,
 }: PinchListenerOptions) {
-  const controller = new AbortController();
-  const { signal } = controller;
-
   const pointers = new Map<number, CalendarGesturePoint>();
 
   let source: PinchSource | null = null;
@@ -76,18 +74,10 @@ export function attachCalendarPinchListeners({
     root.dispatchEvent(new Event("calendar:pinch-end"));
   }
 
-  function consume(event: Event) {
-    if (event.cancelable) event.preventDefault();
-    event.stopPropagation();
-  }
-
   function handleDown(event: PointerEvent) {
     if (event.pointerType !== "touch" || !canZoom()) return;
 
-    pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    pointers.set(event.pointerId, getPointerPoint(event));
 
     if (pointers.size === 2) {
       const [first, second] = [...pointers.values()];
@@ -101,10 +91,7 @@ export function attachCalendarPinchListeners({
   function handleMove(event: PointerEvent) {
     if (!pointers.has(event.pointerId)) return;
 
-    pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    pointers.set(event.pointerId, getPointerPoint(event));
 
     if (source !== "touch" || pointers.size !== 2) return;
 
@@ -117,10 +104,10 @@ export function attachCalendarPinchListeners({
 
     const [first, second] = [...pointers.values()];
 
-    session?.update(getPointerDistance(first, second) / startDistance, {
-      x: (first.x + second.x) / 2,
-      y: (first.y + second.y) / 2,
-    });
+    session?.update(
+      getPointerDistance(first, second) / startDistance,
+      getPointerCenter(first, second),
+    );
   }
 
   function handleEnd(event: PointerEvent) {
@@ -147,12 +134,7 @@ export function attachCalendarPinchListeners({
       return;
     }
 
-    const bounds = root.getBoundingClientRect();
-
-    session?.update(event.scale ?? 1, {
-      x: event.clientX ?? bounds.left + bounds.width / 2,
-      y: event.clientY ?? bounds.top + bounds.height / 2,
-    });
+    session?.update(event.scale ?? 1, getNativePoint(event, root));
   }
 
   function handleNativeEnd(event: Event) {
@@ -197,40 +179,20 @@ export function attachCalendarPinchListeners({
     finish(true);
   }
 
-  root.addEventListener("pointerdown", handleDown, { signal });
-  window.addEventListener("pointermove", handleMove, {
-    passive: false,
-    signal,
+  const detach = attachPinchEvents(root, {
+    down: handleDown,
+    move: handleMove,
+    end: handleEnd,
+    nativeStart: handleNativeStart,
+    nativeChange: handleNativeChange,
+    nativeEnd: handleNativeEnd,
+    wheel: handleWheel,
+    touch: holdTouch,
+    cancel,
   });
-
-  window.addEventListener("pointerup", handleEnd, { signal });
-  window.addEventListener("pointercancel", handleEnd, { signal });
-  window.addEventListener("lostpointercapture", handleEnd, { signal });
-
-  root.addEventListener("gesturestart", handleNativeStart, { signal });
-  root.addEventListener("gesturechange", handleNativeChange, { signal });
-  root.addEventListener("gestureend", handleNativeEnd, { signal });
-
-  root.addEventListener("wheel", handleWheel, {
-    passive: false,
-    signal,
-  });
-
-  root.addEventListener("touchstart", holdTouch, {
-    passive: false,
-    signal,
-  });
-
-  root.addEventListener("touchmove", holdTouch, {
-    passive: false,
-    signal,
-  });
-
-  window.addEventListener("blur", cancel, { signal });
-  document.addEventListener("visibilitychange", cancel, { signal });
 
   return () => {
     cancel();
-    controller.abort();
+    detach();
   };
 }

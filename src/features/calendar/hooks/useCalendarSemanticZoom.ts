@@ -1,4 +1,5 @@
-import { useCalendarZoom, type CalendarZoomOptions } from "./useCalendarZoom";
+import { useCalendarZoom } from "./useCalendarZoom";
+import type { CalendarZoomOptions } from "./useCalendarZoom";
 
 type CalendarSemanticZoomOptions = Omit<CalendarZoomOptions, "mode">;
 

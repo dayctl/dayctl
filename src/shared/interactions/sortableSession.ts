@@ -2,21 +2,8 @@ import { isMotionEnabled } from "../motion";
 import { applicationOperationLock } from "../applicationOperationLock";
 import { createDragOverlay } from "./dragOverlay";
 import type { PointerPosition } from "./dragOverlay";
+import { createSortablePreview } from "./sortablePreview";
 import { autoscrollStep, sortableShifts, sortableTarget } from "./sortableGeometry";
-
-const STRIPPED = ["id", "name", "for", "aria-controls", "aria-labelledby", "data-sortable-id"];
-
-function createPreview(source: HTMLElement) {
-  const preview = source.cloneNode(true) as HTMLElement;
-
-  for (const node of [preview, ...preview.querySelectorAll("*")]) {
-    STRIPPED.forEach((attribute) => node.removeAttribute(attribute));
-  }
-
-  preview.classList.add("ds-sortable-overlay");
-
-  return preview;
-}
 
 function copyScroll(from: HTMLElement, to: HTMLElement) {
   const copies = to.querySelectorAll("*");
@@ -60,7 +47,7 @@ export function startSortableSession({
   const left = source.getBoundingClientRect().left;
   const release = applicationOperationLock.begin();
   const placeholder = document.createElement("div");
-  const preview = createPreview(source);
+  const preview = createSortablePreview(source);
   const overlay = createDragOverlay({ source, origin, position, element: preview });
   let pointer = position;
   let target = from;

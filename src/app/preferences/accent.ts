@@ -1,6 +1,8 @@
 import { DEFAULT_THEME_ID } from "../../design-system/themes/themes";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
-import { AUTOMATIC_ACCENT, SYSTEM_ACCENT, THEME_ACCENT } from "./preferences";
+import { THEME_ACCENT } from "./preferenceOptions";
+import { SYSTEM_ACCENT } from "./preferenceOptions";
+import { AUTOMATIC_ACCENT } from "./preferenceOptions";
 
 const FALLBACK_SYSTEM_ACCENT = "#007aff";
 

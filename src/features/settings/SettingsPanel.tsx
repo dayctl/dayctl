@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ArrowLeft } from "lucide-react";
 
@@ -13,12 +13,12 @@ import { SettingsPanelNavigation } from "./components/SettingsPanelNavigation";
 import { SettingsPanelSubpage } from "./components/SettingsPanelSubpage";
 import type { SettingsSubpage } from "./components/SettingsPanelSubpage";
 import { SettingsPanelSection } from "./components/SettingsPanelSection";
-import { revealSettingsTarget } from "./search/revealSettingsTarget";
+import { useSettingsPanelFocus } from "./hooks/useSettingsPanelFocus";
+import { useSettingsTarget } from "./hooks/useSettingsTarget";
 import { useSettingsSections } from "./hooks/useSettingsSections";
 import type { SettingsSectionId } from "./settingsSections";
 import { SettingsSearchView } from "./search/SettingsSearchView";
 import type { SettingsSearchResult } from "./search/settingsSearch.types";
-import { KEYMAP_TARGET_EVENT } from "./components/SettingsKeyboard/keymapEdits";
 
 import {
   SETTINGS_NAVIGATION_WIDTH,
@@ -26,6 +26,9 @@ import {
 } from "./useSettingsNavigationWidth";
 
 import "./SettingsPanel.css";
+import "./SettingsPanelContent.css";
+import "./SettingsFields.css";
+import "./SettingsActions.css";
 
 interface SettingsPanelProps {
   section: SettingsSectionId;
@@ -58,9 +61,7 @@ export function SettingsPanel({
   const [navigationWidth, setNavigationWidth] = useSettingsNavigationWidth();
   const [enter, setEnter] = useState<EnterDirection>("up");
   const contentRef = useRef<HTMLDivElement>(null);
-  const targetId = useRef<string | null>(null);
-  const keymapTarget = useRef<SettingsSearchResult["keymap"]>(undefined);
-  const [targetRequest, setTargetRequest] = useState(0);
+  const requestTarget = useSettingsTarget();
   const updates = useUpdates();
   const sections = useSettingsSections();
   const current = sections.find((item) => item.id === requested) ?? sections[0];
@@ -68,46 +69,7 @@ export function SettingsPanel({
   const scope = `${section}:${navigationRevision ?? 0}`;
   const subpage = subpageState.scope === scope ? subpageState.page : null;
 
-  useEffect(() => {
-    const keymap = keymapTarget.current;
-    if (keymap) {
-      keymapTarget.current = undefined;
-      window.dispatchEvent(new CustomEvent(KEYMAP_TARGET_EVENT, { detail: keymap }));
-      return;
-    }
-    const id = targetId.current;
-    if (!id) return;
-    targetId.current = null;
-    const target = document.getElementById(id);
-    if (!target) return;
-    return revealSettingsTarget(target);
-  }, [targetRequest]);
-
-  useEffect(() => {
-    const opener = document.activeElement;
-    const navigation = navigationRef.current;
-    if (!navigation?.closest(".settings-panel")?.contains(opener)) {
-      navigation
-        ?.querySelector<HTMLElement>('[aria-current="page"]')
-        ?.focus({ preventScroll: true, focusVisible: false });
-    }
-
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected)
-        opener.focus({ preventScroll: true });
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const navigation = navigationRef.current;
-    const content = contentRef.current;
-    if (!navigation || !content) return;
-    if (detailOpen && getComputedStyle(navigation).display === "none") {
-      content.querySelector<HTMLButtonElement>(".settings-panel__back")?.focus();
-    } else if (!detailOpen && getComputedStyle(content).display === "none") {
-      navigation.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
-    }
-  }, [detailOpen]);
+  useSettingsPanelFocus(navigationRef, contentRef, detailOpen);
 
   function setSubpage(page: Subpage) {
     setEnter(page ? "forward" : "back");
@@ -115,9 +77,7 @@ export function SettingsPanel({
   }
 
   function openResult(result: SettingsSearchResult) {
-    keymapTarget.current = result.keymap;
-    targetId.current = result.keymap ? null : result.id;
-    setTargetRequest((request) => request + 1);
+    requestTarget(result);
     setSubpageState({ scope: `${result.section}:${navigationRevision ?? 0}`, page: null });
     onSectionChange(result.section);
     onDetailOpenChange?.(true);

@@ -6,16 +6,9 @@ import { getKeyToken } from "../../../app/keyboard/keyboardEngine";
 import type { EventEditorKeyboardContext } from "../eventOverlay.types";
 import type { EventEditorCommandId } from "./eventEditorBindings";
 
-import {
-  focusEditorField,
-  getEditorFields,
-  getFocusedEditorField,
-  isEditorTextControl,
-  isEditorPicker,
-  moveCaretToEnd,
-} from "./eventEditorFocus";
+import { isEditorTextControl, isEditorPicker, moveCaretToEnd } from "./eventEditorFocus";
 
-import { getNextEditorField } from "./eventEditorNavigation";
+import { leaveTimeField, moveEditorFocus } from "./eventEditorMovement";
 import type { EditorDirection } from "./eventEditorNavigation";
 
 interface UseEventEditorKeyboardOptions {
@@ -55,46 +48,15 @@ export function useEventEditorKeyboard({
     return reset;
   }, [enabled, disabled, keyboard.mode, reset]);
 
-  function navigate(form: HTMLFormElement, direction: EditorDirection) {
-    const fields = getEditorFields(form);
-    const current = getFocusedEditorField(fields);
-
-    if (!current) {
-      return;
-    }
-
-    const next = getNextEditorField(current, direction, new Set(fields.keys()));
-
-    const control = fields.get(next);
-
-    if (control && next !== current) {
-      focusEditorField(control);
-    }
-  }
-
-  function toggleAllDay(form: HTMLFormElement) {
-    const fields = getEditorFields(form);
-    const current = getFocusedEditorField(fields);
-
-    if (current === "startTime" || current === "endTime") {
-      const control = fields.get("allDay");
-
-      if (control) {
-        focusEditorField(control);
-      }
-    }
-
-    onToggleAllDay();
-  }
-
   function execute(command: EventEditorCommandId, target: HTMLElement, form: HTMLFormElement) {
     if (isNavigationCommand(command)) {
-      navigate(form, DIRECTIONS[command]);
+      moveEditorFocus(form, DIRECTIONS[command]);
       return;
     }
 
     if (command === "editor.toggleAllDay") {
-      toggleAllDay(form);
+      leaveTimeField(form);
+      onToggleAllDay();
       return;
     }
 

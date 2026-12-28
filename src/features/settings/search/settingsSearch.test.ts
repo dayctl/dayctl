@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getShortcutGroups } from "../../../app/keyboard/shortcutReference";
+import { getShortcutGroups } from "../../../app/keyboard/shortcutGroups";
 import { getSettingsSearchEntries, SETTINGS_SEARCH_IDS } from "./settingsSearchCatalog";
 import { getShortcutSearchId, searchSettings } from "./settingsSearch";
 

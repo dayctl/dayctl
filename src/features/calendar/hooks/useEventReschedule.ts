@@ -7,25 +7,13 @@ import type {
   SeriesMutationResult,
   UpdateOccurrenceInput,
 } from "../../events/event.types";
-import type { RepeatingDrag } from "../../../app/preferences/preferences";
+import type { RepeatingDrag } from "../../../app/preferences/preferenceOptions";
 import { scopeRestrictions } from "../../events/utils/seriesCapabilities";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
 import { isSameEventContent, toEventInput } from "../../events/utils/eventMove";
-import { describeSaveFailure } from "../../events/utils/saveFailure";
+import { useEventSaves } from "./useEventSaves";
+import type { RescheduleScopePrompt } from "./useEventSaves";
 
-export interface RescheduleNotice {
-  message: string;
-  failed: boolean;
-  undo?: { before: CalendarEvent; saved: CalendarEvent };
-  retry?: RescheduleScopePrompt;
-}
-
-export interface RescheduleScopePrompt {
-  before: CalendarEvent;
-  input: CreateEventInput;
-}
-
-const NOTICE_MS = 8000;
 const FAILURE = "Couldn’t save the change.";
 
 export function useEventReschedule(
@@ -35,10 +23,7 @@ export function useEventReschedule(
   repeatingDrag: RepeatingDrag = "ask",
 ) {
   const eventsRef = useRef(events);
-  const saving = useRef(new Map<string, number>());
-  const sequence = useRef(0);
-  const [pendingEvents, setPendingEvents] = useState<CalendarEvent[]>([]);
-  const [notice, setNotice] = useState<RescheduleNotice | null>(null);
+  const { pendingEvents, notice, setNotice, isSaving, save } = useEventSaves();
   const [asked, setScopePrompt] = useState<RescheduleScopePrompt | null>(null);
   const scopePrompt = asked && events.some((event) => event.id === asked.before.id) ? asked : null;
   const pending = scopePrompt
@@ -48,47 +33,6 @@ export function useEventReschedule(
   useEffect(() => {
     eventsRef.current = events;
   });
-
-  useEffect(() => {
-    if (!notice || notice.failed) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-
-  async function save<T>(
-    id: string,
-    input: CreateEventInput,
-    failure: string,
-    write: () => Promise<T>,
-    retry?: RescheduleScopePrompt,
-  ) {
-    const revision = ++sequence.current;
-    saving.current.set(id, revision);
-    setNotice(null);
-    setPendingEvents((current) => [
-      ...current.filter((event) => event.id !== id),
-      { ...input, id },
-    ]);
-
-    try {
-      const saved = await write();
-      return saving.current.get(id) === revision ? saved : null;
-    } catch (reason) {
-      if (saving.current.get(id) === revision) {
-        setNotice({ message: describeSaveFailure(reason, failure), failed: true, retry });
-      }
-      return null;
-    } finally {
-      if (saving.current.get(id) === revision) {
-        saving.current.delete(id);
-        setPendingEvents((current) => current.filter((event) => event.id !== id));
-      }
-    }
-  }
 
   async function reschedule(before: CalendarEvent, input: CreateEventInput) {
     if (scopePrompt) {
@@ -121,7 +65,7 @@ export function useEventReschedule(
   }
 
   async function chooseScope(scope: MutationScope) {
-    if (!scopePrompt || saving.current.has(scopePrompt.before.id)) {
+    if (!scopePrompt || isSaving(scopePrompt.before.id)) {
       return;
     }
 
@@ -168,7 +112,7 @@ export function useEventReschedule(
   async function undo() {
     const change = notice?.undo;
 
-    if (!change || saving.current.has(change.saved.id)) {
+    if (!change || isSaving(change.saved.id)) {
       return;
     }
 

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 import { EventEditorContext } from "../../../events/components/EventOverlay/eventEditorContext";
-import { DRAFT_TITLE } from "../../utils/calendarSelection";
+import { DRAFT_TITLE } from "../../utils/calendarSelectionDraft";
 import type { CalendarSelection } from "../../utils/calendarSelection";
 
 export const CalendarDraftContext = createContext<CalendarSelection | null>(null);

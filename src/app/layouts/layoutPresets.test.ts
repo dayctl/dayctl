@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { LAYOUT_PRESET_DEFINITIONS, findLayoutPreset, layoutPresetMatching } from "./layoutPresets";
-import { DEFAULT_PREFERENCES } from "../preferences/preferences";
+import { DEFAULT_PREFERENCES } from "../preferences/preferenceDefaults";
 
 it("matches the default preferences to the essential preset", () => {
   expect(layoutPresetMatching(DEFAULT_PREFERENCES)).toBe("essential");

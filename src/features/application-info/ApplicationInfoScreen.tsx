@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getAppInfo, type AppInfo } from "../../platform/tauri/appInfo";
+import { getAppInfo } from "../../platform/tauri/appInfo";
+import type { AppInfo } from "../../platform/tauri/appInfo";
 
 export function ApplicationInfoScreen() {
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);

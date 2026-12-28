@@ -7,10 +7,12 @@ import type {
 import type { DiscardConfirmation } from "../eventEditor.types";
 import type { EventOverlayState } from "../eventOverlay.types";
 import { getViewerTimeZone } from "../../../shared/viewerTimeZone";
-import { formToEvent, isInstant } from "./eventForm";
+import { isInstant } from "./eventFormSubmission";
+import { formToEvent } from "./eventFormSubmission";
 import type { EventFormValues } from "./eventForm";
 import { getReminderChange } from "./eventReminders";
-import { isRepeatChanged, repeatToConfig } from "./recurrenceForm";
+import { isRepeatChanged } from "./recurrenceForm";
+import { repeatToConfig } from "./recurrenceFormConfig";
 
 export function occurrenceOf(state: EventOverlayState, events: readonly CalendarEvent[]) {
   return state.mode === "edit"

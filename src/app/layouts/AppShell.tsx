@@ -9,6 +9,7 @@ import { isNativeMacOS } from "../../platform/tauri/nativePlatform";
 import { PanelLeftClose } from "lucide-react";
 import { IconButton, ResizeHandle } from "../../design-system/components";
 import "./AppShell.css";
+import "./AppShellWindow.css";
 
 interface AppShellProps {
   sidebar?: ReactNode;

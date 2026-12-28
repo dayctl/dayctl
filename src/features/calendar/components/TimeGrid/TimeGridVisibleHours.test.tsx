@@ -4,10 +4,10 @@ import { expect, it } from "vitest";
 import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
 import { useVisibleHours } from "../../../../app/preferences/useVisibleHours";
 import {
-  DEFAULT_PREFERENCES,
   PREFERENCES_STORAGE_KEY,
   PREFERENCES_VERSION,
 } from "../../../../app/preferences/preferences";
+import { DEFAULT_PREFERENCES } from "../../../../app/preferences/preferenceDefaults";
 import { CalendarVisibleHoursProvider } from "../../context/calendarVisibleHoursContext";
 import { layoutDayEvents } from "../../utils/timeGridLayout";
 import { TimeGridResizeHandles } from "./TimeGridResizeHandles";

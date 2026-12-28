@@ -1,0 +1,96 @@
+.settings-accents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+}
+
+.settings-accent {
+  position: relative;
+  display: inline-flex;
+  min-width: 28px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.settings-accent[data-named] + .settings-accent:not([data-named]),
+.settings-accent:not([data-named]) + .settings-accent[data-named] {
+  margin-inline-start: var(--space-3);
+}
+
+.settings-accent[data-named] + .settings-accent:not([data-named])::before,
+.settings-accent:not([data-named]) + .settings-accent[data-named]::before {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: calc(var(--space-2) * -1);
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.settings-accent__swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+  transition: box-shadow var(--motion-duration-selection) var(--motion-easing-standard);
+}
+
+.settings-accent:hover .settings-accent__swatch {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 3px var(--border-strong);
+}
+
+.settings-accent:has(:checked) .settings-accent__swatch {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--swatch);
+}
+
+.settings-accent:has(:focus-visible) .settings-accent__swatch {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 5px;
+}
+
+.settings-accent__label {
+  padding-inline: 2px var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.settings-accent:has(:checked) .settings-accent__label {
+  color: var(--text-primary);
+}
+
+.settings-accent__input {
+  width: 44px;
+  height: 28px;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+@media (pointer: coarse) {
+  .settings-accent {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .settings-choice:has(:checked) .settings-choice__preview,
+  .settings-accent:has(:checked) .settings-accent__swatch {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .settings-accent__swatch {
+    forced-color-adjust: none;
+  }
+}

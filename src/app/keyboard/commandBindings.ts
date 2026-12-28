@@ -2,14 +2,11 @@ import { isApplePlatform } from "../../shared/platform";
 import { checkAliases, locateCommand } from "../commands/commandAliases";
 import type { CommandAliases, CommandIssue } from "../commands/commandAliases";
 import { getCommandDefinition } from "../commands/commandCatalog";
-import {
-  NAMED_KEYS,
-  RESERVED_SEQUENCES,
-  MODIFIERS,
-  buildBindings,
-  isPrefix,
-  isValidSequence,
-} from "./keymap";
+import { buildBindings, isPrefix } from "./keymap";
+import { isValidSequence } from "./keymapSequences";
+import { RESERVED_SEQUENCES } from "./keymapSequences";
+import { MODIFIERS } from "./keymapSequences";
+import { NAMED_KEYS } from "./keymapSequences";
 import type { KeyboardProfile, KeymapOverrides } from "./keymap";
 import type { CalendarKeyBinding } from "./keybindings";
 

@@ -1,6 +1,6 @@
-import { classifyUpdate, shouldDownloadAutomatically } from "./updatePolicy";
+import { shouldDownloadAutomatically } from "./updatePolicy";
 import type { UpdateBackend, UpdateCandidate, UpdateInfo, UpdateState } from "./update.types";
-import { classifyUpdateFailure, getUpdateFailureAdvice } from "./updateFailure";
+import { describeFailure, describeUpdate } from "./updateDescription";
 import { createUpdateInstaller } from "./updateInstaller";
 
 type Listener = () => void;
@@ -49,16 +49,8 @@ export function createUpdateManager(backend: UpdateBackend) {
       });
       if (candidate === current) publish({ status: "ready", update });
     } catch (error) {
-      const reason = classifyUpdateFailure("download", error);
-
       await discardCandidate();
-      publish({
-        status: "error",
-        operation: "download",
-        reason,
-        message: `Unable to download the update. ${getUpdateFailureAdvice(reason)}`,
-        update,
-      });
+      publish(describeFailure("download", error, update));
     }
   }
 
@@ -81,37 +73,21 @@ export function createUpdateManager(backend: UpdateBackend) {
         return;
       }
 
-      const kind = classifyUpdate(next.currentVersion, next.version);
-      if (!kind) {
+      const update = describeUpdate(next);
+      if (!update) {
         await discardCandidate();
         publish({ status: "upToDate" });
         return;
       }
 
-      const update: UpdateInfo = {
-        currentVersion: next.currentVersion,
-        version: next.version,
-        notes: next.notes,
-        kind,
-      };
-
-      if (shouldDownloadAutomatically(kind, automaticPatchUpdates())) {
+      if (shouldDownloadAutomatically(update.kind, automaticPatchUpdates())) {
         await downloadCandidate(update);
       } else {
         publish({ status: "available", update });
       }
     } catch (error) {
-      const reason = classifyUpdateFailure("check", error);
-
       await discardCandidate();
-      if (request === generation) {
-        publish({
-          status: "error",
-          operation: "check",
-          reason,
-          message: `Unable to check for updates. ${getUpdateFailureAdvice(reason)}`,
-        });
-      }
+      if (request === generation) publish(describeFailure("check", error));
     } finally {
       if (request === generation) busy = false;
     }

@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "../../events/event.types";
 import { getDateKey } from "../../../shared/calendarDate";
-import { getAllDaySegment, type AllDayCalendarSelection } from "./calendarSelection";
+import { getAllDaySegment } from "./calendarSelection";
+import type { AllDayCalendarSelection } from "./calendarSelection";
 
 export const MONTH_DEFAULT_EVENT_LANES = 3;
 

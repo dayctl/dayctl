@@ -3,7 +3,7 @@ import type { OpenSidebarPanel } from "../../../app/layouts/useSidebarLayout";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 import type { useVisualSelection } from "../hooks/useVisualSelection";
 import { SETTINGS_SECTIONS, findSettingsSection } from "../../settings/settingsSections";
-import { selectionToDraft } from "./calendarSelection";
+import { selectionToDraft } from "./calendarSelectionDraft";
 import type { CalendarSelection, CalendarTimePoint } from "./calendarSelection";
 
 interface InterfaceCommandContext {

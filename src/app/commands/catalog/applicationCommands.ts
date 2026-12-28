@@ -1,0 +1,152 @@
+import type { CommandDefinition, CommandId } from "../command.types";
+import { VISIBILITY_ARGUMENT } from "./catalogArguments";
+
+export const APPLICATION_COMMAND_DEFINITIONS = {
+  "settings.open": {
+    label: "Settings",
+    category: "Application",
+    names: ["settings"],
+    keywords: ["preferences", "options"],
+    argument: { kind: "choice", name: "section", prompt: "Choose a section", optional: true },
+  },
+  "notifications.settings": {
+    label: "Notification settings",
+    category: "Application",
+    names: ["notifications settings"],
+    keywords: ["reminders", "alerts", "sound"],
+  },
+  "notifications.history": {
+    label: "Notification history",
+    category: "Application",
+    names: ["notifications"],
+    keywords: ["reminders", "alerts", "missed", "unread"],
+  },
+  "notifications.test": {
+    label: "Send a test notification",
+    category: "Application",
+    names: ["notifications test"],
+    keywords: ["reminder", "alert", "try"],
+  },
+  "notifications.snooze": {
+    label: "Snooze reminder",
+    category: "Application",
+    names: ["snooze"],
+    keywords: ["remind again", "later"],
+    argument: {
+      kind: "choice",
+      name: "minutes",
+      prompt: "Snooze for",
+      optional: true,
+      searchable: false,
+    },
+  },
+  "notifications.dismiss": {
+    label: "Dismiss reminder",
+    category: "Application",
+    names: ["dismiss"],
+    keywords: ["close alert"],
+  },
+  "menuBar.toggle": {
+    label: "Toggle menu bar calendar",
+    category: "View",
+    names: ["menubar"],
+    keywords: ["status item", "tray"],
+    argument: VISIBILITY_ARGUMENT,
+  },
+  "help.open": {
+    label: "Keyboard shortcuts",
+    category: "Application",
+    names: ["shortcuts"],
+    keywords: ["keybindings", "cheat sheet"],
+  },
+  "keyboard.customize": {
+    label: "Customize keyboard shortcuts",
+    category: "Application",
+    keywords: ["keybindings", "remap", "hotkeys"],
+  },
+  "keyboard.profile": {
+    label: "Change keyboard profile",
+    category: "Application",
+    names: ["keymap"],
+    keywords: ["modal", "hjkl"],
+    argument: { kind: "choice", name: "standard|vim", prompt: "Choose a keyboard profile" },
+  },
+  "commandLine.open": {
+    label: "Open the command line",
+    category: "Application",
+    keywords: ["terminal"],
+  },
+  "config.open": {
+    label: "Open configuration file",
+    category: "Application",
+    names: ["config open", "config"],
+    keywords: ["toml"],
+  },
+  "config.reveal": {
+    label: "Show configuration file in Finder",
+    category: "Application",
+    names: ["config reveal"],
+    keywords: ["directory", "folder", "toml"],
+  },
+  "config.reload": {
+    label: "Reload configuration file",
+    category: "Application",
+    names: ["config reload"],
+    keywords: ["reread", "toml"],
+  },
+  "config.validate": {
+    label: "Check configuration file",
+    category: "Application",
+    names: ["config validate"],
+    keywords: ["validate", "problems", "toml"],
+  },
+  "config.export": {
+    label: "Export configuration file",
+    category: "Application",
+    names: ["config export"],
+    keywords: ["backup", "toml"],
+  },
+  "updates.check": {
+    label: "Check for updates",
+    category: "Application",
+    names: ["update check", "update"],
+    keywords: ["version"],
+  },
+  "application.version": {
+    label: "Version and what’s new",
+    category: "Application",
+    names: ["version", "whatsnew"],
+    keywords: ["about", "changelog", "release notes"],
+  },
+  "application.diagnostics": {
+    label: "Show diagnostics",
+    category: "Application",
+    names: ["doctor"],
+    keywords: ["status", "health", "problems"],
+  },
+  "application.commands": {
+    label: "Show all commands",
+    category: "Application",
+    names: ["commands"],
+    keywords: ["help", "command line"],
+  },
+  "application.help": {
+    label: "Help for a command",
+    category: "Application",
+    names: ["help"],
+    argument: {
+      kind: "choice",
+      name: "command",
+      prompt: "Without a command, opens the keyboard shortcuts",
+      optional: true,
+      searchable: false,
+    },
+    palette: false,
+  },
+  "application.quit": {
+    label: "Quit dayctl",
+    category: "Application",
+    names: ["quit"],
+    keywords: ["exit"],
+  },
+} satisfies Partial<Record<CommandId, CommandDefinition>>;

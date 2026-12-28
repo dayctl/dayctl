@@ -1,4 +1,5 @@
-import type { LayoutPreset, Preferences } from "../preferences/preferences";
+import type { Preferences } from "../preferences/preferenceDefaults";
+import type { LayoutPreset } from "../preferences/preferenceOptions";
 
 export type LayoutPresetPreferences = Pick<
   Preferences,

@@ -17,6 +17,10 @@ import { EventHintsContext } from "../../context/eventHintsContext";
 import { CalendarEventPreviewProvider } from "../CalendarEventPreview/CalendarEventPreviewProvider";
 import { useTimeGridScrollPosition } from "../../hooks/useTimeGridScrollPosition";
 import "./TimeGrid.css";
+import "./TimeGridEvents.css";
+import "./TimeGridManipulation.css";
+import "./TimeGridEventText.css";
+import "./TimeGridCursor.css";
 
 interface TimeGridProps extends Partial<TimeGridInteraction> {
   view: TimeGridView;

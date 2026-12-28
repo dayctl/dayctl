@@ -6,7 +6,8 @@ import {
   resolveAccentSource,
 } from "../../../../app/preferences/accent";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { SYSTEM_ACCENT, THEME_ACCENT } from "../../../../app/preferences/preferences";
+import { THEME_ACCENT } from "../../../../app/preferences/preferenceOptions";
+import { SYSTEM_ACCENT } from "../../../../app/preferences/preferenceOptions";
 import { useActiveTheme, useDarkMode } from "../../../../app/preferences/useActiveTheme";
 import { DEFAULT_THEME_ID, findTheme } from "../../../../design-system/themes/themes";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";

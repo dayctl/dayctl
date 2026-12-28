@@ -1,20 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-import {
-  collectEventHintCandidates,
-  type EventHintCandidate,
-} from "../utils/collectEventHintCandidates";
-import { createEventHintLabels, EVENT_HINT_ALPHABET } from "../utils/eventHintLabels";
-
-interface EventHintTarget extends EventHintCandidate {
-  label: string;
-}
-
-interface EventHintSession {
-  targets: readonly EventHintTarget[];
-  prefix: string;
-}
+import { collectEventHintCandidates } from "../utils/collectEventHintCandidates";
+import type { EventHintCandidate } from "../utils/collectEventHintCandidates";
+import { EVENT_HINT_ALPHABET } from "../utils/eventHintLabels";
+import { candidatesMatch, createEventHintSession } from "../utils/eventHintSession";
+import type { EventHintSession, EventHintTarget } from "../utils/eventHintSession";
 
 interface EventHintsOptions {
   rootRef: RefObject<HTMLDivElement | null>;
@@ -25,19 +16,6 @@ interface EventHintsOptions {
 }
 
 const EMPTY_TARGETS: readonly EventHintTarget[] = [];
-
-function candidatesMatch(
-  targets: readonly EventHintTarget[],
-  candidates: readonly EventHintCandidate[],
-): boolean {
-  return (
-    targets.length === candidates.length &&
-    targets.every(
-      (target, index) =>
-        target.eventId === candidates[index]?.eventId && target.date === candidates[index]?.date,
-    )
-  );
-}
 
 export function useEventHints({
   rootRef,
@@ -100,15 +78,7 @@ export function useEventHints({
       return false;
     }
 
-    const labels = createEventHintLabels(candidates.length);
-
-    update({
-      targets: candidates.map((candidate, index) => ({
-        ...candidate,
-        label: labels[index],
-      })),
-      prefix: "",
-    });
+    update(createEventHintSession(candidates));
 
     return true;
   }

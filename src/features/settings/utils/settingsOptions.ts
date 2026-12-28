@@ -1,38 +1,33 @@
-import type {
-  AlertHistoryDays,
-  AppIcon,
-  MissedReminders,
-  RepeatingDrag,
-  SnoozeMinutes,
-} from "../../../app/preferences/preferences";
+import type { AlertHistoryDays } from "../../../app/preferences/preferenceOptions";
+import type { MissedReminders } from "../../../app/preferences/preferenceOptions";
+import type { SnoozeMinutes } from "../../../app/preferences/preferenceOptions";
+import type { RepeatingDrag } from "../../../app/preferences/preferenceOptions";
+import type { AppIcon } from "../../../app/preferences/preferenceOptions";
 import { FONTS } from "../../../design-system/typography/fonts";
 import type { SelectItem } from "../../../design-system/components/Select/Select";
-import {
-  ALERT_HISTORY_DAYS,
-  CALENDAR_FONT_SIZES,
-  EVENT_DURATIONS,
-  INTERFACE_FONT_SIZES,
-  SNOOZE_MINUTES,
-  STARTUP_VIEWS,
-} from "../../../app/preferences/preferences";
+import { ALERT_HISTORY_DAYS } from "../../../app/preferences/preferenceOptions";
+import { SNOOZE_MINUTES } from "../../../app/preferences/preferenceOptions";
+import { CALENDAR_FONT_SIZES } from "../../../app/preferences/preferenceOptions";
+import { INTERFACE_FONT_SIZES } from "../../../app/preferences/preferenceOptions";
+import { STARTUP_VIEWS } from "../../../app/preferences/preferenceOptions";
+import { EVENT_DURATIONS } from "../../../app/preferences/preferenceOptions";
 import { DATE_FORMATS } from "../../../shared/dateFormat";
-import { RADIUS_STEPS, SNAP_INTERVALS } from "../../../app/preferences/preferences";
+import { RADIUS_STEPS } from "../../../app/preferences/preferenceOptions";
+import { SNAP_INTERVALS } from "../../../app/preferences/preferenceOptions";
 import { LAYOUT_PRESET_DEFINITIONS } from "../../../app/layouts/layoutPresets";
-import type {
-  Appearance,
-  DragSensitivity,
-  MotionIntensity,
-  CalendarZoomMode,
-  EventDuration,
-  FirstDayOfWeek,
-  StartupView,
-  TimeFormat,
-  Density,
-  EventStyle,
-  LayoutPreset,
-  SidebarMaterial,
-  SidebarPosition,
-} from "../../../app/preferences/preferences";
+import type { SidebarMaterial } from "../../../app/preferences/preferenceOptions";
+import type { Density } from "../../../app/preferences/preferenceOptions";
+import type { EventStyle } from "../../../app/preferences/preferenceOptions";
+import type { SidebarPosition } from "../../../app/preferences/preferenceOptions";
+import type { LayoutPreset } from "../../../app/preferences/preferenceOptions";
+import type { DragSensitivity } from "../../../app/preferences/preferenceOptions";
+import type { MotionIntensity } from "../../../app/preferences/preferenceOptions";
+import type { CalendarZoomMode } from "../../../app/preferences/preferenceOptions";
+import type { StartupView } from "../../../app/preferences/preferenceOptions";
+import type { EventDuration } from "../../../app/preferences/preferenceOptions";
+import type { TimeFormat } from "../../../app/preferences/preferenceOptions";
+import type { FirstDayOfWeek } from "../../../app/preferences/preferenceOptions";
+import type { Appearance } from "../../../app/preferences/preferenceOptions";
 
 export const APPEARANCE_OPTIONS: readonly SelectItem<Appearance>[] = [
   { value: "light", label: "Light" },

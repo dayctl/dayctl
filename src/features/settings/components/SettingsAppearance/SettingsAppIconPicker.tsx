@@ -2,7 +2,7 @@ import blackIcon from "../../../../../src-tauri/icons/app/black.png";
 import whiteIcon from "../../../../../src-tauri/icons/app/white.png";
 import yellowIcon from "../../../../../src-tauri/icons/app/yellow.png";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import type { AppIcon } from "../../../../app/preferences/preferences";
+import type { AppIcon } from "../../../../app/preferences/preferenceOptions";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import { APP_ICON_OPTIONS } from "../../utils/settingsOptions";
 import { SettingsField } from "../SettingsField";

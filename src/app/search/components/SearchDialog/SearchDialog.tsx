@@ -7,7 +7,10 @@ import type { SearchDialogProps, SearchResult } from "./searchDialog.types";
 import { getSearchResultKey } from "./searchDialog.types";
 import { SearchDialogResults } from "./SearchDialogResults";
 import { SearchDialogFooter } from "./SearchDialogFooter";
+import { SearchDialogStatus } from "./SearchDialogStatus";
+import { useSearchDialogFocus } from "./useSearchDialogFocus";
 import "./SearchDialog.css";
+import "./SearchDialogResults.css";
 
 const COPY = {
   search: { title: "Search events", placeholder: "Search events...", empty: "Search for an event" },
@@ -33,9 +36,7 @@ export function SearchDialog({
   onSelect,
 }: SearchDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const transferFocusRef = useRef(false);
-  const panelFocusRef = useRef(false);
+  const focus = useSearchDialogFocus(inputRef);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const copy = COPY[mode];
@@ -64,15 +65,16 @@ export function SearchDialog({
   }
 
   function select(result: SearchResult) {
-    transferFocusRef.current = onSelect(result) !== false;
+    const transferred = onSelect(result) !== false;
+
     if (result.kind === "command" && result.nested) {
       setActiveKey(null);
       inputRef.current?.focus();
     }
-    panelFocusRef.current =
-      transferFocusRef.current &&
-      result.kind === "command" &&
-      (result.id === "help.open" || result.id === "settings.open");
+    focus.transfer(
+      transferred,
+      result.kind === "command" && (result.id === "help.open" || result.id === "settings.open"),
+    );
   }
 
   function moveSelection(direction: number) {
@@ -124,33 +126,8 @@ export function SearchDialog({
         <Dialog.Content
           className="search-dialog"
           aria-describedby={undefined}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            const active = document.activeElement;
-            openerRef.current =
-              active instanceof HTMLElement && active !== document.body ? active : null;
-            transferFocusRef.current = false;
-            panelFocusRef.current = false;
-            inputRef.current?.focus();
-          }}
-          onCloseAutoFocus={(event) => {
-            if (transferFocusRef.current) {
-              event.preventDefault();
-              transferFocusRef.current = false;
-              if (panelFocusRef.current) {
-                document
-                  .querySelector<HTMLElement>(".app-shell__page button, #app-sidebar button")
-                  ?.focus({ preventScroll: true });
-              }
-              panelFocusRef.current = false;
-            } else if (openerRef.current?.isConnected) {
-              event.preventDefault();
-              openerRef.current.focus();
-            } else {
-              event.preventDefault();
-              document.getElementById("main-content")?.focus({ preventScroll: true });
-            }
-          }}
+          onOpenAutoFocus={focus.open}
+          onCloseAutoFocus={focus.close}
           onEscapeKeyDown={(event) => {
             if (!onBack) return;
             event.preventDefault();
@@ -208,26 +185,12 @@ export function SearchDialog({
               onSelect={select}
             />
           </div>
-          {loading && (
-            <div role="status" className="search-dialog__empty">
-              Loading local events…
-            </div>
-          )}
-          {error && (
-            <div role="status" className="search-dialog__empty">
-              {error}
-            </div>
-          )}
-          {notice && (
-            <div role="status" className="search-dialog__empty">
-              {notice}
-            </div>
-          )}
-          {!loading && !error && !notice && !results.length && (
-            <div role="status" className="search-dialog__empty">
-              {query.trim() ? "No results found" : copy.empty}
-            </div>
-          )}
+          <SearchDialogStatus
+            loading={loading}
+            error={error}
+            notice={notice}
+            empty={results.length ? null : query.trim() ? "No results found" : copy.empty}
+          />
           <SearchDialogFooter mode={mode} nested={onBack !== undefined} />
         </Dialog.Content>
       </Dialog.Portal>

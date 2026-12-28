@@ -1,12 +1,8 @@
 import { useCallback, useState } from "react";
 
 import type { CalendarView } from "../calendar.types";
-import {
-  getAllDaySelection,
-  getTimedSelection,
-  type CalendarSelection,
-  type CalendarTimePoint,
-} from "../utils/calendarSelection";
+import { getAllDaySelection, getTimedSelection } from "../utils/calendarSelection";
+import type { CalendarSelection, CalendarTimePoint } from "../utils/calendarSelection";
 
 export type VisualMode = "visual" | "visualLine";
 

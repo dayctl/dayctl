@@ -1,0 +1,149 @@
+.settings-section {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.settings-panel__body > * + .settings-section {
+  margin-top: var(--space-6);
+}
+
+.settings-section[data-advanced],
+.settings-field[data-advanced] {
+  animation: ds-fade-enter var(--motion-duration-navigation) var(--motion-easing-enter);
+}
+
+.settings-section__header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-section__heading {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.settings-section__content,
+.settings-group {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-section__content > * + *,
+.settings-group > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.settings-section__content > button:not(.settings-action) {
+  justify-self: start;
+  margin-block: var(--space-2);
+}
+
+.settings-field {
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+.settings-field:has([role="switch"]) {
+  padding-block: 0;
+}
+
+.settings-field__text {
+  min-width: 0;
+}
+
+.settings-field__label {
+  display: block;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.settings-field__control {
+  display: flex;
+  min-width: 0;
+  max-width: clamp(132px, 62cqi, 260px);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.settings-field[data-wide] .settings-field__control {
+  max-width: none;
+}
+
+.settings-field[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.settings-field[data-stacked] .settings-field__control {
+  max-width: none;
+  justify-content: stretch;
+}
+
+.settings-field[data-stacked] .settings-field__control > * {
+  flex: 1;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.settings-field__control > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.settings-field__control > [role="combobox"] {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+  gap: 6px;
+  padding-inline: 8px;
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.settings-field__control > [role="combobox"]:hover {
+  color: var(--text-primary);
+}
+
+.settings-field__control > [role="combobox"] > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-field__control > [role="combobox"] > span:last-child {
+  flex-shrink: 0;
+}
+
+.settings-field__description {
+  margin: 1px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.settings-field__description.text-danger {
+  color: var(--status-danger);
+}

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { createFrameScheduler } from "../../../../shared/frameScheduler";
+import { MEASURE_TOLERANCE, useTimelineHeights } from "./useTimelineHeights";
 import { findVisibleItems, layoutTimelineItems } from "./timelineLayout";
 import type { TimelineItem } from "./timelineLayout";
 
 const OVERSCAN = 400;
 const QUANTUM = 100;
-const MEASURE_TOLERANCE = 0.5;
 const SCROLL_MARGIN = 8;
 
 interface ScrollAnchor {
@@ -27,71 +27,19 @@ function findScrollParent(element: HTMLElement): HTMLElement | null {
 export function useTimelineWindow(items: readonly TimelineItem[], selectedKey: string | null) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLElement | null>(null);
-  const observerRef = useRef<ResizeObserver | null>(null);
-  const elements = useRef(new Map<Element, string>());
-  const mounted = useRef(new Set<string>());
   const pendingFocus = useRef<string | null>(null);
   const anchor = useRef<ScrollAnchor | null>(null);
   const lastFocus = useRef<{ key: string; index: number } | null>(null);
-  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [viewport, setViewport] = useState(() => ({ top: 0, bottom: window.innerHeight }));
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
-  const layout = useMemo(() => layoutTimelineItems(items, heights), [items, heights]);
   const indices = useMemo(() => new Map(items.map((item, index) => [item.key, index])), [items]);
-  const latest = useRef({ items, layout, indices });
+  const { heights, observe } = useTimelineHeights(indices);
+  const layout = useMemo(() => layoutTimelineItems(items, heights), [items, heights]);
+  const latest = useRef({ items, layout });
 
   useLayoutEffect(() => {
-    latest.current = { items, layout, indices };
+    latest.current = { items, layout };
   });
-
-  const observe = useCallback((element: Element, key: string) => {
-    observerRef.current ??= new ResizeObserver((entries) =>
-      setHeights((current) => {
-        let changed: Map<string, number> | null = null;
-        let invalidated = false;
-
-        for (const entry of entries) {
-          const key = elements.current.get(entry.target);
-
-          if (key === undefined || !entry.target.isConnected) continue;
-
-          const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
-
-          if (height === 0) continue;
-
-          const previous = (changed ?? current).get(key);
-
-          if (previous !== undefined && Math.abs(previous - height) < MEASURE_TOLERANCE) continue;
-          if (previous !== undefined) invalidated = true;
-
-          changed ??= new Map(current);
-          changed.set(key, height);
-        }
-
-        if (changed) {
-          for (const key of changed.keys()) {
-            if (!latest.current.indices.has(key) || (invalidated && !mounted.current.has(key))) {
-              changed.delete(key);
-            }
-          }
-        }
-
-        return changed ?? current;
-      }),
-    );
-
-    elements.current.set(element, key);
-    mounted.current.add(key);
-    observerRef.current.observe(element);
-
-    return () => {
-      elements.current.delete(element);
-      mounted.current.delete(key);
-      observerRef.current?.unobserve(element);
-    };
-  }, []);
-
-  useEffect(() => () => observerRef.current?.disconnect(), []);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
