@@ -1,0 +1,23 @@
+schema_version = 1
+
+[appearance]
+mode = "light"
+sidebar_material = "solid"
+
+[calendar]
+default_view = "week"
+week_start = "monday"
+time_format = "24h"
+
+[calendar.visible_hours]
+full_day = false
+
+[keyboard]
+vim = true
+shortcut_hints = true
+
+[notifications]
+background = false
+
+[menu_bar]
+visible = true
