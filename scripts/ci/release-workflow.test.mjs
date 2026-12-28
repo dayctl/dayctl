@@ -89,6 +89,11 @@ describe("release workflow", () => {
     expect(validate).not.toMatch(/GOOGLE_OAUTH_CLIENT_SECRET/);
   });
 
+  it("passes the public Microsoft client ID to the build and never treats it as a secret", () => {
+    expect(build).toContain("MICROSOFT_OAUTH_CLIENT_ID: ${{ vars.MICROSOFT_OAUTH_CLIENT_ID }}");
+    expect(release).not.toContain("secrets.MICROSOFT");
+  });
+
   it("restores only registry and pinned-tool caches, never compiled output", () => {
     expect(release).not.toContain("actions/cache");
     expect(release).not.toContain("src-tauri/target");

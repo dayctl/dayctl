@@ -12,6 +12,7 @@ import {
   arm,
   intel,
   google,
+  microsoft,
   identity,
   verifyPackages,
   writeBuild,
@@ -33,6 +34,7 @@ const build = (overrides = {}) => {
     ciRuns: [],
     publicKey,
     google,
+    microsoft,
     signing,
     compile,
     download: vi.fn(async () => false),
@@ -111,6 +113,12 @@ describe("local build resume", () => {
       await writeFile(join(state, directory, arm.dmg), "modified");
     await expect(build({ google: other, compile }).result).resolves.toBe("built");
     expect(compile).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a compilation without the requested Microsoft client", async () => {
+    const compile = (artifact, directory) =>
+      writeBuild(artifact, directory, { ...google, microsoft: "other" });
+    await expect(build({ compile }).result).rejects.toThrow("Microsoft");
   });
 
   it("refuses a compilation without the requested Google client", async () => {

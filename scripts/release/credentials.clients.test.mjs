@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import { tauri } from "./bridgeArtifact.mjs";
 import { releaseCredentials } from "./credentials.mjs";
+import { resolveMicrosoftClientId } from "./oauthClients.mjs";
 import { resolveClientId } from "./oauthClients.mjs";
 import { validateGoogleClient } from "./oauthClients.mjs";
 
@@ -57,6 +58,17 @@ describe("Google OAuth client", () => {
       expect(() => resolveClientId(missing, { GOOGLE_OAUTH_CLIENT_ID: id })).toThrow("missing");
   });
 
+  it("accepts a missing Microsoft client ID but not a malformed or different one", () => {
+    const client = "12345678-1234-1234-1234-123456789abc";
+    expect(resolveMicrosoftClientId("", {})).toBe("");
+    expect(resolveMicrosoftClientId(client, { MICROSOFT_OAUTH_CLIENT_ID: client })).toBe(client);
+    expect(() => resolveMicrosoftClientId("nope", {})).toThrow("malformed");
+    for (const production of ["", client])
+      expect(() =>
+        resolveMicrosoftClientId(production, { MICROSOFT_OAUTH_CLIENT_ID: "other" }),
+      ).toThrow("differs");
+  });
+
   it("checks both credentials before returning them", async () => {
     const env = {
       TAURI_SIGNING_PRIVATE_KEY_PATH: key,
@@ -66,6 +78,7 @@ describe("Google OAuth client", () => {
     const input = {
       publicKey,
       productionClientId: id,
+      microsoftClientId: "",
       env,
       store: emptyStore(),
     };
