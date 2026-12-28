@@ -1,34 +1,15 @@
+mod calendars;
+mod error;
+use calendars::{calendar, holds_events};
+pub use error::DiscoveryError;
+
 use reqwest::Url;
 
-use super::xml::{APPLE, CALDAV, DAV, Entry, Login, entries, parse};
+use super::xml::{CALDAV, DAV, Login, entries, parse};
 use super::{CalDavTransport, DavRequest, Depth};
-use crate::calendars::model::{AccessLevel, RenameScope};
 use crate::providers::{ProviderCalendar, ProviderError, ProviderErrorKind, SyncReason};
 
 const PRINCIPAL: &str = "<d:current-user-principal/>";
-
-#[derive(Debug)]
-pub enum DiscoveryError {
-    Provider(ProviderError),
-    Untrusted(String),
-}
-
-impl DiscoveryError {
-    pub fn into_provider(self) -> ProviderError {
-        match self {
-            Self::Provider(error) => error,
-            Self::Untrusted(_) => {
-                ProviderError::new(ProviderErrorKind::Rejected, SyncReason::AccountMismatch)
-            }
-        }
-    }
-}
-
-impl From<ProviderError> for DiscoveryError {
-    fn from(error: ProviderError) -> Self {
-        Self::Provider(error)
-    }
-}
 
 fn follow(transport: &CalDavTransport, context: &Url, href: &str) -> Result<Url, DiscoveryError> {
     transport
@@ -145,49 +126,4 @@ fn hrefs(
     }
 
     Ok(found)
-}
-
-fn holds_events(entry: &Entry<'_, '_>) -> bool {
-    let is_calendar = entry.prop(DAV, "resourcetype").is_some_and(|kind| {
-        kind.children()
-            .any(|node| node.has_tag_name((CALDAV, "calendar")))
-    });
-    let events = entry
-        .prop(CALDAV, "supported-calendar-component-set")
-        .is_none_or(|set| {
-            set.children()
-                .any(|node| node.attribute("name") == Some("VEVENT"))
-        });
-
-    is_calendar && events
-}
-
-fn calendar(entry: &Entry<'_, '_>, url: &Url) -> ProviderCalendar {
-    let writable = entry
-        .prop(DAV, "current-user-privilege-set")
-        .is_some_and(|set| {
-            set.descendants().any(|node| {
-                node.has_tag_name((DAV, "write"))
-                    || node.has_tag_name((DAV, "write-content"))
-                    || node.has_tag_name((DAV, "all"))
-            })
-        });
-    let name = entry
-        .text(DAV, "displayname")
-        .map(|name| name.trim().chars().take(200).collect())
-        .unwrap_or_else(|| "Calendar".to_owned());
-
-    ProviderCalendar {
-        provider_calendar_id: url.to_string(),
-        name,
-        access_level: if writable {
-            AccessLevel::Writer
-        } else {
-            AccessLevel::Reader
-        },
-        rename_scope: writable.then_some(RenameScope::Shared),
-        color: entry
-            .text(APPLE, "calendar-color")
-            .and_then(|color| color.trim().get(..7).map(str::to_owned)),
-    }
 }

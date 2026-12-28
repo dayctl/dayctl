@@ -1,57 +1,24 @@
+mod editing;
+mod model;
+use editing::edit_occurrence;
+pub(super) use editing::{
+    current_config, edit_series_in_place, effective_start, in_frame, keep_members, shifted,
+};
+pub use model::{Edit, Outcome, Scope, Target};
+
 use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use chrono::{NaiveDateTime, TimeDelta};
+use chrono::NaiveDateTime;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
-use serde::{Deserialize, Serialize};
 
-use super::requested::Requested;
-use super::series::{
-    Details, Override, Series, SeriesException, SeriesInput, insert_exception, save,
-    validate_details,
-};
+use super::series::{Series, SeriesException, insert_exception};
 use super::series_rows::load;
 use super::series_split;
 use super::validation::validate_id;
 use crate::database::{Error, MutationKind, Result};
-use crate::recurrence::{self, Limits, Recurrence, RecurrenceConfig, Schedule};
-
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub enum Scope {
-    Occurrence,
-    Following,
-    Series,
-}
-
-#[derive(Clone, Debug)]
-pub struct Target {
-    pub series_id: String,
-    pub original_start: String,
-    pub expected_revision: String,
-}
-
-#[derive(Clone, Debug)]
-pub struct Edit {
-    pub details: Details,
-    pub requested: Requested,
-    pub recurrence: Option<RecurrenceConfig>,
-    pub binding: String,
-    pub confirmation: Option<String>,
-}
-
-#[derive(Debug, Default, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Outcome {
-    pub series_id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub created_series_id: Option<String>,
-    pub deleted: bool,
-    pub removed_exceptions: usize,
-    pub revision: String,
-    pub original_start: String,
-}
+use crate::recurrence::{self, Limits};
 
 pub(super) fn refuse(kind: MutationKind, message: &'static str) -> Error {
     Error::Mutation(kind, message)
@@ -210,149 +177,4 @@ fn check_exception_capacity(series: &Series, position: NaiveDateTime) -> Result<
         return Err(Error::Invalid("The series has too many exceptions."));
     }
     Ok(())
-}
-
-pub(super) fn in_frame(frame: &Schedule, requested: &Requested) -> Result<Schedule> {
-    match (frame, requested) {
-        (Schedule::AllDay { .. }, Requested::AllDay { start, days }) => Ok(Schedule::AllDay {
-            start: *start,
-            days: *days,
-        }),
-        (
-            Schedule::Timed { zone, .. },
-            Requested::Timed {
-                start,
-                seconds,
-                viewer,
-            },
-        ) => Ok(Schedule::Timed {
-            start: zone.local(*start, *viewer),
-            zone: *zone,
-            seconds: *seconds,
-        }),
-        _ => Err(refuse(
-            MutationKind::Unsupported,
-            "Repeating events cannot switch between all-day and timed yet.",
-        )),
-    }
-}
-
-pub(super) fn effective_start(series: &Series, position: NaiveDateTime) -> NaiveDateTime {
-    series
-        .exceptions
-        .iter()
-        .find(|item| item.position == position)
-        .and_then(|item| item.replacement.as_ref())
-        .map_or(position, |item| item.schedule.position())
-}
-
-pub(super) fn current_config(series: &Series) -> Option<RecurrenceConfig> {
-    let rule = series.recurrence.rule.as_deref()?;
-    (series.recurrence.rdates.is_empty() && series.recurrence.exdates.is_empty())
-        .then(|| RecurrenceConfig::from_rule(rule, &series.schedule))
-        .flatten()
-}
-
-fn edit_occurrence(
-    connection: &Connection,
-    series: &Series,
-    position: NaiveDateTime,
-    edit: &Edit,
-) -> Result<Outcome> {
-    if edit.recurrence.is_some() && edit.recurrence != current_config(series) {
-        return Err(refuse(
-            MutationKind::Unsupported,
-            "Changing the repeat pattern needs all events or this and following events.",
-        ));
-    }
-    check_exception_capacity(series, position)?;
-    let exception = SeriesException {
-        position,
-        replacement: Some(Override {
-            details: edit.details.clone(),
-            schedule: in_frame(&series.schedule, &edit.requested)?,
-        }),
-    };
-    insert_exception(connection, &series.id, &series.schedule, &exception)?;
-    Ok(unchanged(series, position))
-}
-
-pub(super) fn edit_series_in_place(
-    connection: &Connection,
-    series: &Series,
-    position: NaiveDateTime,
-    edit: &Edit,
-) -> Result<Outcome> {
-    let requested = in_frame(&series.schedule, &edit.requested)?;
-    let delta = requested.position() - effective_start(series, position);
-    let schedule = requested.at(series.schedule.position() + delta);
-    let rule = match &edit.recurrence {
-        Some(config) => Some(config.rule(&schedule)?),
-        None => series.recurrence.rule.clone(),
-    };
-    let recurrence = recurrence::validate(
-        &schedule,
-        &Recurrence {
-            rule,
-            rdates: shifted(&series.recurrence.rdates, delta),
-            exdates: shifted(&series.recurrence.exdates, delta),
-        },
-    )?;
-    let moved: Vec<SeriesException> = series
-        .exceptions
-        .iter()
-        .map(|item| SeriesException {
-            position: item.position + delta,
-            replacement: item.replacement.clone(),
-        })
-        .collect();
-    let (kept, dropped) = keep_members(&schedule, &recurrence, moved, edit)?;
-    save(
-        connection,
-        &series.calendar_id,
-        &series.id,
-        &SeriesInput {
-            details: validate_details(edit.details.clone())?,
-            schedule,
-            recurrence,
-        },
-    )?;
-    connection.execute(
-        "DELETE FROM event_exceptions WHERE series_id = ?1",
-        [&series.id],
-    )?;
-    for exception in &kept {
-        insert_exception(connection, &series.id, &schedule, exception)?;
-    }
-    Ok(Outcome {
-        removed_exceptions: dropped,
-        original_start: schedule.format_position(position + delta),
-        ..unchanged(series, position)
-    })
-}
-
-pub(super) fn shifted(dates: &[NaiveDateTime], delta: TimeDelta) -> Vec<NaiveDateTime> {
-    dates.iter().map(|date| *date + delta).collect()
-}
-
-pub(super) fn keep_members(
-    schedule: &Schedule,
-    recurrence: &Recurrence,
-    exceptions: Vec<SeriesException>,
-    edit: &Edit,
-) -> Result<(Vec<SeriesException>, usize)> {
-    let Some(horizon) = exceptions.iter().map(|item| item.position).max() else {
-        return Ok((exceptions, 0));
-    };
-    let members = recurrence::positions(schedule, recurrence, horizon)?;
-    let (kept, dropped): (Vec<_>, Vec<_>) = exceptions
-        .into_iter()
-        .partition(|item| members.contains(&item.position));
-    if !dropped.is_empty() {
-        let token = confirmation_token(&edit.binding, &dropped);
-        if edit.confirmation.as_deref() != Some(token.as_str()) {
-            return Err(Error::Confirmation(token));
-        }
-    }
-    Ok((kept, dropped.len()))
 }

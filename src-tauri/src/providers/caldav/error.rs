@@ -6,11 +6,14 @@ pub(super) fn invalid_request() -> ProviderError {
     ProviderError::new(ProviderErrorKind::Rejected, SyncReason::InvalidHttpRequest)
 }
 
-pub(super) fn network_error() -> ProviderError {
+pub(in crate::providers) fn network_error() -> ProviderError {
     ProviderError::new(ProviderErrorKind::Network, SyncReason::NetworkError)
 }
 
-pub(super) fn http_error(status: u16, retry_after: Option<Duration>) -> ProviderError {
+pub(in crate::providers) fn http_error(
+    status: u16,
+    retry_after: Option<Duration>,
+) -> ProviderError {
     use ProviderErrorKind as Kind;
 
     let (kind, reason) = match status {

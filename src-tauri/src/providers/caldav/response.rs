@@ -55,10 +55,7 @@ pub(super) fn decode(response: Response) -> Result<DavResponse, ProviderError> {
     let status = response.status().as_u16();
     let headers = response.headers().clone();
 
-    let retry_after = headers
-        .get(RETRY_AFTER)
-        .and_then(|value| value.to_str().ok())
-        .and_then(parse_retry_after);
+    let retry_after = retry_delay(&headers);
 
     let mut body = Vec::new();
 
@@ -89,6 +86,10 @@ pub(super) fn decode(response: Response) -> Result<DavResponse, ProviderError> {
         retry_after,
         body,
     })
+}
+
+pub(in crate::providers) fn retry_delay(headers: &HeaderMap) -> Option<Duration> {
+    parse_retry_after(headers.get(RETRY_AFTER)?.to_str().ok()?)
 }
 
 fn parse_retry_after(value: &str) -> Option<Duration> {

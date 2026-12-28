@@ -102,7 +102,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             menu_bar::close_agenda,
             #[cfg(target_os = "macos")]
-            menu_bar::resize_agenda,
+            menu_bar::agenda::resize_agenda,
             reminders::commands::notification_permission,
             reminders::commands::request_notification_permission,
             reminders::commands::open_notification_settings,
