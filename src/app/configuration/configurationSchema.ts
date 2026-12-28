@@ -1,5 +1,6 @@
-import { DEFAULT_PREFERENCES, parseMotion } from "../preferences/preferences";
-import type { Preferences } from "../preferences/preferences";
+import { parseMotion } from "../preferences/preferenceParsing";
+import { DEFAULT_PREFERENCES } from "../preferences/preferenceDefaults";
+import type { Preferences } from "../preferences/preferenceDefaults";
 import type { SidebarSectionPreference } from "../preferences/sidebarSections";
 import type { VisibleHours } from "../preferences/visibleHours";
 import { areRemindersEqual, readReminders } from "../../shared/reminders";

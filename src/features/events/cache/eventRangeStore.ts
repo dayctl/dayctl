@@ -3,6 +3,7 @@ import { EventRangeTooLargeError } from "../repositories/eventRepository";
 import type { EventRepository } from "../repositories/eventRepository";
 import { errorMessage } from "../utils/errorMessage";
 import { eventOverlapsDates } from "../utils/eventRange";
+import { reconcileEvents } from "./reconcileEvents";
 import {
   createEventRangeCache,
   groupRuns,
@@ -19,20 +20,6 @@ export interface EventRangeView {
   loading: boolean;
   refreshing: boolean;
   error: string | null;
-}
-
-function reconcileEvents(events: CalendarEvent[], previous: CalendarEvent[]) {
-  if (!previous.length) return events;
-  const previousById = new Map(previous.map((event) => [event.id, event]));
-  const reconciled = events.map((event) => {
-    const candidate = previousById.get(event.id);
-    return candidate && JSON.stringify(candidate) === JSON.stringify(event) ? candidate : event;
-  });
-
-  return reconciled.length === previous.length &&
-    reconciled.every((event, index) => event === previous[index])
-    ? previous
-    : reconciled;
 }
 
 export function createEventRangeStore(capacity = CACHE_MONTHS) {

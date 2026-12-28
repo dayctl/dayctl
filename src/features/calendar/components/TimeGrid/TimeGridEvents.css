@@ -1,0 +1,64 @@
+.time-grid__event-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--time-grid-stack);
+  pointer-events: none;
+}
+
+.time-grid__event-layer[data-raised] {
+  z-index: 1000;
+}
+
+.time-grid__event-layer:has(:focus-visible) {
+  z-index: 1001;
+}
+
+.time-grid__event-layer[data-hovered] {
+  z-index: 1002;
+}
+
+.time-grid__events:has([data-event-hint]) > .time-grid__event-layer {
+  z-index: var(--time-grid-stack);
+}
+
+.time-grid__event {
+  box-shadow: 0 0 0 1px var(--background);
+  transition:
+    opacity var(--motion-duration-feedback) var(--motion-easing-standard),
+    background-color var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.time-grid__event[data-overlapping] {
+  transition:
+    opacity var(--motion-duration-feedback) var(--motion-easing-standard),
+    background-color var(--motion-duration-feedback) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.time-grid__event-layer:is([data-raised], [data-hovered], :has(:focus-visible))
+  > .time-grid__event[data-overlapping] {
+  box-shadow:
+    0 0 0 1px var(--background),
+    0 1px 3px color-mix(in srgb, var(--overlay) 22%, transparent),
+    0 4px 14px color-mix(in srgb, var(--overlay) 28%, transparent);
+}
+
+.time-grid__event[data-overlapping] [data-event-hint] {
+  inset-inline: 2px auto;
+}
+
+.time-grid__day-header,
+.time-grid__all-day-day {
+  position: relative;
+}
+
+.time-grid:not([data-days="1"]) .time-grid__days > *::before {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: 1px;
+  background: var(--border);
+  content: "";
+  pointer-events: none;
+}

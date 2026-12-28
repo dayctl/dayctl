@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { SearchField } from "../../../design-system/components";
-import { SETTINGS_SECTIONS } from "../settingsSections";
 import { SETTINGS_SEARCH_SHORTCUT } from "../../../app/keyboard/applicationShortcuts";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import type { SettingsSearchResult } from "./settingsSearch.types";
+import { SettingsSearchResults } from "./SettingsSearchResults";
 import { searchSettings } from "./settingsSearch";
 import { tauriHaptics } from "../../../platform/tauri/haptics";
 import { tauriSystemAppearance } from "../../../platform/tauri/systemAppearance";
@@ -168,47 +168,15 @@ export function SettingsSearchView({
       </div>
 
       {query && (
-        <div
-          className="settings-panel__results"
-          aria-label="Settings search results"
-          data-settings-search
-        >
-          <p className="sr-only" role="status" aria-live="polite">
-            {results.length} {results.length === 1 ? "result" : "results"}
-          </p>
-          {results.length ? (
-            <ul className="settings-panel__result-list">
-              {results.map((result, index) => (
-                <li key={result.id}>
-                  <button
-                    ref={(element) => {
-                      resultRefs.current[index] = element;
-                    }}
-                    type="button"
-                    className="settings-panel__result"
-                    aria-current={index === activeResult ? "true" : undefined}
-                    onFocus={() => setActiveResult(index)}
-                    onKeyDown={(event) => handleResultKeyDown(event, index)}
-                    onClick={() => selectResult(result)}
-                  >
-                    <span className="settings-panel__result-main">
-                      <span className="settings-panel__result-label">{result.label}</span>
-                      <span className="settings-panel__result-location">
-                        {SETTINGS_SECTIONS.find((item) => item.id === result.section)?.label} ·{" "}
-                        {result.advanced && !advancedSettings ? "Advanced" : result.group}
-                      </span>
-                    </span>
-                    {result.shortcut && (
-                      <kbd className="settings-panel__result-binding">{result.shortcut}</kbd>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="settings-panel__empty">No matching settings</p>
-          )}
-        </div>
+        <SettingsSearchResults
+          results={results}
+          activeResult={activeResult}
+          advancedSettings={advancedSettings}
+          resultRefs={resultRefs}
+          onActivate={setActiveResult}
+          onKeyDown={handleResultKeyDown}
+          onSelect={selectResult}
+        />
       )}
 
       <SettingsConfirmDialog

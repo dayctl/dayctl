@@ -1,6 +1,6 @@
 import type { KeyboardProfile } from "../../../app/keyboard/keymap";
-import { getShortcutGroups } from "../../../app/keyboard/shortcutReference";
-import type { ShortcutReferenceGroup } from "../../../app/keyboard/shortcutReference";
+import { getShortcutGroups } from "../../../app/keyboard/shortcutGroups";
+import type { ShortcutReferenceGroup } from "../../../app/keyboard/shortcutGroups";
 
 export function getFixedShortcutGroups(profile: KeyboardProfile): ShortcutReferenceGroup[] {
   return getShortcutGroups()

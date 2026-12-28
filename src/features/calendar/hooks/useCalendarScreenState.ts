@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   formatApplicationShortcut,
@@ -10,18 +10,13 @@ import { useLayoutPresetSidebar } from "../../../app/layouts/useLayoutPresetSide
 import { usePanelFocusRestore } from "../../../app/layouts/usePanelFocusRestore";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
-import { useStableCallback } from "../../../shared/useStableCallback";
 import { useCompactLayout } from "../../../shared/useCompactLayout";
 import { useEventOverlay } from "../../events/hooks/useEventOverlay";
-import { getWritableCalendarIds } from "../../events/utils/eventPermissions";
-import type { CalendarEvent } from "../../events/event.types";
 import type { EventRepository } from "../../events/repositories/eventRepository";
 import type { CalendarRepository } from "../../calendars/calendarRepository";
-import { useCalendars } from "../../calendars/useCalendars";
-import { useCalendarEventData } from "./useCalendarEventData";
-import { useTimelineEvents } from "./useTimelineEvents";
-import { usePermittedEvents } from "./usePermittedEvents";
-import { useVisibleCalendarEvents } from "./useVisibleCalendarEvents";
+import { useCalendarScreenData } from "./useCalendarScreenData";
+import { useScheduleOpen } from "./useScheduleOpen";
+import { isStatusbarActive } from "../utils/statusbarActivity";
 import { useCalendarCommands } from "./useCalendarCommands";
 import { useCalendarEventActions } from "./useCalendarEventActions";
 import { useCalendarManipulation } from "./useCalendarManipulation";
@@ -29,9 +24,9 @@ import { useCalendarSessionNavigation } from "./useCalendarSessionNavigation";
 import { useCalendarTouch } from "./useCalendarTouch";
 import { useEventReschedule } from "./useEventReschedule";
 import { useCalendarEventTarget } from "./useCalendarEventTarget";
-import { findNextEvent } from "../../events/utils/nextEvent";
+import { findNextTarget } from "../../events/utils/nextEvent";
 import { useCalendarUpdateSafety } from "./useCalendarUpdateSafety";
-import { selectionToDraft } from "../utils/calendarSelection";
+import { selectionToDraft } from "../utils/calendarSelectionDraft";
 import { useCalendarZoom } from "./useCalendarZoom";
 import { useCalendarViewport } from "./useCalendarViewport";
 import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
@@ -44,40 +39,17 @@ export function useCalendarScreenState(
   const compact = useCompactLayout();
   const { preferences, update } = usePreferences();
   const { vimEnabled } = preferences;
-  const [compactScheduleOpen, setCompactScheduleOpen] = useState(false);
-  const scheduleOpen = compact ? compactScheduleOpen : preferences.showContextPanel;
-  const setScheduleOpen = useStableCallback((value: boolean | ((open: boolean) => boolean)) => {
-    const next = typeof value === "function" ? value(scheduleOpen) : value;
-
-    if (compact) {
-      setCompactScheduleOpen(next);
-    } else {
-      update({ showContextPanel: next });
-    }
-  });
+  const [scheduleOpen, setScheduleOpen] = useScheduleOpen(compact);
   const [searchRequest, setSearchRequest] = useState<SearchRequest | null>(null);
   const searchOpen = searchRequest !== null;
   const gestureRef = useRef<HTMLDivElement>(null);
   const navigation = useCalendarSessionNavigation(preferences);
-  const { selectedDate, anchorDate, visibleRange, view, selectVisibleDate } = navigation;
+  const { selectedDate, view, selectVisibleDate } = navigation;
   useCalendarViewport({ rootRef: gestureRef, view, setVisibleRange: navigation.setVisibleRange });
   const sidebar = useSidebarLayout(compact);
   const overlay = useEventOverlay();
-  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
-  const data = useCalendarEventData(repository, navigation, draggedEvent);
-  const { library, onShowLaterOccurrences } = data;
-  const calendars = useCalendars(calendarRepository);
-  const events = usePermittedEvents(data.store.events, calendars.calendars);
-  const store = { ...data.store, events };
-  const { events: visibleEvents, store: visibleStore } = useVisibleCalendarEvents(
-    store,
-    calendars.visibleCalendarIds,
-  );
-  const writableCalendarIds = useMemo(
-    () => getWritableCalendarIds(calendars.calendars),
-    [calendars.calendars],
-  );
-  const timelineEvents = useTimelineEvents(library, visibleEvents, calendars);
+  const data = useCalendarScreenData(repository, calendarRepository, navigation);
+  const { store, library, calendars, visibleEvents, timelineEvents } = data;
   const reschedule = useEventReschedule(
     visibleEvents,
     store.updateEvent,
@@ -94,7 +66,7 @@ export function useCalendarScreenState(
     haptics: preferences.dragHaptics,
     snapMinutes: preferences.snapInterval,
     isSaving: (id) => reschedule.pendingEvents.some((event) => event.id === id),
-    onSourceChange: setDraggedEvent,
+    onSourceChange: data.setDraggedEvent,
     onCommit: (before, input) => void reschedule.reschedule(before, input),
     onSelectRange: (selection, releaseDate, releasePoint) => {
       selectVisibleDate(calendarDateToLocalDate(releaseDate));
@@ -112,20 +84,13 @@ export function useCalendarScreenState(
     onSelectDate: selectVisibleDate,
   });
 
-  async function openNextEvent() {
-    const next = await findNextEvent(repository, calendars.visibleCalendarIds, new Date());
-
-    if (!next) throw new Error("There is no event in the next 31 days.");
-    openTarget({ eventId: next.id, startsAt: next.startsAt, allDay: false });
-  }
-
   const keyboard = useCalendarCommands({
     rootRef: gestureRef,
     navigation,
     overlay,
     events: visibleEvents,
     timelineEvents,
-    writableCalendarIds,
+    writableCalendarIds: data.writableCalendarIds,
     reschedule,
     toggleSidebar: () => sidebar.toggle(),
     sidebarAvailable: !compact,
@@ -138,7 +103,8 @@ export function useCalendarScreenState(
     onOpenSearch: setSearchRequest,
     onOpenPanel: sidebar.openPanel,
     onClosePanel: sidebar.closePanel,
-    openNextEvent,
+    openNextEvent: async () =>
+      openTarget(await findNextTarget(repository, calendars.visibleCalendarIds)),
   });
   const { searchBlocked } = keyboard;
   if (searchBlocked && searchOpen) setSearchRequest(null);
@@ -202,6 +168,7 @@ export function useCalendarScreenState(
   useEffect(() => update({ lastView: view }), [update, view]);
 
   return {
+    ...data,
     compact,
     update,
     vimEnabled,
@@ -209,16 +176,8 @@ export function useCalendarScreenState(
     setScheduleOpen,
     gestureRef,
     navigation,
-    selectedDate,
-    anchorDate,
-    visibleRange,
-    view,
-    selectVisibleDate,
     sidebar,
     overlay,
-    store,
-    calendars,
-    visibleStore,
     reschedule,
     manipulation,
     manipulating,
@@ -228,19 +187,9 @@ export function useCalendarScreenState(
     actions,
     touch,
     settingsShortcut: formatApplicationShortcut(SETTINGS_SHORTCUT, isApplePlatform()),
-    statusbarActive:
-      keyboard.mode === "command" ||
-      (vimEnabled &&
-        (keyboard.context === "eventEditor" ||
-          keyboard.mode !== "normal" ||
-          keyboard.pending !== "" ||
-          keyboard.eventFocusScope ||
-          keyboard.eventHints.active)),
+    statusbarActive: isStatusbarActive(vimEnabled, keyboard),
     searchBlocked,
     search,
-    library,
-    timelineEvents,
-    onShowLaterOccurrences,
     searchLoading: library.loading || calendars.loading,
     searchError: library.error ?? calendars.error,
   };

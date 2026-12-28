@@ -67,6 +67,12 @@ export function EventPopover({
             aria-label={eventOverlayLabel(state.mode)}
             data-keyboard-commands={state.mode === "details" || undefined}
             onFocusOutside={(event) => event.preventDefault()}
+            onPointerDownOutside={(event) => {
+              const target = event.target as Element;
+              if (state.mode !== "details" && target.closest("[data-keeps-editor]")) {
+                event.preventDefault();
+              }
+            }}
             onEscapeKeyDown={(event) => {
               event.preventDefault();
 

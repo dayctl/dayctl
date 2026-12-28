@@ -9,10 +9,10 @@ import {
   getTimedSelection,
   isSameSelection,
   isValidSelection,
-  selectionFromForm,
-  selectionToDraft,
   shiftTimePoint,
 } from "./calendarSelection";
+import { selectionFromForm } from "./calendarSelectionDraft";
+import { selectionToDraft } from "./calendarSelectionDraft";
 
 const point = (date: string, minute: number) => ({ date, minute });
 

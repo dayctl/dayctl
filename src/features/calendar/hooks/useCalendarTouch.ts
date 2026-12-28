@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { RefObject } from "react";
 
-import type { DragSensitivity } from "../../../app/preferences/preferences";
+import type { DragSensitivity } from "../../../app/preferences/preferenceOptions";
 import { calendarDateToLocalDate } from "../../../shared/calendarDate";
 import type { CalendarDragHandler } from "../utils/calendarGesture.types";
 import { getSlotSelection } from "../utils/calendarSelection";

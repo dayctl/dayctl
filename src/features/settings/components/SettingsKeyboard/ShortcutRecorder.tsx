@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { isApplePlatform } from "../../../../shared/platform";
-import { getBindingToken } from "../../../../app/keyboard/keymap";
+import { getBindingToken } from "../../../../app/keyboard/keymapSequences";
 import type { KeyboardProfile } from "../../../../app/keyboard/keymap";
 import { shortcutRecording } from "../../../../app/keyboard/recordingState";
 import { getKeycaps } from "../../../../app/keyboard/sequenceFormat";

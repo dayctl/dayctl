@@ -1,8 +1,8 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { DEFAULT_PREFERENCES } from "./preferences";
-import type { Preferences } from "./preferences";
+import { DEFAULT_PREFERENCES } from "./preferenceDefaults";
+import type { Preferences } from "./preferenceDefaults";
 import { isSidebarTranslucent, useSidebarMaterial } from "./useSidebarMaterial";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
 

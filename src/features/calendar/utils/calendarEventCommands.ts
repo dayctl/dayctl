@@ -9,13 +9,9 @@ import type { EventFocusController } from "../hooks/useEventFocus";
 import type { useEventReschedule } from "../hooks/useEventReschedule";
 import { DEFAULT_CALENDAR_ID } from "../../calendars/calendarColor";
 import type { Calendar } from "../../calendars/calendar.types";
-import { canMoveEventBetween } from "../../calendars/eventMove";
-import { getCalendarOptions } from "./calendarAccountCommands";
-import { toEventInput } from "../../events/utils/eventMove";
 import { getEventStart } from "../../events/utils/eventRange";
-import { createDateCommand } from "./calendarDateCommand";
 import type { DateCommandContext } from "./calendarDateCommand";
-import { rescheduleEvent } from "./calendarEventDestination";
+import { createEventMoveCommands } from "./calendarEventMoveCommands";
 import { copyEvent, pasteEventDraft } from "../../events/utils/eventClipboard";
 import { getMinuteOfDay } from "./timeGridLayout";
 import { completeCalendar, describeDraft, parseNewEvent } from "./newEventArguments";
@@ -81,9 +77,6 @@ export function createEventCommands({
   const changeable = actionable && selectedEventWritable && !selectedEvent?.readOnly;
   const contextual = selectedEvent !== null;
   const start = selectedEvent && getEventStart(selectedEvent);
-  const origin = calendars.find(
-    ({ id }) => id === (selectedEvent?.calendarId ?? DEFAULT_CALENDAR_ID),
-  );
 
   return {
     "event.create": {
@@ -134,46 +127,16 @@ export function createEventCommands({
         if (draft) overlay.create(draft);
       },
     },
-    "event.move": {
-      ...createDateCommand(
-        { ...dates, selected: start ?? undefined },
-        (destination) => {
-          const input = selectedEvent && rescheduleEvent(selectedEvent, destination);
-
-          if (!selectedEvent || !input?.ok) return;
-          overlay.dismiss();
-          onReveal(destination.date);
-          void reschedule.reschedule(selectedEvent, input.event);
-        },
-        (destination) => {
-          const input = selectedEvent && rescheduleEvent(selectedEvent, destination);
-
-          return input && !input.ok ? input.message : null;
-        },
-      ),
-      contextual,
-      enabled: changeable && !reschedule.scopePrompt,
+    ...createEventMoveCommands({
+      overlay,
+      selectedEvent,
+      reschedule,
+      calendars,
+      dates,
+      onReveal,
+      changeable,
       unavailable: noEvent,
-    },
-    "event.changeCalendar": {
-      contextual,
-      enabled:
-        changeable && !reschedule.scopePrompt && !isRecurringOccurrence(selectedEvent) && !!origin,
-      unavailable:
-        selectedEvent && isRecurringOccurrence(selectedEvent)
-          ? "Repeating events cannot change calendar here."
-          : noEvent,
-      options: () =>
-        getCalendarOptions(
-          calendars.filter((calendar) => origin && canMoveEventBetween(origin, calendar)),
-          ({ id }) => ({ selected: id === origin?.id }),
-        ),
-      execute: (_, calendarId) => {
-        if (!selectedEvent || !calendarId || calendarId === origin?.id) return;
-        overlay.dismiss();
-        void reschedule.reschedule(selectedEvent, { ...toEventInput(selectedEvent), calendarId });
-      },
-    },
+    }),
     "event.delete": {
       contextual,
       enabled: actionable && selectedEventWritable,

@@ -5,16 +5,14 @@ import type { CommandRegistry } from "../../../app/commands/command.types";
 import type { CalendarView } from "../calendar.types";
 
 import {
-  addMonths,
   calendarDateToLocalDate,
-  endOfMonth,
   getDateKey,
   getMonthGridDays,
   getToday,
   startOfMonth,
 } from "../../../shared/calendarDate";
 import { getVisibleDays, movePeriod } from "../utils/calendarPeriod";
-import { CALENDAR_VIEWS, getViewCommand } from "../utils/calendarViews";
+import { createNavigationCommands } from "../utils/calendarNavigationCommands";
 import type { CalendarVisibleRange } from "../utils/calendarViewport";
 import { isSameCalendarVisibleRange } from "../utils/calendarViewport";
 
@@ -149,55 +147,7 @@ export function useCalendarNavigation(
   );
 
   const commands = useMemo<CommandRegistry>(
-    () => ({
-      "calendar.today": {
-        execute: () => setSelectedDate(getToday()),
-      },
-
-      "calendar.nextMonth": {
-        execute: (count = 1) => setSelectedDate((date) => addMonths(date, count)),
-      },
-
-      "calendar.previousMonth": {
-        execute: (count = 1) => setSelectedDate((date) => addMonths(date, -count)),
-      },
-
-      "calendar.startOfMonth": {
-        execute: () => setSelectedDate(startOfMonth),
-      },
-
-      "calendar.endOfMonth": {
-        execute: () => setSelectedDate(endOfMonth),
-      },
-
-      "calendar.nextPeriod": {
-        execute: (count) => movePage(1, count),
-      },
-
-      "calendar.previousPeriod": {
-        execute: (count) => movePage(-1, count),
-      },
-
-      ...Object.fromEntries(
-        CALENDAR_VIEWS.map(({ value }) => [
-          getViewCommand(value),
-          { selected: value === view, execute: () => setView(value) },
-        ]),
-      ),
-      "calendar.view": {
-        options: () =>
-          CALENDAR_VIEWS.map(({ value, label }) => ({
-            value: String(value),
-            label,
-            selected: value === view,
-          })),
-        execute: (_, name) => {
-          const next = CALENDAR_VIEWS.find(({ value }) => String(value) === name);
-
-          if (next) setView(next.value);
-        },
-      },
-    }),
+    () => createNavigationCommands({ view, setView, setSelectedDate, movePage }),
     [view, setView, setSelectedDate, movePage],
   );
 

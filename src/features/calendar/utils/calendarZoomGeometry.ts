@@ -10,6 +10,10 @@ export function getPointerDistance(first: CalendarGesturePoint, second: Calendar
   return Math.hypot(first.x - second.x, first.y - second.y);
 }
 
+export function getPointerCenter(first: CalendarGesturePoint, second: CalendarGesturePoint) {
+  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+}
+
 export function getCalendarFocalDate(
   root: HTMLElement,
   point: CalendarGesturePoint,

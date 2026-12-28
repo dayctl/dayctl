@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import type { CalendarEvent, MutationScope } from "../../event.types";
 import type { Calendar } from "../../../calendars/calendar.types";
@@ -30,7 +30,9 @@ export function EventOverlay({
   const { state, restoreRef, busyRef, dismiss } = overlay;
   const event = "eventId" in state ? events.find((item) => item.id === state.eventId) : undefined;
   const open = state.mode === "create" || (state.mode !== "closed" && event) ? state : null;
-  const Surface = compact ? EventSheet : EventPopover;
+  const [sheet, setSheet] = useState(compact);
+  if (!open && sheet !== compact) setSheet(compact);
+  const Surface = sheet ? EventSheet : EventPopover;
   const { vimEnabled } = usePreferences().preferences;
   const editor = useContext(EventEditorContext);
 

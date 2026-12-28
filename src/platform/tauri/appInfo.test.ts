@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, expect, it, vi } from "vitest";
-import { getAppInfo, type IpcError } from "./appInfo";
+import { getAppInfo } from "./appInfo";
+import type { IpcError } from "./appInfo";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 

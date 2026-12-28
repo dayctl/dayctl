@@ -1,4 +1,4 @@
-import type { ConfigurationFileController } from "../../../../app/configuration/useConfigurationFile";
+import type { ConfigurationFileController } from "../../../../app/configuration/configurationFile.types";
 import { Button } from "../../../../design-system/components";
 import { SettingsSection } from "../SettingsSection";
 

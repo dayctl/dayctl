@@ -1,4 +1,5 @@
-import { CALENDAR_FONT_SIZES, INTERFACE_FONT_SIZES } from "../../../../app/preferences/preferences";
+import { CALENDAR_FONT_SIZES } from "../../../../app/preferences/preferenceOptions";
+import { INTERFACE_FONT_SIZES } from "../../../../app/preferences/preferenceOptions";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import {

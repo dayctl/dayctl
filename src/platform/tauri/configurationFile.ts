@@ -1,9 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
-import type {
-  ConfigurationData,
-  ConfigurationUpdate,
-} from "../../app/configuration/configurationDocument";
+import type { ConfigurationUpdate } from "../../app/configuration/configurationValues";
+import type { ConfigurationData } from "../../app/configuration/configurationValues";
 
 export interface ConfigurationFault {
   code: string;

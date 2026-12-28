@@ -1,0 +1,125 @@
+.settings-keymap__chip,
+.settings-keymap__recorder {
+  display: inline-flex;
+  min-height: 22px;
+  align-items: center;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.settings-keymap__chip:hover {
+  border-color: var(--border);
+}
+
+.settings-keymap__chip--empty {
+  color: var(--text-secondary);
+}
+
+.settings-keymap__recorder {
+  min-width: 96px;
+  border-color: var(--accent);
+  cursor: default;
+}
+
+.settings-keymap__placeholder {
+  color: var(--text-secondary);
+}
+
+.settings-keymap__caps,
+.settings-keymap__token {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.settings-keymap__caps {
+  gap: 4px;
+}
+
+.settings-keymap__caps kbd {
+  min-width: 18px;
+  padding: 0 4px;
+  line-height: 16px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.settings-keymap__action {
+  min-width: 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.settings-keymap__row:hover .settings-keymap__action,
+.settings-keymap__row:focus-within .settings-keymap__action {
+  opacity: 1;
+}
+
+.settings-keymap__action:hover {
+  color: var(--text-primary);
+}
+
+.settings-keymap__row:focus-visible,
+.settings-keymap__heading:focus-visible {
+  outline: none;
+  background: var(--focus-background);
+}
+
+.settings-keymap__chip:focus-visible,
+.settings-keymap__action:focus-visible {
+  outline: none;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.settings-keymap__recorder:focus-visible {
+  outline: none;
+}
+
+.settings-keymap__conflict {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.settings-keymap__actions {
+  display: flex;
+  gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-keymap * {
+    transition: none;
+  }
+}
+
+.settings-keymap__columns {
+  padding-top: var(--space-2);
+}
+
+.settings-section__content > .settings-keymap__group,
+.settings-section__content > .settings-keymap__empty {
+  padding-block: var(--space-1);
+}

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_REPEAT } from "./recurrenceForm";
 
 import type { EventFormValues } from "./eventForm";
-import { createEventDraft, draftToForm, formToEvent, moveFormStart } from "./eventForm";
+import { createEventDraft, draftToForm, moveFormStart } from "./eventForm";
+import { formToEvent } from "./eventFormSubmission";
 
 const values: EventFormValues = {
   calendarId: "local-personal",

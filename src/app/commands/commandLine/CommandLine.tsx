@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { stepHistory } from "./commandHistory";
 import type { CommandLineDefinition } from "./commandLine.types";
+import { CommandLineSuggestions } from "./CommandLineSuggestions";
 import "./CommandLine.css";
 
 interface CommandLineProps<TAction> {
@@ -172,48 +173,14 @@ export function CommandLine<TAction>({
       )}
 
       {hasSuggestions && (
-        <div className="command-line__popup ds-popover ds-overlay-enter">
-          <ul id={listId} role="listbox" aria-label="Commands" className="command-line__list">
-            {suggestions.map((entry) => {
-              const selected = entry === current;
-
-              return (
-                <li
-                  key={entry.name}
-                  ref={selected ? activeRef : undefined}
-                  id={optionId(entry.name)}
-                  role="option"
-                  aria-selected={selected}
-                  className="command-line__option"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => complete(entry.name)}
-                >
-                  <span className="command-line__usage">{entry.usage}</span>
-
-                  <span className="command-line__description">{entry.description}</span>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="command-line__footer" aria-hidden="true">
-            <span>
-              <kbd>↑ ↓</kbd> Navigate
-            </span>
-
-            <span>
-              <kbd>Tab</kbd> Complete
-            </span>
-
-            <span>
-              <kbd>↵</kbd> Run
-            </span>
-
-            <span>
-              <kbd>Esc</kbd> Close
-            </span>
-          </div>
-        </div>
+        <CommandLineSuggestions
+          id={listId}
+          suggestions={suggestions}
+          current={current}
+          activeRef={activeRef}
+          optionId={optionId}
+          onComplete={complete}
+        />
       )}
     </div>
   );

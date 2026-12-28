@@ -1,79 +1,37 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
 
 import { flushSync } from "react-dom";
 
-import { calendarDateToLocalDate } from "../../../shared/calendarDate";
-import type { CalendarEvent, CreateEventInput } from "../../events/event.types";
 import type { EventAnchorPoint } from "../../events/eventOverlay.types";
 import { isSameEventContent } from "../../events/utils/eventMove";
 import type { CalendarDragHandler, CalendarDragSession } from "../utils/calendarGesture.types";
-import { canGrab, getGrabOffset, resolveManipulation } from "../utils/calendarManipulation";
+import type { CalendarManipulationOptions } from "../utils/calendarManipulationOptions.types";
 import type { CalendarManipulationSource } from "../utils/calendarManipulation";
 import { isSameManipulationState } from "../utils/calendarManipulationState";
 import type { CalendarManipulationState } from "../utils/calendarManipulationState";
-import type { CalendarSelection } from "../utils/calendarSelection";
+import { createManipulationScroller } from "../utils/calendarManipulationScroller";
 import {
-  getAutoScrollStep,
-  getColumnMinute,
-  getDropCell,
-  getDropTarget,
-} from "../utils/timeGridDrag";
+  createManipulationSource,
+  resolveManipulationAt,
+} from "../utils/calendarManipulationSource";
+import { createManipulationVisuals } from "../utils/calendarManipulationVisuals";
 import { applicationOperationLock } from "../../../shared/applicationOperationLock";
-import { createCalendarDragOverlay, findDroppedEvent } from "../utils/calendarDragOverlay";
-import { getAutoScrollDistance } from "../utils/timeGridDrag";
-import { getGridPosition, readGridRange } from "../utils/timeGridGeometry";
-import { formatClockTime, formatFullCalendarDate } from "../../../shared/formatters";
-import type { DateFormat } from "../../../shared/dateFormat";
-import type { TimeFormat } from "../../../shared/formatters";
-import { playMotion } from "../../../shared/motion";
 import { tauriHaptics } from "../../../platform/tauri/haptics";
 
-export type { CalendarManipulationState } from "../utils/calendarManipulationState";
-
-interface UseCalendarManipulationOptions {
-  rootRef: RefObject<HTMLElement | null>;
-  events: readonly CalendarEvent[];
-  enabled: boolean;
-  timeFormat: TimeFormat;
-  dateFormat: DateFormat;
-  haptics: boolean;
-  snapMinutes: number;
-  isSaving: (eventId: string) => boolean;
-  onSourceChange: (event: CalendarEvent | null) => void;
-  onCommit: (before: CalendarEvent, input: CreateEventInput) => void;
-  onSelectRange: (
-    selection: CalendarSelection,
-    releaseDate: string,
-    releasePoint: EventAnchorPoint,
-  ) => void;
-}
-
-function applyFollow(root: HTMLElement | null, position: string) {
-  root
-    ?.querySelectorAll<HTMLElement>(".time-grid__drag-preview")
-    .forEach((preview) => preview.style.setProperty("--follow", position));
-}
-
-export function useCalendarManipulation(options: UseCalendarManipulationOptions) {
+export function useCalendarManipulation(options: CalendarManipulationOptions) {
   const optionsRef = useRef(options);
   const active = useRef<CalendarManipulationSource | null>(null);
   const position = useRef<EventAnchorPoint>({ x: 0, y: 0 });
-  const frame = useRef(0);
-  const scroll = useRef({ time: 0, remainder: 0, top: 0, left: 0 });
-  const boundary = useRef("");
-  const target = useRef<HTMLElement | null>(null);
   const releaseActivity = useRef<(() => void) | null>(null);
-  const dragOverlay = useRef<ReturnType<typeof createCalendarDragOverlay>>(null);
-  const followed = useRef("");
-  const shown = useRef<ReturnType<typeof resolve>>(null);
+  const shown = useRef<ReturnType<typeof resolveManipulationAt> | null>(null);
   const rendered = useRef<CalendarManipulationState | null>(null);
+  const [visuals] = useState(createManipulationVisuals);
+  const [scroller] = useState(createManipulationScroller);
   const [state, setState] = useState<CalendarManipulationState | null>(null);
 
   useLayoutEffect(() => {
-    applyFollow(optionsRef.current.rootRef.current, followed.current);
-    dragOverlay.current?.markSources();
-  }, [state]);
+    visuals.refresh(optionsRef.current.rootRef.current);
+  }, [state, visuals]);
 
   useEffect(() => {
     optionsRef.current = options;
@@ -86,43 +44,20 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     setState(next);
   }
 
-  function mark(cell: HTMLElement | null) {
-    if (target.current !== cell) {
-      target.current?.removeAttribute("data-drop-target");
-      target.current = cell;
-    }
-
-    cell?.setAttribute("data-drop-target", "true");
-  }
-
   function stop(save?: () => void) {
-    const root = optionsRef.current.rootRef.current;
+    const { rootRef, haptics, onSourceChange } = optionsRef.current;
     const current = active.current;
-    const overlay = dragOverlay.current;
-    const point = { ...position.current };
-    const eventId = current?.kind === "create" ? undefined : current?.event.id;
-    const resized =
-      root && eventId && current?.kind.startsWith("resize")
-        ? findDroppedEvent(root, eventId, point)?.getBoundingClientRect()
-        : undefined;
+    const release = visuals.release(rootRef.current, current, { ...position.current });
 
-    const miniDate = target.current?.dataset.dropDate ? target.current : null;
-
-    cancelAnimationFrame(frame.current);
+    scroller.stop();
     active.current = null;
-    dragOverlay.current = null;
-    if (eventId) optionsRef.current.onSourceChange(null);
-
+    if (current && current.kind !== "create") onSourceChange(null);
     releaseActivity.current?.();
     releaseActivity.current = null;
-    mark(null);
-
-    root?.removeAttribute("data-manipulating");
-    root?.removeAttribute("data-drop-invalid");
 
     if (!save) {
       show(null);
-      overlay?.finish("cancel");
+      release.cancel();
       return;
     }
 
@@ -131,101 +66,24 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
       save();
     });
 
-    const dropped = root && eventId ? findDroppedEvent(root, eventId, point) : null;
-
-    overlay?.finish("drop", dropped, miniDate?.getBoundingClientRect());
-
-    if (dropped && resized) settleResize(dropped, resized);
-    if (optionsRef.current.haptics) tauriHaptics.perform("levelChange");
-  }
-
-  function settleResize(element: HTMLElement, from: DOMRect) {
-    const to = element.getBoundingClientRect();
-
-    playMotion(
-      element,
-      [
-        { translate: `0 ${from.top - to.top}px`, height: `${from.height}px` },
-        { translate: "0 0", height: `${to.height}px` },
-      ],
-      "settle",
-      "spring",
-    );
-  }
-
-  function follow(cell: HTMLElement | null, minute: number) {
-    if (!cell) return;
-
-    followed.current = getGridPosition(minute, readGridRange(cell));
-    applyFollow(optionsRef.current.rootRef.current, followed.current);
-  }
-
-  function announceBoundary(input: CreateEventInput, resizingEnd: boolean) {
-    const value = new Date(resizingEnd ? input.endsAt : input.startsAt);
-    const next = `${value.toDateString()} ${value.getHours()}`;
-    const crossed = boundary.current !== "" && boundary.current !== next;
-
-    boundary.current = next;
-
-    if (crossed && optionsRef.current.haptics) tauriHaptics.perform("alignment");
-  }
-
-  function resolve() {
-    const root = optionsRef.current.rootRef.current;
-    const current = active.current;
-
-    if (!root || !current) {
-      return null;
-    }
-
-    const cell = getDropCell(root, position.current);
-    const drop = getDropTarget(cell, position.current.y);
-
-    return { cell, drop, ...resolveManipulation(current, drop, optionsRef.current.snapMinutes) };
+    release.drop();
+    if (haptics) tauriHaptics.perform("levelChange");
   }
 
   function update() {
+    const { rootRef, snapMinutes } = optionsRef.current;
+    const root = rootRef.current;
     const current = active.current;
-    const result = resolve();
 
-    if (!current || !result) {
-      return;
-    }
+    if (!root || !current) return;
 
-    shown.current = result;
-
+    const result = resolveManipulationAt(root, current, position.current, snapMinutes);
     const eventId = current.kind === "create" ? null : current.event.id;
     const invalid = !result.input && !result.selection;
     const preview = result.input && eventId ? { ...result.input, id: eventId } : null;
 
-    if (current.kind.startsWith("resize") && result.drop) {
-      follow(result.cell, result.drop.minute);
-    }
-
-    if (preview) {
-      const { timeFormat, dateFormat } = optionsRef.current;
-      const date = preview.allDay
-        ? calendarDateToLocalDate(preview.startsAt)
-        : new Date(preview.startsAt);
-      const day = formatFullCalendarDate(date, dateFormat);
-
-      announceBoundary(preview, current.kind === "resize-end");
-      dragOverlay.current?.setDestination(
-        preview.allDay ? day : `${day}, ${formatClockTime(date, timeFormat)}`,
-        result.cell?.dataset.dropDate !== undefined,
-      );
-      if (!preview.allDay) {
-        dragOverlay.current?.setTime(
-          `${formatClockTime(date, timeFormat)} – ${formatClockTime(new Date(preview.endsAt), timeFormat)}`,
-        );
-      }
-    }
-
-    if (invalid) dragOverlay.current?.setDestination("Can’t drop here");
-
-    mark(invalid || current.kind === "create" ? null : result.cell);
-    optionsRef.current.rootRef.current?.toggleAttribute("data-drop-invalid", invalid);
-
+    shown.current = result;
+    visuals.update(root, current.kind, { ...result, preview, invalid }, optionsRef.current);
     show({
       eventId,
       moving: current.kind === "move",
@@ -236,118 +94,24 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     });
   }
 
-  function getPageLeft() {
-    const page = optionsRef.current.rootRef.current?.querySelector("[data-pager-current]");
-    return page?.getBoundingClientRect().left ?? 0;
-  }
-
-  function autoScroll(time: number) {
-    const root = optionsRef.current.rootRef.current;
-    const container = root?.querySelector<HTMLElement>(".time-grid__scroll");
-
-    if (!active.current) {
-      return;
-    }
-
-    const elapsed = scroll.current.time ? time - scroll.current.time : 0;
-    scroll.current.time = time;
-
-    const bounds = container?.getBoundingClientRect();
-    const { x } = position.current;
-
-    if (container && bounds && !(x < bounds.left || x > bounds.right)) {
-      const header = container.querySelector<HTMLElement>(".time-grid__header");
-
-      const step = getAutoScrollStep(
-        position.current.y,
-        bounds.top + (header?.offsetHeight ?? 0),
-        bounds.bottom,
-      );
-
-      if (step) {
-        const { distance, remainder } = getAutoScrollDistance(
-          step,
-          elapsed,
-          scroll.current.remainder,
-        );
-        scroll.current.remainder = remainder;
-        container.scrollTop += distance;
-      } else {
-        scroll.current.remainder = 0;
-      }
-    }
-
-    const top = container?.scrollTop ?? 0;
-    const left = getPageLeft();
-
-    if (top !== scroll.current.top || left !== scroll.current.left) {
-      scroll.current.top = top;
-      scroll.current.left = left;
-      update();
-    }
-
-    frame.current = requestAnimationFrame(autoScroll);
-  }
-
   function start(session: CalendarDragSession) {
-    const { rootRef, events, enabled } = optionsRef.current;
+    const { rootRef, events, enabled, isSaving, onSourceChange } = optionsRef.current;
     const root = rootRef.current;
 
-    if (!enabled || !root) {
-      return;
-    }
+    if (!enabled || !root) return;
+
+    const source = createManipulationSource(root, session, events);
+    if (!source || (source.kind !== "create" && isSaving(source.event.id))) return;
 
     const release = applicationOperationLock.begin();
     if (!release) return;
+
     releaseActivity.current = release;
+    active.current = source;
+    if (source.kind !== "create") onSourceChange(source.event);
 
-    const originCell = getDropCell(root, session.origin);
-    const origin = getDropTarget(originCell, session.origin.y);
-    const originMinute = getColumnMinute(root, session.sourceDate, session.origin.y);
-    const grab = { date: session.sourceDate, minute: originMinute ?? 0 };
-
-    if (session.kind === "create") {
-      if (!origin || (origin.type === "slot" && originMinute === null)) {
-        releaseActivity.current?.();
-        releaseActivity.current = null;
-        return;
-      }
-
-      active.current = { kind: "create", type: origin.type, origin: grab };
-    } else {
-      const event = events.find((item) => item.id === session.eventId);
-      const type = session.kind === "move" ? origin?.type : "slot";
-
-      if (
-        !event ||
-        !type ||
-        !canGrab(event, session.kind, type) ||
-        optionsRef.current.isSaving(event.id)
-      ) {
-        releaseActivity.current?.();
-        releaseActivity.current = null;
-        return;
-      }
-
-      active.current = {
-        kind: session.kind,
-        event,
-        type,
-        date: session.sourceDate,
-        grabOffset: getGrabOffset(event, grab),
-      };
-      optionsRef.current.onSourceChange(event);
-    }
-
-    if (session.kind === "move") {
-      dragOverlay.current = createCalendarDragOverlay(root, session);
-    }
-
-    root.setAttribute("data-manipulating", session.kind);
-    scroll.current = { time: 0, remainder: 0, top: 0, left: getPageLeft() };
-    boundary.current = "";
-    update();
-    frame.current = requestAnimationFrame(autoScroll);
+    visuals.begin(root, session);
+    scroller.start(rootRef, position, update);
   }
 
   function commit() {
@@ -393,7 +157,7 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
     if (phase === "start") {
       start(session);
     } else if (phase === "move") {
-      dragOverlay.current?.move(session.position);
+      visuals.move(session.position);
       update();
     } else if (phase === "end") {
       commit();
@@ -404,16 +168,14 @@ export function useCalendarManipulation(options: UseCalendarManipulationOptions)
 
   useEffect(
     () => () => {
-      cancelAnimationFrame(frame.current);
+      scroller.stop();
       active.current = null;
-
-      dragOverlay.current?.dispose();
-      dragOverlay.current = null;
+      visuals.dispose();
 
       releaseActivity.current?.();
       releaseActivity.current = null;
     },
-    [],
+    [scroller, visuals],
   );
 
   return { state, onDrag };

@@ -5,8 +5,8 @@ import {
   chooseRepeatPreset,
   monthlyChoices,
   normalizeRepeat,
-  repeatToConfig,
 } from "./recurrenceForm";
+import { repeatToConfig } from "./recurrenceFormConfig";
 
 const MONDAY = "2026-12-07";
 

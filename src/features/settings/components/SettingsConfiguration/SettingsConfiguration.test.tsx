@@ -2,11 +2,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
-import { patchConfiguration } from "../../../../app/configuration/configurationDocument";
-import type {
-  ConfigurationData,
-  ConfigurationUpdate,
-} from "../../../../app/configuration/configurationDocument";
+import { patchConfiguration } from "../../../../app/configuration/configurationValues";
+import type { ConfigurationUpdate } from "../../../../app/configuration/configurationValues";
+import type { ConfigurationData } from "../../../../app/configuration/configurationValues";
 import { SettingsConfiguration } from "./SettingsConfiguration";
 
 const invoke = vi.hoisted(() => vi.fn());

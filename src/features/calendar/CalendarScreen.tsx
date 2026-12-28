@@ -5,14 +5,13 @@ import type { EventRepository } from "../events/repositories/eventRepository";
 import { CalendarEventOverlay } from "./components/CalendarEventOverlay/CalendarEventOverlay";
 import { CalendarPanelContent } from "./components/CalendarPanels/CalendarPanelContent";
 import { CalendarSidebarPanels } from "./components/CalendarPanels/CalendarSidebarPanels";
-import { CalendarToolbar } from "./components/CalendarToolbar/CalendarToolbar";
+import { CalendarScreenToolbar } from "./components/CalendarScreenToolbar";
 import { CalendarWorkspace } from "./components/CalendarWorkspace/CalendarWorkspace";
 import { CalendarScreenStatusbar } from "./components/CalendarScreenStatusbar";
 import { CalendarVisibleHoursProvider } from "./context/calendarVisibleHoursContext";
 import type { CalendarRepository } from "../calendars/calendarRepository";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { useCalendarScreenState } from "./hooks/useCalendarScreenState";
-import { getViewCommand } from "./utils/calendarViews";
 import { CalendarColorProvider } from "../calendars/CalendarColorProvider";
 import type { ConflictRepository } from "../accounts/conflictRepository";
 import { CommandOutputDialog } from "../../app/commands/CommandOutputDialog";
@@ -51,6 +50,7 @@ function CalendarScreenContent({
 }) {
   const { hint } = useKeymap();
   const { showStatusBar, showToolbar, sidebarPosition } = usePreferences().preferences;
+  const screen = useCalendarScreenState(repository, calendarRepository);
   const {
     compact,
     update,
@@ -59,11 +59,6 @@ function CalendarScreenContent({
     setScheduleOpen,
     gestureRef,
     navigation,
-    selectedDate,
-    anchorDate,
-    visibleRange,
-    view,
-    selectVisibleDate,
     sidebar,
     overlay,
     store,
@@ -84,9 +79,9 @@ function CalendarScreenContent({
     timelineEvents,
     onShowLaterOccurrences,
     searchError,
-    searchBlocked,
     statusbarActive,
-  } = useCalendarScreenState(repository, calendarRepository);
+  } = screen;
+  const { selectedDate, selectVisibleDate } = navigation;
 
   return (
     <CalendarColorProvider calendars={calendars.calendars}>
@@ -152,32 +147,7 @@ function CalendarScreenContent({
               />
             ) : undefined
           }
-          toolbar={
-            !showToolbar ? undefined : (
-              <CalendarToolbar
-                selectedDate={selectedDate}
-                periodDate={visibleRange?.referenceDate ?? anchorDate}
-                visibleRange={visibleRange}
-                view={view}
-                scheduleOpen={scheduleOpen}
-                onSelectDate={navigation.setSelectedDate}
-                onToggleSchedule={() => setScheduleOpen((open) => !open)}
-                onOpenSettings={() => run("settings.open")}
-                onOpenSearch={() => run("search.open")}
-                searchDisabled={searchBlocked}
-                onViewChange={(next) => run(getViewCommand(next))}
-                onPrevious={() => run("calendar.previousPeriod")}
-                onNext={() => run("calendar.nextPeriod")}
-                onToday={() => run("calendar.today")}
-                sidebarCollapsed={sidebar.layout.collapsed}
-                sidebarToggleDisabled={sidebarBusy}
-                onToggleSidebar={() => sidebar.toggle()}
-                onCreateEvent={() => run("event.create")}
-                createDisabled={manipulating}
-                events={visibleStore.events}
-              />
-            )
-          }
+          toolbar={!showToolbar ? undefined : <CalendarScreenToolbar screen={screen} />}
           statusbarActive={statusbarActive}
           statusbar={
             showStatusBar || statusbarActive ? (

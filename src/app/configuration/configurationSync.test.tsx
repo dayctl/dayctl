@@ -5,8 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PreferencesProvider, usePreferences } from "../preferences/PreferencesProvider";
 import type { PreferencesController } from "../preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY } from "../preferences/preferences";
-import { patchConfiguration } from "./configurationDocument";
-import type { ConfigurationData, ConfigurationUpdate } from "./configurationDocument";
+import { patchConfiguration } from "./configurationValues";
+import type { ConfigurationUpdate } from "./configurationValues";
+import type { ConfigurationData } from "./configurationValues";
 
 const invoke = vi.hoisted(() => vi.fn());
 

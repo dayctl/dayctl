@@ -1,4 +1,4 @@
-import type { CalendarZoomMode } from "../../../app/preferences/preferences";
+import type { CalendarZoomMode } from "../../../app/preferences/preferenceOptions";
 
 export type { CalendarZoomMode };
 

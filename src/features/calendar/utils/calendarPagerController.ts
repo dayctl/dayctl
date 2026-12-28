@@ -1,13 +1,11 @@
 import { isMotionEnabled } from "../../../shared/motion";
 import { getSettleDuration } from "./calendarPagerMotion";
+import { commitSwipe, createFramePlacement } from "./calendarPagerPlacement";
+import type { SwipeHandler } from "./calendarPagerPlacement";
 import { createCalendarPagerTracks } from "./calendarPagerTracks";
-
-type SwipeHandler = (direction: -1 | 1, count?: number) => void | boolean;
 
 export function createCalendarPagerController(root: HTMLElement) {
   let timer: number | undefined;
-  let frame: number | undefined;
-  let pendingPosition: number | null = null;
   let complete: (() => void) | null = null;
   let offset = 0;
   let dragBase = 0;
@@ -22,31 +20,18 @@ export function createCalendarPagerController(root: HTMLElement) {
     place(offset);
   });
 
+  const getPageWidth = () => tracks.getPageWidth();
+  const placement = createFramePlacement(place);
+
   function place(position: number, duration = 0) {
     tracks.place(position, duration);
-  }
-
-  function getPageWidth() {
-    return tracks.getPageWidth();
-  }
-
-  function clearFrame() {
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    pendingPosition = null;
-  }
-
-  function flushPosition() {
-    const position = pendingPosition;
-    clearFrame();
-    if (position !== null) place(position);
   }
 
   function finish() {
     window.clearTimeout(timer);
     timer = undefined;
     aligning = false;
-    flushPosition();
+    placement.flush();
 
     const pending = complete;
     complete = null;
@@ -67,24 +52,8 @@ export function createCalendarPagerController(root: HTMLElement) {
     place(position);
   }
 
-  function schedulePlace(x: number) {
-    pendingPosition = x;
-    if (frame !== undefined) return;
-
-    frame = requestAnimationFrame(() => {
-      frame = undefined;
-      if (pendingPosition === null) return;
-      place(pendingPosition);
-      pendingPosition = null;
-    });
-  }
-
-  function commitSwipe(onSwipe: SwipeHandler, direction: -1 | 1, count?: number) {
-    return (count === undefined ? onSwipe(direction) : onSwipe(direction, count)) !== false;
-  }
-
   function settle(from: number, target: number, velocity: number, done: () => void) {
-    flushPosition();
+    placement.flush();
 
     const duration =
       from !== target && isMotionEnabled() ? getSettleDuration(target - from, velocity) : 0;
@@ -120,18 +89,18 @@ export function createCalendarPagerController(root: HTMLElement) {
         consumedPages = 0;
         crossedDuringDrag = false;
         dragBase = offset;
-        schedulePlace(offset);
+        placement.schedule(offset);
         return;
       }
 
-      clearFrame();
+      placement.clear();
       offset = total - targetPages * width;
       crossedDuringDrag = true;
       place(offset);
       return;
     }
 
-    schedulePlace(total - targetPages * width);
+    placement.schedule(total - targetPages * width);
   }
 
   function release(dx: number, velocity: number, onSwipe: SwipeHandler, snap = true) {
@@ -199,7 +168,7 @@ export function createCalendarPagerController(root: HTMLElement) {
     window.clearTimeout(timer);
     timer = undefined;
     aligning = false;
-    clearFrame();
+    placement.clear();
     complete = null;
     offset = 0;
     dragBase = 0;
@@ -213,7 +182,7 @@ export function createCalendarPagerController(root: HTMLElement) {
     if (!crossedDuringDrag) offset = dragBase;
     dragBase = offset;
     crossedDuringDrag = false;
-    clearFrame();
+    placement.clear();
     place(offset);
   }
 

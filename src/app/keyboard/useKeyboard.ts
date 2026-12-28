@@ -5,7 +5,7 @@ import { KEY_BINDINGS } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
 import { isVimIgnoredTarget, isWorkspaceTarget } from "./keyboardTargets";
 import { formatPendingKeys, INITIAL_KEY_STATE, resolveKey } from "./keyboardEngine";
-import { getBindingToken } from "./keymap";
+import { getBindingToken } from "./keymapSequences";
 import type { KeyboardMode } from "./keyboardEngine";
 
 interface UseKeyboardOptions {

@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { MoreHorizontal, X } from "lucide-react";
 
-import { DropdownMenu, IconButton } from "../../../../design-system/components";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import {
-  findConflicts,
-  getSequences,
-  isValidSequence,
-  RESERVED_SEQUENCES,
-} from "../../../../app/keyboard/keymap";
+import { findConflicts, getSequences } from "../../../../app/keyboard/keymap";
+import { isValidSequence } from "../../../../app/keyboard/keymapSequences";
+import { RESERVED_SEQUENCES } from "../../../../app/keyboard/keymapSequences";
 import type { KeyboardProfile } from "../../../../app/keyboard/keymap";
 import { SettingsSection } from "../SettingsSection";
 import { SettingsKeymapReset } from "./SettingsKeymapReset";
@@ -20,27 +15,19 @@ import {
   withSequences,
 } from "./keymapEdits";
 import type { Conflict, Edit, KeymapFilter, Slot } from "./keymapEdits";
+import { focusSlot } from "./keymapFocus";
 import { navigate } from "./keymapNavigation";
+import { SettingsKeymapTools } from "./SettingsKeymapTools";
 import { SettingsKeymapRow } from "./SettingsKeymapRow";
 import "./SettingsKeymap.css";
+import "./SettingsKeymapBindings.css";
 
-const FILTERS: readonly KeymapFilter[] = ["all", "customized", "unassigned", "conflicting"];
-const title = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
-function focusSlot(id: string, slot: Slot) {
-  requestAnimationFrame(() => {
-    const row = document.querySelector<HTMLElement>(`[data-keymap-id="${CSS.escape(id)}"]`);
-
-    row?.closest("details")?.setAttribute("open", "");
-
-    const target =
-      row?.querySelector<HTMLElement>(`[data-keymap-slot="${slot}"]`) ??
-      row?.querySelector<HTMLElement>("[data-keymap-slot]") ??
-      row;
-
-    target?.focus();
-  });
-}
+const EMPTY_MESSAGES: Record<KeymapFilter, string> = {
+  all: "No shortcuts.",
+  customized: "No customized shortcuts.",
+  unassigned: "All shortcuts are assigned.",
+  conflicting: "No conflicting shortcuts.",
+};
 
 export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
   const { preferences, update } = usePreferences();
@@ -131,35 +118,13 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
     <SettingsSection
       title="Keybindings"
       action={
-        <span className="settings-keymap__tools-bar">
-          {filter !== "all" && (
-            <IconButton
-              icon={X}
-              size="compact"
-              aria-label="Clear filter"
-              onClick={() => changeFilter("all")}
-            />
-          )}
-          <DropdownMenu
-            label={filter === "all" ? "Filter" : title(filter)}
-            triggerClassName="settings-keymap__filter"
-            items={FILTERS.map((value) => ({
-              label: title(value),
-              onSelect: () => changeFilter(value),
-            }))}
-          />
-          <DropdownMenu
-            icon={MoreHorizontal}
-            triggerAriaLabel="Keybinding options"
-            items={[
-              {
-                label: `Reset ${profile === "vim" ? "Vim" : "Standard"} shortcuts…`,
-                disabled: !customized,
-                onSelect: () => setResetting(true),
-              },
-            ]}
-          />
-        </span>
+        <SettingsKeymapTools
+          filter={filter}
+          profile={profile}
+          customized={customized}
+          onFilterChange={changeFilter}
+          onReset={() => setResetting(true)}
+        />
       }
     >
       <div
@@ -209,14 +174,7 @@ export function SettingsKeymap({ profile }: { profile: KeyboardProfile }) {
 
         {groups.length === 0 && (
           <p role="status" className="settings-keymap__empty">
-            {
-              {
-                all: "No shortcuts.",
-                customized: "No customized shortcuts.",
-                unassigned: "All shortcuts are assigned.",
-                conflicting: "No conflicting shortcuts.",
-              }[filter]
-            }
+            {EMPTY_MESSAGES[filter]}
           </p>
         )}
       </div>

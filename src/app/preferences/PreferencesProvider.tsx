@@ -16,10 +16,11 @@ import { useSystemAppearance } from "./useSystemAppearance";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
 import { findLayoutPreset } from "../layouts/layoutPresets";
 import { useConfigurationFile } from "../configuration/useConfigurationFile";
-import type { ConfigurationFileController } from "../configuration/useConfigurationFile";
+import type { ConfigurationFileController } from "../configuration/configurationFile.types";
 
-import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from "./preferences";
-import type { Preferences } from "./preferences";
+import { loadPreferences, savePreferences } from "./preferences";
+import { DEFAULT_PREFERENCES } from "./preferenceDefaults";
+import type { Preferences } from "./preferenceDefaults";
 
 const UNAVAILABLE_CONFIGURATION: ConfigurationFileController = {
   file: null,

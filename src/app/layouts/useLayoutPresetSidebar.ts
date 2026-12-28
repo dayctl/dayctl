@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { findLayoutPreset } from "./layoutPresets";
 import type { SidebarLayoutController } from "./useSidebarLayout";
-import type { LayoutPreset } from "../preferences/preferences";
+import type { LayoutPreset } from "../preferences/preferenceOptions";
 
 export function useLayoutPresetSidebar(
   preset: LayoutPreset,

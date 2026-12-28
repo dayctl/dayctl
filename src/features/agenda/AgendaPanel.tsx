@@ -21,6 +21,7 @@ import { AgendaQuickAdd } from "./AgendaQuickAdd";
 import { useAgendaEvents } from "./useAgendaEvents";
 
 import "./AgendaPanel.css";
+import "./AgendaEvents.css";
 
 interface AgendaPanelProps {
   repository: EventRepository;

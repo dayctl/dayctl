@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getStatusBarHints, getShortcutGroups } from "./shortcutReference";
+import { getStatusBarHints } from "./shortcutReference";
+import { getShortcutGroups } from "./shortcutGroups";
 import { getEventEditorShortcutGroups } from "./shortcutReferenceGroups";
 import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEditorBindings";
 import { EVENT_EDITOR_EX_COMMANDS } from "../../features/events/keyboard/eventEditorCommandLine";

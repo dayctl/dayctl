@@ -3,7 +3,8 @@ import { formatMinute } from "../../../shared/formatters";
 import type { CalendarEvent } from "../event.types";
 import type { EventDraft } from "../eventOverlay.types";
 import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./eventDate";
-import { draftToForm, formatTimeInput, formToEvent } from "./eventForm";
+import { draftToForm, formatTimeInput } from "./eventForm";
+import { formToEvent } from "./eventFormSubmission";
 
 export interface EventClipboardItem {
   calendarId?: string;

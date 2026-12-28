@@ -1,7 +1,7 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import type { SelectItem } from "../../../../design-system/components/Select/Select";
 import { formatClockMinute } from "../../../../shared/formatters";
-import type { TimeFormat } from "../../../../app/preferences/preferences";
+import type { TimeFormat } from "../../../../app/preferences/preferenceOptions";
 
 import { SettingsSelect } from "../SettingsSelect";
 import { SettingsSwitch } from "../SettingsSwitch";

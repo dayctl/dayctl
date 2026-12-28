@@ -54,3 +54,18 @@ export function getGestureVelocity(gesture: CalendarGesture, time: number): numb
 
   return (gesture.position.x - first.x) / Math.max(1, time - first.time);
 }
+
+export function ownsScroll(gesture: CalendarGesture | null): boolean {
+  if (!gesture) return false;
+
+  return gesture.phase !== "pending" || Boolean(gesture.manipulation?.kind.startsWith("resize"));
+}
+
+export function disarm(gesture: CalendarGesture): void {
+  window.clearTimeout(gesture.timer);
+  gesture.target?.removeAttribute("data-armed");
+}
+
+export function getDragSession({ manipulation, position }: CalendarGesture) {
+  return manipulation && { ...manipulation, position };
+}

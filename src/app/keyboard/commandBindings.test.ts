@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { getBindingToken } from "./keymap";
+import { getBindingToken } from "./keymapSequences";
 import { normalizeSequence, resolveCommandKeyboard } from "./commandBindings";
 
 const resolve = (keybindings: Record<string, string>, vimEnabled = false, keymap = {}) =>

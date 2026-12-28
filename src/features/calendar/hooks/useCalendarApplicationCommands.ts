@@ -18,14 +18,10 @@ import { createAccountCommands } from "../utils/calendarAccountCommands";
 import { createPreferenceCommands } from "../utils/calendarPreferenceCommands";
 import { createReminderCommands } from "../utils/calendarReminderCommands";
 import { useReminders } from "../../reminders/reminderContext";
-import {
-  getCalendarListReport,
-  getConfigurationReport,
-  getDiagnosticsReport,
-  getHelpReport,
-  getSyncReport,
-  getVersionReport,
-} from "../utils/commandReports";
+import { getCalendarListReport, getHelpReport, getSyncReport } from "../utils/commandReports";
+import { getDiagnosticsReport } from "../utils/diagnosticsReports";
+import { getVersionReport } from "../utils/diagnosticsReports";
+import { getConfigurationReport } from "../utils/diagnosticsReports";
 
 type Report =
   | { id: "help"; command?: CommandId }

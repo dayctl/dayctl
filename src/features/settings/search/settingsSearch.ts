@@ -1,8 +1,6 @@
 import { getFixedShortcutGroups } from "./fixedShortcutGroups";
-import type {
-  ShortcutReferenceGroup,
-  ShortcutReferenceRow,
-} from "../../../app/keyboard/shortcutReference";
+import type { ShortcutReferenceGroup } from "../../../app/keyboard/shortcutGroups";
+import type { ShortcutReferenceRow } from "../../../app/keyboard/shortcutGroups";
 import { matchesShortcutQuery } from "../../../app/keyboard/shortcutQuery";
 import {
   formatSequence,

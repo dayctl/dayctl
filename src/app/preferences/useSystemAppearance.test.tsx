@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
-import { DEFAULT_PREFERENCES } from "./preferences";
+import { DEFAULT_PREFERENCES } from "./preferenceDefaults";
 import { useAppearanceTokens } from "./useAppearanceTokens";
 import { useSystemAppearance } from "./useSystemAppearance";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";

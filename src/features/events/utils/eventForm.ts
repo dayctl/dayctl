@@ -1,4 +1,4 @@
-import type { CalendarEvent, CreateEventInput, CreateSeriesInput } from "../event.types";
+import type { CalendarEvent } from "../event.types";
 
 import type { EventDraft } from "../eventOverlay.types";
 
@@ -6,12 +6,9 @@ import { calendarDateToLocalDate, getDateKey, isCalendarDate } from "../../../sh
 import { addCalendarDays, calendarDaysBetween, localDateTimeToIso } from "./eventDate";
 
 import { formatMinute } from "../../../shared/formatters";
-import { validateEvent } from "./eventValidation";
-import { EventFieldValidationError } from "./eventValidation";
-import type { EventTextRules } from "./eventValidation";
-import { DEFAULT_REPEAT, configToRepeat, normalizeRepeat, repeatToConfig } from "./recurrenceForm";
+import { DEFAULT_REPEAT, normalizeRepeat } from "./recurrenceForm";
+import { configToRepeat } from "./recurrenceFormConfig";
 import type { RepeatFormValues } from "./recurrenceForm";
-import { errorMessage } from "./errorMessage";
 
 export interface EventFormValues {
   calendarId: string;
@@ -178,69 +175,4 @@ function shiftFormStart(values: EventFormValues, date: string, startTime: string
   }
 
   return { ...values, date, startTime, endDate: values.endDate < date ? date : values.endDate };
-}
-
-export function formToEvent(form: EventFormValues, rules?: EventTextRules): CreateEventInput {
-  const content = {
-    calendarId: form.calendarId,
-    title: form.title,
-    location: form.location,
-    description: form.description,
-  };
-
-  if (!isCalendarDate(form.date) || !isCalendarDate(form.endDate)) {
-    throw new EventFieldValidationError("Enter a valid date.", "date");
-  }
-
-  if (form.endDate < form.date) {
-    throw new EventFieldValidationError("End date cannot be before start date.", "date");
-  }
-
-  if (form.allDay) {
-    const range = { startsAt: form.date, endsAt: addCalendarDays(form.endDate, 1) };
-
-    return validateEvent({ ...content, allDay: true, ...range }, rules);
-  }
-
-  const startsAt = localDateTimeToIso(form.date, form.startTime);
-  const endsAt = localDateTimeToIso(form.endDate, form.endTime);
-
-  return validateEvent({ ...content, startsAt, endsAt }, rules);
-}
-
-export class RepeatError extends Error {}
-
-function readRepeat(form: EventFormValues) {
-  try {
-    return repeatToConfig(form.repeat, form.date);
-  } catch (error) {
-    throw new RepeatError(errorMessage(error, "Check how the event repeats."));
-  }
-}
-
-export function formToSubmission(
-  form: EventFormValues,
-  timeZone: string,
-  seriesAllowed: boolean,
-  rules?: EventTextRules,
-): { input: CreateEventInput; series: CreateSeriesInput | null } {
-  const input = formToEvent(form, rules);
-  const recurrence = readRepeat(form);
-
-  if (!recurrence) return { input, series: null };
-
-  if (!seriesAllowed) {
-    throw new RepeatError("Repeating events are not available for this calendar.");
-  }
-
-  return {
-    input,
-    series: { event: { ...input, calendarId: form.calendarId }, timeZone, recurrence },
-  };
-}
-
-export function isInstant(form: EventFormValues | null): boolean {
-  return (
-    form !== null && !form.allDay && form.date === form.endDate && form.startTime === form.endTime
-  );
 }

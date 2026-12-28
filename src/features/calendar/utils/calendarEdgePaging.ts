@@ -78,3 +78,10 @@ export function createEdgePager({ getBounds, page }: EdgePagerOptions) {
 
   return { update, stop };
 }
+
+export function readPagerBounds(root: HTMLElement) {
+  const { left, right } = root.getBoundingClientRect();
+  const content = root.querySelector(".calendar-pager")?.getBoundingClientRect();
+
+  return { left, right, contentLeft: content?.left };
+}

@@ -9,7 +9,7 @@ import type { Calendar } from "../calendars/calendar.types";
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { errorMessage } from "../events/utils/errorMessage";
 import { initialEditorValues } from "../events/utils/eventEditorValues";
-import { formToEvent } from "../events/utils/eventForm";
+import { formToEvent } from "../events/utils/eventFormSubmission";
 
 interface AgendaQuickAddProps {
   repository: EventRepository;

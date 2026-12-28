@@ -8,6 +8,7 @@ export function Dialog({
   children,
   description,
   title,
+  icon,
   trigger,
   open,
   onOpenChange,
@@ -18,6 +19,7 @@ export function Dialog({
   children: ReactNode;
   description: string;
   title: string;
+  icon?: ReactNode;
   trigger?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -40,9 +42,12 @@ export function Dialog({
           onCloseAutoFocus={onCloseAutoFocus}
           onKeyDownCapture={handlePrimaryAction}
         >
-          <DialogPrimitive.Title className="m-0 text-lg font-semibold leading-tight">
-            {title}
-          </DialogPrimitive.Title>
+          <div className="flex min-w-0 items-center gap-2.5">
+            {icon}
+            <DialogPrimitive.Title className="m-0 min-w-0 text-lg font-semibold leading-tight">
+              {title}
+            </DialogPrimitive.Title>
+          </div>
           <DialogPrimitive.Description className="mb-4 mt-2 empty:mt-0 text-sm text-secondary">
             {description}
           </DialogPrimitive.Description>

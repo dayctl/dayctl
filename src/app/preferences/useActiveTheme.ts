@@ -1,5 +1,5 @@
 import { useMediaQuery } from "../../shared/useMediaQuery";
-import type { Preferences } from "./preferences";
+import type { Preferences } from "./preferenceDefaults";
 
 export function useDarkMode({ appearance }: Pick<Preferences, "appearance">): boolean {
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");

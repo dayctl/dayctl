@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
-  CreateSeriesInput,
-  DeleteOccurrenceInput,
-  UpdateOccurrenceInput,
   CalendarEvent,
   CreateEventInput,
   EventDateWindow,
@@ -15,6 +12,7 @@ import type { EventRepository } from "../repositories/eventRepository";
 import { assertSingleEventId } from "../utils/occurrence";
 import { validateEvent } from "../utils/eventValidation";
 import { applicationOperationLock } from "../../../shared/applicationOperationLock";
+import { useSeriesMutations } from "./useSeriesMutations";
 import { useEventRanges } from "./useEventRanges";
 
 type LoadState =
@@ -125,61 +123,7 @@ export function useCalendarEvents(
     [enqueue, ranges.events, repository, saved],
   );
 
-  const createSeries = useCallback(
-    (input: CreateSeriesInput) =>
-      enqueue(async () => {
-        if (!repository.createSeries) {
-          throw new Error("Repeating events are not available here.");
-        }
-
-        const created = await repository.createSeries(input);
-        refresh();
-        return created;
-      }),
-    [enqueue, repository, refresh],
-  );
-
-  const repeatEvent = useCallback(
-    (id: string, input: CreateSeriesInput) =>
-      enqueue(async () => {
-        if (!repository.repeatEvent) {
-          throw new Error("Repeating events are not available here.");
-        }
-
-        const created = await repository.repeatEvent(id, input);
-        refresh();
-        return created;
-      }),
-    [enqueue, repository, refresh],
-  );
-
-  const updateOccurrence = useCallback(
-    (input: UpdateOccurrenceInput) =>
-      enqueue(async () => {
-        if (!repository.updateOccurrence) {
-          throw new Error("Repeating events are not available here.");
-        }
-
-        const result = await repository.updateOccurrence(input);
-        refresh();
-        return result;
-      }),
-    [enqueue, repository, refresh],
-  );
-
-  const deleteOccurrence = useCallback(
-    (input: DeleteOccurrenceInput) =>
-      enqueue(async () => {
-        if (!repository.deleteOccurrence) {
-          throw new Error("Repeating events are not available here.");
-        }
-
-        const result = await repository.deleteOccurrence(input);
-        refresh();
-        return result;
-      }),
-    [enqueue, repository, refresh],
-  );
+  const series = useSeriesMutations(repository, enqueue, refresh);
 
   const deleteEvent = useCallback(
     (id: string) =>
@@ -207,10 +151,7 @@ export function useCalendarEvents(
     subscriptionError,
     retry,
     createEvent,
-    createSeries: repository.createSeries ? createSeries : undefined,
-    repeatEvent: repository.repeatEvent ? repeatEvent : undefined,
-    updateOccurrence: repository.updateOccurrence ? updateOccurrence : undefined,
-    deleteOccurrence: repository.deleteOccurrence ? deleteOccurrence : undefined,
+    ...series,
     updateEvent,
     deleteEvent,
     isBusy,

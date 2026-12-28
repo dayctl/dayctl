@@ -28,3 +28,14 @@ export async function findNextEvent(
       .sort(compareEvents)[0] ?? null
   );
 }
+
+export async function findNextTarget(
+  repository: EventRepository,
+  visibleCalendarIds: ReadonlySet<string>,
+) {
+  const next = await findNextEvent(repository, visibleCalendarIds, new Date());
+
+  if (!next) throw new Error("There is no event in the next 31 days.");
+
+  return { eventId: next.id, startsAt: next.startsAt, allDay: false };
+}

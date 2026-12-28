@@ -1,9 +1,9 @@
 import { useLayoutEffect } from "react";
 
 import { resolveAccent } from "./accent";
-import { DEFAULT_PREFERENCES } from "./preferences";
+import { DEFAULT_PREFERENCES } from "./preferenceDefaults";
 import { useActiveTheme } from "./useActiveTheme";
-import type { Preferences } from "./preferences";
+import type { Preferences } from "./preferenceDefaults";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
 import { applyTheme } from "../../design-system/themes/applyTheme";
 import { applyFont } from "../../design-system/typography/applyFont";

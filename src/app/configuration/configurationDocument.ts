@@ -1,97 +1,18 @@
-import type { CommandIssue } from "../commands/commandAliases";
-import { resolveCommandKeyboard } from "../keyboard/commandBindings";
 import { findLayoutPreset } from "../layouts/layoutPresets";
-import {
-  DEFAULT_PREFERENCES,
-  LEGACY_DEFAULT_PREFERENCES,
-  completePreferences,
-  parsePreferences,
-} from "../preferences/preferences";
-import type { Preferences } from "../preferences/preferences";
+import { completePreferences } from "../preferences/preferenceParsing";
+import { parsePreferences } from "../preferences/preferenceParsing";
+import { LEGACY_DEFAULT_PREFERENCES } from "../preferences/preferenceDefaults";
+import { DEFAULT_PREFERENCES } from "../preferences/preferenceDefaults";
+import type { Preferences } from "../preferences/preferenceDefaults";
 import {
   CONFIGURATION_FIELDS,
   CONFIGURATION_SCHEMA_VERSION,
   LEGACY_SCHEMA_VERSION,
 } from "./configurationSchema";
-import type { ConfigurationField } from "./configurationSchema";
-
-export type ConfigurationData = Record<string, unknown>;
-
-export interface ConfigurationUpdate {
-  path: readonly string[];
-  value: unknown;
-}
-
-export interface ConfigurationIssue {
-  path: readonly string[];
-  message: string;
-}
-
-function isTable(value: unknown): value is ConfigurationData {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function hasOwn(table: ConfigurationData, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(table, key);
-}
-
-export function isSameValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, i) => isSameValue(item, right[i]));
-  }
-
-  if (!isTable(left) || !isTable(right)) return false;
-
-  const keys = Object.keys(left);
-
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => hasOwn(right, key) && isSameValue(left[key], right[key]))
-  );
-}
-
-function readPath(data: ConfigurationData, path: readonly string[]): unknown {
-  return path.reduce<unknown>(
-    (value, segment) => (isTable(value) && hasOwn(value, segment) ? value[segment] : undefined),
-    data,
-  );
-}
-
-export function patchConfiguration(
-  data: ConfigurationData,
-  { path, value }: ConfigurationUpdate,
-): ConfigurationData {
-  const [segment, ...rest] = path;
-  const { [segment]: current, ...others } = data;
-
-  if (rest.length === 0) {
-    return value === null ? others : { ...data, [segment]: value };
-  }
-
-  if (current !== undefined ? !isTable(current) : value === null) return data;
-
-  return {
-    ...data,
-    [segment]: patchConfiguration(isTable(current) ? current : {}, { path: rest, value }),
-  };
-}
-
-function leaves(value: unknown, path: readonly string[]): ConfigurationUpdate[] {
-  return isTable(value)
-    ? Object.entries(value).flatMap(([key, entry]) => leaves(entry, [...path, key]))
-    : [{ path, value }];
-}
-
-function encodedLeaves(field: ConfigurationField, preferences: Preferences) {
-  const value = preferences[field.preference];
-  const encoded = field.encode ? field.encode(value as never) : value;
-
-  return new Map(
-    leaves(encoded, field.key.split(".")).map((leaf) => [JSON.stringify(leaf.path), leaf]),
-  );
-}
+import { encodedLeaves, isSameValue, isTable, readPath } from "./configurationValues";
+import type { ConfigurationData, ConfigurationUpdate } from "./configurationValues";
+import { findCommandIssues, findFieldIssues } from "./configurationIssues";
+import type { ConfigurationIssue } from "./configurationIssues";
 
 export function getConfigurationDefaults(data: ConfigurationData | null): Preferences {
   const version = data ? data.schema_version : CONFIGURATION_SCHEMA_VERSION;
@@ -128,43 +49,6 @@ export function preferencesToUpdates(
       ];
     },
   );
-}
-
-function findCommandIssues(preferences: Preferences): ConfigurationIssue[] {
-  const { aliasIssues, bindingIssues } = resolveCommandKeyboard(preferences);
-  const describeIssue = (table: string, { key, message }: CommandIssue) => ({
-    path: [table, key],
-    message: `${table}.${key}: ${message}`,
-  });
-
-  return [
-    ...aliasIssues.map((issue) => describeIssue("aliases", issue)),
-    ...bindingIssues.map((issue) => describeIssue("keybindings", issue)),
-  ];
-}
-
-function describe(value: unknown): string {
-  return JSON.stringify(value) ?? String(value);
-}
-
-function findFieldIssues(
-  field: ConfigurationField,
-  written: unknown,
-  preferences: Preferences,
-): ConfigurationIssue[] {
-  const accepted = encodedLeaves(field, preferences);
-  const issue = ({ path, value }: ConfigurationUpdate) => ({
-    path,
-    message: `${path.join(".")} is ${describe(value)}. Expected ${field.expected}.`,
-  });
-
-  return leaves(written, field.key.split("."))
-    .filter(({ path, value }) => {
-      const match = accepted.get(JSON.stringify(path))?.value;
-
-      return !(field.matches ?? isSameValue)(value, match);
-    })
-    .map(issue);
 }
 
 export function readConfiguration(source: ConfigurationData | null): {

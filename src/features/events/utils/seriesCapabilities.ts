@@ -7,7 +7,7 @@ const UNSENT = "Wait until the server has this series to split it.";
 const PROVIDER_FOLLOWING = "Changing this and following events is temporarily unavailable.";
 
 export function isProviderSource(source: Calendar["source"] | undefined) {
-  return source === "google" || source === "caldav";
+  return source !== undefined && source !== "local";
 }
 
 export function scopeRestrictions(

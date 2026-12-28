@@ -1,0 +1,28 @@
+.ds-date-picker__weekdays,
+.ds-date-picker__week {
+  grid-template-columns: 28px repeat(7, minmax(0, 1fr));
+}
+
+.ds-date-picker__calendar {
+  touch-action: pan-y;
+}
+
+.ds-date-picker__week-number {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  color: var(--text-tertiary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-date-picker__calendar[data-week-numbers="false"]
+  :is(.ds-date-picker__weekdays, .ds-date-picker__week) {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+@media (pointer: coarse) {
+  .ds-date-picker__calendar {
+    min-width: 252px;
+  }
+}

@@ -1,5 +1,5 @@
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
-import { SNAP_INTERVALS } from "../../../../app/preferences/preferences";
+import { SNAP_INTERVALS } from "../../../../app/preferences/preferenceOptions";
 import { tauriHaptics } from "../../../../platform/tauri/haptics";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import {
