@@ -1,4 +1,4 @@
-import type { Calendar } from "../../../calendars/calendar.types";
+import type { Calendar, UserCalendarGroup } from "../../../calendars/calendar.types";
 import { CalendarAccessDialog } from "../../../calendars/access/CalendarAccessDialog";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
 import type { CalendarRepository } from "../../../calendars/calendarRepository";
@@ -6,11 +6,12 @@ import type { useCalendars } from "../../../calendars/useCalendars";
 import type { CalendarEvent } from "../../../events/event.types";
 import { CalendarSidebarCalendarDialog } from "./CalendarSidebarCalendarDialog";
 import { CalendarSidebarDiscardDialog } from "./CalendarSidebarDiscardDialog";
+import { CalendarSidebarGroupDialog } from "./CalendarSidebarGroupDialog";
 
-export interface CalendarSidebarDialogState {
-  mode: "edit" | "delete" | "share" | "discard";
-  calendar: Calendar;
-}
+export type CalendarSidebarDialogState =
+  | { mode: "edit" | "delete" | "share" | "discard" | "createGroup"; calendar: Calendar }
+  | { mode: "renameGroup" | "deleteGroup"; group: UserCalendarGroup }
+  | { mode: "shareGroup"; group: UserCalendarGroup; calendars: readonly Calendar[] };
 
 interface CalendarSidebarDialogsProps {
   state: CalendarSidebarDialogState;
@@ -21,7 +22,10 @@ interface CalendarSidebarDialogsProps {
 }
 
 function restoreFocus(state: CalendarSidebarDialogState) {
-  const selector = `[data-calendar-id="${state.calendar.id}"] .calendar-sidebar__calendar-actions`;
+  const selector =
+    "calendar" in state
+      ? `[data-calendar-id="${state.calendar.id}"] .calendar-sidebar__calendar-actions`
+      : `[data-calendar-list="${state.group.id}"] [data-sortable-handle]`;
 
   (
     document.querySelector<HTMLElement>(selector) ??
@@ -33,10 +37,11 @@ function restoreFocus(state: CalendarSidebarDialogState) {
 export function CalendarSidebarDialogs({
   state,
   events,
-  controller: { calendars, save, deleteLocal, discardInaccessible },
+  controller: { calendars, error, groupActions, save, deleteLocal, discardInaccessible },
   access,
   onClose,
 }: CalendarSidebarDialogsProps) {
+  const failed = () => Promise.resolve(false);
   const onCloseAutoFocus = (event: Event) => {
     event.preventDefault();
     restoreFocus(state);
@@ -80,6 +85,18 @@ export function CalendarSidebarDialogs({
           onCloseAutoFocus={onCloseAutoFocus}
         />
       ) : null;
+    case "shareGroup":
+      return access ? (
+        <CalendarAccessDialog
+          calendar={state.calendars[0]}
+          title={`Share ${state.group.name}`}
+          others={state.calendars}
+          selected={state.calendars.map(({ id }) => id)}
+          access={access}
+          onClose={onClose}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      ) : null;
     case "discard":
       return (
         <CalendarSidebarDiscardDialog
@@ -89,5 +106,33 @@ export function CalendarSidebarDialogs({
           onCloseAutoFocus={onCloseAutoFocus}
         />
       );
+    case "createGroup":
+      return (
+        <CalendarSidebarGroupDialog
+          state={{ mode: "create" }}
+          error={error}
+          onSubmit={(name) => groupActions?.create(name, state.calendar.id) ?? failed()}
+          onClose={onClose}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      );
+    case "renameGroup":
+    case "deleteGroup": {
+      const { group, mode } = state;
+
+      return (
+        <CalendarSidebarGroupDialog
+          state={{ mode: mode === "renameGroup" ? "rename" : "delete", group }}
+          error={error}
+          onSubmit={(name) =>
+            (mode === "renameGroup"
+              ? groupActions?.update({ id: group.id, name })
+              : groupActions?.remove(group.id)) ?? failed()
+          }
+          onClose={onClose}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      );
+    }
   }
 }

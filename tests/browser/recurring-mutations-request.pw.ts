@@ -43,6 +43,7 @@ test("sends a typed native request with the original position and reports a stal
     const handlers: Record<string, (args: { request: unknown }) => unknown> = {
       open_repository: () => null,
       list_calendars: () => [calendar],
+      list_calendar_groups: () => [],
       list_events: () => [],
       list_event_range: () => ({ items: [occurrence], failed: [] }),
       list_accounts: () => [],

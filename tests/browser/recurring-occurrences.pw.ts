@@ -40,6 +40,7 @@ async function installNativeFixture(page: Page) {
     const handlers: Record<string, () => unknown> = {
       open_repository: () => null,
       list_calendars: () => [calendar],
+      list_calendar_groups: () => [],
       list_events: () => [],
       list_event_range: () => ({ items, failed: [] }),
       list_accounts: () => [],

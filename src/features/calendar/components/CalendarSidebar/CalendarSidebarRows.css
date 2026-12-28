@@ -8,9 +8,47 @@
   grid-template-columns: var(--control-compact) minmax(0, 1fr) auto var(--control-compact);
 }
 
+.calendar-sidebar__group-header {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  border-radius: var(--ds-radius-control);
+}
+
+.calendar-sidebar__group-header:hover,
 .calendar-sidebar__calendar-row:hover,
 .calendar-sidebar__calendar-row:focus-within {
   background: var(--surface-hover);
+}
+
+.calendar-sidebar__calendar-row,
+.calendar-sidebar__group {
+  position: relative;
+}
+
+.calendar-sidebar__calendar-row[data-calendar-dragged] {
+  opacity: 0.4;
+}
+
+.calendar-sidebar__calendar-row[data-calendar-drop]::before,
+.calendar-sidebar__group[data-calendar-drop]::after {
+  position: absolute;
+  z-index: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  content: "";
+  inset-inline: 12px 4px;
+  pointer-events: none;
+}
+
+.calendar-sidebar__calendar-row[data-calendar-drop]::before {
+  top: -1px;
+}
+
+.calendar-sidebar__group[data-calendar-drop]::after {
+  bottom: -1px;
 }
 
 .calendar-sidebar__calendar-actions {
@@ -22,6 +60,8 @@
   opacity: 1;
 }
 
+.calendar-sidebar__group-header:hover .calendar-sidebar__calendar-actions,
+.calendar-sidebar__group-header:focus-within .calendar-sidebar__calendar-actions,
 .calendar-sidebar__calendar-row:hover .calendar-sidebar__calendar-actions,
 .calendar-sidebar__calendar-row:focus-within .calendar-sidebar__calendar-actions {
   opacity: 1;

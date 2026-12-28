@@ -24,6 +24,7 @@ test(
       const handlers: Record<string, (args: { request: unknown }) => unknown> = {
         open_repository: () => null,
         list_calendars: () => [calendar],
+        list_calendar_groups: () => [],
         list_events: () => [],
         list_event_range: () => ({ items: [], failed: [] }),
         list_accounts: () => [],
