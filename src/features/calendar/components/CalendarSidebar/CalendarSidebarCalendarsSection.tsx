@@ -16,6 +16,7 @@ export interface CalendarSidebarCalendarsSectionProps {
   calendarError: string | null;
   calendarLoading: boolean;
   onToggleCalendar: (id: string, visible: boolean) => void;
+  canShare?: boolean;
   onOpenDialog: (dialog: CalendarSidebarDialogState) => void;
   onUpdateCalendar: (calendar: Calendar, change: CalendarUpdate) => Promise<boolean>;
   collapsedCalendarGroups: readonly string[];
@@ -30,6 +31,7 @@ export function CalendarSidebarCalendarsSection({
   calendarError,
   calendarLoading,
   onToggleCalendar,
+  canShare = false,
   onOpenDialog,
   onUpdateCalendar,
   collapsedCalendarGroups,
@@ -71,6 +73,7 @@ export function CalendarSidebarCalendarsSection({
           onDeleteCalendar: (calendar) => onOpenDialog({ mode: "delete", calendar }),
           onSetDefault: (calendar) =>
             void onUpdateCalendar(calendar, { id: calendar.id, isDefault: true }),
+          onShare: canShare ? (calendar) => onOpenDialog({ mode: "share", calendar }) : undefined,
           onDiscard: (calendar) => onOpenDialog({ mode: "discard", calendar }),
         }}
       />

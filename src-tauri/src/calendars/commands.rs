@@ -98,6 +98,20 @@ pub async fn discard_inaccessible_calendar(
     Ok(())
 }
 
+#[tauri::command]
+pub async fn calendar_access(
+    scheduler: State<'_, Arc<crate::sync::SyncScheduler>>,
+    id: String,
+    change: Option<crate::providers::AccessChange>,
+) -> std::result::Result<Vec<crate::providers::AccessRule>, IpcError> {
+    let scheduler = Arc::clone(&scheduler);
+    tauri::async_runtime::spawn_blocking(move || scheduler.calendar_access(&id, change.as_ref()))
+        .await
+        .map_err(|_| Error::Storage)
+        .and_then(|result| result)
+        .map_err(IpcError::from)
+}
+
 pub(crate) async fn run<T: Send + 'static>(
     database: Store<'_>,
     operation: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,

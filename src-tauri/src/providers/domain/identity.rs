@@ -45,6 +45,8 @@ impl ProviderId {
         match self {
             Self::Google => ProviderCapabilities {
                 move_events: true,
+                list_access: true,
+                manage_access: true,
                 ..conditional
             },
             Self::Caldav => ProviderCapabilities {
@@ -60,6 +62,7 @@ impl ProviderId {
                 calendar_discovery: true,
                 incremental_sync: true,
                 idempotent_creation: true,
+                list_access: true,
                 ..ProviderCapabilities::default()
             },
         }

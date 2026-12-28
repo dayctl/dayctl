@@ -1,12 +1,14 @@
 import type { Calendar } from "../../../calendars/calendar.types";
+import { CalendarAccessDialog } from "../../../calendars/access/CalendarAccessDialog";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
+import type { CalendarRepository } from "../../../calendars/calendarRepository";
 import type { useCalendars } from "../../../calendars/useCalendars";
 import type { CalendarEvent } from "../../../events/event.types";
 import { CalendarSidebarCalendarDialog } from "./CalendarSidebarCalendarDialog";
 import { CalendarSidebarDiscardDialog } from "./CalendarSidebarDiscardDialog";
 
 export interface CalendarSidebarDialogState {
-  mode: "edit" | "delete" | "discard";
+  mode: "edit" | "delete" | "share" | "discard";
   calendar: Calendar;
 }
 
@@ -14,6 +16,7 @@ interface CalendarSidebarDialogsProps {
   state: CalendarSidebarDialogState;
   events: readonly CalendarEvent[] | null;
   controller: ReturnType<typeof useCalendars>;
+  access?: CalendarRepository["access"];
   onClose: () => void;
 }
 
@@ -30,7 +33,8 @@ function restoreFocus(state: CalendarSidebarDialogState) {
 export function CalendarSidebarDialogs({
   state,
   events,
-  controller: { save, deleteLocal, discardInaccessible },
+  controller: { calendars, save, deleteLocal, discardInaccessible },
+  access,
   onClose,
 }: CalendarSidebarDialogsProps) {
   const onCloseAutoFocus = (event: Event) => {
@@ -66,6 +70,16 @@ export function CalendarSidebarDialogs({
         />
       );
     }
+    case "share":
+      return access ? (
+        <CalendarAccessDialog
+          calendar={state.calendar}
+          others={calendars}
+          access={access}
+          onClose={onClose}
+          onCloseAutoFocus={onCloseAutoFocus}
+        />
+      ) : null;
     case "discard":
       return (
         <CalendarSidebarDiscardDialog

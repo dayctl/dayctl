@@ -139,6 +139,14 @@ impl SyncScheduler {
         self.engine.account_status(account_id)
     }
 
+    pub fn calendar_access(
+        &self,
+        calendar_id: &str,
+        change: Option<&crate::providers::AccessChange>,
+    ) -> Result<Vec<crate::providers::AccessRule>> {
+        self.with_activity(|| self.engine.calendar_access(calendar_id, change))?
+    }
+
     pub fn provider_info(&self) -> Vec<crate::providers::ProviderInfo> {
         self.engine.provider_info()
     }

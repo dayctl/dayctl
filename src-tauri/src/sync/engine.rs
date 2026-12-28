@@ -13,6 +13,7 @@ mod accounts;
 mod conflict_actions;
 mod disconnect;
 mod errors;
+mod invitations;
 mod model;
 mod occurrences;
 mod orchestration;

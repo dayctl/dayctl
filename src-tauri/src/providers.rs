@@ -4,10 +4,10 @@ mod mutation;
 
 pub use diagnostics::{ProviderError, SyncReason, log_failure};
 pub use domain::{
-    CalendarProvider, CredentialPurpose, ProviderAccountIdentity, ProviderAvailability,
-    ProviderCalendar, ProviderCapabilities, ProviderCredential, ProviderCredentialIdentity,
-    ProviderErrorKind, ProviderEvent, ProviderId, ProviderInfo, ProviderResolver, SyncCursor,
-    SyncPage, UnknownProvider,
+    AccessChange, AccessRule, CalendarProvider, CredentialPurpose, GrantedRole,
+    ProviderAccountIdentity, ProviderAvailability, ProviderCalendar, ProviderCapabilities,
+    ProviderCredential, ProviderCredentialIdentity, ProviderErrorKind, ProviderEvent, ProviderId,
+    ProviderInfo, ProviderResolver, SyncCursor, SyncPage, UnknownProvider,
 };
 pub use mutation::{
     DecodedMutation, EventChange, EventField, NewRecurrence, SeriesChange, SeriesOperation,

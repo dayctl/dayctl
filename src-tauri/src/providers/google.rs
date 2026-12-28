@@ -15,6 +15,7 @@ mod ownership;
 mod provider;
 mod reconciliation;
 mod resolver;
+mod sharing;
 mod synchronization;
 #[cfg(test)]
 mod tests;

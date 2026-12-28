@@ -1,4 +1,4 @@
-import type { Calendar, CalendarUpdate } from "./calendar.types";
+import type { AccessChange, AccessRule, Calendar, CalendarUpdate } from "./calendar.types";
 
 export interface CalendarRepository {
   subscribe?: (onChange: () => void) => Promise<() => void>;
@@ -7,5 +7,6 @@ export interface CalendarRepository {
   deleteLocal(id: string): Promise<void>;
   updateLocal(update: CalendarUpdate): Promise<Calendar>;
   updatePresentation(update: CalendarUpdate): Promise<Calendar>;
+  access?: (id: string, change?: AccessChange) => Promise<AccessRule[]>;
   discardInaccessible?: (id: string) => Promise<void>;
 }

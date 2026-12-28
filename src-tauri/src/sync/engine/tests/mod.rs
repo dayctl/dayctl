@@ -5,6 +5,7 @@ mod conflicts;
 mod fake_provider;
 mod fixtures;
 mod ics;
+mod invitations;
 mod mapping;
 mod outbox;
 mod pagination;

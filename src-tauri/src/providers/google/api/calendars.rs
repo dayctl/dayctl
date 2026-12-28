@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 
 use super::response::decode;
 use super::{GoogleApi, GoogleApiError};
+use crate::providers::{AccessChange, GrantedRole};
 
 impl GoogleApi {
     pub fn patch_calendar(
@@ -29,6 +30,65 @@ impl GoogleApi {
             &["users", "me", "calendarList", calendar_id],
             json!({ "summaryOverride": summary_override }),
         )
+    }
+
+    pub fn list_access(
+        &self,
+        access_token: &str,
+        calendar_id: &str,
+        page: Option<&str>,
+    ) -> Result<Value, GoogleApiError> {
+        let mut query = vec![("maxResults", "250")];
+        query.extend(page.map(|page| ("pageToken", page)));
+        self.metadata(
+            access_token,
+            Method::GET,
+            &["calendars", calendar_id, "acl"],
+            &query,
+            None,
+        )
+    }
+
+    pub fn change_access(
+        &self,
+        access_token: &str,
+        calendar_id: &str,
+        change: &AccessChange,
+    ) -> Result<(), GoogleApiError> {
+        let notify =
+            |notify: &bool| [("sendNotifications", if *notify { "true" } else { "false" })];
+        let role = |role: &GrantedRole| json!({ "role": role.as_str() });
+        let base = ["calendars", calendar_id, "acl"];
+        match change {
+            AccessChange::Invite {
+                address,
+                role: granted,
+                notify: send,
+            } => {
+                let mut body = role(granted);
+                body["scope"] = json!({ "type": "user", "value": address });
+                self.metadata(access_token, Method::POST, &base, &notify(send), Some(body))
+            }
+            AccessChange::Update {
+                id,
+                role: granted,
+                notify: send,
+            } => self.metadata(
+                access_token,
+                Method::PATCH,
+                &["calendars", calendar_id, "acl", id],
+                &notify(send),
+                Some(role(granted)),
+            ),
+            AccessChange::Remove { id } => self.metadata(
+                access_token,
+                Method::DELETE,
+                &["calendars", calendar_id, "acl", id],
+                &[],
+                None,
+            ),
+        }
+        .map(|_| ())
     }
 
     fn patch_metadata(

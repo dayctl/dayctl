@@ -38,6 +38,8 @@ export interface CalendarProviderInfo {
     idempotentCreation: boolean;
     renameCalendars: boolean;
     moveEvents: boolean;
+    listAccess?: boolean;
+    manageAccess?: boolean;
   };
 }
 
