@@ -26,15 +26,17 @@ export async function buildResources(root) {
   await command(root, "pnpm", ["licenses:generate"], env);
 }
 
-export async function assertGoogleClient(archive, { id, secret }) {
+export async function assertClients(archive, { id, secret }, microsoft) {
   const binary = readTarGz(await readFile(archive)).find(
     (entry) => entry.path === "dayctl.app/Contents/MacOS/dayctl",
   );
   if (!binary?.data.includes(id) || !binary.data.includes(secret))
     throw new Error("Build was configured with another Google OAuth client.");
+  if (!binary.data.includes(microsoft))
+    throw new Error("Build was configured with another Microsoft client.");
 }
 
-export async function compileTarget({ root, artifact, version, google, output }) {
+export async function compileTarget({ root, artifact, version, google, microsoft, output }) {
   const bundle = join(root, "src-tauri/target", artifact.target, "release/bundle");
   const app = join(bundle, "macos/dayctl.app");
   const dmg = join(bundle, "dmg", artifact.dmg);
@@ -61,6 +63,7 @@ export async function compileTarget({ root, artifact, version, google, output })
     cleanEnvironment({
       GOOGLE_OAUTH_CLIENT_ID: google.id,
       GOOGLE_OAUTH_CLIENT_SECRET: google.secret,
+      MICROSOFT_OAUTH_CLIENT_ID: microsoft,
     }),
   );
   await verifyApp(app, version, [artifact.arch]);
@@ -89,6 +92,7 @@ export async function buildTarget({
   ciRuns,
   publicKey,
   google,
+  microsoft,
   signing,
   compile,
   download,
@@ -105,7 +109,7 @@ export async function buildTarget({
       files: signedFiles,
     });
     await verifyPackages(signed, artifact, version, publicKey);
-    await assertGoogleClient(join(signed, artifact.archive), google);
+    await assertClients(join(signed, artifact.archive), google, microsoft);
   };
 
   if (await reusable(signed, `signed ${artifact.suffix} build`, verifySigned)) return "reused";
@@ -118,12 +122,12 @@ export async function buildTarget({
 
   const isCompiled = await reusable(compiled, `compiled ${artifact.suffix} build`, async () => {
     await assertProvenance(compiled, { identity, target: artifact, files: unsignedFiles });
-    await assertGoogleClient(join(compiled, artifact.archive), google);
+    await assertClients(join(compiled, artifact.archive), google, microsoft);
   });
   if (!isCompiled) {
     await mkdir(compiled, { recursive: true });
     await compile(artifact, compiled);
-    await assertGoogleClient(join(compiled, artifact.archive), google);
+    await assertClients(join(compiled, artifact.archive), google, microsoft);
     await writeProvenance(compiled, { identity, target: artifact, files: unsignedFiles });
   }
 

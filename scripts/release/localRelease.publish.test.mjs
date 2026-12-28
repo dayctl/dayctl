@@ -86,7 +86,9 @@ beforeEach(async () => {
     stdout: `${answers(args)}\n`,
   }));
   mocks.build.mockReset().mockResolvedValue("reused");
-  mocks.credentials.mockReset().mockResolvedValue({ signing: {}, google: {} });
+  mocks.credentials
+    .mockReset()
+    .mockResolvedValue({ signing: {}, google: {}, microsoft: "microsoft-id" });
   for (const mock of [mocks.bridge, mocks.stage]) mock.mockReset().mockResolvedValue();
   mocks.verify.mockReset().mockResolvedValue(draft);
   vi.spyOn(console, "log").mockImplementation(() => {});

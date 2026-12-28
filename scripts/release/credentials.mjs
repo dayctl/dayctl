@@ -8,7 +8,9 @@ import { withTemporaryDirectory } from "./verifyMacOSApp.mjs";
 import {
   CLIENT_ID,
   CLIENT_SECRET,
+  MICROSOFT_CLIENT_ID,
   resolveClientId,
+  resolveMicrosoftClientId,
   validateGoogleClient,
 } from "./oauthClients.mjs";
 
@@ -19,6 +21,7 @@ const SENSITIVE = [
   PASSWORD,
   CLIENT_ID,
   CLIENT_SECRET,
+  MICROSOFT_CLIENT_ID,
   "GH_TOKEN",
   "GITHUB_TOKEN",
   "HOMEBREW_TAP_TOKEN",
@@ -137,12 +140,14 @@ export function validateSigning(environment, publicKey) {
 export async function releaseCredentials({
   publicKey,
   productionClientId,
+  microsoftClientId,
   prompt,
   env = process.env,
   store = keychain(),
   request = fetch,
 }) {
   const id = resolveClientId(productionClientId, env);
+  const microsoft = resolveMicrosoftClientId(microsoftClientId, env);
   const password = await resolveSecret({
     name: PASSWORD,
     label: "updater key password",
@@ -159,5 +164,5 @@ export async function releaseCredentials({
     store,
     prompt,
   });
-  return { signing: await signingEnvironment(password, env), google: { id, secret } };
+  return { signing: await signingEnvironment(password, env), google: { id, secret }, microsoft };
 }

@@ -43,9 +43,21 @@ export async function releaseLocal(root, interactive = stdin.isTTY) {
   ]).catch(() => {
     throw new Error("GitHub did not return the GOOGLE_OAUTH_CLIENT_ID variable; cannot build.");
   });
-  const { signing, google } = await releaseCredentials({
+  const microsoftClientId = await output(root, "gh", [
+    "api",
+    `repos/${repository}/actions/variables?per_page=100`,
+    "--paginate",
+    "--jq",
+    '.variables[] | select(.name == "MICROSOFT_OAUTH_CLIENT_ID") | .value',
+  ]);
+  if (!microsoftClientId)
+    console.log(
+      "MICROSOFT_OAUTH_CLIENT_ID is not set on GitHub; this build does not offer Outlook.",
+    );
+  const { signing, google, microsoft } = await releaseCredentials({
     publicKey,
     productionClientId,
+    microsoftClientId,
     prompt: interactive ? { ask, confirm } : null,
   });
 
@@ -62,6 +74,7 @@ export async function releaseLocal(root, interactive = stdin.isTTY) {
       ciRuns,
       publicKey,
       google,
+      microsoft,
       signing,
       download: (runId, name, directory) => downloadBuild(root, repository, runId, name, directory),
       compile: async (target, directory) => {
@@ -72,6 +85,7 @@ export async function releaseLocal(root, interactive = stdin.isTTY) {
           artifact: target,
           version,
           google,
+          microsoft,
           output: directory,
         });
         await requireSource(root, sha);

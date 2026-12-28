@@ -84,7 +84,9 @@ beforeEach(async () => {
     stdout: `${answers(args)}\n`,
   }));
   mocks.build.mockReset().mockResolvedValue("reused");
-  mocks.credentials.mockReset().mockResolvedValue({ signing: {}, google: {} });
+  mocks.credentials
+    .mockReset()
+    .mockResolvedValue({ signing: {}, google: {}, microsoft: "microsoft-id" });
   for (const mock of [mocks.bridge, mocks.stage]) mock.mockReset().mockResolvedValue();
   mocks.verify.mockReset().mockResolvedValue(draft);
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -114,6 +116,10 @@ describe("release local with reused builds", () => {
     expect(changes).toEqual(["update", "delete", ...Array(9).fill("upload")]);
     expect(mocks.verify).toHaveBeenCalledOnce();
     expect(mocks.credentials.mock.calls[0][0].productionClientId).toBe("production-id");
+    expect(mocks.credentials.mock.calls[0][0].microsoftClientId).toBe("microsoft-id");
+    expect(mocks.build.mock.calls.every(([target]) => target.microsoft === "microsoft-id")).toBe(
+      true,
+    );
   });
 
   it("stops before credentials when GitHub does not return the client ID", async () => {
@@ -123,6 +129,15 @@ describe("release local with reused builds", () => {
     }));
     await expect(releaseLocal(root, false)).rejects.toThrow("GOOGLE_OAUTH_CLIENT_ID");
     expect(mocks.credentials).not.toHaveBeenCalled();
+    expect(mocks.build).not.toHaveBeenCalled();
+  });
+
+  it("stops when GitHub cannot say whether a Microsoft client ID is configured", async () => {
+    mocks.run.mockImplementation(async (name, args) => ({
+      code: args.join(" ").includes("MICROSOFT_OAUTH_CLIENT_ID") ? 1 : 0,
+      stdout: `${answers(args)}\n`,
+    }));
+    await expect(releaseLocal(root, false)).rejects.toThrow("MICROSOFT_OAUTH_CLIENT_ID");
     expect(mocks.build).not.toHaveBeenCalled();
   });
 

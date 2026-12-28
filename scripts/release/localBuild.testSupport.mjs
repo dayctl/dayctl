@@ -8,6 +8,7 @@ import { verifyUpdaterSignature } from "./updaterSignature.mjs";
 export const version = "1.2.3";
 export const [arm, intel] = macOSArtifacts(version);
 export const google = { id: "client-id", secret: "client-secret" };
+export const microsoft = "microsoft-id";
 
 export const identity = {
   origin: "local",
@@ -20,7 +21,10 @@ export const identity = {
 export const archive = (binary) => tarGz([["dayctl.app/Contents/MacOS/dayctl", binary]]);
 export const writeBuild = async (artifact, directory, client = google) => {
   await writeFile(join(directory, artifact.dmg), `dmg ${artifact.arch}`);
-  await writeFile(join(directory, artifact.archive), archive(`${client.id} ${client.secret}`));
+  await writeFile(
+    join(directory, artifact.archive),
+    archive(`${client.id} ${client.secret} ${client.microsoft ?? microsoft}`),
+  );
 };
 
 export const verifyPackages = (publicKey) => async (directory, artifact) =>
