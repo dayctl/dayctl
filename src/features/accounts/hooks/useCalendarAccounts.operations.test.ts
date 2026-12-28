@@ -121,3 +121,18 @@ it("reports a private subscription address as a question, not as an error", asyn
   });
   expect(result.current.operationError).toBe("This address does not contain a calendar.");
 });
+
+it("reconnects each account through its own provider", async () => {
+  const { repository, list } = makeRepository();
+  const reconnect = vi.fn<AccountRepository["reconnect"]>().mockResolvedValue(account);
+  const connectOutlook = vi.fn<AccountRepository["connectOutlook"]>().mockResolvedValue(account);
+  Object.assign(repository, { reconnect, connectOutlook });
+  list.mockResolvedValue([account, { ...account, id: "outlook", provider: "outlook" }]);
+  const { result } = renderHook(() => useCalendarAccounts(repository));
+  await waitFor(() => expect(result.current.accounts).toHaveLength(2));
+
+  await act(() => result.current.reconnect(account.id, true));
+  await act(() => result.current.reconnect("outlook"));
+  expect(reconnect).toHaveBeenCalledExactlyOnceWith(account.id, true);
+  expect(connectOutlook).toHaveBeenCalledExactlyOnceWith("outlook");
+});

@@ -54,6 +54,7 @@ export type SubscriptionOutcome = "subscribed" | "privateNetwork" | "failed";
 export type AccountOperation =
   | { kind: "connect" }
   | { kind: "connectCalDav" }
+  | { kind: "connectOutlook" }
   | { kind: "subscribe" }
   | { kind: "reconnect"; accountId: string }
   | { kind: "sync"; accountId: string }
@@ -92,6 +93,7 @@ export interface CalendarAccountsController {
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
   connectCalDav: (login: CalDavLogin) => Promise<boolean>;
+  connectOutlook: () => Promise<boolean>;
   subscribe: (url: string, allowPrivate: boolean) => Promise<SubscriptionOutcome>;
   reconnect: (accountId: string, manageCalendars?: boolean) => Promise<boolean>;
   cancel: () => Promise<void>;

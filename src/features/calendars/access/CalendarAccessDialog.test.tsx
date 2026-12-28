@@ -135,7 +135,7 @@ it("shares only the chosen calendars and retries only those that failed", async 
 });
 
 it("only shows access where the provider does not allow changes", async () => {
-  const { access } = setup(true, { calendar: { ...calendar, source: "caldav" } });
+  const { access } = setup(true, { calendar: { ...calendar, source: "outlook" } });
 
   expect(await screen.findByText("guest@example.com")).toBeTruthy();
   expect(screen.queryByLabelText("Email address")).toBeNull();

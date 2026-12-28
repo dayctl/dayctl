@@ -3,7 +3,7 @@ import type { CalendarProvider } from "../calendar.types";
 
 export type ServerPresetId = "icloud" | "nextcloud" | "fastmail" | "radicale" | "caldav";
 
-export type SetupServiceId = "google" | ServerPresetId | "subscription" | "local";
+export type SetupServiceId = "google" | "outlook" | ServerPresetId | "subscription" | "local";
 
 export interface SetupService {
   id: SetupServiceId;
@@ -65,6 +65,7 @@ export const SERVER_PRESETS: Readonly<Record<ServerPresetId, ServerPreset>> = {
 
 const SERVICES: readonly (Omit<SetupService, "account"> & { provider?: CalendarProvider })[] = [
   { id: "google", provider: "google", label: "Google Calendar" },
+  { id: "outlook", provider: "outlook", label: "Microsoft Outlook", note: "Read-only" },
   { id: "icloud", provider: "caldav", label: "iCloud" },
   { id: "nextcloud", provider: "caldav", label: "Nextcloud" },
   { id: "fastmail", provider: "caldav", label: "Fastmail" },

@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import fastmail from "../../../assets/providers/fastmail.svg?no-inline";
 import google from "../../../assets/providers/google-calendar.svg?no-inline";
 import icloud from "../../../assets/providers/icloud.svg?no-inline";
+import outlook from "../../../assets/providers/microsoft-outlook.svg?no-inline";
 import nextcloud from "../../../assets/providers/nextcloud.svg?no-inline";
 import radicale from "../../../assets/providers/radicale.svg?no-inline";
 import type { SetupServiceId } from "./setup/calendarServices";
@@ -20,6 +21,7 @@ const ARTWORK: Readonly<
   Record<Exclude<SetupServiceId, PictogramId>, { source: string; regular?: string; both?: string }>
 > = {
   google: { source: google },
+  outlook: { source: outlook, regular: "p-0.5" },
   icloud: { source: icloud },
   nextcloud: { source: nextcloud },
   fastmail: { source: fastmail, regular: "p-0.5", both: "rounded-full bg-white bg-clip-content" },

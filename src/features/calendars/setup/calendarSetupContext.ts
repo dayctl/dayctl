@@ -4,7 +4,7 @@ import type { ServerPresetId, SetupServiceId } from "./calendarServices";
 
 export type SetupView =
   | { id: "choice" }
-  | { id: "signIn" }
+  | { id: "signIn"; service: "google" | "outlook" }
   | { id: "server"; preset: ServerPresetId; url?: string; username?: string }
   | { id: "subscription"; name?: string }
   | { id: "calendars"; known: readonly string[]; service: SetupServiceId }

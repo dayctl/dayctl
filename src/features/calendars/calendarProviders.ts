@@ -23,6 +23,7 @@ export const PROVIDER_TEXT: Readonly<Record<CalendarProvider, ProviderText>> = {
     lockedEvent:
       "Invitations and floating-time events can only be changed in another calendar app.",
   },
+  outlook: { name: "Outlook", service: "Outlook", place: "in Outlook", lockedEvent: LOCKED },
   ics: {
     name: "Subscription",
     service: "the calendar server",

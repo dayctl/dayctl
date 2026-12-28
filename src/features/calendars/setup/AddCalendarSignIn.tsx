@@ -7,10 +7,12 @@ import { AddCalendarFooter } from "./AddCalendarFooter";
 
 interface AddCalendarSignInProps extends AddCalendarStepProps {
   accounts: CalendarAccountsController;
+  service: "google" | "outlook";
 }
 
 export function AddCalendarSignIn({
   accounts,
+  service,
   onBusyChange,
   onBack,
   onClose,
@@ -31,7 +33,7 @@ export function AddCalendarSignIn({
     setWaiting(true);
     setFailed(false);
     onBusyChange(true);
-    const connected = await accounts.connect();
+    const connected = await (service === "google" ? accounts.connect() : accounts.connectOutlook());
     onBusyChange(false);
     if (!mounted.current) return;
     setWaiting(false);

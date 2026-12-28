@@ -24,4 +24,6 @@ mod google_series;
 mod google_split;
 pub mod icalendar;
 pub mod ics;
+#[cfg(target_os = "macos")]
+pub mod outlook;
 pub(crate) mod windows_zones;

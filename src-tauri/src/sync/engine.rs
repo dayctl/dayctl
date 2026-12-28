@@ -55,6 +55,9 @@ impl SyncEngine {
                 .expect("fixed Google API URL is valid"),
             caldav: CalDavProvider::default(),
             ics: IcsProvider::default(),
+            #[cfg(target_os = "macos")]
+            outlook: crate::providers::outlook::OutlookProvider::production()
+                .expect("fixed Microsoft Graph URL is valid"),
         });
         Self {
             database,
@@ -106,6 +109,7 @@ impl SyncEngine {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn unsupported_provider() -> ProviderError {
     ProviderError::new(
         crate::providers::ProviderErrorKind::Unavailable,
@@ -118,6 +122,8 @@ struct Providers {
     google: crate::providers::google::GoogleProviderResolver,
     caldav: CalDavProvider,
     ics: IcsProvider,
+    #[cfg(target_os = "macos")]
+    outlook: crate::providers::outlook::OutlookProvider,
 }
 
 impl ProviderResolver for Providers {
@@ -132,6 +138,9 @@ impl ProviderResolver for Providers {
             #[cfg(not(target_os = "macos"))]
             ProviderId::Google => Err(unsupported_provider()),
             ProviderId::Ics => Ok(&self.ics),
+            #[cfg(target_os = "macos")]
+            ProviderId::Outlook => Ok(&self.outlook),
+            #[cfg(not(target_os = "macos"))]
             ProviderId::Outlook => Err(unsupported_provider()),
         }
     }

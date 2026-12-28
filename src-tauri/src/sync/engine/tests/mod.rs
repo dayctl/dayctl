@@ -8,6 +8,7 @@ mod ics;
 mod invitations;
 mod mapping;
 mod outbox;
+mod outlook;
 mod pagination;
 mod provider_selection;
 mod recovery;

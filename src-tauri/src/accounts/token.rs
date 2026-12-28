@@ -49,6 +49,13 @@ impl TokenManager {
         Ok(Self::new(Arc::new(MacKeychain), Arc::new(client)))
     }
 
+    pub fn microsoft() -> Result<Self, TokenFailure> {
+        let client_id =
+            super::microsoft::client_id().ok_or(TokenFailure::TemporarilyUnavailable)?;
+        let client = OAuthRefreshClient::new(client_id, None, super::microsoft::TOKEN_URL)?;
+        Ok(Self::new(Arc::new(MacKeychain), Arc::new(client)))
+    }
+
     pub(crate) fn new(
         credentials: Arc<dyn CredentialStore>,
         refresher: Arc<dyn TokenRefresher>,

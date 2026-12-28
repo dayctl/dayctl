@@ -60,7 +60,7 @@ export function AddCalendar({
   };
 
   function choose(id: SetupServiceId) {
-    if (id === "google") onViewChange({ id: "signIn" });
+    if (id === "google" || id === "outlook") onViewChange({ id: "signIn", service: id });
     else if (isServerPreset(id)) onViewChange({ id: "server", preset: id });
     else onViewChange({ id });
   }
@@ -92,7 +92,9 @@ export function AddCalendar({
             onChoose={choose}
           />
         )}
-        {view.id === "signIn" && accounts && <AddCalendarSignIn accounts={accounts} {...shared} />}
+        {view.id === "signIn" && accounts && (
+          <AddCalendarSignIn accounts={accounts} service={view.service} {...shared} />
+        )}
         {view.id === "server" && accounts && (
           <AddCalendarServer
             accounts={accounts}

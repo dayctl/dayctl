@@ -33,7 +33,9 @@ export function SettingsAccountsDisconnectDialog({
           ? "dayctl will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other dayctl installations."
           : provider === "ics"
             ? "dayctl will remove this subscription and its downloaded events from this Mac. Nothing changes for the calendar's owner."
-            : "dayctl will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
+            : provider === "outlook"
+              ? "dayctl will remove this account and its downloaded calendar data from this Mac. Your Outlook calendars and events won't be deleted."
+              : "dayctl will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
       }
       showCloseButton
     >
