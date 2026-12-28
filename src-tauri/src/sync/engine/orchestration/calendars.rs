@@ -1,7 +1,9 @@
 use super::super::super::failure::StageError;
 use super::super::super::repository::{self, EventChanges, SyncTarget};
 use super::super::SyncEngine;
-use super::super::errors::{is_account_wide, is_rejected_credential, record_target_error};
+use super::super::errors::{
+    is_account_wide, is_rejected_credential, lost_access, record_target_error,
+};
 use super::super::model::{SyncOutcome, SyncReport};
 use crate::providers::{CalendarProvider, ProviderCredential};
 
@@ -42,6 +44,9 @@ pub(super) fn synchronize(
         if let Err(error) = &outbox_result {
             failed_calendars += 1;
             failures.push(StageError::failure_of("process outbox", error));
+            if lost_access(error) {
+                engine.expire_metadata(account_id);
+            }
             record_target_error(&engine.database, &target, "push_changes", error);
             if is_rejected_credential(error) {
                 let _ = engine.database.with(|connection| {
@@ -70,6 +75,9 @@ pub(super) fn synchronize(
             Err(error) => {
                 failed_calendars += 1;
                 failures.push(StageError::failure_of("synchronize calendar", &error));
+                if lost_access(&error) {
+                    engine.expire_metadata(account_id);
+                }
                 record_target_error(&engine.database, &target, "pull_events", &error);
                 if is_rejected_credential(&error) {
                     let _ = engine.database.with(|connection| {

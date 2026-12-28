@@ -25,16 +25,19 @@ fn opener() -> Option<(&'static str, Vec<&'static str>)> {
 }
 
 pub fn open_repository_page() -> Result<(), IpcError> {
-    let failure = || IpcError {
+    open(REPOSITORY_URL, || IpcError {
         code: "OPEN_REPOSITORY_FAILED".to_owned(),
         message: "Unable to open the project repository".to_owned(),
         detail: None,
-    };
-    let (program, arguments) = opener().ok_or_else(failure)?;
+    })
+}
+
+fn open(url: &str, failure: impl Fn() -> IpcError) -> Result<(), IpcError> {
+    let (program, arguments) = opener().ok_or_else(&failure)?;
 
     Command::new(program)
         .args(arguments)
-        .arg(REPOSITORY_URL)
+        .arg(url)
         .spawn()
         .map(|_| ())
         .map_err(|_| failure())

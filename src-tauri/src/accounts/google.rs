@@ -1,5 +1,4 @@
 mod authorization;
-mod callback;
 mod disconnect;
 
 pub(crate) use authorization::authorize;

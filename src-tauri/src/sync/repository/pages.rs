@@ -82,7 +82,7 @@ pub fn persist_page(
         }
 
         let Some(content) = event.content.as_ref() else {
-            if target.provider == "caldav" {
+            if target.provider.shares_resources() {
                 retain_resource(&transaction, target, generation, &event.provider_event_id)?;
                 continue;
             }
@@ -90,7 +90,7 @@ pub fn persist_page(
         };
 
         let Some((event_id, current_etag)) = link else {
-            if has_unconfirmed_create(&transaction, target, &event.provider_event_id)?
+            if has_unconfirmed_create(&transaction, target, &event)?
                 || is_arriving_move(&transaction, target, &event)?
             {
                 continue;
@@ -109,13 +109,13 @@ pub fn persist_page(
                 |row| row.get(0),
             ).optional()?.flatten();
             if base_etag != event.etag
-                && !(target.provider == "google"
+                && !(target.provider.merges_edits()
                     && has_reconcilable_mutation(&transaction, target, &event_id)?)
             {
                 record_conflict(&transaction, target, &event_id, Some(&event), &event.etag)?;
                 changes.updated += 1;
             }
-        } else if current_etag != event.etag || target.provider == "caldav" {
+        } else if current_etag != event.etag || !target.provider.versions_each_event() {
             update_event(&transaction, target, generation, &event_id, content, &event)?;
             changes.updated += 1;
         } else {

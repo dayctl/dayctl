@@ -12,7 +12,7 @@ use super::engine::SyncEngine;
 use super::google_mutation_tests::{Fixture, input, remote_id};
 use super::google_series_tests::{delete, edit, exceptions, resolve, retry, series};
 use crate::accounts::credentials::{CredentialError, CredentialStore};
-use crate::accounts::token::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher};
+use crate::accounts::token::{TokenFailure, TokenGrant, TokenManager, TokenRefresher};
 use crate::database::Database;
 use crate::providers::google::GoogleApi;
 

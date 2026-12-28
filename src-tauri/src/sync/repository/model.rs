@@ -1,4 +1,5 @@
 use crate::events::model::EventInput;
+use crate::providers::ProviderId;
 use serde::Serialize;
 
 #[derive(Clone, Debug)]
@@ -6,7 +7,7 @@ pub struct SyncTarget {
     pub account_id: String,
     pub calendar_id: String,
     pub provider_calendar_id: String,
-    pub provider: String,
+    pub provider: ProviderId,
     pub access_level: String,
     pub sync_token: Option<String>,
     pub generation: i64,
@@ -23,6 +24,21 @@ pub struct RemoteEvent {
     pub deleted: bool,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
+}
+
+impl RemoteEvent {
+    pub fn removed(provider_event_id: String) -> Self {
+        Self {
+            provider_event_id,
+            etag: None,
+            payload: "{}".to_owned(),
+            recurrence: None,
+            content: None,
+            deleted: true,
+            created_at: None,
+            updated_at: None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -46,7 +62,7 @@ pub struct OutboxItem {
     pub account_id: String,
     pub calendar_id: String,
     pub provider_calendar_id: String,
-    pub provider: String,
+    pub provider: ProviderId,
     pub event_id: String,
     pub provider_event_id: Option<String>,
     pub operation: String,

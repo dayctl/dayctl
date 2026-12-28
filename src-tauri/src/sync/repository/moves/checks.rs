@@ -31,7 +31,7 @@ pub fn check_move(
             "SELECT (SELECT etag FROM external_event_links WHERE event_id = ?1),
              EXISTS(SELECT 1 FROM sync_outbox WHERE event_id = ?1 AND id != ?2),
                 EXISTS(SELECT 1 FROM calendars WHERE id = ?3
-                AND account_id = ?4 AND source = 'google'
+                AND account_id = ?4
                 AND sync_enabled = 1
                 AND access_level IN ('owner', 'writer'))",
             params![

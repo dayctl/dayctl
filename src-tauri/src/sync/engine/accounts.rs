@@ -1,11 +1,34 @@
 use rusqlite::OptionalExtension;
 
+use super::super::failure::StageError;
 use super::super::repository::{self, EventChanges};
 use super::SyncEngine;
 use super::model::{SyncOutcome, SyncReport, empty_report};
 use super::provider_error;
+use crate::calendars::model::AccessLevel;
 use crate::database::{Error, Result};
-use crate::providers::{ProviderError, ProviderErrorKind, SyncReason};
+use crate::providers::{
+    CalendarProvider, ProviderCalendar, ProviderCredential, ProviderError, ProviderErrorKind,
+    SyncReason,
+};
+
+pub(super) fn discover(
+    provider: &dyn CalendarProvider,
+    credential: &mut ProviderCredential,
+) -> std::result::Result<Vec<ProviderCalendar>, ProviderError> {
+    let mut calendars = provider.discover_calendars(credential)?;
+    if !provider.capabilities().conditional_updates {
+        for calendar in &mut calendars {
+            if matches!(
+                calendar.access_level,
+                AccessLevel::Owner | AccessLevel::Writer
+            ) {
+                calendar.access_level = AccessLevel::Reader;
+            }
+        }
+    }
+    Ok(calendars)
+}
 
 impl SyncEngine {
     pub fn retry_failed(&self, account_id: &str) -> Result<()> {
@@ -17,7 +40,7 @@ impl SyncEngine {
         &self,
         account_id: &str,
         credential: &str,
-    ) -> Result<Vec<crate::providers::ProviderCalendar>> {
+    ) -> Result<Vec<ProviderCalendar>> {
         let identity = self
             .database
             .with(|connection| repository::account_identity(connection, account_id))?;
@@ -31,24 +54,24 @@ impl SyncEngine {
         let mut credential = provider
             .authenticate(&identity, Some(credential))
             .map_err(provider_error)?;
-        provider
-            .discover_calendars(&mut credential)
-            .map_err(provider_error)
+        discover(provider, &mut credential).map_err(provider_error)
     }
 
     pub fn sync_calendar_id(&self, calendar_id: &str) -> Result<SyncReport> {
         let account_id: Option<String> = self.database.with(|connection| {
-                connection
-                    .query_row(
-                        "SELECT account_id FROM calendars WHERE id = ?1 AND source IN ('google', 'caldav')",
-                        [calendar_id],
-                        |row| row.get(0),
-                    )
-                    .optional()
-                    .map_err(Into::into)
-            })?;
+            connection
+                .query_row(
+                    "SELECT account_id FROM calendars WHERE id = ?1 AND source != 'local'",
+                    [calendar_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(Into::into)
+        })?;
         match account_id {
-            Some(account_id) => self.sync_account(&account_id),
+            Some(account_id) => self
+                .sync_account_staged(&account_id, None)
+                .map_err(StageError::report),
             None => Ok(empty_report(SyncOutcome::Successful)),
         }
     }

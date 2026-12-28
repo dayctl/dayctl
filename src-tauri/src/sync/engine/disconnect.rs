@@ -5,13 +5,14 @@ use super::SyncEngine;
 use super::errors::provider_error;
 use crate::accounts::disconnect::{DisconnectOperation, DisconnectStage};
 use crate::database::{Error, Result};
-use crate::providers::{ProviderError, ProviderErrorKind, SyncReason};
+use crate::providers::{ProviderAccountIdentity, ProviderError, ProviderErrorKind, SyncReason};
 
 impl SyncEngine {
     pub(crate) fn disconnect_account(
         &self,
         account_id: &str,
         operation: &DisconnectOperation,
+        discard: Option<u32>,
         mut progress: impl FnMut(DisconnectStage),
     ) -> Result<(bool, bool)> {
         const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
@@ -39,7 +40,7 @@ impl SyncEngine {
 
         let started = Instant::now();
         let prepared = self.database.with(|connection| {
-            crate::accounts::repository::prepare_disconnect(connection, account_id)
+            crate::accounts::repository::prepare_disconnect(connection, account_id, discard)
         });
         crate::accounts::disconnect_diagnostics::stage(
             "database_preflight",
@@ -56,23 +57,25 @@ impl SyncEngine {
         }
         progress(DisconnectStage::Disconnecting);
         let started = Instant::now();
-        let resolved = self.providers.resolve(&identity).map_err(provider_error);
+        let resolved = match self.providers.resolve(&identity) {
+            Ok(provider) if provider.id() == identity.provider => Ok(Some(provider)),
+            Err(error) if error.kind != ProviderErrorKind::Unavailable => {
+                Err(provider_error(error))
+            }
+            _ => Ok(None),
+        };
         crate::accounts::disconnect_diagnostics::stage(
             "provider_resolution",
             started,
             if resolved.is_ok() { "ok" } else { "failed" },
         );
         let provider = resolved?;
-        if provider.id() != identity.provider {
-            return Err(Error::Provider(ProviderError::new(
-                ProviderErrorKind::Unavailable,
-                SyncReason::Unavailable,
-            )));
-        }
-
         progress(DisconnectStage::RemovingLocalCredentialsAndData);
         let started = Instant::now();
-        let disconnected = provider.disconnect(&identity);
+        let disconnected = provider.map_or_else(
+            || forget_credentials(&identity),
+            |provider| provider.disconnect(&identity),
+        );
         crate::accounts::disconnect_diagnostics::stage(
             "provider_disconnect",
             started,
@@ -93,10 +96,9 @@ impl SyncEngine {
         };
 
         let started = Instant::now();
-        if let Err(error) = self
-            .database
-            .with(|connection| crate::accounts::repository::disconnect(connection, account_id))
-        {
+        if let Err(error) = self.database.with(|connection| {
+            crate::accounts::repository::disconnect(connection, account_id, discard)
+        }) {
             let _ = self.database.with(|connection| {
                 crate::accounts::repository::update_status(connection, account_id, "revoked")
             });
@@ -106,6 +108,22 @@ impl SyncEngine {
         crate::accounts::disconnect_diagnostics::stage("database_cleanup", started, "ok");
         Ok((revoked, has_calendars))
     }
+}
+
+fn forget_credentials(
+    identity: &ProviderAccountIdentity,
+) -> std::result::Result<bool, ProviderError> {
+    #[cfg(target_os = "macos")]
+    crate::accounts::credentials::remove_all(identity).map_err(|_| {
+        ProviderError::new(
+            ProviderErrorKind::TemporarilyUnavailable,
+            SyncReason::CredentialRemovalFailed,
+        )
+    })?;
+    #[cfg(not(target_os = "macos"))]
+    let _ = identity;
+
+    Ok(false)
 }
 
 fn acquire_account_lock<'a>(

@@ -7,9 +7,7 @@ fn shared_engine_syncs_through_a_non_google_provider_resolved_by_account_authori
     let temp = TempDatabase::new();
     let database = Arc::new(crate::database::Database::new(temp.path()));
     let (account_id, calendar_id) = add_caldav_calendar(&database, "https://dav.example");
-    let resolver = Arc::new(FakeResolver {
-        provider: FakeProvider,
-    });
+    let resolver = Arc::new(FakeResolver::new(ProviderId::Caldav));
     let engine = SyncEngine::with_resolver(database.clone(), resolver);
     let report = engine.sync_account(&account_id).unwrap();
     assert_eq!(report.outcome, super::SyncOutcome::Successful);
@@ -49,7 +47,9 @@ fn a_build_without_google_sign_in_reports_why_changes_are_not_sent() {
         .remove(0);
     assert_eq!(
         account.sync_error.as_deref(),
-        Some(super::UNAVAILABLE_BUILD)
+        Some(
+            "Google Calendar is not configured in this build. Changes are not being synchronized."
+        )
     );
     assert_eq!(account.last_synced_at, None);
 }
@@ -60,9 +60,7 @@ fn unsupported_provider_authority_is_rejected_before_sync_state_or_authenticatio
     let (account_id, calendar_id) = add_caldav_calendar(&database, "https://other.example");
     let engine = SyncEngine::with_resolver(
         database.clone(),
-        Arc::new(FakeResolver {
-            provider: FakeProvider,
-        }),
+        Arc::new(FakeResolver::new(ProviderId::Caldav)),
     );
     assert!(matches!(
         engine.sync_account(&account_id),
@@ -83,4 +81,60 @@ fn unsupported_provider_authority_is_rejected_before_sync_state_or_authenticatio
         })
         .unwrap();
     assert_eq!(attempts, 0);
+}
+
+#[test]
+fn every_provider_reaches_its_own_adapter() {
+    let engine = SyncEngine::new(Arc::new(crate::database::Database::new(
+        TempDatabase::new().path(),
+    )));
+    let resolve = |provider| {
+        engine
+            .providers
+            .resolve(&ProviderAccountIdentity {
+                account_id: String::new(),
+                provider,
+                subject: String::new(),
+                authority: None,
+            })
+            .map(|provider| provider.id())
+    };
+
+    for provider in [ProviderId::Google, ProviderId::Caldav] {
+        assert_eq!(resolve(provider).unwrap(), provider);
+    }
+}
+
+#[test]
+fn an_account_without_an_adapter_can_be_disconnected_only_after_confirming_the_loss() {
+    use crate::accounts::disconnect::{DisconnectOperation, DisconnectStage};
+    use crate::accounts::repository;
+
+    let temp = TempDatabase::new();
+    let database = Arc::new(crate::database::Database::new(temp.path()));
+    let (account, calendar) = add_calendar(&database, ProviderId::Caldav, "");
+    database
+        .with(|connection| {
+            connection.execute(
+                "UPDATE calendars SET pending_name = 'New name', rename_scope = 'shared' WHERE id = ?1",
+                [&calendar],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let listed = database.with(repository::list).unwrap().remove(0);
+    assert_eq!((listed.pending_count, listed.pending_rename_count), (0, 1));
+
+    let engine = SyncEngine::with_resolver(database.clone(), Arc::new(NoAdapter));
+    let disconnect = |discard| {
+        let operation = DisconnectOperation::new("operation".into());
+        assert!(operation.stage(DisconnectStage::PreparingDisconnect));
+        engine.disconnect_account(&account, &operation, discard, |_| {})
+    };
+    assert!(disconnect(None).is_err());
+    assert!(disconnect(Some(2)).is_err());
+    assert_eq!(database.with(repository::list).unwrap().len(), 1);
+
+    assert!(!disconnect(Some(1)).unwrap().0);
+    assert!(database.with(repository::list).unwrap().is_empty());
 }

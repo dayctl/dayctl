@@ -1,15 +1,15 @@
-use crate::accounts::token::GoogleTokenManager;
+use crate::accounts::token::TokenManager;
 use crate::providers::{
     CalendarProvider, EventChange, ProviderAccountIdentity, ProviderAvailability, ProviderCalendar,
-    ProviderCapabilities, ProviderCredential, ProviderError, ProviderErrorKind, ProviderEvent,
-    ProviderId, SeriesOperation, StoredMutationV1, SyncCursor, SyncPage, SyncReason,
+    ProviderCredential, ProviderError, ProviderErrorKind, ProviderEvent, ProviderId,
+    SeriesOperation, StoredMutationV1, SyncCursor, SyncPage, SyncReason,
 };
 
 use super::GoogleApi;
 
 pub struct GoogleProvider {
     pub(in crate::providers) api: GoogleApi,
-    pub(super) tokens: Option<std::sync::Arc<GoogleTokenManager>>,
+    pub(super) tokens: Option<std::sync::Arc<TokenManager>>,
     pub(super) configured: bool,
 }
 
@@ -21,15 +21,6 @@ impl CalendarProvider for GoogleProvider {
         ProviderAvailability {
             available: self.configured,
             reason: (!self.configured).then_some("Google OAuth is not configured in this build."),
-        }
-    }
-    fn capabilities(&self) -> ProviderCapabilities {
-        ProviderCapabilities {
-            calendar_discovery: true,
-            incremental_sync: true,
-            conditional_updates: true,
-            conditional_deletes: true,
-            idempotent_creation: true,
         }
     }
     fn authenticate(

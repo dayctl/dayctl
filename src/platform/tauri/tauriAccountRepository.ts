@@ -80,7 +80,11 @@ export const tauriAccountRepository: AccountRepository = {
     invokeAccount("connect_google", undefined, "Unable to connect Google account."),
 
   reconnect: (id) =>
-    invokeAccount("reconnect_google", { accountId: id }, "Unable to reconnect this account."),
+    invokeAccount(
+      "reconnect_google",
+      { accountId: id, manageCalendars: false },
+      "Unable to reconnect this account.",
+    ),
 
   connectCalDav: ({ url, username, password }) =>
     invokeAccount(

@@ -13,7 +13,7 @@ pub fn refresh(
         account_id: record.account_id.clone(),
         calendar_id: record.calendar_id.clone(),
         provider_calendar_id: record.provider_calendar_id.clone(),
-        provider: record.provider.clone(),
+        provider: record.provider,
         access_level: record.access_level.clone(),
         sync_token: None,
         generation: 0,

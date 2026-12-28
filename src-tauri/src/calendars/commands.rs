@@ -8,7 +8,7 @@ use super::repository;
 use crate::commands::app_info::IpcError;
 use crate::database::{Database, Error, Result};
 
-type Store<'a> = State<'a, Arc<Database>>;
+pub(crate) type Store<'a> = State<'a, Arc<Database>>;
 
 #[tauri::command]
 pub async fn list_calendars(database: Store<'_>) -> std::result::Result<Vec<Calendar>, IpcError> {
@@ -84,7 +84,21 @@ pub async fn update_calendar_presentation(
     Ok(calendar)
 }
 
-async fn run<T: Send + 'static>(
+#[tauri::command]
+pub async fn discard_inaccessible_calendar(
+    database: Store<'_>,
+    scheduler: State<'_, Arc<crate::sync::SyncScheduler>>,
+    id: String,
+) -> std::result::Result<(), IpcError> {
+    run_mutation(database, Arc::clone(&scheduler), move |connection| {
+        repository::discard_inaccessible(connection, &id)
+    })
+    .await?;
+    scheduler.notify_calendar_data_changed();
+    Ok(())
+}
+
+pub(crate) async fn run<T: Send + 'static>(
     database: Store<'_>,
     operation: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
 ) -> std::result::Result<T, IpcError> {
@@ -96,7 +110,7 @@ async fn run<T: Send + 'static>(
         .map_err(IpcError::from)
 }
 
-async fn run_mutation<T: Send + 'static>(
+pub(crate) async fn run_mutation<T: Send + 'static>(
     database: Store<'_>,
     scheduler: Arc<crate::sync::SyncScheduler>,
     operation: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,

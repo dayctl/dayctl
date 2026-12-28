@@ -45,7 +45,7 @@ fn owned_recurring_create_keeps_rules_and_imported_series_updates_need_no_marker
         })
         .unwrap();
     let record = created.record();
-    assert_eq!(record.provider, "google");
+    assert_eq!(record.provider, crate::providers::ProviderId::Google);
     assert_eq!(
         record.provider_event_id.as_deref(),
         Some(remote.provider_event_id.as_str())

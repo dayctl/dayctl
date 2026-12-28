@@ -55,7 +55,7 @@ pub fn complete_move(
     let transaction = connection.transaction()?;
     let destination_writable: bool = transaction.query_row(
         "SELECT EXISTS(SELECT 1 FROM calendars WHERE id = ?1 AND account_id = ?2
-         AND source = 'google' AND sync_enabled = 1 AND access_level IN ('owner', 'writer'))",
+         AND sync_enabled = 1 AND access_level IN ('owner', 'writer'))",
         params![destination_calendar_id, item.account_id],
         |row| row.get(0),
     )?;
@@ -114,7 +114,7 @@ pub fn complete_move(
             account_id: item.account_id.clone(),
             calendar_id: destination_calendar_id.to_owned(),
             provider_calendar_id: String::new(),
-            provider: item.provider.clone(),
+            provider: item.provider,
             access_level: "writer".to_owned(),
             sync_token: None,
             generation: 0,

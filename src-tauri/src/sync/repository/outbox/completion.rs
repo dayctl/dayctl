@@ -17,7 +17,7 @@ pub fn complete_outbox(
                 account_id: item.account_id.clone(),
                 calendar_id: item.calendar_id.clone(),
                 provider_calendar_id: item.provider_calendar_id.clone(),
-                provider: item.provider.clone(),
+                provider: item.provider,
                 access_level: "writer".to_owned(),
                 sync_token: None,
                 generation: 0,
@@ -136,7 +136,7 @@ pub fn rebase_outbox(
             account_id: item.account_id.clone(),
             calendar_id: item.calendar_id.clone(),
             provider_calendar_id: item.provider_calendar_id.clone(),
-            provider: item.provider.clone(),
+            provider: item.provider,
             access_level: "writer".to_owned(),
             sync_token: None,
             generation: 0,
@@ -160,11 +160,11 @@ pub fn advance_resource(
     item: &OutboxItem,
     next: Option<&str>,
 ) -> Result<()> {
-    let (Some(previous), Some(next), Some(id), "caldav") = (
+    let (Some(previous), Some(next), Some(id), true) = (
         item.base_etag.as_deref(),
         next,
         item.provider_event_id.as_deref(),
-        item.provider.as_str(),
+        item.provider.shares_resources(),
     ) else {
         return Ok(());
     };

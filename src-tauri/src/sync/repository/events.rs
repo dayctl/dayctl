@@ -1,6 +1,6 @@
 use super::model::{RemoteEvent, SyncTarget};
 use super::now;
-use crate::database::Result;
+use crate::database::{Error, Result};
 use crate::events::model::EventInput;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
@@ -133,19 +133,38 @@ pub(super) fn has_pending(
         .map_err(Into::into)
 }
 
+pub fn instances_of(
+    connection: &Connection,
+    target: &SyncTarget,
+    series: &[String],
+) -> Result<Vec<String>> {
+    let mut statement = connection.prepare(
+        "SELECT provider_event_id FROM external_event_links WHERE calendar_id = ?1
+         AND json_extract(provider_payload, '$.recurringEventId')
+           IN (SELECT value FROM json_each(?2))",
+    )?;
+    let series = serde_json::to_string(series).map_err(|_| Error::Storage)?;
+    let ids = statement
+        .query_map([&target.calendar_id, &series], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(ids)
+}
+
 pub(super) fn has_unconfirmed_create(
     connection: &Connection,
     target: &SyncTarget,
-    provider_event_id: &str,
+    event: &RemoteEvent,
 ) -> Result<bool> {
     connection
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM sync_outbox WHERE account_id = ?1 AND calendar_id = ?2
-             AND operation = 'create' AND replace(event_id, '-', '') = ?3)",
+             AND operation = 'create' AND (replace(event_id, '-', '') = ?3
+             OR event_id = json_extract(?4, '$.transactionId')))",
             params![
                 target.account_id,
                 target.calendar_id,
-                provider_event_id.split('_').next()
+                event.provider_event_id.split('_').next(),
+                event.payload
             ],
             |row| row.get(0),
         )

@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::events::model::EventInput;
-use crate::providers::SeriesScope;
+use crate::providers::{ProviderId, SeriesScope};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,7 +83,7 @@ pub(crate) struct ConflictRecord {
     pub remote_etag: Option<String>,
     pub remote_value: Option<String>,
     pub provider_calendar_id: String,
-    pub provider: String,
+    pub provider: ProviderId,
     pub access_level: String,
     pub account_status: String,
     pub provider_event_id: Option<String>,

@@ -5,10 +5,9 @@ mod mutations;
 
 use super::collection::Payload;
 use crate::providers::{
-    CalendarProvider, DecodedMutation, EventChange, ProviderAccountIdentity, ProviderAvailability,
-    ProviderCalendar, ProviderCapabilities, ProviderCredential, ProviderError, ProviderEvent,
-    ProviderId, SeriesOperation, StoredMutation, StoredMutationV1, SyncCursor, SyncPage,
-    SyncReason,
+    CalendarProvider, EventChange, ProviderAccountIdentity, ProviderAvailability, ProviderCalendar,
+    ProviderCredential, ProviderError, ProviderEvent, ProviderId, SeriesOperation, SyncCursor,
+    SyncPage, SyncReason,
 };
 
 #[derive(Default)]
@@ -30,16 +29,6 @@ impl CalendarProvider for CalDavProvider {
         ProviderAvailability {
             available,
             reason: (!available).then_some("CalDAV is supported on macOS only."),
-        }
-    }
-
-    fn capabilities(&self) -> ProviderCapabilities {
-        ProviderCapabilities {
-            calendar_discovery: true,
-            incremental_sync: true,
-            conditional_updates: true,
-            conditional_deletes: true,
-            idempotent_creation: true,
         }
     }
 
@@ -79,13 +68,6 @@ impl CalendarProvider for CalDavProvider {
         _free_busy: bool,
     ) -> Result<SyncPage, ProviderError> {
         self.page(credential, calendar_id, cursor)
-    }
-
-    fn decode_mutation(&self, raw: &str) -> Result<StoredMutationV1, ProviderError> {
-        match StoredMutation::decode(raw) {
-            Ok(DecodedMutation::Versioned(mutation)) => Ok(*mutation),
-            _ => Err(ProviderError::malformed(SyncReason::InvalidJson)),
-        }
     }
 
     fn create_event(

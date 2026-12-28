@@ -3,7 +3,9 @@ use uuid::Uuid;
 
 use super::ConflictRecord;
 use crate::database::{Error, Result};
-use crate::providers::{DecodedMutation, NewRecurrence, StoredMutation, StoredMutationV1};
+use crate::providers::{
+    DecodedMutation, NewRecurrence, ProviderId, StoredMutation, StoredMutationV1,
+};
 use crate::sync::repository::RemoteEvent;
 
 pub(super) fn queued_recurrence(
@@ -77,17 +79,18 @@ fn outbox_operation(connection: &Connection, record: &ConflictRecord) -> Result<
 }
 
 pub(super) fn owns_created_event(record: &ConflictRecord, payload: &str) -> bool {
-    if record.provider != "google" {
-        return false;
-    }
-
     let Ok(id) = Uuid::parse_str(&record.event_id) else {
         return false;
     };
 
     let expected_id = id.simple().to_string();
 
-    crate::providers::google::owns_created_event_payload(payload, &expected_id)
+    match record.provider {
+        ProviderId::Google => {
+            crate::providers::google::owns_created_event_payload(payload, &expected_id)
+        }
+        ProviderId::Caldav | ProviderId::Outlook | ProviderId::Ics => false,
+    }
 }
 
 pub(super) fn can_keep_created_event(

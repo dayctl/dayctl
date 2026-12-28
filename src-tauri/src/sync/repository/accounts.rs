@@ -1,7 +1,7 @@
 use super::model::SyncTarget;
 use super::{format_datetime, now};
 use crate::database::{Error, Result};
-use crate::providers::{ProviderAccountIdentity, ProviderId};
+use crate::providers::ProviderAccountIdentity;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::time::Duration;
 use time::OffsetDateTime;
@@ -29,8 +29,7 @@ pub(super) fn identity(
             "SELECT provider, provider_authority, provider_subject FROM accounts WHERE id = ?1 AND (?2 OR status IN ('connected', 'offline', 'attention'))",
             rusqlite::params![account_id, include_revoked],
             |row| {
-                let provider: String = row.get(0)?;
-                let provider = provider.parse::<ProviderId>().map_err(|_| rusqlite::Error::InvalidQuery)?;
+                let provider = row.get(0)?;
                 let authority: String = row.get(1)?;
                 Ok(ProviderAccountIdentity { account_id: account_id.to_owned(), provider, authority: (!authority.is_empty()).then_some(authority), subject: row.get(2)? })
             },
@@ -39,7 +38,7 @@ pub(super) fn identity(
 
 pub fn connected_account_ids(connection: &Connection) -> Result<Vec<String>> {
     let mut statement = connection.prepare(
-        "SELECT id FROM accounts WHERE provider IN ('google', 'caldav') AND status IN ('connected', 'offline', 'attention') ORDER BY id",
+        "SELECT id FROM accounts WHERE status IN ('connected', 'offline', 'attention') ORDER BY id",
     )?;
     statement
         .query_map([], |row| row.get(0))?
@@ -52,7 +51,7 @@ pub fn targets(connection: &Connection, account_id: &str) -> Result<Vec<SyncTarg
     let mut statement = connection.prepare(
         "SELECT c.id, c.provider_calendar_id, c.source, c.access_level, s.sync_token, s.generation, s.retry_after
          FROM calendars c LEFT JOIN calendar_sync_state s ON s.calendar_id = c.id
-         WHERE c.account_id = ?1 AND c.source IN ('google', 'caldav') AND c.sync_enabled = 1
+         WHERE c.account_id = ?1 AND c.sync_enabled = 1
          ORDER BY c.id",
     )?;
     statement

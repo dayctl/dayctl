@@ -48,7 +48,7 @@ impl SyncEngine {
     }
 
     pub fn provider_info(&self) -> Vec<ProviderInfo> {
-        [ProviderId::Google, ProviderId::Caldav]
+        ProviderId::ALL
             .into_iter()
             .map(|provider_id| {
                 let identity = ProviderAccountIdentity {
@@ -69,13 +69,7 @@ impl SyncEngine {
                             available: false,
                             reason: Some("This provider is not available in this build."),
                         },
-                        capabilities: ProviderCapabilities {
-                            calendar_discovery: false,
-                            incremental_sync: false,
-                            conditional_updates: false,
-                            conditional_deletes: false,
-                            idempotent_creation: false,
-                        },
+                        capabilities: ProviderCapabilities::default(),
                     },
                 }
             })

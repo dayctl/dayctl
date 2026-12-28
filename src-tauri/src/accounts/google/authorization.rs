@@ -1,3 +1,7 @@
+mod grants;
+use grants::{MANAGEMENT_SCOPES, SCOPES, grants_management, grants_required_scopes};
+pub(super) use grants::{exchange_failure, verify_expected_subject};
+
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
@@ -12,21 +16,15 @@ use oauth2::{
 use serde::Deserialize;
 use tiny_http::Server;
 
-use super::callback::wait_for_callback;
+use crate::accounts::callback::{CALLBACK_PATH, wait_for_callback};
 
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
-const CALLBACK_PATH: &str = "/oauth2/callback";
 const MAX_RESPONSE_BYTES: u64 = 65_536;
-const SCOPES: [&str; 4] = [
-    "openid",
-    "https://www.googleapis.com/auth/userinfo.email",
-    "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
-];
 
 pub(crate) struct GoogleIdentity {
+    pub manages_calendars: bool,
     pub subject: String,
     pub email: String,
     pub name: Option<String>,
@@ -44,6 +42,7 @@ struct UserInfo {
 pub(crate) fn authorize(
     cancelled: &AtomicBool,
     expected_subject: Option<&str>,
+    manage_calendars: bool,
 ) -> Result<GoogleIdentity, &'static str> {
     let client_id = option_env!("GOOGLE_OAUTH_CLIENT_ID")
         .filter(|value| !value.trim().is_empty())
@@ -80,8 +79,9 @@ pub(crate) fn authorize(
         .add_extra_param("access_type", "offline")
         .add_extra_param("prompt", "consent")
         .add_extra_param("include_granted_scopes", "true");
-    for scope in SCOPES {
-        authorization = authorization.add_scope(Scope::new(scope.to_owned()));
+    let management = MANAGEMENT_SCOPES.iter().filter(|_| manage_calendars);
+    for scope in SCOPES.iter().chain(management) {
+        authorization = authorization.add_scope(Scope::new((*scope).to_owned()));
     }
     let (url, state) = authorization.url();
 
@@ -114,23 +114,10 @@ pub(crate) fn authorize(
         .scopes()
         .ok_or("Google did not confirm the granted Calendar permissions.")?;
 
-    let has_scope = |required: &str| {
-        scopes.iter().any(|granted| {
-            granted.as_str() == required
-                || (required == "https://www.googleapis.com/auth/userinfo.email"
-                    && granted.as_str() == "email")
-        })
-    };
-
-    if SCOPES.iter().any(|scope| !has_scope(scope)) {
+    if !grants_required_scopes(scopes) {
         return Err("Google did not grant all required Calendar permissions.");
     }
-    if SCOPES
-        .iter()
-        .any(|scope| !scopes.iter().any(|granted| granted.as_str() == *scope))
-    {
-        return Err("Google did not grant all required Calendar permissions.");
-    }
+    let manages_calendars = grants_management(scopes);
 
     let http = reqwest::blocking::Client::builder()
         .https_only(true)
@@ -170,6 +157,7 @@ pub(crate) fn authorize(
     verify_expected_subject(expected_subject, &user.sub)?;
 
     Ok(GoogleIdentity {
+        manages_calendars,
         subject: user.sub,
         email: user.email,
         name: user.name,
@@ -178,21 +166,5 @@ pub(crate) fn authorize(
     })
 }
 
-pub(super) fn exchange_failure(code: &str) -> &'static str {
-    match code {
-        "invalid_client" | "unauthorized_client" | "invalid_request" => {
-            "Google rejected the OAuth client of this build. Check GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET, then rebuild."
-        }
-        _ => "Google did not accept the authorization. Try again.",
-    }
-}
-
-pub(super) fn verify_expected_subject(
-    expected_subject: Option<&str>,
-    actual_subject: &str,
-) -> Result<(), &'static str> {
-    if expected_subject.is_some_and(|expected| expected != actual_subject) {
-        return Err("The authorized Google account does not match the account being reconnected.");
-    }
-    Ok(())
-}
+#[cfg(test)]
+mod tests;

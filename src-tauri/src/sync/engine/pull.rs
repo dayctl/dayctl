@@ -66,14 +66,31 @@ impl SyncEngine {
                 };
                 let next_page = page.next_page;
                 let next_cursor = page.next_cursor;
-                let mapped = page
+                let mut mapped = page
                     .events
                     .iter()
                     .map(provider_event_to_remote)
                     .collect::<Vec<_>>();
+                if !page.replaced_series.is_empty() {
+                    let present: HashSet<_> = page
+                        .events
+                        .iter()
+                        .map(|event| event.provider_event_id.as_str())
+                        .collect();
+                    let stored = self.database.with(|connection| {
+                        repository::instances_of(connection, target, &page.replaced_series)
+                    })?;
+                    mapped.extend(
+                        stored
+                            .into_iter()
+                            .filter(|id| !present.contains(id.as_str()))
+                            .map(repository::RemoteEvent::removed),
+                    );
+                    changed_series.extend(page.replaced_series.iter().cloned());
+                }
                 for reason in &page.rejected {
                     log_failure(
-                        &target.provider,
+                        target.provider.as_str(),
                         "pull_events",
                         "event",
                         &target.calendar_id,
@@ -100,7 +117,7 @@ impl SyncEngine {
                 }
 
                 let unreadable = rejected.filter(|reason| {
-                    target.provider == "caldav"
+                    target.provider.shares_resources()
                         && matches!(
                             reason,
                             SyncReason::UnsupportedResource | SyncReason::ResponseTooLarge

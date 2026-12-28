@@ -7,7 +7,7 @@ fn unauthorized_read_refreshes_once_before_requiring_reconnection() {
 
     use crate::accounts::{
         credentials::{CredentialError, CredentialStore},
-        token::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher},
+        token::{TokenFailure, TokenGrant, TokenManager, TokenRefresher},
     };
 
     struct Credentials;
@@ -80,10 +80,7 @@ fn unauthorized_read_refreshes_once_before_requiring_reconnection() {
     )
     .unwrap();
     let refresher = Arc::new(Refresher(AtomicUsize::new(0)));
-    let tokens = Arc::new(GoogleTokenManager::new(
-        Arc::new(Credentials),
-        refresher.clone(),
-    ));
+    let tokens = Arc::new(TokenManager::new(Arc::new(Credentials), refresher.clone()));
     let engine = SyncEngine::with_api_and_tokens(database.clone(), api, tokens);
     let report = engine.sync_account(&account_id).unwrap();
     assert_eq!(report.outcome, super::SyncOutcome::Successful);
@@ -101,7 +98,7 @@ fn unauthorized_read_refreshes_once_before_requiring_reconnection() {
 fn temporarily_unavailable_credentials_are_recoverable_not_revoked() {
     use crate::accounts::{
         credentials::{CredentialError, CredentialStore},
-        token::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher},
+        token::{TokenFailure, TokenGrant, TokenManager, TokenRefresher},
     };
 
     struct Credentials;
@@ -132,7 +129,7 @@ fn temporarily_unavailable_credentials_are_recoverable_not_revoked() {
         "calendar-transient-auth",
     );
     let api = crate::providers::google::GoogleApi::new().unwrap();
-    let tokens = Arc::new(GoogleTokenManager::new(
+    let tokens = Arc::new(TokenManager::new(
         Arc::new(Credentials),
         Arc::new(Refresher),
     ));

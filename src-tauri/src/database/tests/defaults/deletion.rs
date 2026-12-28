@@ -32,7 +32,7 @@ fn disconnecting_default_google_account_falls_back_to_personal() {
     let database = fixture.open();
     assert_ne!(defaults(&database), vec!["local-personal"]);
     database
-        .with(|connection| crate::accounts::repository::disconnect(connection, &account_id))
+        .with(|connection| crate::accounts::repository::disconnect(connection, &account_id, None))
         .unwrap();
     assert_eq!(defaults(&database), vec!["local-personal"]);
     assert_eq!(database.with(calendars::list).unwrap().len(), 1);

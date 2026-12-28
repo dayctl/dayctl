@@ -2,7 +2,10 @@ use std::sync::OnceLock;
 
 use super::google::KEYCHAIN_SERVICE;
 use crate::environment::{self, PRODUCTION_IDENTIFIER};
-use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
+use crate::providers::{
+    CredentialPurpose, ProviderAccountIdentity, ProviderCredentialIdentity, ProviderError,
+    ProviderErrorKind, ProviderId, SyncReason,
+};
 
 pub(crate) trait CredentialStore: Send + Sync {
     fn get(&self, subject: &str) -> Result<String, CredentialError>;
@@ -45,6 +48,19 @@ fn legacy_google_identity(identity: &ProviderCredentialIdentity) -> bool {
 pub(crate) enum CredentialError {
     Missing,
     Unavailable,
+}
+
+pub(super) fn read_failure(error: CredentialError) -> ProviderError {
+    match error {
+        CredentialError::Missing => ProviderError::new(
+            ProviderErrorKind::Authentication,
+            SyncReason::CredentialRejected,
+        ),
+        CredentialError::Unavailable => ProviderError::new(
+            ProviderErrorKind::TemporarilyUnavailable,
+            SyncReason::Unavailable,
+        ),
+    }
 }
 
 static IDENTIFIER: OnceLock<String> = OnceLock::new();
@@ -141,6 +157,23 @@ impl CredentialStore for MacKeychain {
     }
 }
 
+pub(crate) fn remove_all(account: &ProviderAccountIdentity) -> Result<(), CredentialError> {
+    for purpose in [
+        CredentialPurpose::OAuthRefreshToken,
+        CredentialPurpose::AppPassword,
+        CredentialPurpose::SubscriptionAddress,
+    ] {
+        MacKeychain.remove_for(&ProviderCredentialIdentity {
+            account_id: account.account_id.clone(),
+            provider: account.provider,
+            authority: account.authority.clone(),
+            subject: account.subject.clone(),
+            purpose,
+        })?;
+    }
+    Ok(())
+}
+
 fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
     if legacy_google_identity(identity) {
         return (KEYCHAIN_SERVICE.to_owned(), identity.subject.clone());
@@ -149,6 +182,7 @@ fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
     let purpose = match identity.purpose {
         CredentialPurpose::OAuthRefreshToken => "oauth-refresh",
         CredentialPurpose::AppPassword => "app-password",
+        CredentialPurpose::SubscriptionAddress => "subscription-address",
     };
     (
         format!(

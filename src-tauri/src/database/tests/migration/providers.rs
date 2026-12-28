@@ -89,7 +89,7 @@ fn provider_migration_preserves_google_state_and_accepts_isolated_caldav_identit
         .unwrap();
     assert_eq!(
         caldav_calendar.source,
-        crate::calendars::model::CalendarSource::Caldav
+        crate::calendars::model::CalendarSource::Provider(crate::providers::ProviderId::Caldav)
     );
     assert!(!calendar_id.is_empty());
     assert!(!link_id.is_empty());

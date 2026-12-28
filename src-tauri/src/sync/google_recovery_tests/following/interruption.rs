@@ -46,7 +46,7 @@ fn partly_split() -> (Fixture, SyncEngine, Arc<Refresher>) {
     fixture.sync();
     fixture.execute("UPDATE sync_outbox SET retry_after = NULL");
     let refresher = Arc::new(Refresher::default());
-    let tokens = GoogleTokenManager::new(Arc::new(Keychain), refresher.clone());
+    let tokens = TokenManager::new(Arc::new(Keychain), refresher.clone());
     let api = GoogleApi::with_base_url(&fixture.google.base(), false).unwrap();
     let engine =
         SyncEngine::with_api_and_tokens(Arc::clone(&fixture.database), api, Arc::new(tokens));

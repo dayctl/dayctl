@@ -7,7 +7,7 @@ pub use domain::{
     CalendarProvider, CredentialPurpose, ProviderAccountIdentity, ProviderAvailability,
     ProviderCalendar, ProviderCapabilities, ProviderCredential, ProviderCredentialIdentity,
     ProviderErrorKind, ProviderEvent, ProviderId, ProviderInfo, ProviderResolver, SyncCursor,
-    SyncPage,
+    SyncPage, UnknownProvider,
 };
 pub use mutation::{
     DecodedMutation, EventChange, EventField, NewRecurrence, SeriesChange, SeriesOperation,

@@ -1,4 +1,4 @@
-use super::credentials::{CredentialStore, MacKeychain};
+use super::credentials::{CredentialStore, MacKeychain, read_failure};
 use crate::providers::{
     CredentialPurpose, ProviderAccountIdentity, ProviderCredentialIdentity, ProviderError,
     ProviderErrorKind, ProviderId, SyncReason,
@@ -30,7 +30,7 @@ fn unavailable() -> ProviderError {
 }
 
 pub(crate) fn password(account: &ProviderAccountIdentity) -> Result<String, ProviderError> {
-    MacKeychain.get_for(&of(account)).map_err(|_| unavailable())
+    MacKeychain.get_for(&of(account)).map_err(read_failure)
 }
 
 pub(crate) fn save(

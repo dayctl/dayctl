@@ -49,7 +49,7 @@ pub(crate) fn apply(
             .is_some_and(|series| series.scope == crate::providers::SeriesScope::Following)
     {
         return Err(Error::Invalid(
-            "Changing this and following Google events is temporarily unavailable.",
+            "Changing this and following events is temporarily unavailable.",
         ));
     }
 
@@ -89,7 +89,7 @@ pub(crate) fn apply(
         account_id: record.account_id.clone(),
         calendar_id: record.calendar_id.clone(),
         provider_calendar_id: record.provider_calendar_id.clone(),
-        provider: record.provider.clone(),
+        provider: record.provider,
         access_level: record.access_level.clone(),
         sync_token: None,
         generation: 0,
@@ -150,7 +150,7 @@ pub(crate) fn apply(
             }
             if remote.is_none() && !local.deleted && !series.is_some_and(|it| it.partly_applied) {
                 return Err(Error::Invalid(
-                    "This series was deleted in Google and is not recreated.",
+                    "This series was deleted on the server and is not recreated.",
                 ));
             }
             requeue_series(&transaction, record, remote)?;

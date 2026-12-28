@@ -30,8 +30,13 @@ use reconciliation::{applied, rebase};
 use remote::provider_event_to_remote;
 
 const MAX_PAGES: usize = 1000;
-const UNAVAILABLE_BUILD: &str =
-    "Google Calendar is not configured in this build. Changes are not being synchronized.";
+
+fn unavailable_build(provider: ProviderId) -> String {
+    format!(
+        "{} is not configured in this build. Changes are not being synchronized.",
+        provider.label()
+    )
+}
 
 pub struct SyncEngine {
     database: Arc<Database>,
@@ -88,7 +93,7 @@ impl SyncEngine {
     pub(super) fn with_api_and_tokens(
         database: Arc<Database>,
         api: crate::providers::google::GoogleApi,
-        tokens: Arc<crate::accounts::token::GoogleTokenManager>,
+        tokens: Arc<crate::accounts::token::TokenManager>,
     ) -> Self {
         let provider = crate::providers::google::GoogleProvider::with_api(api, Some(tokens));
         Self::with_resolver(
@@ -96,6 +101,13 @@ impl SyncEngine {
             Arc::new(crate::providers::google::GoogleProviderResolver::with_provider(provider)),
         )
     }
+}
+
+fn unsupported_provider() -> ProviderError {
+    ProviderError::new(
+        crate::providers::ProviderErrorKind::Unavailable,
+        crate::providers::SyncReason::Unavailable,
+    )
 }
 
 struct Providers {
@@ -109,22 +121,13 @@ impl ProviderResolver for Providers {
         &self,
         identity: &ProviderAccountIdentity,
     ) -> std::result::Result<&dyn CalendarProvider, ProviderError> {
-        if identity.provider == ProviderId::Caldav {
-            return Ok(&self.caldav);
-        }
-
-        #[cfg(target_os = "macos")]
-        {
-            self.google.resolve(identity)
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            Err(ProviderError {
-                kind: crate::providers::ProviderErrorKind::Unavailable,
-                reason: crate::providers::SyncReason::Unavailable,
-                status: None,
-                retry_after: None,
-            })
+        match identity.provider {
+            ProviderId::Caldav => Ok(&self.caldav),
+            #[cfg(target_os = "macos")]
+            ProviderId::Google => self.google.resolve(identity),
+            #[cfg(not(target_os = "macos"))]
+            ProviderId::Google => Err(unsupported_provider()),
+            ProviderId::Ics | ProviderId::Outlook => Err(unsupported_provider()),
         }
     }
 }

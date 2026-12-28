@@ -5,6 +5,9 @@ use std::str::FromStr;
 fn provider_selection_is_typed_and_rejects_unknown_values() {
     assert_eq!(ProviderId::from_str("google"), Ok(ProviderId::Google));
     assert_eq!(ProviderId::from_str("caldav"), Ok(ProviderId::Caldav));
+    for provider in ProviderId::ALL {
+        assert_eq!(ProviderId::from_str(provider.as_str()), Ok(provider));
+    }
     assert!(ProviderId::from_str("microsoft").is_err());
     assert_eq!(ProviderId::Google.as_str(), "google");
 }
