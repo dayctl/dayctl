@@ -96,7 +96,7 @@ pub fn run() {
             reminders::commands::mark_reminders_read,
             reminders::commands::take_pending_open,
             reminders::commands::open_calendar_event,
-            commands::repository::open_repository,
+            commands::project_links::open_project_page,
             commands::configuration::read_configuration,
             commands::configuration::write_configuration,
             commands::configuration::replace_configuration,

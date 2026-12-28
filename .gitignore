@@ -69,3 +69,5 @@ logs/
 # CalDAV test-only TLS fixtures
 !src-tauri/src/providers/caldav/fixtures/untrusted-cert.der
 !src-tauri/src/providers/caldav/fixtures/untrusted-key.der
+
+demo-output/

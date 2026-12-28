@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-- **Added:** Read-only Outlook calendar support.
+- **Added:** Optional read-only Outlook support in builds configured with a Microsoft OAuth client.
 - **Added:** CalDAV support for iCloud, Nextcloud, Fastmail and Radicale.
 - **Added:** Calendar subscriptions via ICS.
 - **Added:** Calendar sharing, permissions and event invitations.
 - **Added:** Calendar groups and drag-and-drop ordering.
 - **Added:** Calendar import and export.
+- **Added:** Website and Privacy Policy links in About, and a data notice before connecting Google Calendar.
 - **Improved:** Calendar setup and provider icons.
 - **Improved:** Calendar synchronization and account management.
 - **Improved:** Accessibility and keyboard navigation.

@@ -4,6 +4,7 @@ import { Button, Checkbox } from "../../../design-system/components";
 import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
 import type { Calendar } from "../calendar.types";
 import { getCalendarColorStyle } from "../calendarColor";
+import { CalendarPrivacyLink } from "../CalendarPrivacyLink";
 import { needsAccessPermission } from "./needsAccessPermission";
 
 interface CalendarAccessSelectionProps {
@@ -83,6 +84,12 @@ export function CalendarAccessSelection({
           </li>
         ))}
       </ul>
+      {available.length < calendars.length && (
+        <p className="m-0 mt-1 text-xs text-secondary">
+          Allow asks Google for permission to see and change who has access to calendars you own,
+          and to rename calendars. <CalendarPrivacyLink />
+        </p>
+      )}
     </fieldset>
   );
 }

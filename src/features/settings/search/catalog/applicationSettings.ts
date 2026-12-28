@@ -57,6 +57,12 @@ export const APPLICATION_SETTINGS: readonly SearchDefinition[] = [
   definition(SETTINGS_SEARCH_IDS.changelog, "about", "About", "Changelog", {
     keywords: ["release notes", "what's new"],
   }),
+  definition(SETTINGS_SEARCH_IDS.website, "about", "About", "Website", {
+    keywords: ["homepage", "download"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.privacyPolicy, "about", "About", "Privacy Policy", {
+    keywords: ["data", "google", "legal"],
+  }),
   definition(SETTINGS_SEARCH_IDS.repository, "about", "About", "GitHub repository", {
     keywords: ["source code", "project"],
   }),

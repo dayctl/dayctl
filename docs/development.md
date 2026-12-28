@@ -109,14 +109,25 @@ pnpm dev
 
 This only activates in a development build running outside Tauri, and only with the explicit `demo=1` query parameter — it never runs in a production build or the native app, and it never touches the real database, a real account, or Keychain. Reloading re-seeds from scratch; there's nothing to reset separately.
 
-To regenerate the product screenshots from this dataset:
+## Product screenshots and demo video
+
+`scripts/demo` captures the README assets from the native app on macOS. It builds `dayctlDemo` under the identifier `app.dayctl.calendar.webdemo`, so it has its own database, and seeds fictional events. It never reads the real database or an account.
+
+It needs Screen Recording and Accessibility permission for the terminal, plus `node`, `cwebp`, `img2webp` and Xcode's Swift compiler. Do not use the keyboard while it runs: it activates the demo app and sends it keys. Close windows you would not want recorded, and review every image and the whole video before publishing.
 
 ```sh
-pnpm dev &
-node scripts/demo/capture-screenshots.mjs
+work=$(mktemp -d)
+scripts/demo/native.sh build "$work"
+env -u TOOLCHAINS xcrun --toolchain XcodeDefault swiftc scripts/demo/native/*.swift -o "$work/demo"
+scripts/demo/record.sh "$work"
+scripts/demo/native.sh reset "$work"
+scripts/demo/screenshots.sh "$work"
+scripts/demo/native.sh stop "$work"
+DAYCTL_CAPTURE_DIR="$work/shots" pnpm exec playwright test capture-sharing --project=webkit
+scripts/demo/export.sh "$work"
 ```
 
-The script drives real WebKit (via Playwright) at a fixed viewport, reference date, and preference set, and writes the files under `assets/screenshots/`. This renders the actual frontend in a real browser engine — it is not a mockup — but it is still the browser-rendered frontend, not the native WKWebView shell. It does not replace manually verifying trackpad gestures, native menus, window chrome, or anything else that only the native app can show (see [Native testing](#native-testing)).
+Sharing and invitations need a Google account, so those two images come from the browser build with test fixtures. Images go to `assets/screenshots/`; the video and poster go to `demo-output/`, which Git ignores. The video's key overlay lists the keys the recorder sent, timed against the captured frames.
 
 ## Running checks
 

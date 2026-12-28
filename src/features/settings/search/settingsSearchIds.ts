@@ -72,6 +72,8 @@ export const SETTINGS_SEARCH_IDS = {
   checkUpdates: "settings-updates-check",
   accounts: "settings-accounts-connect",
   changelog: "settings-about-changelog",
+  website: "settings-about-website",
+  privacyPolicy: "settings-about-privacy-policy",
   repository: "settings-about-repository",
   licenses: "settings-about-licenses",
 } as const;
