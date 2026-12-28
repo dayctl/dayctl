@@ -12,6 +12,7 @@ use ical_wire::{
 
 mod datetime;
 mod feed;
+mod invitation;
 mod mapping;
 mod recurrence;
 mod series;
@@ -83,6 +84,10 @@ impl<'a> CalendarResource<'a> {
         viewer: chrono_tz::Tz,
     ) -> Result<Option<serde_json::Value>, CodecError> {
         recurrence::master_description(&self.0, viewer)
+    }
+
+    pub fn invitation(&self, addresses: &[String]) -> Option<serde_json::Value> {
+        invitation::describe(&self.0, addresses)
     }
 
     pub fn parse(raw: &'a str) -> Result<Self, CodecError> {

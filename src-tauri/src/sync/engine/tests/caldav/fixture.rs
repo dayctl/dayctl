@@ -32,6 +32,7 @@ pub(super) fn fixture(replies: Vec<Reply>) -> Fixture {
     let provider = CalDavProvider {
         loopback: Some(CalDavTransport::loopback(server.port)),
         rediscover: false,
+        scheduling: false,
     };
     let engine = SyncEngine::with_resolver(database.clone(), Arc::new(Resolver(provider)));
 

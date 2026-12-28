@@ -148,6 +148,19 @@ pub fn manages_calendars(connection: &Connection, id: &str) -> Result<bool> {
         .map_err(Into::into)
 }
 
+pub fn set_scheduling_addresses(
+    connection: &Connection,
+    id: &str,
+    addresses: &[String],
+) -> Result<()> {
+    connection.execute(
+        "INSERT INTO account_permissions (account_id, scheduling_addresses) VALUES (?1, ?2)
+         ON CONFLICT(account_id) DO UPDATE SET scheduling_addresses = excluded.scheduling_addresses",
+        rusqlite::params![id, serde_json::json!(addresses).to_string()],
+    )?;
+    Ok(())
+}
+
 pub fn set_manages_calendars(connection: &Connection, id: &str, manages: bool) -> Result<()> {
     connection.execute(
         "INSERT INTO account_permissions (account_id, manages_calendars) VALUES (?1, ?2)

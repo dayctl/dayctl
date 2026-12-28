@@ -1,5 +1,6 @@
 mod discovery;
 mod inbound;
+mod invitations;
 mod outbound;
 
 mod fixture;

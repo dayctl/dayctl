@@ -1,11 +1,44 @@
 use serde_json::Value;
 
 use super::GoogleProvider;
-use crate::providers::{AccessChange, AccessRule, ProviderCredential, ProviderError, SyncReason};
+use crate::providers::{
+    AccessChange, AccessRule, InvitationReply, ProviderCredential, ProviderError,
+    ProviderErrorKind, ProviderEvent, SyncReason,
+};
 
 const MAX_ACCESS_PAGES: usize = 40;
 
 impl GoogleProvider {
+    pub(super) fn respond_to_invitation(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        invitation: &ProviderEvent,
+        reply: &InvitationReply,
+    ) -> Result<(), ProviderError> {
+        let payload: Value = serde_json::from_str(&invitation.provider_payload)
+            .map_err(|_| ProviderError::malformed(SyncReason::InvalidJson))?;
+        let rejected =
+            ProviderError::new(ProviderErrorKind::Rejected, SyncReason::UnsupportedResource);
+        let mut attendee = payload["attendees"]
+            .as_array()
+            .and_then(|all| all.iter().find(|attendee| attendee["self"] == true))
+            .cloned()
+            .ok_or(rejected)?;
+        attendee["responseStatus"] = reply.response.as_str().into();
+        let etag = invitation.etag.as_deref().ok_or(rejected)?;
+        self.request(credential, |token| {
+            self.api.respond(
+                token,
+                calendar_id,
+                &invitation.provider_event_id,
+                etag,
+                &attendee,
+                reply.notify,
+            )
+        })
+    }
+
     pub(super) fn access_rules(
         &self,
         credential: &mut ProviderCredential,

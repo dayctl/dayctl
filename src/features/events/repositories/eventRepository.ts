@@ -12,7 +12,40 @@ import type {
   UpdateEventInput,
 } from "../event.types";
 
+export type InvitationResponse = "accepted" | "tentative" | "declined";
+
+export interface InvitationPerson {
+  name: string | null;
+  email: string | null;
+  me: boolean;
+}
+
+export interface Invitation {
+  organizer: InvitationPerson | null;
+  attendees: (InvitationPerson & { response: string; optional: boolean })[];
+  meetingUrl: string | null;
+  response: string | null;
+  stored: { response: InvitationResponse; status: "pending" | "outdated" | "failed" } | null;
+  canRespond: boolean;
+  notificationOptional: boolean;
+  repeats: boolean;
+}
+
+export interface InvitationAnswer {
+  response: InvitationResponse;
+  notify: boolean;
+  wholeSeries: boolean;
+}
+
+export interface InvitationRepository {
+  get: (eventId: string) => Promise<Invitation | null>;
+  respond: (eventId: string, answer: InvitationAnswer) => Promise<Invitation>;
+  withdraw: (eventId: string) => Promise<void>;
+  openMeeting: (eventId: string) => Promise<void>;
+}
+
 export interface EventRepository {
+  invitations?: InvitationRepository;
   subscribe?: (onChange: () => void) => Promise<() => void>;
   list: () => Promise<CalendarEvent[]>;
   listRange: (range: EventRange) => Promise<EventRangeResult>;

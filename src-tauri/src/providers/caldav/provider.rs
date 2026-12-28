@@ -5,9 +5,9 @@ mod mutations;
 
 use super::collection::Payload;
 use crate::providers::{
-    CalendarProvider, EventChange, ProviderAccountIdentity, ProviderAvailability, ProviderCalendar,
-    ProviderCredential, ProviderError, ProviderEvent, ProviderId, SeriesOperation, SyncCursor,
-    SyncPage, SyncReason,
+    CalendarProvider, EventChange, InvitationReply, ProviderAccountIdentity, ProviderAvailability,
+    ProviderCalendar, ProviderCredential, ProviderError, ProviderEvent, ProviderId,
+    SeriesOperation, SyncCursor, SyncPage, SyncReason,
 };
 
 #[derive(Default)]
@@ -16,6 +16,8 @@ pub struct CalDavProvider {
     pub(crate) loopback: Option<super::CalDavTransport>,
     #[cfg(test)]
     pub(crate) rediscover: bool,
+    #[cfg(test)]
+    pub(crate) scheduling: bool,
 }
 
 impl CalendarProvider for CalDavProvider {
@@ -57,6 +59,23 @@ impl CalendarProvider for CalDavProvider {
         let collection = self.collection(credential, calendar_id)?;
 
         collection.login().set_displayname(&collection.url, name)
+    }
+
+    fn scheduling_addresses(
+        &self,
+        credential: &mut ProviderCredential,
+    ) -> Result<Option<Vec<String>>, ProviderError> {
+        self.own_addresses(credential)
+    }
+
+    fn respond(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        invitation: &ProviderEvent,
+        reply: &InvitationReply,
+    ) -> Result<(), ProviderError> {
+        self.answer(credential, calendar_id, invitation, reply)
     }
 
     fn synchronize_page(

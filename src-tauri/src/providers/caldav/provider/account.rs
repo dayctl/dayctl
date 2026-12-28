@@ -1,5 +1,6 @@
 use super::super::discover;
-use super::super::discovery::DiscoveryError;
+use super::super::discovery::{DiscoveryError, scheduling_addresses};
+use super::super::xml::Login;
 use super::CalDavProvider;
 use crate::providers::{
     ProviderAccountIdentity, ProviderCalendar, ProviderCredential, ProviderError,
@@ -43,6 +44,25 @@ impl CalDavProvider {
 
         discover(&transport, credential.subject(), credential.secret())
             .map_err(DiscoveryError::into_provider)
+    }
+
+    pub(super) fn own_addresses(
+        &self,
+        credential: &mut ProviderCredential,
+    ) -> Result<Option<Vec<String>>, ProviderError> {
+        #[cfg(test)]
+        if !self.scheduling {
+            return Ok(None);
+        }
+
+        let transport = self.transport(credential)?;
+
+        scheduling_addresses(&Login {
+            transport: &transport,
+            username: credential.subject(),
+            password: credential.secret(),
+        })
+        .map(Some)
     }
 
     pub(super) fn close_account(

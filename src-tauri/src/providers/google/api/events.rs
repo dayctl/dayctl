@@ -79,6 +79,26 @@ impl GoogleApi {
         }
         decode(request.send().map_err(|_| GoogleApiError::transport())?)
     }
+    pub fn respond(
+        &self,
+        access_token: &str,
+        calendar_id: &str,
+        event_id: &str,
+        etag: &str,
+        attendee: &Value,
+        notify: bool,
+    ) -> Result<(), GoogleApiError> {
+        let response = self
+            .client
+            .patch(self.event_url(calendar_id, Some(event_id))?)
+            .query(&[("sendUpdates", if notify { "all" } else { "none" })])
+            .bearer_auth(access_token)
+            .header(IF_MATCH, etag)
+            .json(&serde_json::json!({ "attendeesOmitted": true, "attendees": [attendee] }))
+            .send()
+            .map_err(|_| GoogleApiError::transport())?;
+        decode::<GoogleEvent>(response).map(|_| ())
+    }
     pub fn move_event(
         &self,
         access_token: &str,

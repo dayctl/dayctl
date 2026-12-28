@@ -1,6 +1,7 @@
 use super::super::super::super::repository::{self, SyncTarget};
 use super::super::super::SyncEngine;
 use super::super::super::accounts::discover;
+use crate::accounts::repository::set_scheduling_addresses;
 use crate::calendars::repository::{
     confirm_rename, discovered, list, pending_renames, reject_rename, sync_external,
 };
@@ -123,8 +124,12 @@ impl SyncEngine {
             Err(error) => return Ok((targets, Err(error))),
         };
         self.metadata_refreshed(&identity.account_id);
+        let addresses = provider.scheduling_addresses(credential).unwrap_or(None);
         self.database.with(|connection| {
             let before = list(connection)?;
+            if let Some(addresses) = &addresses {
+                set_scheduling_addresses(connection, &identity.account_id, addresses)?;
+            }
             sync_external(
                 connection,
                 &identity.account_id,

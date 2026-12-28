@@ -97,6 +97,7 @@ function CalendarScreenContent({
         onSelectDate={selectVisibleDate}
         onRequestDelete={() => run("event.delete")}
         calendars={calendars.calendars}
+        invitations={repository.invitations}
       >
         <AppShell
           sidebarLayout={sidebar}
