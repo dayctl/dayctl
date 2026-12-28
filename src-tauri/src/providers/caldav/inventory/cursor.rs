@@ -1,8 +1,9 @@
-use super::super::collection::{retained, tombstone};
-use super::event_id;
-use crate::providers::{ProviderEvent, SyncReason};
+use super::super::collection::{events, retained, tombstone};
+use super::{MAX_EVENTS, event_id};
+use crate::providers::icalendar::digest;
+use crate::providers::{ProviderError, ProviderEvent, SyncReason};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Cursor {
@@ -27,6 +28,46 @@ pub struct Delta {
 }
 
 impl Delta {
+    pub fn snapshot(
+        previous: Cursor,
+        resources: Vec<(String, String)>,
+    ) -> Result<Self, ProviderError> {
+        let present: BTreeSet<&String> = resources.iter().map(|(name, _)| name).collect();
+        let removed: Vec<String> = previous
+            .resources
+            .keys()
+            .filter(|name| !present.contains(name))
+            .cloned()
+            .collect();
+        let mut delta = Self {
+            events: Vec::new(),
+            rejected: Vec::new(),
+            cursor: previous,
+        };
+        for name in removed {
+            delta.replace(&name, None);
+        }
+        for (name, ical) in resources {
+            let etag = digest(ical.as_bytes());
+            if delta
+                .cursor
+                .resources
+                .get(&name)
+                .is_some_and(|known| known.0 == etag)
+            {
+                continue;
+            }
+            match events(&name, &etag, &ical) {
+                Ok(found) => delta.replace(&name, Some((etag, found))),
+                Err(_) => delta.reject(&name, SyncReason::UnsupportedResource),
+            }
+            if delta.events.len() > MAX_EVENTS {
+                return Err(ProviderError::malformed(SyncReason::PaginationLimit));
+            }
+        }
+        Ok(delta)
+    }
+
     pub(super) fn replace(&mut self, name: &str, found: Option<(String, Vec<ProviderEvent>)>) {
         let before = self.cursor.resources.remove(name).map(|known| known.1);
         let mut days = Vec::new();

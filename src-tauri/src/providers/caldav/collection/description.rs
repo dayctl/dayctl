@@ -90,6 +90,14 @@ pub(super) fn inspected(
     }))
 }
 
+pub fn describe_series(name: &str, payload: &str) -> Option<String> {
+    let payload: Payload = serde_json::from_str(payload).ok()?;
+
+    inspected(name, None, "", &payload.ical?)
+        .ok()?
+        .map(|found| found.provider_payload)
+}
+
 pub(super) fn event(id: String, etag: Option<String>, payload: String) -> ProviderEvent {
     ProviderEvent {
         provider_event_id: id,

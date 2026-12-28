@@ -100,8 +100,13 @@ fn every_provider_reaches_its_own_adapter() {
             .map(|provider| provider.id())
     };
 
-    for provider in [ProviderId::Google, ProviderId::Caldav] {
+    for provider in [ProviderId::Google, ProviderId::Caldav, ProviderId::Ics] {
         assert_eq!(resolve(provider).unwrap(), provider);
+    }
+    for info in engine.provider_info() {
+        if info.provider == ProviderId::Ics {
+            assert!(info.availability.available);
+        }
     }
 }
 

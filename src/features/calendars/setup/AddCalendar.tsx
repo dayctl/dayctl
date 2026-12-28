@@ -9,6 +9,7 @@ import { AddCalendarChoice } from "./AddCalendarChoice";
 import { AddCalendarLocal } from "./AddCalendarLocal";
 import { AddCalendarServer } from "./AddCalendarServer";
 import { AddCalendarSignIn } from "./AddCalendarSignIn";
+import { AddCalendarSubscription } from "./AddCalendarSubscription";
 import { AddCalendarSelection } from "./AddCalendarSelection";
 import { getHeading } from "./addCalendarHeading";
 import { getSetupServices, isServerPreset } from "./calendarServices";
@@ -99,6 +100,9 @@ export function AddCalendar({
             initial={{ url: view.url ?? "", username: view.username ?? "" }}
             {...shared}
           />
+        )}
+        {view.id === "subscription" && accounts && (
+          <AddCalendarSubscription accounts={accounts} {...shared} />
         )}
         {view.id === "calendars" && accounts && (
           <AddCalendarSelection

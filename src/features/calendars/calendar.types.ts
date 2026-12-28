@@ -1,4 +1,4 @@
-export type CalendarProvider = "google" | "caldav";
+export type CalendarProvider = "google" | "caldav" | "ics";
 
 export interface Calendar {
   id: string;

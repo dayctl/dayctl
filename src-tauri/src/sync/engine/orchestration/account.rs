@@ -96,6 +96,7 @@ impl SyncEngine {
             authentication::AuthenticationResult::Ready(credential) => credential,
             authentication::AuthenticationResult::Failed(report) => return Ok(report),
         };
+        credential.request_refresh(self.refresh_requested(account_id));
         let (targets, discovery) = self
             .reconcile_calendars(provider, &mut credential, &identity, targets)
             .at("reconcile calendars")?;

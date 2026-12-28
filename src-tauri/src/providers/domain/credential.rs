@@ -6,6 +6,7 @@ pub struct ProviderCredential {
     subject: String,
     secret: String,
     server: String,
+    refresh_requested: bool,
 }
 
 impl ProviderCredential {
@@ -15,12 +16,19 @@ impl ProviderCredential {
             subject: subject.to_owned(),
             secret,
             server: String::new(),
+            refresh_requested: false,
         }
     }
 
     pub(crate) fn with_server(mut self, server: &str) -> Self {
         server.clone_into(&mut self.server);
         self
+    }
+    pub(crate) fn request_refresh(&mut self, requested: bool) {
+        self.refresh_requested = requested;
+    }
+    pub(crate) fn refresh_requested(&self) -> bool {
+        self.refresh_requested
     }
     pub(crate) fn server(&self) -> &str {
         &self.server

@@ -50,6 +50,9 @@ export const tauriAccountRepository: AccountRepository = {
   connectGoogle: () =>
     invokeAccount("connect_google", undefined, "Unable to connect Google account."),
 
+  subscribeCalendar: (url, allowPrivate) =>
+    invokeAccount("subscribe_calendar", { url, allowPrivate }, "Unable to add this calendar."),
+
   reconnect: (id, manageCalendars = false) =>
     invokeAccount(
       "reconnect_google",

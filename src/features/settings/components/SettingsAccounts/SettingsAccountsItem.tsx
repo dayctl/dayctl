@@ -45,7 +45,7 @@ export function SettingsAccountsItem({
   const requiresReconnect = account.status === "revoked";
   const canReconnect = requiresReconnect || account.status === "attention";
 
-  const label = account.email;
+  const label = (account.provider === "ics" && account.displayName?.trim()) || account.email;
   const identity = label === account.email ? account.displayName?.trim() : null;
   const host = serverHost(account.serverUrl);
 

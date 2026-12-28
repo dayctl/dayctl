@@ -23,12 +23,13 @@ it("offers only what this build can connect", () => {
 
   expect(ids([])).toEqual(["local"]);
   expect(ids([provider("google", true), provider("caldav", false)])).toEqual(["google", "local"]);
-  expect(ids([provider("caldav", true)])).toEqual([
+  expect(ids([provider("caldav", true), provider("ics", true)])).toEqual([
     "icloud",
     "nextcloud",
     "fastmail",
     "radicale",
     "caldav",
+    "subscription",
     "local",
   ]);
 });
@@ -50,4 +51,5 @@ it("recognizes the preset of a connected server", () => {
   expect(getPresetForServer("https://radicale.example.com")).toBe("radicale");
   expect(getPresetForServer("https://dav.example.com")).toBe("caldav");
   expect(getAccountService("caldav", "https://caldav.icloud.com/")).toBe("icloud");
+  expect(getAccountService("ics")).toBe("subscription");
 });

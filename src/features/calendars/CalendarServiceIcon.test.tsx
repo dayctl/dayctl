@@ -11,7 +11,7 @@ const ARTWORK: Partial<Record<SetupServiceId, string>> = {
   fastmail: "fastmail",
   radicale: "radicale",
 };
-const PICTOGRAMS: readonly SetupServiceId[] = ["caldav", "local"];
+const PICTOGRAMS: readonly SetupServiceId[] = ["caldav", "subscription", "local"];
 
 it.each(["small", "regular"] as const)("draws the bundled %s artwork of a service", (size) => {
   for (const [service, file] of Object.entries(ARTWORK)) {

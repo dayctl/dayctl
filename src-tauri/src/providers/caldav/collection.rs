@@ -1,4 +1,5 @@
 mod description;
+pub(in crate::providers) use description::describe_series;
 use description::inspected;
 pub(super) use description::{events, retained, same_content, tombstone};
 

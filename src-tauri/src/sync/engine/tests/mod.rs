@@ -4,6 +4,7 @@ mod caldav;
 mod conflicts;
 mod fake_provider;
 mod fixtures;
+mod ics;
 mod mapping;
 mod outbox;
 mod pagination;

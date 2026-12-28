@@ -6,6 +6,7 @@ import { createMemoryCalendarRepository } from "../memoryCalendarRepository";
 import { AddCalendarChoice } from "./AddCalendarChoice";
 import { AddCalendarSelection } from "./AddCalendarSelection";
 import { AddCalendarServer } from "./AddCalendarServer";
+import { AddCalendarSubscription } from "./AddCalendarSubscription";
 import { getSetupServices } from "./calendarServices";
 
 afterEach(cleanup);
@@ -48,13 +49,41 @@ it("stays open and explains a failure", async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+it("asks before it connects to a private network, and again for another address", async () => {
+  const subscribe = vi.fn().mockResolvedValue("privateNetwork");
+  const onClose = vi.fn();
+
+  render(
+    <AddCalendarSubscription
+      accounts={{ subscribe, operationError: null }}
+      onBusyChange={vi.fn()}
+      onClose={onClose}
+    />,
+  );
+  const address = screen.getByLabelText("Calendar address");
+  fireEvent.change(address, { target: { value: "https://nas.local/a.ics" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Subscribe/ }));
+  expect((await screen.findByRole("alert")).textContent).toContain("private network");
+  expect(subscribe).toHaveBeenLastCalledWith("https://nas.local/a.ics", false);
+
+  fireEvent.change(address, { target: { value: "https://other.local/a.ics" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Subscribe/ }));
+  await screen.findByRole("alert");
+  expect(subscribe).toHaveBeenLastCalledWith("https://other.local/a.ics", false);
+
+  subscribe.mockResolvedValue("subscribed");
+  fireEvent.click(screen.getByRole("button", { name: /^Allow and subscribe/ }));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(subscribe).toHaveBeenLastCalledWith("https://other.local/a.ics", true);
+});
+
 it("moves through the sources with the arrow keys", () => {
   const onChoose = vi.fn();
   render(
     <AddCalendarChoice
       services={getSetupServices([
         {
-          provider: "google",
+          provider: "ics",
           availability: { available: true, reason: null },
         } as CalendarAccountsController["providers"][number],
       ])}
@@ -63,13 +92,13 @@ it("moves through the sources with the arrow keys", () => {
       onChoose={onChoose}
     />,
   );
-  const [google, local] = screen.getAllByRole("button");
+  const [subscription, local] = screen.getAllByRole("button");
 
-  google.focus();
-  fireEvent.keyDown(google, { key: "ArrowDown" });
+  subscription.focus();
+  fireEvent.keyDown(subscription, { key: "ArrowDown" });
   expect(document.activeElement).toBe(local);
   fireEvent.keyDown(local, { key: "ArrowDown" });
-  expect(document.activeElement).toBe(google);
+  expect(document.activeElement).toBe(subscription);
   fireEvent.click(local);
   expect(onChoose).toHaveBeenCalledWith("local");
 });
@@ -82,7 +111,7 @@ it("groups accounts apart from everything that needs none", () => {
   render(
     <AddCalendarChoice
       services={getSetupServices(
-        ["google", "caldav"].map(provider) as CalendarAccountsController["providers"],
+        ["google", "caldav", "ics"].map(provider) as CalendarAccountsController["providers"],
       )}
       loading={false}
       disabled={false}
@@ -102,7 +131,10 @@ it("groups accounts apart from everything that needs none", () => {
     "Radicale",
     "Other calendar server",
   ]);
-  expect(names("Add without an account")).toEqual(["New local calendar"]);
+  expect(names("Add without an account")).toEqual([
+    "Subscribe to a calendarRead-only",
+    "New local calendar",
+  ]);
 });
 
 it("lets the person choose which calendars of a new account to show", async () => {

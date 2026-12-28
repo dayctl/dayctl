@@ -7,6 +7,8 @@ interface ProviderText {
   lockedEvent: string;
 }
 
+const LOCKED = "This event can only be changed in the calendar it comes from.";
+
 export const PROVIDER_TEXT: Readonly<Record<CalendarProvider, ProviderText>> = {
   google: {
     name: "Google",
@@ -20,6 +22,12 @@ export const PROVIDER_TEXT: Readonly<Record<CalendarProvider, ProviderText>> = {
     place: "on the server",
     lockedEvent:
       "Invitations and floating-time events can only be changed in another calendar app.",
+  },
+  ics: {
+    name: "Subscription",
+    service: "the calendar server",
+    place: "on the server",
+    lockedEvent: LOCKED,
   },
 };
 
