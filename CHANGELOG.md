@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Added:** Read-only Outlook calendar support.
+- **Added:** CalDAV support for iCloud, Nextcloud, Fastmail and Radicale.
+- **Added:** Calendar subscriptions via ICS.
+- **Added:** Calendar sharing, permissions and event invitations.
+- **Added:** Calendar groups and drag-and-drop ordering.
+- **Added:** Calendar import and export.
+- **Improved:** Calendar setup and provider icons.
+- **Improved:** Calendar synchronization and account management.
+- **Improved:** Accessibility and keyboard navigation.
+
 ## 0.2.9
 
 - **Added:** Event reminders and native macOS notifications with snooze and history.
