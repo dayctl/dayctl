@@ -1,3 +1,6 @@
+mod refresh;
+pub(crate) use refresh::refresh;
+
 use rusqlite::{Connection, OptionalExtension, params};
 use uuid::Uuid;
 
@@ -184,6 +187,7 @@ pub(crate) fn apply(
                 &transaction,
                 &record.calendar_id,
                 local.content,
+                None,
             )?;
             queue_resolution(&transaction, record, &copy.id)?;
             true
@@ -191,26 +195,4 @@ pub(crate) fn apply(
     };
     transaction.commit()?;
     Ok(changed)
-}
-
-pub(crate) fn refresh(
-    connection: &mut Connection,
-    record: &ConflictRecord,
-    remote: Option<&RemoteEvent>,
-) -> Result<()> {
-    let transaction = connection.transaction()?;
-    let target = SyncTarget {
-        account_id: record.account_id.clone(),
-        calendar_id: record.calendar_id.clone(),
-        provider_calendar_id: record.provider_calendar_id.clone(),
-        provider: record.provider.clone(),
-        access_level: record.access_level.clone(),
-        sync_token: None,
-        generation: 0,
-        retry_after: None,
-    };
-    let etag = remote.and_then(|event| event.etag.clone());
-    repository::record_conflict(&transaction, &target, &record.event_id, remote, &etag)?;
-    transaction.commit()?;
-    Ok(())
 }

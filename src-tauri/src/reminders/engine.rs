@@ -1,12 +1,16 @@
-use std::collections::{BTreeMap, HashMap};
-use std::hash::{DefaultHasher, Hash, Hasher};
+mod model;
+pub use model::{Context, Notifier, Outcome};
 
-use chrono::{DateTime, TimeDelta, Utc};
-use chrono_tz::Tz;
-use rusqlite::{Connection, OptionalExtension, params};
+mod delivery;
+use delivery::{Registered, deliver, deliveries, evaluated, fingerprint, fired, reject};
 
-use super::alert::{Alert, alert};
-use super::plan::{Agenda, LOOK_BACK, Reminder, reminders};
+use std::collections::BTreeMap;
+
+use chrono::{DateTime, TimeDelta};
+use rusqlite::params;
+
+use super::alert::alert;
+use super::plan::{Agenda, LOOK_BACK, reminders};
 use super::settings::Settings;
 use crate::database::{Database, Error, Result};
 
@@ -20,33 +24,6 @@ const KEPT: TimeDelta = TimeDelta::days(2);
 pub const TEST: &str = "test";
 const SNOOZED: char = '~';
 
-pub trait Notifier: Send + Sync {
-    fn authorized(&self) -> bool;
-    fn shows_in_app(&self, id: &str) -> bool;
-    fn present(&self, alerts: &[Alert]) -> Vec<String>;
-    fn withdraw(&self, ids: &[String]);
-}
-
-pub struct Context {
-    pub now: DateTime<Utc>,
-    pub viewer: Tz,
-    pub started_at: DateTime<Utc>,
-    pub register_again: bool,
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Outcome {
-    pub wake_at: DateTime<Utc>,
-    pub changed: bool,
-}
-
-struct Stored {
-    state: String,
-    snoozed_until: Option<i64>,
-}
-
-type Registered = BTreeMap<String, String>;
-
 pub fn native_id(id: &str, snoozed_until: Option<i64>) -> String {
     match snoozed_until {
         Some(until) => format!("{id}{SNOOZED}{until}"),
@@ -58,67 +35,6 @@ pub fn identity(native_id: &str) -> &str {
     native_id
         .split_once(SNOOZED)
         .map_or(native_id, |(id, _)| id)
-}
-
-fn evaluated(connection: &Connection) -> Result<Option<(i64, Registered)>> {
-    let stored: Option<(i64, String)> = connection
-        .query_row(
-            "SELECT evaluated_at, registered FROM reminder_state WHERE id = 1",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .optional()?;
-
-    Ok(stored.map(|(at, text)| (at, serde_json::from_str(&text).unwrap_or_default())))
-}
-
-fn deliveries(connection: &Connection) -> Result<HashMap<String, Stored>> {
-    let mut statement =
-        connection.prepare("SELECT id, state, snoozed_until FROM reminder_deliveries")?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((
-                row.get(0)?,
-                Stored {
-                    state: row.get(1)?,
-                    snoozed_until: row.get(2)?,
-                },
-            ))
-        })?
-        .collect::<rusqlite::Result<_>>()?;
-
-    Ok(rows)
-}
-
-fn deliver(connection: &Connection, due: &Reminder, state: &str, in_app: bool) -> Result<()> {
-    let event = due.event;
-
-    connection.execute(
-        "INSERT INTO reminder_deliveries
-         (id, event_id, calendar_id, title, all_day, starts_at, ends_at, remind_at, state, in_app)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-         ON CONFLICT(id) DO UPDATE SET state = excluded.state, in_app = excluded.in_app,
-         title = excluded.title, snoozed_until = NULL, unread = 1, hidden = 0",
-        params![
-            due.id,
-            event.event_id,
-            (!event.calendar_id.is_empty()).then_some(&event.calendar_id),
-            event.title,
-            event.all_day,
-            event.starts_at,
-            event.ends_at,
-            due.at.timestamp(),
-            state,
-            in_app,
-        ],
-    )?;
-    Ok(())
-}
-
-fn fingerprint(alert: &Alert) -> String {
-    let mut hasher = DefaultHasher::new();
-    alert.hash(&mut hasher);
-    format!("{:x}", hasher.finish())
 }
 
 pub fn reconcile(
@@ -264,41 +180,4 @@ pub fn reconcile(
         }
     }
     Ok(Outcome { wake_at, changed })
-}
-
-fn reject(connection: &mut Connection, alerts: &[Alert], in_app: bool) -> Result<()> {
-    let transaction = connection.transaction()?;
-    let (_, mut registered) = evaluated(&transaction)?.unwrap_or_default();
-
-    for alert in alerts {
-        registered.remove(&alert.id);
-        if alert.at.is_none() {
-            transaction.execute(
-                "UPDATE reminder_deliveries SET in_app = ?2, state = ?3
-                 WHERE id = ?1 AND state = 'delivered'",
-                params![
-                    identity(&alert.id),
-                    in_app,
-                    if in_app { "delivered" } else { "missed" },
-                ],
-            )?;
-        }
-    }
-    transaction.execute(
-        "UPDATE reminder_state SET registered = ?1 WHERE id = 1",
-        [serde_json::to_string(&registered).map_err(|_| Error::Storage)?],
-    )?;
-    transaction.commit()?;
-    Ok(())
-}
-
-fn fired(native_id: &str, planned: &[Reminder], now: DateTime<Utc>) -> bool {
-    match native_id.split_once(SNOOZED) {
-        Some((_, until)) => until
-            .parse()
-            .is_ok_and(|until: i64| until <= now.timestamp()),
-        None => planned
-            .iter()
-            .any(|reminder| reminder.id == native_id && reminder.at <= now),
-    }
 }

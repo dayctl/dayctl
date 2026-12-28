@@ -1,5 +1,9 @@
-use time::format_description::well_known::Rfc3339;
-use time::{Date, Month, OffsetDateTime, UtcOffset};
+mod external;
+mod timestamps;
+pub use external::{ExternalEventError, validate_external_event};
+pub use timestamps::format_timestamp;
+use timestamps::{is_calendar_date, normalize_timestamp};
+
 use uuid::Uuid;
 
 use super::model::EventInput;
@@ -8,10 +12,6 @@ use crate::database::{Error, Result};
 const TITLE_LIMIT: usize = 200;
 const LOCATION_LIMIT: usize = 500;
 const DESCRIPTION_LIMIT: usize = 10_000;
-
-const EXTERNAL_TEXT_LIMIT: usize = 16_384;
-const EXTERNAL_DESCRIPTION_LIMIT: usize = 1_048_576;
-const INVALID_TIMESTAMP: Error = Error::Invalid("Invalid event date or time.");
 
 pub fn validate_id(id: &str) -> Result<()> {
     match Uuid::try_parse(id) {
@@ -61,49 +61,6 @@ pub fn validate_edit(
     untitled_allowed: bool,
 ) -> Result<EventInput> {
     validate(input, untitled_allowed, Some(previous))
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ExternalEventError {
-    Timestamp,
-    Range,
-    ContentLimit,
-}
-
-pub fn validate_external_event(
-    input: EventInput,
-) -> std::result::Result<EventInput, ExternalEventError> {
-    let longest_location = input.location.as_deref().map_or(0, length);
-    if length(&input.title) > EXTERNAL_TEXT_LIMIT
-        || longest_location > EXTERNAL_TEXT_LIMIT
-        || input.description.as_deref().map_or(0, length) > EXTERNAL_DESCRIPTION_LIMIT
-    {
-        return Err(ExternalEventError::ContentLimit);
-    }
-    let (starts_at, ends_at) = if input.all_day {
-        if !is_calendar_date(&input.starts_at) || !is_calendar_date(&input.ends_at) {
-            return Err(ExternalEventError::Timestamp);
-        }
-        if input.ends_at <= input.starts_at {
-            return Err(ExternalEventError::Range);
-        }
-        (input.starts_at, input.ends_at)
-    } else {
-        let parse = |value| normalize_timestamp(value).map_err(|_| ExternalEventError::Timestamp);
-        let (starts_at, ends_at) = (parse(&input.starts_at)?, parse(&input.ends_at)?);
-        if ends_at < starts_at {
-            return Err(ExternalEventError::Range);
-        }
-        (starts_at, ends_at)
-    };
-    let present = |text: Option<String>| text.filter(|text| !text.is_empty());
-    Ok(EventInput {
-        starts_at,
-        ends_at,
-        location: present(input.location),
-        description: present(input.description),
-        ..input
-    })
 }
 
 fn validate(
@@ -181,19 +138,6 @@ fn validate(
     })
 }
 
-pub fn format_timestamp(value: OffsetDateTime) -> String {
-    format!(
-        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z",
-        value.year(),
-        u8::from(value.month()),
-        value.day(),
-        value.hour(),
-        value.minute(),
-        value.second(),
-        value.millisecond()
-    )
-}
-
 fn trim(value: &str) -> &str {
     value.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
 }
@@ -206,70 +150,4 @@ fn optional(value: Option<String>) -> Option<String> {
 
 fn length(value: &str) -> usize {
     value.encode_utf16().count()
-}
-
-fn shape(value: &str) -> String {
-    value
-        .chars()
-        .map(|c| if c.is_ascii_digit() { '0' } else { c })
-        .collect()
-}
-
-fn is_calendar_date(value: &str) -> bool {
-    if shape(value) != "0000-00-00" {
-        return false;
-    }
-
-    let (Ok(year), Ok(month), Ok(day)) = (
-        value[..4].parse::<i32>(),
-        value[5..7].parse::<u8>(),
-        value[8..].parse::<u8>(),
-    ) else {
-        return false;
-    };
-
-    Month::try_from(month).is_ok_and(|month| Date::from_calendar_date(year, month, day).is_ok())
-}
-
-fn is_timestamp_shape(value: &str) -> bool {
-    let shape = shape(value);
-    let Some(rest) = shape.strip_prefix("0000-00-00T00:00:00") else {
-        return false;
-    };
-    let zone = match rest.strip_prefix('.') {
-        Some(fraction) => {
-            let zone = fraction.trim_start_matches('0');
-            if !(1..=3).contains(&(fraction.len() - zone.len())) {
-                return false;
-            }
-            zone
-        }
-        None => rest,
-    };
-
-    if &value[17..18] > "5" {
-        return false;
-    }
-    if zone == "Z" {
-        return true;
-    }
-    if zone != "+00:00" && zone != "-00:00" {
-        return false;
-    }
-
-    let offset = &value[value.len() - 5..];
-    &offset[3..4] <= "5" && (&offset[..2] < "14" || offset == "14:00")
-}
-
-fn normalize_timestamp(value: &str) -> Result<String> {
-    if !is_timestamp_shape(value) {
-        return Err(INVALID_TIMESTAMP);
-    }
-
-    OffsetDateTime::parse(value, &Rfc3339)
-        .ok()
-        .and_then(|parsed| parsed.checked_to_offset(UtcOffset::UTC))
-        .filter(|utc| utc.year() >= 0)
-        .map(format_timestamp)
-        .ok_or(INVALID_TIMESTAMP)
 }

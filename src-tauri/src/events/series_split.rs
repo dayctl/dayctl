@@ -1,3 +1,6 @@
+mod tail;
+use tail::tail_rule;
+
 use chrono::NaiveDateTime;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
@@ -6,15 +9,10 @@ use super::series::{
     Series, SeriesException, SeriesInput, insert_exception, save, validate_details,
 };
 use super::series_mutation::{
-    Edit, Outcome, current_config, effective_start, in_frame, keep_members, refuse, remove_series,
-    shifted,
+    Edit, Outcome, effective_start, in_frame, keep_members, remove_series, shifted,
 };
-use super::series_rows::encode_schedule;
-use crate::database::{MutationKind, Result};
-use crate::recurrence::{
-    self, Recurrence, RecurrenceConfig, RecurrenceEnd, Schedule, retarget_until, rule_count,
-    rule_instances_before, survives_a_new_start, with_count,
-};
+use crate::database::Result;
+use crate::recurrence::{self, Recurrence, rule_instances_before, with_count};
 
 const SINGLE_OCCURRENCE: &str = "FREQ=DAILY;COUNT=1";
 const CANNOT_SPLIT: &str = "This repeat pattern cannot be split at this occurrence.";
@@ -161,49 +159,4 @@ fn truncate(
         "DELETE FROM event_exceptions WHERE series_id = ?1 AND position >= ?2",
         params![series.id, series.schedule.format_position(position)],
     )?)
-}
-
-fn same_frame(series: &Series, position: NaiveDateTime, schedule: &Schedule) -> bool {
-    let (before, after) = (encode_schedule(&series.schedule), encode_schedule(schedule));
-
-    before.kind == after.kind
-        && before.zone == after.zone
-        && position.time() == schedule.position().time()
-}
-
-fn tail_rule(
-    series: &Series,
-    position: NaiveDateTime,
-    before: u32,
-    edit: &Edit,
-    schedule: &Schedule,
-) -> Result<Option<String>> {
-    let Some(rule) = &series.recurrence.rule else {
-        return Ok(None);
-    };
-    let remaining = |count: u32| {
-        count
-            .checked_sub(before)
-            .filter(|left| *left > 0)
-            .ok_or_else(|| refuse(MutationKind::Unsupported, CANNOT_SPLIT))
-    };
-    let Some(config) = &edit.recurrence else {
-        if !survives_a_new_start(rule) {
-            return Err(refuse(MutationKind::Unsupported, CANNOT_SPLIT));
-        }
-        let text = match rule_count(rule) {
-            Some(count) => with_count(rule, remaining(count)?)?,
-            None if same_frame(series, position, schedule) => rule.clone(),
-            None => retarget_until(rule, &series.schedule, schedule)?,
-        };
-        return Ok(Some(text));
-    };
-    let mut config: RecurrenceConfig = config.clone();
-    let end_unchanged = current_config(series).is_some_and(|current| current.end == config.end);
-    if let (true, RecurrenceEnd::AfterCount { count }) = (end_unchanged, &config.end) {
-        config.end = RecurrenceEnd::AfterCount {
-            count: remaining(*count)?,
-        };
-    }
-    Ok(Some(config.rule(schedule)?))
 }

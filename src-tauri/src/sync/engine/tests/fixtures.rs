@@ -24,11 +24,19 @@ pub(super) fn add_caldav_calendar(
     database: &crate::database::Database,
     authority: &str,
 ) -> (String, String) {
+    add_calendar(database, ProviderId::Caldav, authority)
+}
+
+pub(super) fn add_calendar(
+    database: &crate::database::Database,
+    provider: ProviderId,
+    authority: &str,
+) -> (String, String) {
     database.with(|connection| {
             let account_id = Uuid::new_v4().to_string();
             let calendar_id = Uuid::new_v4().to_string();
-            connection.execute("INSERT INTO accounts (id, provider, provider_authority, provider_subject, email, status, created_at, updated_at) VALUES (?1, 'caldav', ?2, 'user-1', 'user@example.test', 'connected', 'now', 'now')", rusqlite::params![account_id, authority])?;
-            connection.execute("INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, is_default, visible, sync_enabled, created_at, updated_at) VALUES (?1, ?2, 'remote-calendar', 'caldav', 'Remote', '#123456', 'writer', 0, 1, 1, 'now', 'now')", rusqlite::params![calendar_id, account_id])?;
+            connection.execute("INSERT INTO accounts (id, provider, provider_authority, provider_subject, email, status, created_at, updated_at) VALUES (?1, ?3, ?2, 'user-1', 'user@example.test', 'connected', 'now', 'now')", rusqlite::params![account_id, authority, provider.as_str()])?;
+            connection.execute("INSERT INTO calendars (id, account_id, provider_calendar_id, source, name, color, access_level, is_default, visible, sync_enabled, created_at, updated_at) VALUES (?1, ?2, 'remote-calendar', ?3, 'Remote', '#123456', 'writer', 0, 1, 1, 'now', 'now')", rusqlite::params![calendar_id, account_id, provider.as_str()])?;
             Ok((account_id, calendar_id))
         }).unwrap()
 }

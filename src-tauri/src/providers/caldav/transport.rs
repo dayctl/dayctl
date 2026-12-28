@@ -1,8 +1,11 @@
+mod request;
+pub use request::{DavRequest, Depth, PutCondition};
+use request::{validate_body, validate_credentials};
+
 use std::sync::Arc;
 use std::time::Duration;
 
 use oauth2::url::Url;
-use reqwest::Method;
 use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::header::{CONTENT_TYPE, HeaderValue, IF_MATCH, IF_NONE_MATCH};
 use rustls::pki_types::CertificateDer;
@@ -14,66 +17,8 @@ use super::endpoint::CalDavEndpoint;
 use super::error::{invalid_request, network_error};
 use super::response::{DavResponse, decode, is_strong_etag};
 
-const MAX_REQUEST_BYTES: usize = 4 * 1024 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(30);
-
-#[derive(Clone, Copy)]
-pub enum Depth {
-    Zero,
-    One,
-}
-
-impl Depth {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Zero => "0",
-            Self::One => "1",
-        }
-    }
-}
-
-pub enum PutCondition<'a> {
-    Create,
-    Update(&'a str),
-}
-
-pub enum DavRequest<'a> {
-    Options,
-    Propfind {
-        depth: Depth,
-        xml: &'a str,
-    },
-    Report {
-        depth: Depth,
-        xml: &'a str,
-    },
-    Get,
-    Proppatch {
-        xml: &'a str,
-    },
-    Put {
-        ical: &'a str,
-        condition: PutCondition<'a>,
-    },
-    Delete {
-        etag: &'a str,
-    },
-}
-
-impl DavRequest<'_> {
-    fn method(&self) -> Method {
-        match self {
-            Self::Options => Method::OPTIONS,
-            Self::Propfind { .. } => Method::from_bytes(b"PROPFIND").unwrap(),
-            Self::Report { .. } => Method::from_bytes(b"REPORT").unwrap(),
-            Self::Get => Method::GET,
-            Self::Proppatch { .. } => Method::from_bytes(b"PROPPATCH").unwrap(),
-            Self::Put { .. } => Method::PUT,
-            Self::Delete { .. } => Method::DELETE,
-        }
-    }
-}
 
 #[derive(Clone)]
 pub struct CalDavTransport {
@@ -187,7 +132,9 @@ impl CalDavTransport {
 
 /// Certificates are checked by the operating system, so a private authority the
 /// user has trusted there works here and nothing else is relaxed.
-fn platform_trust(roots: Vec<CertificateDer<'static>>) -> Result<ClientBuilder, ProviderError> {
+pub(in crate::providers) fn platform_trust(
+    roots: Vec<CertificateDer<'static>>,
+) -> Result<ClientBuilder, ProviderError> {
     #[expect(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let verifier = Verifier::new_with_extra_roots(roots, Arc::clone(&provider))
@@ -202,27 +149,6 @@ fn platform_trust(roots: Vec<CertificateDer<'static>>) -> Result<ClientBuilder, 
     Ok(Client::builder().use_preconfigured_tls(config))
 }
 
-fn validate_credentials(username: &str, password: &str) -> Result<(), ProviderError> {
-    if username.is_empty()
-        || username.contains(':')
-        || username.chars().any(char::is_control)
-        || password.is_empty()
-        || password.chars().any(char::is_control)
-    {
-        return Err(invalid_request());
-    }
-
-    Ok(())
-}
-
-fn validate_body(body: &str) -> Result<(), ProviderError> {
-    if body.is_empty() || body.len() > MAX_REQUEST_BYTES {
-        return Err(invalid_request());
-    }
-
-    Ok(())
-}
-
 fn strong_etag(value: &str) -> Result<HeaderValue, ProviderError> {
     if !is_strong_etag(value) {
         return Err(invalid_request());
@@ -232,5 +158,4 @@ fn strong_etag(value: &str) -> Result<HeaderValue, ProviderError> {
 }
 
 #[cfg(test)]
-#[path = "transport_tests.rs"]
 mod tests;

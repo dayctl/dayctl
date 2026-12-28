@@ -1,4 +1,7 @@
-use super::mutation::EventChange;
+mod changes;
+mod validation;
+use validation::{nested_too_deeply, valid_envelope};
+
 use crate::events::model::EventInput;
 use chrono::{DateTime, Utc};
 use ical_wire::tree::line::IcalLine;
@@ -18,7 +21,6 @@ pub use recurrence::Instance;
 pub use writer::create_event;
 
 const MAX_RESOURCE_BYTES: usize = 4 * 1024 * 1024;
-const MAX_DEPTH: usize = 8;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CodecError {
@@ -80,44 +82,6 @@ impl<'a> CalendarResource<'a> {
         recurrence::master_description(&self.0, viewer)
     }
 
-    pub fn edit_occurrence(
-        &self,
-        day: &str,
-        viewer: chrono_tz::Tz,
-        change: &EventChange,
-        stamp: DateTime<Utc>,
-    ) -> Result<Self, CodecError> {
-        series::edit_occurrence(&self.0, day, viewer, change, stamp).map(Self)
-    }
-
-    pub fn remove_occurrence(
-        &self,
-        day: &str,
-        viewer: chrono_tz::Tz,
-        stamp: DateTime<Utc>,
-    ) -> Result<Self, CodecError> {
-        series::remove_occurrence(&self.0, day, viewer, stamp).map(Self)
-    }
-
-    pub fn edit_series(
-        &self,
-        viewer: chrono_tz::Tz,
-        change: &EventChange,
-        previous_starts_at: &str,
-        rules: Option<&[String]>,
-        stamp: DateTime<Utc>,
-    ) -> Result<Self, CodecError> {
-        series::edit_series(&self.0, viewer, change, previous_starts_at, rules, stamp).map(Self)
-    }
-
-    pub fn edit_event(
-        &self,
-        change: &EventChange,
-        stamp: DateTime<Utc>,
-    ) -> Result<Self, CodecError> {
-        writer::edit_event(&self.0, change, stamp).map(Self)
-    }
-
     pub fn parse(raw: &'a str) -> Result<Self, CodecError> {
         if raw.len() > MAX_RESOURCE_BYTES {
             return Err(CodecError::TooLarge);
@@ -169,45 +133,6 @@ impl<'a> CalendarResource<'a> {
     }
 }
 
-fn nested_too_deeply(raw: &str) -> bool {
-    let unfolded = raw
-        .replace("\r\n ", "")
-        .replace("\r\n\t", "")
-        .replace("\n ", "")
-        .replace("\n\t", "");
-    let mut depth = 0_usize;
-
-    unfolded.split(['\r', '\n']).any(|line| {
-        let name = line.split([':', ';']).next().unwrap_or_default().trim();
-        if name.eq_ignore_ascii_case("BEGIN") {
-            depth += 1;
-        } else if name.eq_ignore_ascii_case("END") {
-            depth = depth.saturating_sub(1);
-        }
-        depth > MAX_DEPTH
-    })
-}
-
-fn valid_envelope(tree: &IcalCst<'_>) -> bool {
-    let (Some(begin), Some(end)) = (&tree.begin, &tree.end) else {
-        return false;
-    };
-
-    begin.params.is_empty()
-        && end.params.is_empty()
-        && begin
-            .raw_value_str()
-            .eq_ignore_ascii_case(&end.raw_value_str())
-        && tree.items.iter().all(|item| match item {
-            IcalItem::Component(child) => valid_envelope(child),
-            IcalItem::Prop(line) => {
-                !line.name.get().eq_ignore_ascii_case("BEGIN")
-                    && !line.name.get().eq_ignore_ascii_case("END")
-            }
-            IcalItem::Opaque(_) => false,
-        })
-}
-
 fn property<'a, 'b>(
     component: &'a IcalCst<'b>,
     name: &str,
@@ -227,9 +152,7 @@ fn property<'a, 'b>(
 }
 
 #[cfg(test)]
-#[path = "icalendar_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "icalendar_series_tests.rs"]
 mod series_tests;

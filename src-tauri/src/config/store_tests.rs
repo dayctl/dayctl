@@ -35,7 +35,7 @@ impl Drop for Sandbox {
     }
 }
 
-fn change(path: &[&str], value: JsonValue) -> ConfigurationUpdate {
+fn change(path: &[&str], value: serde_json::Value) -> ConfigurationUpdate {
     ConfigurationUpdate {
         path: path.iter().map(|segment| (*segment).to_owned()).collect(),
         value,

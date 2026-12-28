@@ -1,10 +1,15 @@
-use rusqlite::{Connection, Transaction, params};
+mod pending;
+pub(super) use pending::{
+    delete_pending, has_move, has_occurrence_changes, requeue_series, series_change,
+};
+
+use rusqlite::{Transaction, params};
 use uuid::Uuid;
 
 use super::model::ConflictRecord;
 use super::recurrence::queued_recurrence;
 use crate::database::{Error, Result};
-use crate::providers::{DecodedMutation, SeriesScope, StoredMutation, StoredMutationV1};
+use crate::providers::{StoredMutation, StoredMutationV1};
 use crate::sync::repository::{self, ConflictLocal, RemoteEvent};
 
 pub(super) fn queue_resolution(
@@ -21,97 +26,6 @@ pub(super) fn queue_resolution(
             Uuid::new_v4().to_string(),
             repository::now()
         ],
-    )?;
-    Ok(())
-}
-
-pub(super) fn has_occurrence_changes(
-    connection: &Connection,
-    record: &ConflictRecord,
-) -> Result<bool> {
-    connection
-        .query_row(
-            "SELECT EXISTS (SELECT 1 FROM sync_outbox
-             WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3
-             AND json_extract(mutation, '$.mutation.kind') = 'occurrence')",
-            params![record.account_id, record.calendar_id, record.event_id],
-            |row| row.get(0),
-        )
-        .map_err(Into::into)
-}
-
-pub(super) fn has_move(connection: &Connection, record: &ConflictRecord) -> Result<bool> {
-    connection
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM sync_outbox WHERE account_id = ?1
-             AND calendar_id = ?2 AND event_id = ?3
-             AND json_extract(mutation, '$.mutation.kind') = 'move')",
-            params![record.account_id, record.calendar_id, record.event_id],
-            |row| row.get(0),
-        )
-        .map_err(Into::into)
-}
-
-pub(super) struct QueuedSeries {
-    pub(super) scope: SeriesScope,
-
-    pub(super) partly_applied: bool,
-}
-
-pub(super) fn series_change(
-    connection: &Connection,
-    record: &ConflictRecord,
-) -> Result<Option<QueuedSeries>> {
-    let mut statement = connection.prepare(
-        "SELECT mutation, COALESCE(json_extract(progress, '$.replaced'), 0) FROM sync_outbox
-         WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3
-         ORDER BY created_at DESC, rowid DESC",
-    )?;
-    let rows = statement.query_map(
-        params![record.account_id, record.calendar_id, record.event_id],
-        |row| Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?)),
-    )?;
-    for row in rows {
-        let (mutation, partly_applied) = row?;
-        if let Ok(DecodedMutation::Versioned(mutation)) = StoredMutation::decode(&mutation)
-            && let Some(series) = mutation.series()
-        {
-            return Ok(Some(QueuedSeries {
-                scope: series.scope,
-                partly_applied,
-            }));
-        }
-    }
-    Ok(None)
-}
-
-pub(super) fn requeue_series(
-    transaction: &Transaction<'_>,
-    record: &ConflictRecord,
-    remote: Option<&RemoteEvent>,
-) -> Result<()> {
-    transaction.execute(
-        "UPDATE sync_outbox SET status = 'pending', retry_after = NULL, updated_at = ?4,
-         base_etag = COALESCE(?5, base_etag),
-         progress = IIF(json_extract(progress, '$.replaced')
-             OR json_array_length(progress, '$.truncated') > 0,
-           json_set(progress, '$.recheck', json('true')), '{\"recheck\":true}')
-         WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3",
-        params![
-            record.account_id,
-            record.calendar_id,
-            record.event_id,
-            repository::now(),
-            remote.and_then(|event| event.etag.as_deref())
-        ],
-    )?;
-    Ok(())
-}
-
-pub(super) fn delete_pending(transaction: &Transaction<'_>, record: &ConflictRecord) -> Result<()> {
-    transaction.execute(
-        "DELETE FROM sync_outbox WHERE account_id = ?1 AND calendar_id = ?2 AND event_id = ?3",
-        params![record.account_id, record.calendar_id, record.event_id],
     )?;
     Ok(())
 }
