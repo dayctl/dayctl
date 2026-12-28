@@ -21,6 +21,7 @@ mod presentation;
 mod renames;
 pub use external::{discard_inaccessible, discovered, sync_external};
 pub(crate) use presentation::ensure_default_calendar;
+pub(super) use presentation::validate_name;
 pub use presentation::{create_local, delete_local, update_local, update_presentation};
 pub use renames::{confirm_rename, pending_renames, reject_rename};
 

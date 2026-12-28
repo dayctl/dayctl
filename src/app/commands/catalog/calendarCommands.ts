@@ -53,6 +53,18 @@ export const CALENDAR_COMMAND_DEFINITIONS = {
     keywords: ["ics", "backup"],
     argument: { ...CALENDAR_ARGUMENT, searchable: false },
   },
+  "calendars.newGroup": {
+    label: "New calendar group",
+    category: "Calendars",
+    names: ["group new"],
+    argument: { kind: "text", name: "name", prompt: "Name the group" },
+  },
+  "calendars.toggleGroup": {
+    label: "Show or hide a calendar group",
+    category: "Calendars",
+    names: ["group toggle"],
+    argument: { kind: "choice", name: "group", prompt: "Choose a group" },
+  },
   "sync.run": {
     label: "Sync calendars",
     category: "Calendars",

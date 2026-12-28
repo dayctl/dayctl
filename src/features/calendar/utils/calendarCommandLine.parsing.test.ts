@@ -73,8 +73,8 @@ describe("parsing", () => {
     expect(updateCalendar).toHaveBeenLastCalledWith({ id: "t", isDefault: true });
   });
 
-  it("adds, imports and exports calendars", () => {
-    const { run, setup: calendarSetup } = setup();
+  it("adds, imports, exports and groups calendars", () => {
+    const { run, groupActions, setup: calendarSetup } = setup();
 
     run("calendar add");
     expect(calendarSetup.open).toHaveBeenLastCalledWith();
@@ -82,6 +82,10 @@ describe("parsing", () => {
     expect(calendarSetup.open).toHaveBeenLastCalledWith({ id: "import" });
     run("export personal");
     expect(calendarSetup.exportCalendar).toHaveBeenCalledWith("p", "ics");
+    run("group new Side projects");
+    expect(groupActions.create).toHaveBeenCalledWith("Side projects");
+    run("group toggle work");
+    expect(groupActions.update).toHaveBeenCalledWith({ id: "g", visible: false });
   });
 
   it("uses custom names with further arguments", () => {

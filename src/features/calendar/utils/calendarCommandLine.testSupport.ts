@@ -46,6 +46,14 @@ export function setup(aliases: CommandAliases = {}) {
   const create = vi.fn();
   const updateCalendar = vi.fn(() => Promise.resolve(true));
   const updatePreferences = vi.fn();
+  const groupActions = {
+    create: vi.fn(),
+    update: vi.fn(),
+    reorder: vi.fn(),
+    remove: vi.fn(),
+    assign: vi.fn(),
+    place: vi.fn(),
+  };
   const setup = { open: vi.fn(), canImport: true, exportCalendar: vi.fn() };
   const simple = { execute: vi.fn() };
   const registry: CommandRegistry = {
@@ -76,6 +84,8 @@ export function setup(aliases: CommandAliases = {}) {
       calendars,
       updateCalendar,
       accounts: null,
+      groups: [{ id: "g", name: "Work", collapsed: false, visible: true }],
+      groupActions,
       setup,
     }),
     "calendar.goto": createDateCommand(dates, go),
@@ -97,5 +107,5 @@ export function setup(aliases: CommandAliases = {}) {
   };
   const names = (input: string) => line.suggest(input).map(({ name }) => name);
 
-  return { line, run, names, go, create, updateCalendar, updatePreferences, setup };
+  return { line, run, names, go, create, updateCalendar, updatePreferences, groupActions, setup };
 }

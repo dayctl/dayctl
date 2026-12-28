@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Calendar, CalendarUpdate } from "./calendar.types";
+import type { Calendar, CalendarUpdate, UserCalendarGroup } from "./calendar.types";
+import { createCalendarGroupActions } from "./calendarGroupActions";
 import { isCalendarShown } from "./calendarLabels";
 import type { CalendarRepository } from "./calendarRepository";
 
 export function useCalendars(repository: CalendarRepository) {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
+  const [groups, setGroups] = useState<UserCalendarGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const visibleCalendarIds = useMemo(
@@ -15,10 +17,11 @@ export function useCalendars(repository: CalendarRepository) {
   useEffect(() => {
     let active = true;
     const refresh = () =>
-      repository.list().then(
-        (loaded) => {
+      Promise.all([repository.list(), repository.groups?.list() ?? []]).then(
+        ([loaded, loadedGroups]) => {
           if (active) {
             setCalendars(loaded);
+            setGroups(loadedGroups);
             setLoading(false);
             setError(null);
           }
@@ -105,8 +108,12 @@ export function useCalendars(repository: CalendarRepository) {
     async (task: Promise<unknown> | undefined, fallback: string) => {
       try {
         await task;
-        const loaded = await repository.list();
+        const [loaded, loadedGroups] = await Promise.all([
+          repository.list(),
+          repository.groups?.list() ?? [],
+        ]);
         setCalendars(loaded);
+        setGroups(loadedGroups);
         setError(null);
         return true;
       } catch (reason) {
@@ -116,6 +123,10 @@ export function useCalendars(repository: CalendarRepository) {
     },
     [repository],
   );
+  const groupActions = useMemo(
+    () => createCalendarGroupActions(repository, run, setCalendars),
+    [repository, run],
+  );
   const discardInaccessible = useCallback(
     (id: string) => run(repository.discardInaccessible?.(id), "Unable to discard these changes."),
     [repository, run],
@@ -123,6 +134,8 @@ export function useCalendars(repository: CalendarRepository) {
 
   return {
     calendars,
+    groups,
+    groupActions,
     discardInaccessible,
     visibleCalendarIds,
     update,

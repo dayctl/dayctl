@@ -4,6 +4,59 @@ import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
 import type { CalendarSidebarActions } from "./calendarSidebarActions.types";
 
+function getGroupItem(
+  calendar: Calendar,
+  { groups = [], groupActions, onCreateGroup }: CalendarSidebarActions,
+): DropdownMenuItem[] {
+  if (!groupActions || !onCreateGroup) return [];
+
+  return [
+    {
+      label: "Group",
+      items: [
+        ...groups.map(({ id, name }) => ({
+          id,
+          label: name,
+          selected: calendar.groupId === id,
+          onSelect: () => void groupActions.assign(calendar.id, id),
+        })),
+        ...(calendar.groupId
+          ? [
+              {
+                id: "none",
+                label: "Remove from group",
+                separatorBefore: true,
+                onSelect: () => void groupActions.assign(calendar.id, null),
+              },
+            ]
+          : []),
+        {
+          id: "new",
+          label: "New group…",
+          separatorBefore: groups.length > 0 && !calendar.groupId,
+          onSelect: () => onCreateGroup(calendar),
+        },
+      ],
+    },
+  ];
+}
+
+function getMoveItems(
+  calendar: Calendar,
+  { onMove, canMove }: CalendarSidebarActions,
+): DropdownMenuItem[] {
+  if (!onMove || !canMove) return [];
+
+  return [
+    { label: "Move up", step: -1 as const },
+    { label: "Move down", step: 1 as const },
+  ].map(({ label, step }) => ({
+    label,
+    disabled: !canMove(calendar, step),
+    onSelect: () => onMove(calendar, step),
+  }));
+}
+
 export function getCalendarMenuItems(
   calendar: Calendar,
   deletable: boolean,
@@ -40,6 +93,8 @@ export function getCalendarMenuItems(
     ...(onShare && actions.canShare?.(calendar)
       ? [{ label: "Share…", onSelect: () => onShare(calendar) }]
       : []),
+    ...getGroupItem(calendar, actions),
+    ...getMoveItems(calendar, actions),
     ...(onExport
       ? [
           {

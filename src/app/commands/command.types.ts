@@ -50,6 +50,8 @@ export type CommandId =
   | "calendars.add"
   | "calendars.import"
   | "calendars.export"
+  | "calendars.newGroup"
+  | "calendars.toggleGroup"
   | "sync.run"
   | "sync.status"
   | "sidebar.toggle"

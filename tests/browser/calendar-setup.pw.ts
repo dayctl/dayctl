@@ -37,6 +37,29 @@ test(
   },
 );
 
+test("groups calendars from their menu and hides them together", async ({ page }) => {
+  await open(page);
+  await addLocal(page, "Reading");
+
+  await page.getByRole("button", { name: "Reading actions" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Group" }).press("ArrowRight");
+  await page.getByRole("menuitem", { name: "New group…" }).press("Enter");
+  await expect(page.getByLabel("Group name")).toBeFocused();
+  await page.keyboard.type("Home");
+  await page.keyboard.press("Enter");
+
+  const group = page.getByRole("group", { name: "Home", exact: true });
+  await expect(group.getByRole("checkbox", { name: "Show Reading" })).toBeChecked();
+  const visibility = group.getByRole("button", { name: "Show Home" });
+  await visibility.press("Enter");
+  await expect(visibility).toHaveAttribute("aria-pressed", "false");
+  await expect(group.getByRole("checkbox", { name: "Show Reading" })).toBeChecked();
+
+  await group.getByRole("button", { name: "Home", exact: true }).press("Enter");
+  await expect(group.getByRole("checkbox", { name: "Show Reading" })).toBeHidden();
+});
+
 test("dropping a file elsewhere in the window never leaves the calendar", async ({ page }) => {
   await open(page);
   const handled = await page.evaluate(() => {

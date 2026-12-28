@@ -35,4 +35,50 @@ describe("useCalendars", () => {
     act(() => notify?.());
     await waitFor(() => expect(result.current.error).toBeNull());
   });
+
+  it("shows a new order at once and restores it when saving fails", async () => {
+    const repository = createMemoryCalendarRepository();
+    const other = await repository.createLocal("Other", "#112233");
+    const { result } = renderHook(() => useCalendars(repository));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const ids = () => result.current.calendars.map(({ id }) => id);
+    const order = [other.id, "local-personal"];
+
+    await act(() => result.current.groupActions!.place({ id: other.id, groupId: null, order }));
+    expect(ids()).toEqual(order);
+
+    vi.spyOn(repository.groups!, "place").mockRejectedValueOnce(
+      new Error("The calendars changed."),
+    );
+    await act(() =>
+      result.current.groupActions!.place({
+        id: other.id,
+        groupId: null,
+        order: [...order].reverse(),
+      }),
+    );
+    expect(ids()).toEqual(order);
+    expect(result.current.error).toBe("The calendars changed.");
+  });
+
+  it("hides a whole group and brings back each calendar's own visibility", async () => {
+    const repository = createMemoryCalendarRepository();
+    const other = await repository.createLocal("Other", "#112233");
+    const { result } = renderHook(() => useCalendars(repository));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(() => result.current.groupActions!.create("Work", "local-personal"));
+    await act(() => result.current.groupActions!.assign(other.id, result.current.groups[0].id));
+    await act(() => result.current.update({ id: other.id, visible: false }));
+    const { id } = result.current.groups[0];
+
+    await act(() => result.current.groupActions!.update({ id, visible: false }));
+    expect(result.current.visibleCalendarIds.size).toBe(0);
+    await act(() => result.current.groupActions!.update({ id, visible: true }));
+    expect([...result.current.visibleCalendarIds]).toEqual(["local-personal"]);
+
+    await act(() => result.current.groupActions!.remove(id));
+    expect(result.current.calendars).toHaveLength(2);
+    expect(result.current.groups).toEqual([]);
+  });
 });

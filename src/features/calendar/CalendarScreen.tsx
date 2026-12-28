@@ -129,6 +129,8 @@ function CalendarScreenContent({
                   onSelectDate: navigation.setSelectedDate,
                   onSelectEvent: actions.showTimelineEvent,
                   onToggleCalendar: (id, visible) => void calendars.update({ id, visible }),
+                  calendarGroups: calendars.groups,
+                  calendarGroupActions: calendars.groupActions,
                   canShare: calendarRepository.access !== undefined,
                   onOpenDialog: setDialog,
                   onUpdateCalendar: calendars.save,

@@ -14,6 +14,8 @@ export interface Calendar {
   renamePending?: boolean;
   renameFailed?: boolean;
   canMoveEvents?: boolean;
+  groupId?: string | null;
+  groupVisible?: boolean;
   accessLost?: boolean;
 }
 
@@ -24,6 +26,22 @@ export interface CalendarUpdate {
   visible?: boolean;
   isDefault?: boolean;
 }
+
+export interface UserCalendarGroup {
+  id: string;
+  name: string;
+  collapsed: boolean;
+  visible: boolean;
+}
+
+export interface CalendarPlacement {
+  id: string;
+  groupId: string | null;
+  order: string[];
+}
+
+export type CalendarGroupUpdate = Pick<UserCalendarGroup, "id"> &
+  Partial<Omit<UserCalendarGroup, "id">>;
 
 export type GrantedRole = "freeBusyReader" | "reader" | "writer" | "owner";
 

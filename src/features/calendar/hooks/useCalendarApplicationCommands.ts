@@ -38,7 +38,7 @@ interface CalendarApplicationCommandsOptions {
 }
 
 export function useCalendarApplicationCommands({
-  calendars: { calendars, update: updateCalendar },
+  calendars: { calendars, update: updateCalendar, groups, groupActions },
   installationLocked,
   openShortcuts,
   openNextEvent,
@@ -121,6 +121,8 @@ export function useCalendarApplicationCommands({
       calendars,
       updateCalendar,
       accounts,
+      groups,
+      groupActions,
       setup,
     }),
     ...createReminderCommands({

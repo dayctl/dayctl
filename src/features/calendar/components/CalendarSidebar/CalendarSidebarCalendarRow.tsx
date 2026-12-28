@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { KeyboardEvent } from "react";
 import { CircleAlert, Ellipsis, Lock, Users } from "lucide-react";
 
 import { DropdownMenu } from "../../../../design-system/components";
@@ -7,6 +8,7 @@ import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { getSourceLabel } from "../../../calendars/calendarProviders";
 import type { CalendarSidebarActions } from "./calendarSidebarActions.types";
 import { getCalendarMenuItems } from "./calendarSidebarMenuItems";
+import { getMoveStep } from "./getMoveStep";
 import { CalendarVisibilityToggle } from "./CalendarVisibilityToggle";
 
 interface CalendarSidebarCalendarRowProps {
@@ -24,11 +26,20 @@ export function CalendarSidebarCalendarRow({
   const state = getCalendarState(calendar);
   const place = calendar.accountEmail || getSourceLabel(calendar.source);
 
+  function moveByKey(event: KeyboardEvent) {
+    const step = getMoveStep(event);
+    if (!step || !actions.onMove) return;
+    event.preventDefault();
+    event.stopPropagation();
+    actions.onMove(calendar, step);
+  }
+
   return (
     <div
       data-calendar-id={calendar.id}
       data-marked={state !== null || undefined}
       className="calendar-sidebar__calendar-row group grid min-w-0 items-center gap-1 pl-3 text-sm"
+      onKeyDown={moveByKey}
       onContextMenu={(event) => {
         event.preventDefault();
         setMenuOpen(true);

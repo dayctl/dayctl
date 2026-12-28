@@ -1,8 +1,9 @@
-import type { Calendar } from "./calendar.types";
+import type { Calendar, UserCalendarGroup } from "./calendar.types";
+import { applyPlacement } from "./calendarOrder";
 import type { CalendarRepository } from "./calendarRepository";
 
 export function createMemoryCalendarRepository(): CalendarRepository {
-  const calendars: Calendar[] = [
+  let calendars: Calendar[] = [
     {
       id: "local-personal",
       name: "Personal",
@@ -16,6 +17,7 @@ export function createMemoryCalendarRepository(): CalendarRepository {
     },
   ];
   const listeners = new Set<() => void>();
+  let groups: UserCalendarGroup[] = [];
   const changed = <T>(result: T): Promise<T> => {
     listeners.forEach((listener) => listener());
     return Promise.resolve(result);
@@ -30,8 +32,45 @@ export function createMemoryCalendarRepository(): CalendarRepository {
       Promise.resolve(
         calendars.map((calendar) => ({
           ...calendar,
+          groupVisible: groups.find(({ id }) => id === calendar.groupId)?.visible ?? true,
         })),
       ),
+    groups: {
+      list: () => Promise.resolve(groups.map((group) => ({ ...group }))),
+      create: (name) => {
+        const trimmed = name.trim();
+        if (groups.some((group) => group.name.toLowerCase() === trimmed.toLowerCase())) {
+          return Promise.reject(new Error("A group with this name already exists."));
+        }
+        const group = { id: crypto.randomUUID(), name: trimmed, collapsed: false, visible: true };
+        groups.push(group);
+        return changed({ ...group });
+      },
+      update: (update) => {
+        groups = groups.map((group) => (group.id === update.id ? { ...group, ...update } : group));
+        return changed(undefined);
+      },
+      reorder: (ids) => {
+        groups = [...groups].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+        return changed(undefined);
+      },
+      remove: (id) => {
+        groups = groups.filter((group) => group.id !== id);
+        calendars.forEach((calendar) => {
+          if (calendar.groupId === id) calendar.groupId = null;
+        });
+        return changed(undefined);
+      },
+      assign: (calendarId, groupId) => {
+        const calendar = calendars.find((item) => item.id === calendarId);
+        if (calendar) calendar.groupId = groupId;
+        return changed(undefined);
+      },
+      place: (placement) => {
+        calendars = applyPlacement(calendars, placement);
+        return changed(undefined);
+      },
+    },
     createLocal: (name, color) => {
       const calendar: Calendar = {
         id: crypto.randomUUID(),
