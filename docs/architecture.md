@@ -85,7 +85,7 @@ The Rust backend owns data validation, persistence, synchronization, and access 
 
 The frontend communicates with Rust through named Tauri commands with typed arguments.
 
-Rust validates every request. Commands do not accept arbitrary SQL, table names, file paths, or URLs. Errors return a structured `code` and `message` without exposing SQL, file paths, or event content.
+Rust validates every request. Commands do not accept arbitrary SQL, table names, or file paths. The only command that accepts a URL is `connect_caldav`, which requires an HTTPS server address without user information, query or fragment. Errors return a structured `code` and `message` without exposing SQL, file paths, or event content.
 
 Native events notify the frontend of data and synchronization changes:
 
@@ -113,7 +113,7 @@ See [Database](database.md), [Recurrence](recurrence.md) and [Configuration](con
 
 ## Synchronization
 
-Google Calendar and CalDAV are the currently supported external providers.
+Google Calendar, CalDAV, Outlook and calendar subscriptions are the supported external providers. Outlook and subscriptions are read-only.
 
 ```mermaid
 sequenceDiagram
@@ -122,7 +122,7 @@ sequenceDiagram
     participant Outbox
     participant SyncEngine as Sync engine
     participant Provider as Provider adapter
-    participant Remote as Google Calendar / CalDAV
+    participant Remote as Calendar service
 
     User->>SQLite: Edit event (one transaction)
     SQLite-->>Outbox: Record pending change (same transaction)
@@ -143,7 +143,7 @@ Synchronization runs under a per-account lock to prevent overlapping sync passes
 
 OAuth refresh tokens stay in macOS Keychain. Access tokens stay in native memory.
 
-See [Calendar providers](calendar-providers.md) and [Google Calendar](google-calendar.md).
+See [Calendar providers](calendar-providers.md), [Google Calendar](google-calendar.md) and [Outlook](outlook.md).
 
 ## Security
 
@@ -151,7 +151,9 @@ See [Calendar providers](calendar-providers.md) and [Google Calendar](google-cal
 - Tauri capabilities restrict native permissions.
 - Rust validates all data received from the frontend.
 - OAuth tokens never enter frontend state, SQLite, or the outbox.
-- Event titles, descriptions, and locations never appear in logs.
+- Event titles, descriptions, and locations never appear in logs. Subscription addresses are credentials and are never logged or stored outside the Keychain.
+- Imported files are parsed in Rust with [size limits](import-export.md#limits).
+- A development build refuses the storage of the released application.
 - SQLite relies on operating system protection. dayctl does not encrypt the database.
 
 See [Security](../SECURITY.md).
@@ -197,6 +199,7 @@ flowchart LR
 - [Configuration](configuration.md)
 - [Database](database.md)
 - [Recurrence](recurrence.md)
+- [Import and export](import-export.md)
 - [Calendar providers](calendar-providers.md)
 - [Google Calendar](google-calendar.md)
 - [Reminders and menu bar](notifications.md)

@@ -60,16 +60,17 @@ Selection (Visual / Visual Line) is Vim-only; Standard mode has no modal selecti
 | Command line            | `Mod+Shift+K`, `:` in Vim    |
 | Keyboard shortcuts help | `F1`, `Mod+/`, or `?` in Vim |
 
-The palette also accepts a prefix: `>` for commands, `@` for calendars and `#` for settings. A date such as `next friday` offers to go there. See [Command line](#command-line) for the command syntax.
+The palette does not open while an event is being edited or another dialog is open. It also accepts a prefix: `>` for commands, `@` for calendars and `#` for settings. A date such as `next friday` offers to go there. See [Command line](#command-line) for the command syntax.
 
 ## Settings and interface
 
-| Action                 | Shortcut                       |
-| ---------------------- | ------------------------------ |
-| Open Settings          | `Mod+,`                        |
-| Open a calendar window | `Mod+1`                        |
-| Toggle the sidebar     | `Mod+B` (Standard) / `b` (Vim) |
-| Cancel / close         | `Escape`                       |
+| Action                                          | Shortcut                       |
+| ----------------------------------------------- | ------------------------------ |
+| Open Settings                                   | `Mod+,`                        |
+| Move a focused calendar or group in the sidebar | `Alt+↑` / `Alt+↓`              |
+| Open a calendar window                          | `Mod+1`                        |
+| Toggle the sidebar                              | `Mod+B` (Standard) / `b` (Vim) |
+| Cancel / close                                  | `Escape`                       |
 
 Settings → Keyboard lets you search, filter to customized/unassigned/conflicting bindings, and reset the keymap. Standard bindings with no modifier only act while the calendar workspace has focus.
 
@@ -96,6 +97,11 @@ The command line works in both keymaps. Tab completes, the arrow keys choose a s
 | `:calendar list` (`:calendars`)                                      | List calendars                                                        |
 | `:calendar show`, `hide` or `toggle <calendar>`                      | Change what is visible                                                |
 | `:calendar default <calendar>`                                       | Choose the calendar for new events                                    |
+| `:calendar add`                                                      | Add a calendar or an account                                          |
+| `:import`                                                            | Import a calendar file                                                |
+| `:export <calendar>`                                                 | Export a calendar as an iCalendar file                                |
+| `:group new <name>`                                                  | Create a calendar group                                               |
+| `:group toggle <group>`                                              | Show or hide a calendar group                                         |
 | `:sync [account]`, `:sync status`                                    | Synchronize, or show the state of each account                        |
 | `:theme <theme, system, light or dark>`                              | Change the appearance, or the theme of the current light or dark mode |
 | `:accent <automatic, system, theme or #RRGGBB>`                      | Change the accent color                                               |

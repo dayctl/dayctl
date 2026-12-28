@@ -123,7 +123,7 @@ Apply the same restrictions to pointer actions, keyboard commands, search result
 | Desktop | Non-modal Radix Popover |
 | Compact | Modal Radix Dialog      |
 
-Both surfaces render `EventEditor` and `EventDetails`.
+Both surfaces render `EventEditor` and `EventDetails`. The surface is chosen when it opens and does not change while the window is resized, so it never covers a dialog opened after it.
 
 Overlay anchors use event identity and date rather than persistent DOM references. Anchor lookup stays within the visible pager page or Timeline.
 
@@ -342,11 +342,11 @@ The empty palette lists actions for the selected event, then frequently used com
 
 Before executing a result, search revalidates the current event, calendar, or command.
 
-Search suspends calendar keyboard handling while open and restores focus on dismissal.
+Search suspends calendar keyboard handling while open and restores focus on dismissal. It does not open while the event editor or another dialog is open, so an unsaved event stays as it is.
 
 ## Command line
 
-`app/commands/commandCatalog.ts` defines every command once: a stable ID, label, category, command line names, search keywords and the kind of argument it takes. Features supply the matching `Command` with its availability, options and execution in a `CommandRegistry`. The palette, command line, keymaps, native menu, toolbar and aliases all run a command through `useCalendarCommandDispatch`, which checks availability and opens the palette on the argument when a required one is missing. A new command needs a catalog entry and a registry entry; the palette and command line do not change.
+`app/commands/commandCatalog.ts` joins the definitions in `app/commands/catalog/`, which hold every command once: a stable ID, label, category, command line names, search keywords and the kind of argument it takes. Features supply the matching `Command` with its availability, options and execution in a `CommandRegistry`. The palette, command line, keymaps, native menu, toolbar and aliases all run a command through `useCalendarCommandDispatch`, which checks availability and opens the palette on the argument when a required one is missing. A new command needs a catalog entry and a registry entry; the palette and command line do not change.
 
 `registryCommandLine.ts` turns the registry into the definition that the shared `CommandLine` control uses. It parses names, aliases and quoted words, completes arguments from the options of the command and describes the result before it runs. Destructive commands open the same confirmation as their buttons. History stays in memory because lines can contain event titles. `dayctl.command-usage` in localStorage counts command IDs for the empty palette and holds no arguments.
 
@@ -358,9 +358,21 @@ Search suspends calendar keyboard handling while open and restores focus on dism
 
 `features/calendars/CalendarPicker.tsx` selects a calendar in Settings and the event editor. It groups calendars by account through `groupCalendars`, names the account once per group and adds a search field above eight calendars. A selected calendar whose name is not unique includes its account. The palette uses the same labels from `calendarLabels.ts`. Destinations for events are filtered with `isWritableCalendar`. Values are calendar IDs.
 
+## Calendar management
+
+`features/calendars/setup` holds the setup dialog: one list of services, then the steps of the chosen service, a subscription, a local calendar or a file import. `CalendarSetupProvider` opens it from the sidebar, Settings, the palette and a file dropped on the window.
+
+`CalendarScreen` owns the state of the dialogs for sharing, editing and removing calendars and renders them outside the sidebar. They stay open, with their input and results, when a narrow window hides the sidebar. When the control that opened a dialog is gone, focus moves to the calendar's group, then to **Add calendar**, then to the main content.
+
+The sidebar groups calendars by account or by a group the user created. Both can be reordered by dragging or with `Alt+↑` and `Alt+↓`, and the calendar menu moves a calendar to a group without dragging. A calendar can be ordered among those of its account and moved into a group from any account. Order and groups are stored locally and never sent to a provider.
+
+`CalendarServiceIcon` draws the same mark for a service everywhere. Google Calendar, Outlook, iCloud, Nextcloud, Fastmail and Radicale use the artwork in `assets/providers`. Other CalDAV servers, subscriptions, local calendars and imports use Lucide icons. Icons are drawn in a 24 by 24 pixel box, or 16 by 16 pixels in compact rows, without a background tile.
+
+Import the artwork with `?no-inline`. Vite would otherwise turn small files into `data:` addresses, which the content security policy blocks. The logos are trademarks and some still need permission from their owners before a release. Check the brand rules before adding or changing one, and record it in [Third-party notices](../THIRD_PARTY_NOTICES.md#service-icons).
+
 ## Preferences
 
-`PreferencesProvider` owns application preferences. The schema and defaults live in `app/preferences/preferences.ts`, and `useAppearanceTokens` applies them to the document root. `useSystemAppearance` reads the macOS accent and Reduce Transparency and follows changes while the application runs. Reduce Motion, Increase Contrast and the color scheme come from media queries.
+`PreferencesProvider` owns application preferences. The schema and defaults live in `app/preferences/preferenceDefaults.ts`, and `useAppearanceTokens` applies them to the document root. `useSystemAppearance` reads the macOS accent and Reduce Transparency and follows changes while the application runs. Reduce Motion, Increase Contrast and the color scheme come from media queries.
 
 On the native application every preference except the last used view is stored in `~/.config/dayctl/dayctl.toml`, through the key named in `app/configuration/configurationSchema.ts`. Preferences are the defaults, then the layout preset, then the keys in the file, then changes that are not written yet. The `dayctl.preferences.v1` localStorage key is a copy for the first frame and holds the last used view. Without the native application it is the only store. See [Configuration](configuration.md) for precedence, migration and invalid files.
 
@@ -478,7 +490,13 @@ The running version is stored at startup. When it is higher than the stored one,
 
 Calendar visibility and color affect presentation without removing events.
 
-Disconnecting an account waits for active synchronization and can be cancelled while waiting or preparing. Once provider revocation or local credential removal starts, the account row shows progress and the workspace remains available. Pending local changes and unresolved conflicts must be resolved first. If credential or database cleanup fails, the account remains marked for recovery so disconnect can be retried; no remote calendars or events are deleted.
+`CalendarSetupProvider` in `features/calendars/setup` owns the one dialog that adds calendars, in the calendar and the Settings window. The sidebar, Settings → Accounts, the palette (also under `@`) and the command line open it through `useCalendarSetup`. It lists the services in `calendarServices.ts` whose provider is available in the build, and reconnecting a CalDAV account or a subscription opens the same forms. It also owns [file import](import-export.md), file drops and the export result.
+
+A calendar can belong to one group made by the user, whatever account it comes from. Groups are shown above the accounts, and calendars outside a group stay under their account. A calendar is visible when both it and its group are (`isCalendarShown`), so showing a group again restores each calendar's own choice. Groups can be reordered with Alt and the arrow keys.
+
+Sharing, export and grouping are in the calendar's menu. A calendar whose access was [lost](calendar-providers.md#lost-access) offers only its removal.
+
+Disconnecting an account waits for active synchronization and can be cancelled while waiting or preparing. Once provider revocation or local credential removal starts, the account row shows progress and the workspace remains available. Pending local changes, renames and unresolved conflicts are named in the dialog, and disconnecting then requires choosing **Discard and disconnect**. If credential or database cleanup fails, the account remains marked for recovery so disconnect can be retried; no remote calendars or events are deleted.
 
 Local calendars support creation, editing, and deletion. External calendars expose actions according to provider capabilities.
 

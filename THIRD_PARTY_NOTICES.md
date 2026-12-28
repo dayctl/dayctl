@@ -12,6 +12,23 @@ MPL-2.0 crates included in the native dependency graph are listed with exact cra
 
 The npm package `react-remove-scroll-bar@2.3.8` omits a separate license file. The bundled MIT text and `SOURCE.txt` record that it was retrieved from upstream revision `8ca9ba5ea52de03308fe8ced94f7b159a44d28ff`; the published npm `gitHead` is `b3b1287aad81def2e2ae707274b74531b61ddbaf`, and an exact match between those revisions has not been established. The `@tauri-apps/plugin-updater@2.14.1` override selects MIT from `MIT OR Apache-2.0`, preserves the npm SPDX metadata, and records the upstream license file at immutable revision `128190689dbe59b59d344e01bf07b00862aa3791`.
 
+## Service icons
+
+The logos in `assets/providers` identify the service a calendar comes from. They are trademarks of their owners, are not covered by the dayctl license and do not imply endorsement. The license of an icon collection covers its files, not the trademarks they show.
+
+| File                    | Owner                 | Obtained from                                             | Permission to distribute                                                                                                                                 |
+| ----------------------- | --------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `google-calendar.svg`   | Google LLC            | [svgl](https://svgl.app), MIT                             | Unaltered product icons may identify the product under the [Google brand rules](https://about.google/brand-resource-center/guidance/apis)                |
+| `microsoft-outlook.svg` | Microsoft Corporation | [svgl](https://svgl.app), MIT                             | Not obtained. Product icons need a license under the [Microsoft trademark rules](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)  |
+| `icloud.svg`            | Apple Inc.            | [Dashboard Icons](https://dashboardicons.com), Apache-2.0 | Not obtained. Apple icons need a written license under the [Apple rules](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) |
+| `fastmail.svg`          | Fastmail Pty Ltd      | Traced from an image, not official artwork                | Not obtained. The [Fastmail brand rules](https://www.fastmail.com/policies/brand-guidelines/) require approval and the original artwork                  |
+| `nextcloud.svg`         | Nextcloud GmbH        | [Dashboard Icons](https://dashboardicons.com), Apache-2.0 | Not confirmed. See the [Nextcloud trademark rules](https://nextcloud.com/trademarks/)                                                                    |
+| `radicale.svg`          | Radicale project      | [Dashboard Icons](https://dashboardicons.com), Apache-2.0 | Not confirmed. The [project](https://github.com/Kozea/Radicale) is licensed under GPL-3.0                                                                |
+
+Only the width and height of `fastmail.svg` were replaced by a view box so that it scales. The other files are unchanged.
+
+The remaining icons come from [Lucide](https://lucide.dev) under the ISC License, whose text is in `node.txt`.
+
 ## Interface theme palettes
 
 The color values of the built-in themes in `config/themes.json` come from the following open-source palettes. Some values were mixed with their neighbors or adjusted toward black or white to reach WCAG AA contrast; the hue and the upstream swatch names are unchanged. Nord Light has no official upstream palette. It is built from the official Nord Snow Storm and Polar Night swatches. Default is the application's own palette.

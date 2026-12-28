@@ -59,27 +59,23 @@ See [Demo workspace](#demo-workspace) for a realistic dataset to develop and scr
 ```sh
 pnpm build
 pnpm licenses:generate
-pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
+pnpm tauri dev
 ```
 
 `pnpm licenses:generate` reads license and attribution data from the production frontend bundle, so the build has to exist first — the same order `pnpm check` and CI use. Skipping it leaves `src-tauri/resources/licenses/` (gitignored, not present on a fresh clone) empty or stale, which only affects the bundled license texts shown in the app's About screen, not whether dayctl starts.
 
 ### Development data
 
-Use a separate application identifier so native data — the SQLite database, Keychain entries, window state — stays apart from your installed, production copy:
+A development build never uses the data of the installed application. It replaces the production identifier with its own, keeps its configuration in a separate directory, and refuses to start when its data directory or database leads to the production one, also through a link:
 
-| Environment | Identifier                 |
-| ----------- | -------------------------- |
-| Production  | `app.dayctl.calendar`      |
-| Development | `app.dayctl.calendar.test` |
+| Environment | Identifier                | Configuration           |
+| ----------- | ------------------------- | ----------------------- |
+| Production  | `app.dayctl.calendar`     | `~/.config/dayctl/`     |
+| Development | `app.dayctl.calendar.dev` | `~/.config/dayctl-dev/` |
+
+The identifier covers the SQLite database, Keychain entries and window state. Pass `--config '{"identifier":"app.dayctl.calendar.test"}'` for a further separate set.
 
 For synchronization testing, use a dedicated Google test account and test calendars. A different application identifier isolates _local_ data, not the remote calendar — two different identifiers syncing the same Google or CalDAV account still operate on the same remote data and can still conflict with each other. See [Google Calendar configuration](google-calendar.md) for OAuth setup.
-
-Set `XDG_CONFIG_HOME` to a scratch directory as well, so a development run does not read or write the configuration file of your installed application:
-
-```sh
-XDG_CONFIG_HOME=/tmp/dayctl-dev pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
-```
 
 ### Packaging one architecture
 
@@ -265,64 +261,19 @@ Only `native` requires macOS, and it holds only the Rust stages that need the ma
 
 The browser suite runs on `ubuntu-24.04`, pinned to the same Playwright version as `package.json`. That version publishes a matching `mcr.microsoft.com/playwright:v<version>-noble` container, which is how Linux parity was verified before the move; the job itself uses `actions/setup-node` plus `playwright install-deps webkit` rather than the container, so it keeps the repository's pinned Node.
 
-One browser test stays macOS-only: `context-menu.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `pnpm test:browser` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
+One browser test stays macOS-only: `context-menu-targets.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `pnpm test:browser` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
 
 ### Runner allocation failures
 
 A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and zero steps. This means GitHub never assigned the job a runner at all — the job never started, so it's not a code, test, or toolchain failure, and rerunning the exact same commit without code changes is the correct first response, not a workflow change. `native` ran on the arm64 `macos-15` pool and hit this repeatedly; it now runs on the separate `macos-15-intel` pool instead, a distinct runner pool from the one that was failing to allocate. If allocation failures recur on the Intel pool too, this is a GitHub-side capacity issue, not something this repository's workflow configuration can observe or control, and the macOS-only Google provider (see [Linux-first validation](#linux-first-validation)) means there is no Linux fallback for this job short of a credential-storage refactor.
 
-## File size exceptions
+## File size
 
-ESLint warns above 200 non-blank lines in TypeScript, excluding tests and `tokens.css`. Review files over 150 lines; do not split cohesive code only to meet a number. These production files are large for a reason:
+A handwritten source file has at most 200 physical lines, counting blank lines and comments. Aim for 50 to 150. `pnpm lint` fails on a longer TypeScript, JavaScript, CSS or Rust file, tests included; the limit lives in `scripts/ci/fileSize.mjs`. There are no exceptions.
 
-- `useCalendarManipulation.ts`: one preview lifecycle around shared refs and the auto-scroll loop.
-- `useCalendarGestures.ts`: one gesture state machine that owns the pager, edge paging and pointer listeners.
-- `useCalendarCommands.ts`: the one place the command registry is assembled.
-- `useCalendarScreenState.ts`: one hook assembling the screen's layout, panel and overlay state.
-- `CalendarScreen.tsx`: composes the controllers and delegates everything else.
-- `SearchDialog.tsx`: search and the command palette share one keyboard and list state machine.
-- `commandCatalog.ts`: one catalog of command names, labels and arguments.
-- `commandReports.ts`: the texts of every command that answers with a report.
-- `calendarEventCommands.ts`: event commands share one selection and its permission checks.
-- `dateExpression.ts`: one grammar for typed dates.
-- `CalendarPicker.tsx`: trigger, search and list share one keyboard and selection state.
-- `ResizeHandle.tsx`: pointer, keyboard and clamping logic for one draggable control.
-- `SettingsKeymap.tsx`: one keymap editor covering the list, conflicts and reset together.
-- `eventForm.ts`: one form model with its conversions and validation.
-- `calendarSelection.ts`: one range model and its pure helpers.
-- `SettingsPanel.tsx`: navigation, search and page focus share one view state.
-- `SettingsSearchView.tsx`: result list, keymap switch and advanced reveal share one selection.
-- `settingsSearchCatalog.ts`: one catalog whose order is the order of the settings pages.
-- `useConfigurationFile.ts`: reading, pending changes and write retries share one state machine.
-- `preferences.ts`: one schema with its defaults and its parser, so a new preference cannot be added to only one of them.
-- `reminders/engine.rs`: one transaction decides what is due, shown, handed over and withdrawn.
-- `reminders/native.rs`: the whole macOS notification bridge, with its stand-in for other platforms.
-- `reminders/service.rs`: one owner of the scheduler thread and its state.
-- `reminders/store.rs`: reading, inheriting and writing reminders share one set of owner rules.
-- `menu_bar.rs`: one owner of the status item and its popover.
-- `recurrence/expand.rs`: set membership, completeness and limits form one invariant.
-- `recurrence/config.rs`: writing a rule and reading it back are inverses.
-- `events/series.rs`: series writes share validation and ownership checks.
-- `events/series_mutation.rs`: scope validation, exceptions, orphan resolution and series edits share one transaction and ownership check.
-- `events/series_split.rs`: truncating the head and creating the tail keep their union equal to the original series.
-- `events/range.rs`: one query contract with its result types.
-- `events/repository.rs`: all SQL for the `events` table.
-- `events/projection.rs`: one reading of queued changes, so the preview and projected series agree.
-- `events/provider_series.rs`: one rule set for what may be queued for a synchronized series.
-- `events/validation.rs`: local, edit and imported rules side by side, so their differences stay visible.
-- `providers/google_series.rs`: one series change whose split, checks and retry safety are one invariant.
-- `providers/caldav/collection.rs`: one mapping between a resource and its events, read and written the same way.
-- `providers/caldav/inventory.rs`: cursor, change detection and fetching together decide what may be treated as deleted.
-- `providers/caldav/provider.rs`: every conditional write shares the revision and editability checks.
-- `providers/icalendar/series.rs`: occurrence and series edits keep one set of recurrence identities.
-- `providers/icalendar/writer.rs`: creation and selective editing must treat properties alike.
-- `providers/icalendar/recurrence.rs`: converting positions between time zones is one invariant.
-- `providers/icalendar/datetime.rs`: date, time and duration parsing share one value type.
-- `providers/google_split.rs`: dividing a series and carrying its exceptions must agree on what an exception is.
-- `sync/repository.rs`: the outbox protocol's states and persistence.
-- `accounts/repository.rs`: all SQL for the `accounts` table and the status shown for it.
+Split a file by responsibility. Do not shorten it by removing comments, joining statements or adding modules that only forward to another one.
 
-Other Rust files over 200 non-blank lines, such as `sync/scheduler.rs`, `accounts/google.rs` and `calendars/repository.rs`, have no recorded reason here; Rust files are not covered by the ESLint rule.
+Generated files, lockfiles, SQL migrations and JSON fixtures are not checked. Large static tables are split by subject and joined in one place, as `app/commands/commandCatalog.ts` does with `app/commands/catalog/`.
 
 ## Contributing
 
