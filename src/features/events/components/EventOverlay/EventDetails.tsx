@@ -11,6 +11,7 @@ import type { Calendar } from "../../../calendars/calendar.types";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
+import { PROVIDER_TEXT } from "../../../calendars/calendarProviders";
 import { getCalendarColorStyle } from "../../../calendars/calendarColor";
 import { formatEventTitle } from "../../../../shared/formatters";
 import { formatReminder } from "../../../../shared/reminders";
@@ -135,10 +136,8 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
         unavailableScopes={scopeRestrictions(event.occurrence, isProviderSource(calendar?.source))}
         readOnly={readOnly}
         lockedNotice={
-          event.readOnly
-            ? calendar?.source === "caldav"
-              ? "Invitations and floating-time events can only be changed in another calendar app."
-              : "Google doesn’t allow editing this event."
+          event.readOnly && calendar && calendar.source !== "local"
+            ? PROVIDER_TEXT[calendar.source].lockedEvent
             : undefined
         }
       />

@@ -1,4 +1,6 @@
+import { normalizeSearchText } from "../../app/search/searchText";
 import type { Calendar } from "./calendar.types";
+import { getSourceLabel } from "./calendarProviders";
 
 export interface CalendarGroup {
   id: string;
@@ -9,18 +11,16 @@ export interface CalendarGroup {
   calendars: Calendar[];
 }
 
-const PROVIDER_LABELS: Readonly<Record<Calendar["source"], string>> = {
-  local: "On my Mac",
-  google: "Google",
-  caldav: "CalDAV",
-};
+export function getAccountGroupId({ source, accountId }: Calendar): string {
+  return source === "local" ? "local" : `${source}:${accountId ?? "unknown"}`;
+}
 
 export function groupCalendars(calendars: readonly Calendar[]): CalendarGroup[] {
   const groups = new Map<string, CalendarGroup>();
 
   for (const calendar of calendars) {
     const { source } = calendar;
-    const id = source === "local" ? "local" : `${source}:${calendar.accountId ?? "unknown"}`;
+    const id = getAccountGroupId(calendar);
     const existing = groups.get(id);
 
     if (existing) {
@@ -28,7 +28,7 @@ export function groupCalendars(calendars: readonly Calendar[]): CalendarGroup[] 
       continue;
     }
 
-    const provider = PROVIDER_LABELS[source];
+    const provider = getSourceLabel(source);
     const account = source === "local" ? null : calendar.accountEmail || null;
 
     groups.set(id, {
@@ -48,4 +48,29 @@ export function groupCalendars(calendars: readonly Calendar[]): CalendarGroup[] 
 
     return a.label.localeCompare(b.label);
   });
+}
+
+export function filterCalendarGroups(calendars: readonly Calendar[], query: string) {
+  const wanted = normalizeSearchText(query);
+
+  return groupCalendars(calendars)
+    .map((group) => ({
+      ...group,
+      calendars: group.calendars.filter(({ name }) =>
+        normalizeSearchText(`${name} ${group.provider} ${group.account ?? ""}`).includes(wanted),
+      ),
+    }))
+    .filter((group) => group.calendars.length > 0);
+}
+
+export function findCalendarByLetter(
+  calendars: readonly Calendar[],
+  after: number,
+  letter: string,
+) {
+  const key = normalizeSearchText(letter);
+
+  return [...calendars.slice(after + 1), ...calendars].find(({ name }) =>
+    normalizeSearchText(name).startsWith(key),
+  );
 }

@@ -1,9 +1,13 @@
+import { useState } from "react";
+
 import { useKeymap } from "../../app/keyboard/useKeymap";
 import { usePreferences } from "../../app/preferences/PreferencesProvider";
 import { AppShell } from "../../app/layouts/AppShell";
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { CalendarEventOverlay } from "./components/CalendarEventOverlay/CalendarEventOverlay";
 import { CalendarPanelContent } from "./components/CalendarPanels/CalendarPanelContent";
+import { CalendarSidebarDialogs } from "./components/CalendarSidebar/CalendarSidebarDialogs";
+import type { CalendarSidebarDialogState } from "./components/CalendarSidebar/CalendarSidebarDialogs";
 import { CalendarSidebarPanels } from "./components/CalendarPanels/CalendarSidebarPanels";
 import { CalendarScreenToolbar } from "./components/CalendarScreenToolbar";
 import { CalendarWorkspace } from "./components/CalendarWorkspace/CalendarWorkspace";
@@ -49,6 +53,7 @@ function CalendarScreenContent({
   conflictRepository?: ConflictRepository;
 }) {
   const { hint } = useKeymap();
+  const [dialog, setDialog] = useState<CalendarSidebarDialogState | null>(null);
   const { showStatusBar, showToolbar, sidebarPosition } = usePreferences().preferences;
   const screen = useCalendarScreenState(repository, calendarRepository);
   const {
@@ -112,7 +117,6 @@ function CalendarScreenContent({
                   selectedDate,
                   events: timelineEvents,
                   onShowLaterOccurrences,
-                  allEvents: library.loaded && !library.loading ? library.events : null,
                   calendars: calendars.calendars,
                   calendarError: calendars.error,
                   calendarLoading: calendars.loading,
@@ -124,12 +128,8 @@ function CalendarScreenContent({
                   onSelectDate: navigation.setSelectedDate,
                   onSelectEvent: actions.showTimelineEvent,
                   onToggleCalendar: (id, visible) => void calendars.update({ id, visible }),
-                  onCreateCalendar: calendars.create,
-                  onUpdateCalendar: (calendar, change) =>
-                    calendar.source === "local"
-                      ? calendars.updateLocal(change)
-                      : calendars.update(change),
-                  onDeleteCalendar: calendars.deleteLocal,
+                  onOpenDialog: setDialog,
+                  onUpdateCalendar: calendars.save,
                 }}
               />
             )
@@ -174,6 +174,14 @@ function CalendarScreenContent({
             onScheduleOpenChange={setScheduleOpen}
           />
         </AppShell>
+        {dialog && (
+          <CalendarSidebarDialogs
+            state={dialog}
+            events={library.loaded && !library.loading ? library.events : null}
+            controller={calendars}
+            onClose={() => setDialog(null)}
+          />
+        )}
         <SearchDialog {...search} loading={searchLoading} error={searchError} />
         <CommandOutputDialog output={keyboard.output} onClose={keyboard.closeOutput} />
       </CalendarEventOverlay>

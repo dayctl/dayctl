@@ -45,44 +45,15 @@ export const tauriAccountRepository: AccountRepository = {
           undefined,
           "Unable to check calendar provider availability.",
         )
-      : Promise.resolve([
-          {
-            provider: "google",
-            availability: {
-              available: false,
-              reason: "Native calendar providers are unavailable in the browser.",
-            },
-            capabilities: {
-              calendarDiscovery: false,
-              incrementalSync: false,
-              conditionalUpdates: false,
-              conditionalDeletes: false,
-              idempotentCreation: false,
-            },
-          },
-          {
-            provider: "caldav",
-            availability: {
-              available: false,
-              reason: "Native calendar providers are unavailable in the browser.",
-            },
-            capabilities: {
-              calendarDiscovery: false,
-              incrementalSync: false,
-              conditionalUpdates: false,
-              conditionalDeletes: false,
-              idempotentCreation: false,
-            },
-          },
-        ]),
+      : Promise.resolve([]),
 
   connectGoogle: () =>
     invokeAccount("connect_google", undefined, "Unable to connect Google account."),
 
-  reconnect: (id) =>
+  reconnect: (id, manageCalendars = false) =>
     invokeAccount(
       "reconnect_google",
-      { accountId: id, manageCalendars: false },
+      { accountId: id, manageCalendars },
       "Unable to reconnect this account.",
     ),
 
@@ -98,8 +69,12 @@ export const tauriAccountRepository: AccountRepository = {
       ? invokeAccount("cancel_google_authorization", undefined, "Unable to cancel authorization.")
       : Promise.resolve(),
 
-  disconnect: (id, operationId) =>
-    invokeAccount("disconnect_account", { id, operationId }, "Unable to disconnect this account."),
+  disconnect: (id, operationId, discardChanges) =>
+    invokeAccount(
+      "disconnect_account",
+      { id, operationId, discardChanges },
+      "Unable to disconnect this account.",
+    ),
 
   cancelDisconnect: (operationId) =>
     invokeAccount("cancel_disconnect_account", { operationId }, "Unable to cancel disconnection."),

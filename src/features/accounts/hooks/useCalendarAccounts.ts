@@ -4,10 +4,7 @@ import type { CalendarAccount, CalendarProviderInfo, GoogleSetupStatus } from ".
 import type { AccountRepository } from "../accountRepository";
 import { loadAccountSnapshot } from "./loadAccountSnapshot";
 import { useCalendarAccountActions } from "./useCalendarAccountActions";
-
-function errorMessage(reason: unknown, fallback: string): string {
-  return reason instanceof Error ? reason.message : fallback;
-}
+import { errorMessage } from "./useAccountOperation";
 
 export function useCalendarAccounts(repository: AccountRepository) {
   const [accounts, setAccounts] = useState<CalendarAccount[]>([]);
@@ -94,6 +91,7 @@ export function useCalendarAccounts(repository: AccountRepository) {
     subscriptionError,
     refresh,
     ...actions,
+    reconnect: actions.reconnect,
   };
 }
 

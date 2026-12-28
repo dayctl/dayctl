@@ -5,6 +5,10 @@ export function isWritableCalendar({ accessLevel }: Pick<Calendar, "accessLevel"
   return accessLevel === "owner" || accessLevel === "writer";
 }
 
+export function isCalendarShown({ visible }: Pick<Calendar, "visible">): boolean {
+  return visible;
+}
+
 export function getCalendarLabels(calendars: readonly Calendar[]): ReadonlyMap<string, string> {
   const labels = new Map<string, string>();
   const used = new Map<string, number>();

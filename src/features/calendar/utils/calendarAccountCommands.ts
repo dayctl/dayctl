@@ -1,6 +1,8 @@
 import type { CommandOption, CommandRegistry } from "../../../app/commands/command.types";
 import type { CalendarAccountsController } from "../../accounts/account.types";
 import type { Calendar, CalendarUpdate } from "../../calendars/calendar.types";
+import type { CalendarSetup } from "../../calendars/setup/calendarSetupContext";
+import { PROVIDER_TEXT } from "../../calendars/calendarProviders";
 import { getCalendarLabels, isWritableCalendar } from "../../calendars/calendarLabels";
 import { groupCalendars } from "../../calendars/groupCalendars";
 
@@ -8,6 +10,7 @@ export interface AccountCommandContext {
   calendars: readonly Calendar[];
   updateCalendar: (change: CalendarUpdate) => Promise<boolean>;
   accounts: CalendarAccountsController | null;
+  setup?: CalendarSetup | null;
 }
 
 export function getCalendarOptions(
@@ -32,6 +35,7 @@ export function createAccountCommands({
   calendars,
   updateCalendar,
   accounts,
+  setup = null,
 }: AccountCommandContext): CommandRegistry {
   const enabled = calendars.length > 0;
   const unavailable = "No calendars are loaded yet.";
@@ -90,6 +94,10 @@ export function createAccountCommands({
         }
       },
     },
+    "calendars.add": {
+      enabled: setup !== null,
+      execute: () => setup?.open(),
+    },
     "sync.run": {
       enabled: connected.length > 0 && accounts?.operation === null,
       unavailable:
@@ -101,7 +109,7 @@ export function createAccountCommands({
           value: id,
           label: email,
           title: `Sync ${email}`,
-          detail: provider === "google" ? "Google" : "CalDAV",
+          detail: PROVIDER_TEXT[provider].name,
         })),
       execute: (_, id) => void synchronize(id),
     },

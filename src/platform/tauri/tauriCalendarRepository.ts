@@ -1,22 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
 import { subscribeToCalendarData } from "./calendarData";
+import { toNativeIpcError } from "./nativeIpcError";
 import type { Calendar } from "../../features/calendars/calendar.types";
 import type { CalendarRepository } from "../../features/calendars/calendarRepository";
 
+function call<T>(command: string, args: Record<string, unknown>, fallback: string): Promise<T> {
+  return invoke<T>(command, args).catch((reason: unknown) => {
+    throw toNativeIpcError(reason, fallback);
+  });
+}
+
 export const tauriCalendarRepository: CalendarRepository = {
   subscribe: subscribeToCalendarData,
-  list: () => invoke<Calendar[]>("list_calendars").catch(toCalendarError),
+  list: () => call<Calendar[]>("list_calendars", {}, "Unable to load calendars."),
   createLocal: (name, color) =>
     invoke<Calendar>("create_local_calendar", { input: { name, color } }),
   deleteLocal: (id) => invoke<void>("delete_local_calendar", { id }),
   updateLocal: (update) => invoke<Calendar>("update_local_calendar", { update }),
   updatePresentation: (update) => invoke<Calendar>("update_calendar_presentation", { update }),
+  discardInaccessible: (id) =>
+    call<void>("discard_inaccessible_calendar", { id }, "Unable to discard these changes."),
 };
-
-function toCalendarError(error: unknown): never {
-  const message =
-    typeof error === "object" && error !== null && "message" in error
-      ? String(error.message)
-      : "Unable to load calendars.";
-  throw new Error(message);
-}

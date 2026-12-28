@@ -39,7 +39,6 @@ const events: CalendarEvent[] = [
 const props: CalendarSidebarProps = {
   selectedDate: new Date(2026, 0, 5),
   events,
-  allEvents: events,
   calendars: [],
   calendarError: null,
   calendarLoading: false,
@@ -51,9 +50,8 @@ const props: CalendarSidebarProps = {
   onSelectDate: vi.fn(),
   onSelectEvent: vi.fn(),
   onToggleCalendar: vi.fn(),
-  onCreateCalendar: vi.fn(),
   onUpdateCalendar: vi.fn(),
-  onDeleteCalendar: vi.fn(),
+  onOpenDialog: vi.fn(),
 };
 
 it("browses months in the mini calendar without rendering the timeline again", () => {

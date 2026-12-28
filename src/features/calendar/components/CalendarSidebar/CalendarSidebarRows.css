@@ -1,0 +1,93 @@
+.calendar-sidebar__calendar-row {
+  min-height: 28px;
+  grid-template-columns: var(--control-compact) minmax(0, 1fr) var(--control-compact);
+  border-radius: var(--ds-radius-control);
+}
+
+.calendar-sidebar__calendar-row[data-marked] {
+  grid-template-columns: var(--control-compact) minmax(0, 1fr) auto var(--control-compact);
+}
+
+.calendar-sidebar__calendar-row:hover,
+.calendar-sidebar__calendar-row:focus-within {
+  background: var(--surface-hover);
+}
+
+.calendar-sidebar__calendar-actions {
+  opacity: 0;
+  transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.calendar-sidebar__calendar-actions[data-state="open"] {
+  opacity: 1;
+}
+
+.calendar-sidebar__calendar-row:hover .calendar-sidebar__calendar-actions,
+.calendar-sidebar__calendar-row:focus-within .calendar-sidebar__calendar-actions {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .calendar-sidebar__section-toggle {
+    min-height: var(--control-touch);
+    touch-action: none;
+  }
+
+  .calendar-sidebar__calendar-row {
+    min-height: var(--control-touch);
+    grid-template-columns: var(--control-touch) minmax(0, 1fr) var(--control-touch);
+  }
+
+  .calendar-sidebar__calendar-row[data-marked] {
+    grid-template-columns: var(--control-touch) minmax(0, 1fr) auto var(--control-touch);
+  }
+
+  .calendar-sidebar__calendar-actions {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse), (forced-colors: active) {
+  .calendar-sidebar__chevron {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .calendar-sidebar__calendar-actions {
+    opacity: 1;
+  }
+}
+
+.calendar-sidebar__grip {
+  order: 2;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.calendar-sidebar__section-header:hover .calendar-sidebar__grip,
+.calendar-sidebar__section-toggle:focus-visible .calendar-sidebar__grip {
+  opacity: 1;
+}
+
+.calendar-sidebar__section-header {
+  container-type: inline-size;
+}
+
+@container (max-width: 215px) {
+  .calendar-sidebar__section-toggle {
+    position: relative;
+  }
+
+  .calendar-sidebar__grip {
+    display: none;
+  }
+
+  .calendar-sidebar__chevron {
+    position: absolute;
+    inset-inline-end: 0;
+  }
+}

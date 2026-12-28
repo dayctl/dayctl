@@ -10,6 +10,8 @@ import type {
 } from "./components/SearchDialog/searchDialog.types";
 
 import { buildPaletteResults } from "./paletteResults";
+import { isCalendarShown } from "../../features/calendars/calendarLabels";
+import { getSourceLabel } from "../../features/calendars/calendarProviders";
 import { searchEvents } from "../../features/events/search/searchEvents";
 import { SYNC_STATE_LABELS } from "../../features/events/utils/syncState";
 import { formatEventTitle } from "../../shared/formatters";
@@ -90,11 +92,10 @@ function findEvents({
         item.syncState && SYNC_STATE_LABELS[item.syncState],
         calendar?.name,
         calendar && (nameCounts.get(calendar.name) ?? 0) > 1
-          ? calendar.source === "local"
-            ? "On my Mac"
-            : calendar.accountEmail || (calendar.source === "google" ? "Google" : "CalDAV")
+          ? (calendar.source !== "local" && calendar.accountEmail) ||
+            getSourceLabel(calendar.source)
           : undefined,
-        calendar && !calendar.visible ? "Hidden calendar" : undefined,
+        calendar && !isCalendarShown(calendar) ? "Hidden calendar" : undefined,
       ]
         .filter(Boolean)
         .join(" · "),

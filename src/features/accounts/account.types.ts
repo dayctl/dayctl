@@ -1,6 +1,8 @@
+import type { CalendarProvider } from "../calendars/calendar.types";
+
 export interface CalendarAccount {
   id: string;
-  provider: "google" | "caldav";
+  provider: CalendarProvider;
   email: string;
   displayName: string | null;
   serverUrl?: string | null;
@@ -14,6 +16,8 @@ export interface CalendarAccount {
   failedChangeCount?: number;
   partialChangeCount?: number;
   uncertainChangeCount?: number;
+  pendingRenameCount?: number;
+  managesCalendars?: boolean;
   pendingCount: number;
   conflictCount: number;
 }
@@ -32,6 +36,8 @@ export interface CalendarProviderInfo {
     conditionalUpdates: boolean;
     conditionalDeletes: boolean;
     idempotentCreation: boolean;
+    renameCalendars: boolean;
+    moveEvents: boolean;
   };
 }
 
@@ -81,10 +87,10 @@ export interface CalendarAccountsController {
   refresh: () => Promise<void>;
   connect: () => Promise<boolean>;
   connectCalDav: (login: CalDavLogin) => Promise<boolean>;
-  reconnect: (accountId: string) => Promise<boolean>;
+  reconnect: (accountId: string, manageCalendars?: boolean) => Promise<boolean>;
   cancel: () => Promise<void>;
   synchronize: (accountId: string) => Promise<boolean>;
-  disconnect: (accountId: string) => Promise<boolean>;
+  disconnect: (accountId: string, discardChanges?: number) => Promise<boolean>;
   cancelDisconnect: () => Promise<boolean>;
 }
 

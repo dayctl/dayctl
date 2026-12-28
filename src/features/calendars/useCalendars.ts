@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Calendar, CalendarUpdate } from "./calendar.types";
+import { isCalendarShown } from "./calendarLabels";
 import type { CalendarRepository } from "./calendarRepository";
 
 export function useCalendars(repository: CalendarRepository) {
@@ -7,7 +8,7 @@ export function useCalendars(repository: CalendarRepository) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const visibleCalendarIds = useMemo(
-    () => new Set(calendars.filter((calendar) => calendar.visible).map((calendar) => calendar.id)),
+    () => new Set(calendars.filter(isCalendarShown).map((calendar) => calendar.id)),
     [calendars],
   );
 
@@ -46,10 +47,10 @@ export function useCalendars(repository: CalendarRepository) {
     };
   }, [repository]);
 
-  const update = useCallback(
-    async (change: CalendarUpdate) => {
+  const write = useCallback(
+    async (change: CalendarUpdate, request: () => Promise<Calendar>, failure: string) => {
       try {
-        const saved = await repository.updatePresentation(change);
+        const saved = await request();
         setCalendars((current) =>
           current.map((calendar) =>
             calendar.id === saved.id
@@ -62,48 +63,27 @@ export function useCalendars(repository: CalendarRepository) {
         setError(null);
         return true;
       } catch {
-        setError("Unable to update calendar settings.");
+        setError(failure);
         return false;
       }
     },
-    [repository],
+    [],
   );
-  const create = useCallback(
-    async (name: string, color: string) => {
-      try {
-        const calendar = await repository.createLocal(name.trim(), color);
-        setCalendars((current) => [...current, calendar]);
-        setError(null);
-        return true;
-      } catch {
-        setError("Unable to add a local calendar.");
-        return false;
-      }
-    },
-    [repository],
+  const update = useCallback(
+    (change: CalendarUpdate) =>
+      write(
+        change,
+        () => repository.updatePresentation(change),
+        "Unable to update calendar settings.",
+      ),
+    [repository, write],
   );
-
-  const updateLocal = useCallback(
-    async (change: CalendarUpdate) => {
-      try {
-        const calendar = await repository.updateLocal(change);
-        setCalendars((current) =>
-          current.map((item) =>
-            item.id === calendar.id
-              ? calendar
-              : change.isDefault
-                ? { ...item, isDefault: false }
-                : item,
-          ),
-        );
-        setError(null);
-        return true;
-      } catch {
-        setError("Unable to update this calendar.");
-        return false;
-      }
-    },
-    [repository],
+  const save = useCallback(
+    (calendar: Calendar, change: CalendarUpdate) =>
+      calendar.source === "local"
+        ? write(change, () => repository.updateLocal(change), "Unable to update this calendar.")
+        : update(change),
+    [repository, update, write],
   );
 
   const deleteLocal = useCallback(
@@ -121,12 +101,32 @@ export function useCalendars(repository: CalendarRepository) {
     [repository],
   );
 
+  const run = useCallback(
+    async (task: Promise<unknown> | undefined, fallback: string) => {
+      try {
+        await task;
+        const loaded = await repository.list();
+        setCalendars(loaded);
+        setError(null);
+        return true;
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : fallback);
+        return false;
+      }
+    },
+    [repository],
+  );
+  const discardInaccessible = useCallback(
+    (id: string) => run(repository.discardInaccessible?.(id), "Unable to discard these changes."),
+    [repository, run],
+  );
+
   return {
     calendars,
+    discardInaccessible,
     visibleCalendarIds,
     update,
-    create,
-    updateLocal,
+    save,
     deleteLocal,
     error,
     loading,

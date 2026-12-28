@@ -13,9 +13,9 @@ export interface AccountRepository {
   providerInfo(): Promise<CalendarProviderInfo[]>;
   connectGoogle(): Promise<CalendarAccount>;
   connectCalDav(login: CalDavLogin): Promise<CalendarAccount>;
-  reconnect(id: string): Promise<CalendarAccount>;
+  reconnect(id: string, manageCalendars?: boolean): Promise<CalendarAccount>;
   cancelGoogle(): Promise<void>;
-  disconnect(id: string, operationId: string): Promise<boolean>;
+  disconnect(id: string, operationId: string, discardChanges?: number): Promise<boolean>;
   cancelDisconnect(operationId: string): Promise<boolean>;
   subscribeDisconnect(onProgress: (progress: DisconnectProgress) => void): Promise<() => void>;
   synchronize(id: string): Promise<CalendarSyncReport>;

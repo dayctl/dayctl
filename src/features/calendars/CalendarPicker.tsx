@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
-import { normalizeSearchText } from "../../app/search/searchText";
 import type { Calendar } from "./calendar.types";
-import { getCalendarColorStyle } from "./calendarColor";
+import { CalendarPickerSearch } from "./CalendarPickerSearch";
+import { CalendarPickerDot, CalendarPickerList } from "./CalendarPickerList";
 import { getCalendarLabels } from "./calendarLabels";
-import { groupCalendars } from "./groupCalendars";
+import { filterCalendarGroups, findCalendarByLetter } from "./groupCalendars";
 
 const SEARCH_THRESHOLD = 8;
 
@@ -21,16 +21,6 @@ interface CalendarPickerProps {
   placeholder?: string;
   size?: "compact" | "regular";
   className?: string;
-}
-
-function CalendarPickerDot({ color }: { color: string }) {
-  return (
-    <span
-      className="size-2.5 shrink-0 rounded-full bg-[var(--calendar-color)]"
-      style={getCalendarColorStyle(color)}
-      aria-hidden="true"
-    />
-  );
 }
 
 export function CalendarPicker({
@@ -54,15 +44,7 @@ export function CalendarPicker({
   const labels = getCalendarLabels(calendars);
   const selected = calendars.find((calendar) => calendar.id === value);
   const searchable = calendars.length > SEARCH_THRESHOLD;
-  const wanted = normalizeSearchText(query);
-  const groups = groupCalendars(calendars)
-    .map((group) => ({
-      ...group,
-      calendars: group.calendars.filter(({ name }) =>
-        normalizeSearchText(`${name} ${group.provider} ${group.account ?? ""}`).includes(wanted),
-      ),
-    }))
-    .filter((group) => group.calendars.length > 0);
+  const groups = filterCalendarGroups(calendars, query);
   const options = groups
     .flatMap((group) => group.calendars)
     .filter((calendar) => !isDisabled(calendar));
@@ -126,10 +108,7 @@ export function CalendarPicker({
       event.preventDefault();
       close();
     } else if (!searchable && event.key.length === 1) {
-      const key = normalizeSearchText(event.key);
-      const match = [...options.slice(index + 1), ...options].find(({ name }) =>
-        normalizeSearchText(name).startsWith(key),
-      );
+      const match = findCalendarByLetter(options, index, event.key);
 
       if (match) setActiveId(match.id);
     }
@@ -182,21 +161,12 @@ export function CalendarPicker({
           }}
         >
           {searchable && (
-            <input
+            <CalendarPickerSearch
               ref={searchRef}
-              type="text"
-              role="combobox"
-              aria-label="Search calendars"
-              aria-autocomplete="list"
-              aria-expanded
-              aria-controls={`${id}-list`}
-              aria-activedescendant={activeOptionId}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Search calendars"
-              className="min-h-control-regular w-full shrink-0 border-0 border-b border-border bg-transparent px-3 text-sm text-primary outline-none placeholder:text-secondary"
+              listId={`${id}-list`}
+              activeOptionId={activeOptionId}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={setQuery}
               onKeyDown={handleListKey}
             />
           )}
@@ -210,45 +180,15 @@ export function CalendarPicker({
             className="min-h-0 overflow-y-auto overscroll-contain p-1 outline-none"
             onKeyDown={searchable ? undefined : handleListKey}
           >
-            {groups.map((group) => (
-              <div key={group.id} role="group" aria-label={group.label}>
-                <div
-                  aria-hidden="true"
-                  className="flex min-w-0 gap-1.5 px-2 pt-1.5 pb-1 text-xs text-secondary"
-                >
-                  <span className="shrink-0 font-medium">{group.provider}</span>
-                  {group.account && <span className="min-w-0 truncate">{group.account}</span>}
-                </div>
-                {group.calendars.map((calendar) => (
-                  <div
-                    key={calendar.id}
-                    id={optionId(calendar.id)}
-                    role="option"
-                    aria-selected={calendar.id === value}
-                    aria-disabled={isDisabled(calendar) || undefined}
-                    data-disabled={isDisabled(calendar) || undefined}
-                    data-highlighted={calendar.id === active?.id || undefined}
-                    className="ds-menu-item"
-                    onPointerMove={() => {
-                      if (!isDisabled(calendar)) setActiveId(calendar.id);
-                    }}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => choose(calendar)}
-                  >
-                    <CalendarPickerDot color={calendar.color} />
-                    <span className="min-w-0 flex-1 truncate">{calendar.name}</span>
-                    {calendar.id === value && (
-                      <Check className="size-icon-sm shrink-0" aria-hidden="true" />
-                    )}
-                  </div>
-                ))}
-              </div>
-            ))}
-            {groups.length === 0 && (
-              <p role="status" className="m-0 px-2 py-3 text-center text-sm text-secondary">
-                No calendars found
-              </p>
-            )}
+            <CalendarPickerList
+              groups={groups}
+              value={value}
+              activeId={active?.id}
+              optionId={optionId}
+              isDisabled={isDisabled}
+              onActivate={setActiveId}
+              onChoose={choose}
+            />
           </div>
         </Popover.Content>
       </Popover.Portal>

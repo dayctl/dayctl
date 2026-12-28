@@ -10,7 +10,11 @@ import type { DateFormat } from "../../../shared/dateFormat";
 import type { TimeFormat } from "../../../shared/formatters";
 import type { CalendarAccount } from "../../accounts/account.types";
 import type { Calendar } from "../../calendars/calendar.types";
-import { getCalendarLabels, isWritableCalendar } from "../../calendars/calendarLabels";
+import {
+  getCalendarLabels,
+  isCalendarShown,
+  isWritableCalendar,
+} from "../../calendars/calendarLabels";
 import { groupCalendars } from "../../calendars/groupCalendars";
 import { formatLastSync } from "../../settings/utils/formatLastSync";
 
@@ -76,7 +80,7 @@ export function getCalendarListReport(calendars: readonly Calendar[]): CommandOu
       group.calendars.map((calendar) => ({
         term: labels.get(calendar.id)!,
         detail: [
-          calendar.visible ? "Shown" : "Hidden",
+          isCalendarShown(calendar) ? "Shown" : "Hidden",
           calendar.isDefault && "default",
           !isWritableCalendar(calendar) && "read-only",
           group.account ?? group.provider,

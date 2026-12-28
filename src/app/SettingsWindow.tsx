@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 
 import { PrimaryActionHintContext } from "../design-system/components";
 import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
+import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
+import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarRepository";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
 import { findSettingsSection } from "../features/settings/settingsSections";
 import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
@@ -51,16 +53,18 @@ function SettingsWindowContent() {
     <PrimaryActionHintContext value={shortcutHints}>
       <UpdateContext.Provider value={updates}>
         <CalendarAccountsProvider repository={tauriAccountRepository}>
-          <main className="settings-window text-primary" data-window-active={active}>
-            <div className="settings-window__drag" data-tauri-drag-region aria-hidden="true" />
-            <SettingsPanel
-              section={location.section}
-              navigationRevision={location.revision}
-              conflictRepository={tauriConflictRepository}
-              detailOpen
-              onSectionChange={(section) => setLocation((current) => ({ ...current, section }))}
-            />
-          </main>
+          <CalendarSetupProvider calendarRepository={tauriCalendarRepository}>
+            <main className="settings-window text-primary" data-window-active={active}>
+              <div className="settings-window__drag" data-tauri-drag-region aria-hidden="true" />
+              <SettingsPanel
+                section={location.section}
+                navigationRevision={location.revision}
+                conflictRepository={tauriConflictRepository}
+                detailOpen
+                onSectionChange={(section) => setLocation((current) => ({ ...current, section }))}
+              />
+            </main>
+          </CalendarSetupProvider>
         </CalendarAccountsProvider>
       </UpdateContext.Provider>
     </PrimaryActionHintContext>
