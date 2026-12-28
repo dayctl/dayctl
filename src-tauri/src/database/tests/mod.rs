@@ -10,6 +10,7 @@ mod compare;
 mod defaults;
 pub(crate) mod drift;
 mod migration;
+mod provider_foundation;
 mod verify;
 
 pub(crate) struct TempDatabase(PathBuf);

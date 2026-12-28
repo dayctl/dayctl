@@ -4,7 +4,7 @@ use super::{Error, Result, diagnostics, schema};
 
 pub(super) const SCHEMA_RECOVERY: u32 = 13;
 
-const TABLE_REBUILDS: [u32; 2] = [9, 15];
+const TABLE_REBUILDS: [u32; 3] = [9, 15, 20];
 
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0001_create_events.sql"),
@@ -26,6 +26,9 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0017_calendar_rename.sql"),
     include_str!("../../migrations/0018_outbox_base_payload.sql"),
     include_str!("../../migrations/0019_reminders.sql"),
+    include_str!("../../migrations/0020_provider_foundation.sql"),
+    include_str!("../../migrations/0021_groups_and_invitations.sql"),
+    include_str!("../../migrations/0022_calendar_order.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {
