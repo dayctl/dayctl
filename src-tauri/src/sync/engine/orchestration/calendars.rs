@@ -60,8 +60,11 @@ pub(super) fn synchronize(
             break;
         }
         let mut calendar_changes = EventChanges::default();
-        let result =
-            engine.sync_calendar(provider, &mut credential, &target, &mut calendar_changes);
+        let result = engine
+            .sync_calendar(provider, &mut credential, &target, &mut calendar_changes)
+            .and_then(|()| {
+                engine.send_responses(provider, &mut credential, &target, &mut calendar_changes)
+            });
         changed |=
             calendar_changes.inserted + calendar_changes.updated + calendar_changes.deleted > 0;
         totals.add(calendar_changes);

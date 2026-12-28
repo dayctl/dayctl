@@ -1,4 +1,5 @@
 use super::super::mutation::EventChange;
+use super::invitation;
 use super::series;
 use super::writer;
 use super::{CalendarResource, CodecError};
@@ -33,6 +34,15 @@ impl<'a> CalendarResource<'a> {
         stamp: DateTime<Utc>,
     ) -> Result<Self, CodecError> {
         series::edit_series(&self.0, viewer, change, previous_starts_at, rules, stamp).map(Self)
+    }
+
+    pub fn respond(
+        &self,
+        addresses: &[String],
+        response: super::super::InvitationResponse,
+        stamp: DateTime<Utc>,
+    ) -> Result<Self, CodecError> {
+        invitation::respond(&self.0, addresses, response, stamp).map(Self)
     }
 
     pub fn edit_event(

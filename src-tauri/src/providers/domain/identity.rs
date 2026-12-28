@@ -45,12 +45,14 @@ impl ProviderId {
         match self {
             Self::Google => ProviderCapabilities {
                 move_events: true,
+                respond_to_invitations: true,
                 list_access: true,
                 manage_access: true,
                 ..conditional
             },
             Self::Caldav => ProviderCapabilities {
                 rename_calendars: true,
+                respond_to_invitations: true,
                 ..conditional
             },
             Self::Ics => ProviderCapabilities {

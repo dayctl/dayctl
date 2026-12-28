@@ -32,6 +32,19 @@ pub fn open_repository_page() -> Result<(), IpcError> {
     })
 }
 
+pub(crate) fn open_link(url: &str) -> Result<(), IpcError> {
+    let failure = || IpcError {
+        code: "OPEN_LINK_FAILED".to_owned(),
+        message: "Unable to open this link.".to_owned(),
+        detail: None,
+    };
+    let parsed = reqwest::Url::parse(url).map_err(|_| failure())?;
+    if parsed.scheme() != "https" || parsed.host_str().is_none() {
+        return Err(failure());
+    }
+    open(parsed.as_str(), failure)
+}
+
 fn open(url: &str, failure: impl Fn() -> IpcError) -> Result<(), IpcError> {
     let (program, arguments) = opener().ok_or_else(&failure)?;
 
@@ -50,7 +63,19 @@ pub fn open_repository() -> Result<(), IpcError> {
 
 #[cfg(test)]
 mod tests {
-    use super::REPOSITORY_URL;
+    use super::{REPOSITORY_URL, open_link};
+
+    #[test]
+    fn refuses_links_that_are_not_web_pages() {
+        for link in [
+            "file:///etc/passwd",
+            "http://example.test",
+            "-a Calculator",
+            "https://",
+        ] {
+            assert!(open_link(link).is_err());
+        }
+    }
 
     #[test]
     fn opens_only_the_project_repository_over_https() {

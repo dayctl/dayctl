@@ -5,6 +5,7 @@ import { EventEditorProvider } from "../../../events/components/EventOverlay/Eve
 import { EventOverlay } from "../../../events/components/EventOverlay/EventOverlay";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
 import type { CalendarEvent, CreateEventInput, ReminderChange } from "../../../events/event.types";
+import type { InvitationRepository } from "../../../events/repositories/eventRepository";
 import type { Calendar } from "../../../calendars/calendar.types";
 import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents";
 import type { EventOverlayController } from "../../../events/hooks/useEventOverlay";
@@ -18,6 +19,7 @@ interface CalendarEventOverlayProps {
   onSelectDate: (date: Date) => void;
   onRequestDelete: () => void;
   calendars: readonly Calendar[];
+  invitations?: InvitationRepository;
   children: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export function CalendarEventOverlay({
   onSelectDate,
   onRequestDelete,
   calendars,
+  invitations,
   children,
 }: CalendarEventOverlayProps) {
   const { defaultReminders, allDayReminders } = usePreferences().preferences;
@@ -74,6 +77,7 @@ export function CalendarEventOverlay({
         events={store.events}
         calendars={calendars}
         compact={compact}
+        invitations={invitations}
         onRequestDelete={onRequestDelete}
         onDelete={async (event, scope) => {
           if (event.occurrence) {

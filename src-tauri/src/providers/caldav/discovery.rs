@@ -72,6 +72,44 @@ pub fn discover(
     Ok(calendars)
 }
 
+pub(super) fn scheduling_addresses(login: &Login<'_>) -> Result<Vec<String>, ProviderError> {
+    let (context, principal) = principal(login).map_err(DiscoveryError::into_provider)?;
+    let principal =
+        follow(login.transport, &context, &principal).map_err(DiscoveryError::into_provider)?;
+    let home = match hrefs(
+        login,
+        &principal,
+        "<c:calendar-home-set/>",
+        "calendar-home-set",
+    ) {
+        Ok(homes) => {
+            follow(login.transport, &principal, &homes[0]).map_err(DiscoveryError::into_provider)?
+        }
+        Err(error) if error.kind == ProviderErrorKind::MissingResource => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    let options = login.send(&home, DavRequest::Options)?.ensure_success()?;
+    let schedules = options.headers.get_all("dav").iter().any(|value| {
+        value.to_str().is_ok_and(|value| {
+            value
+                .split(',')
+                .any(|token| token.trim().eq_ignore_ascii_case("calendar-auto-schedule"))
+        })
+    });
+    if !schedules {
+        return Ok(Vec::new());
+    }
+    match hrefs(
+        login,
+        &principal,
+        "<c:calendar-user-address-set/>",
+        "calendar-user-address-set",
+    ) {
+        Err(error) if error.kind == ProviderErrorKind::MissingResource => Ok(Vec::new()),
+        result => result,
+    }
+}
+
 fn missing() -> ProviderError {
     ProviderError::new(ProviderErrorKind::MissingResource, SyncReason::NotFound)
 }

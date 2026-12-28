@@ -41,6 +41,7 @@ impl Session {
         let provider = CalDavProvider {
             loopback: Some(live.transport()),
             rediscover: true,
+            scheduling: false,
         };
         let engine = SyncEngine::with_resolver(database.clone(), Arc::new(Resolver(provider)))
             .with_metadata_refresh();

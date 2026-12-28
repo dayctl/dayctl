@@ -10,7 +10,7 @@ pub use identity::{
     UnknownProvider,
 };
 pub use model::{ProviderCalendar, ProviderEvent, SyncCursor, SyncPage};
-pub use sharing::{AccessChange, AccessRule, GrantedRole};
+pub use sharing::{AccessChange, AccessRule, GrantedRole, InvitationReply, InvitationResponse};
 
 use super::diagnostics::{ProviderError, SyncReason};
 use super::mutation::{
@@ -70,6 +70,21 @@ pub trait CalendarProvider: Send + Sync {
         _calendar_id: &str,
         _scope: crate::calendars::model::RenameScope,
         _name: &str,
+    ) -> Result<(), ProviderError> {
+        unavailable()
+    }
+    fn scheduling_addresses(
+        &self,
+        _credential: &mut ProviderCredential,
+    ) -> Result<Option<Vec<String>>, ProviderError> {
+        Ok(None)
+    }
+    fn respond(
+        &self,
+        _credential: &mut ProviderCredential,
+        _calendar_id: &str,
+        _invitation: &ProviderEvent,
+        _reply: &InvitationReply,
     ) -> Result<(), ProviderError> {
         unavailable()
     }

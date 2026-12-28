@@ -1,12 +1,38 @@
 use super::super::super::collection::{now, same_content, split_id, unsupported, viewer};
 use super::super::CalDavProvider;
 use super::{editable, save, stale};
+use crate::providers::icalendar::CalendarResource;
 use crate::providers::{
-    CalendarProvider, ProviderCredential, ProviderError, ProviderEvent, SeriesOperation,
-    SeriesScope,
+    CalendarProvider, InvitationReply, ProviderCredential, ProviderError, ProviderEvent,
+    SeriesOperation, SeriesScope,
 };
 
 impl CalDavProvider {
+    pub(crate) fn answer(
+        &self,
+        credential: &mut ProviderCredential,
+        calendar_id: &str,
+        invitation: &ProviderEvent,
+        reply: &InvitationReply,
+    ) -> Result<(), ProviderError> {
+        let collection = self.collection(credential, calendar_id)?;
+        let id = split_id(&invitation.provider_event_id).0;
+        let (ical, etag) = self.current(&collection, id)?;
+
+        if invitation.etag.as_deref() != Some(&etag) {
+            return Err(stale());
+        }
+
+        let resource = CalendarResource::parse(&ical).map_err(|_| unsupported())?;
+
+        save(
+            &collection,
+            id,
+            resource.respond(&reply.addresses, reply.response, now()),
+            &etag,
+        )
+    }
+
     pub(crate) fn change_recurring(
         &self,
         credential: &mut ProviderCredential,

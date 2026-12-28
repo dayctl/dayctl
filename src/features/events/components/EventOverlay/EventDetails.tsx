@@ -8,6 +8,8 @@ import { describeSync } from "../../utils/syncState";
 import { describeOccurrence } from "../../utils/occurrenceDescription";
 import { isProviderSource, scopeRestrictions } from "../../utils/seriesCapabilities";
 import type { Calendar } from "../../../calendars/calendar.types";
+import type { InvitationRepository } from "../../repositories/eventRepository";
+import { EventDetailsInvitation } from "./EventDetailsInvitation";
 import { EventDetailsActions } from "./EventDetailsActions";
 import { EventDetailsText } from "./EventDetailsText";
 import { EventDetailsTime } from "./EventDetailsTime";
@@ -21,6 +23,7 @@ import { describeReminderSource } from "../../utils/reminderSource";
 interface EventDetailsProps {
   event: CalendarEvent;
   calendars: readonly Calendar[];
+  invitations?: InvitationRepository;
   confirmDelete: boolean;
   busyRef: RefObject<boolean>;
   onEdit: () => void;
@@ -30,7 +33,13 @@ interface EventDetailsProps {
   onDelete: (scope: MutationScope) => Promise<void>;
 }
 
-export function EventDetails({ event, calendars, onClose, ...actions }: EventDetailsProps) {
+export function EventDetails({
+  event,
+  calendars,
+  invitations,
+  onClose,
+  ...actions
+}: EventDetailsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { timeFormat } = usePreferences().preferences;
   const calendar = calendars.find((item) => item.id === event.calendarId);
@@ -122,6 +131,10 @@ export function EventDetails({ event, calendars, onClose, ...actions }: EventDet
 
         {event.location && (
           <EventDetailsText icon={MapPin} label="Location" text={event.location} />
+        )}
+
+        {invitations && calendar && calendar.source !== "local" && (
+          <EventDetailsInvitation event={event} source={calendar.source} repository={invitations} />
         )}
 
         {event.description && (

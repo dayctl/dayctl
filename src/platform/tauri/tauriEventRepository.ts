@@ -10,7 +10,10 @@ import type {
   ReminderChange,
 } from "../../features/events/event.types";
 import { EventRangeTooLargeError } from "../../features/events/repositories/eventRepository";
-import type { EventRepository } from "../../features/events/repositories/eventRepository";
+import type {
+  EventRepository,
+  Invitation,
+} from "../../features/events/repositories/eventRepository";
 import { subscribeToCalendarData } from "./calendarData";
 import { toNativeIpcError } from "./nativeIpcError";
 import { assertSingleEventId } from "../../features/events/utils/occurrence";
@@ -78,6 +81,12 @@ function reminderArguments(change?: ReminderChange) {
 
 export const tauriEventRepository: EventRepository = {
   subscribe: subscribeToCalendarData,
+  invitations: {
+    get: (eventId) => call<Invitation | null>("get_invitation", { eventId }),
+    respond: (eventId, answer) => call<Invitation>("respond_to_invitation", { eventId, ...answer }),
+    withdraw: (eventId) => call<void>("withdraw_invitation_response", { eventId }),
+    openMeeting: (eventId) => call<void>("open_event_meeting", { eventId }),
+  },
   list: () => call<CalendarEvent[]>("list_events"),
   listRange: (range) =>
     invoke<NativeRangeResult>("list_event_range", { request: range }).then(

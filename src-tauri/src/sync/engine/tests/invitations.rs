@@ -6,9 +6,61 @@ use std::sync::Mutex;
 use serde_json::Value;
 
 use super::*;
-use crate::providers::{AccessChange, GrantedRole};
+use crate::providers::{AccessChange, GrantedRole, InvitationResponse};
 
 type Log = Arc<Mutex<Vec<(String, String, String, Value)>>>;
+
+#[test]
+fn a_stored_answer_is_sent_once_and_a_changed_invitation_asks_again() {
+    let fixture = fixture();
+    fixture.sync();
+    let invitation = fixture.invitation();
+    assert!(invitation.can_respond && invitation.notification_optional && !invitation.repeats);
+    assert_eq!(invitation.response.as_deref(), Some("needsAction"));
+    assert_eq!(invitation.attendees.len(), 2);
+    assert_eq!(
+        invitation.meeting_url.as_deref(),
+        Some("https://meet.example.test/abc")
+    );
+
+    fixture.respond(InvitationResponse::Accepted, true);
+    assert_eq!(fixture.invitation().stored.unwrap().status, "pending");
+    let pending = fixture
+        .database
+        .with(crate::accounts::repository::list)
+        .unwrap()
+        .remove(0);
+    assert_eq!(pending.pending_count, 1);
+    fixture.sync();
+    let patches = fixture.patches();
+    assert_eq!(patches.len(), 1);
+    assert!(patches[0].1.contains("sendUpdates=all"));
+    assert_eq!(patches[0].2, "\"1\"");
+    assert_eq!(
+        patches[0].3,
+        json!({ "attendeesOmitted": true, "attendees": [{ "email": "me@example.test",
+            "self": true, "responseStatus": "accepted", "comment": "kept" }] })
+    );
+    let answered = fixture.invitation();
+    assert_eq!(answered.response.as_deref(), Some("accepted"));
+    assert_eq!(answered.stored, None);
+
+    fixture.respond(InvitationResponse::Declined, false);
+    {
+        let mut remote = fixture.remote.lock().unwrap();
+        remote["start"]["dateTime"] = "2026-12-17T08:00:00Z".into();
+        remote["etag"] = "\"3\"".into();
+    }
+    fixture.sync();
+    assert_eq!(fixture.patches().len(), 1);
+    assert_eq!(fixture.invitation().stored.unwrap().status, "outdated");
+    fixture.respond(InvitationResponse::Declined, false);
+    fixture.sync();
+    let patches = fixture.patches();
+    assert_eq!(patches.len(), 2);
+    assert!(patches[1].1.contains("sendUpdates=none"));
+    assert_eq!(patches[1].2, "\"3\"");
+}
 
 #[test]
 fn access_is_managed_only_with_permission_and_never_for_the_own_account() {

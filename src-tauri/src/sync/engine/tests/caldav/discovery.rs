@@ -41,6 +41,7 @@ fn a_calendar_gone_from_a_complete_discovery_stays_cached_and_read_only() {
     let provider = CalDavProvider {
         loopback: Some(CalDavTransport::loopback(server.port)),
         rediscover: true,
+        scheduling: false,
     };
     let engine = SyncEngine::with_resolver(database.clone(), Arc::new(Resolver(provider)))
         .with_metadata_refresh();
@@ -81,6 +82,7 @@ fn a_failed_rediscovery_is_reported_and_keeps_calendars() {
     let provider = CalDavProvider {
         loopback: Some(CalDavTransport::loopback(server.port)),
         rediscover: true,
+        scheduling: false,
     };
     let engine = SyncEngine::with_resolver(database.clone(), Arc::new(Resolver(provider)))
         .with_metadata_refresh();

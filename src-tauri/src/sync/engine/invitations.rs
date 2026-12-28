@@ -1,9 +1,94 @@
-use super::super::repository;
+use super::super::repository::{self, EventChanges, SyncTarget};
 use super::{SyncEngine, provider_error};
 use crate::database::{Error, Result};
-use crate::providers::{AccessChange, AccessRule, ProviderCredential};
+use crate::events::invitations::{self, unchanged};
+use crate::providers::{
+    AccessChange, AccessRule, CalendarProvider, ProviderCredential, ProviderErrorKind,
+};
 
 impl SyncEngine {
+    pub(super) fn send_responses(
+        &self,
+        provider: &dyn CalendarProvider,
+        credential: &mut ProviderCredential,
+        target: &SyncTarget,
+        changes: &mut EventChanges,
+    ) -> Result<()> {
+        if !matches!(target.access_level.as_str(), "owner" | "writer") {
+            return Ok(());
+        }
+        let pending = self
+            .database
+            .with(|connection| invitations::pending(connection, &target.calendar_id))?;
+        let mut sent = false;
+        for response in pending {
+            let settle = |status: Option<&str>| {
+                self.database
+                    .with(|connection| invitations::settle(connection, &response.event_id, status))
+            };
+            if !unchanged(&response.base, &response.current) {
+                settle(Some("outdated"))?;
+                changes.updated += 1;
+                continue;
+            }
+            let remote = provider
+                .inspect_event(
+                    credential,
+                    &target.provider_calendar_id,
+                    &response.provider_event_id,
+                )
+                .map_err(provider_error)?
+                .filter(|remote| {
+                    !remote.deleted
+                        && (response.whole_series
+                            || remote
+                                .event
+                                .as_ref()
+                                .is_some_and(|content| response.matches(content)))
+                });
+            let Some(remote) = remote else {
+                settle(Some("outdated"))?;
+                changes.updated += 1;
+                continue;
+            };
+            match provider.respond(
+                credential,
+                &target.provider_calendar_id,
+                &remote,
+                &response.reply,
+            ) {
+                Ok(()) => {
+                    settle(None)?;
+                    sent = true;
+                }
+                Err(error) if error.kind == ProviderErrorKind::Conflict => {}
+                Err(error)
+                    if matches!(
+                        error.kind,
+                        ProviderErrorKind::Permission
+                            | ProviderErrorKind::Rejected
+                            | ProviderErrorKind::MissingResource
+                            | ProviderErrorKind::Unavailable
+                    ) =>
+                {
+                    settle(Some("failed"))?;
+                    changes.updated += 1;
+                }
+                Err(error) => return Err(provider_error(error)),
+            }
+        }
+        if !sent {
+            return Ok(());
+        }
+        let refreshed = self
+            .database
+            .with(|connection| repository::targets(connection, &target.account_id))?
+            .into_iter()
+            .find(|found| found.calendar_id == target.calendar_id)
+            .ok_or(Error::NotFound)?;
+        self.sync_calendar(provider, credential, &refreshed, changes)
+    }
+
     pub fn calendar_access(
         &self,
         calendar_id: &str,
