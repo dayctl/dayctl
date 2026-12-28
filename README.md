@@ -2,7 +2,16 @@
   <img src="assets/branding/app-banner.png" alt="dayctl: run your day" width="100%" />
 </p>
 
-<p align="center">Like <code>systemctl</code>, but for your day. A Vim-style calendar for macOS.</p>
+<h1 align="center">run your own day.</h1>
+
+<p align="center">A keyboard-first calendar for macOS. Like <code>systemctl</code>, but for your day.</p>
+
+<p align="center">
+  <a href="https://dayctl.github.io/web/">Website</a> ·
+  <a href="https://dayctl.github.io/web/download/">Download</a> ·
+  <a href="https://dayctl.github.io/web/shortcuts/">Shortcuts</a> ·
+  <a href="https://dayctl.github.io/web/changelog/">Changelog</a>
+</p>
 
 <p align="center">
   <a href="https://github.com/dayctl/dayctl/releases/latest"><img src="https://img.shields.io/github/v/release/dayctl/dayctl?style=flat-square&labelColor=161614&color=FCC931" alt="Latest release" /></a>
@@ -10,10 +19,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FCC931?style=flat-square&labelColor=161614" alt="MIT license" /></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/week-dark.png" />
-  <img src="assets/screenshots/week-light.png" alt="dayctl week view with the event editor open" width="100%" />
-</picture>
+<p align="center">
+  <a href="https://dayctl.github.io/web/">
+    <img src="assets/screenshots/demo-preview.webp" alt="Keyboard demo: selecting a time range, creating an event and moving it, with each pressed key shown" width="100%" />
+  </a>
+</p>
 
 ## Install
 
@@ -21,7 +31,7 @@
 brew install --cask dayctl/tap/dayctl
 ```
 
-Or download the `.dmg` from [GitHub Releases](https://github.com/dayctl/dayctl/releases/latest) and drag dayctl into Applications.
+Or download the `.dmg` for your Mac from the [latest release](https://github.com/dayctl/dayctl/releases/latest) and drag dayctl into Applications.
 
 > [!IMPORTANT]
 > dayctl is not notarized by Apple yet. If macOS blocks the first launch, check that you got the app from the official release page or Homebrew tap, then run:
@@ -30,112 +40,124 @@ Or download the `.dmg` from [GitHub Releases](https://github.com/dayctl/dayctl/r
 > xattr -dr com.apple.quarantine /Applications/dayctl.app
 > ```
 
-<details>
-<summary>Updating with Homebrew</summary>
+The [download page](https://dayctl.github.io/web/download/) has detailed instructions.
 
-```sh
-brew update
-brew upgrade --cask --greedy dayctl/tap/dayctl
-```
+## Day, week and month
 
-</details>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/week-dark.webp" />
+  <img src="assets/screenshots/week-light.webp" alt="Week view with three color-coded calendars, a mini month and an upcoming timeline" width="100%" />
+</picture>
 
-## Keyboard
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/day.webp" alt="Day view of a single day" /></td>
+    <td width="50%"><img src="assets/screenshots/month.webp" alt="Month view with week numbers" /></td>
+  </tr>
+</table>
 
-Your hands stay on the home row. Move through time with `h` `j` `k` `l`, select a range with `v`, press `a` and you have an event.
+Custom views show 2 to 6 days.
 
-| Keys                                                  | Action                           |
-| :---------------------------------------------------- | :------------------------------- |
-| <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd>   | Move by day and time slot        |
-| <kbd>[</kbd> <kbd>]</kbd> · <kbd>H</kbd> <kbd>L</kbd> | Previous / next period · month   |
-| <kbd>g</kbd><kbd>g</kbd> · <kbd>G</kbd>               | Start / end of month             |
-| <kbd>t</kbd>                                          | Jump to today                    |
-| <kbd>d</kbd> <kbd>w</kbd> <kbd>m</kbd>                | Day, week, month view            |
-| <kbd>v</kbd> · <kbd>V</kbd>                           | Select a time range · whole days |
-| <kbd>a</kbd> <kbd>e</kbd> <kbd>x</kbd>                | Add, edit, delete                |
-| <kbd>y</kbd> <kbd>p</kbd> <kbd>u</kbd>                | Copy, paste, undo reschedule     |
-| <kbd>f</kbd>                                          | Find a visible event             |
-| <kbd>:</kbd>                                          | Command line                     |
-| <kbd>?</kbd>                                          | All shortcuts                    |
+## Keyboard first
 
-Prefer arrows and `⌘`? Switch to the Standard keymap, or rebind any shortcut in Settings. See the [full shortcut reference](docs/keyboard-shortcuts.md) for everything above and more.
-
-### Command line
-
-Type `:` (or `⌘⇧K`) and go: `:today`, `:week`, `:new`, `:theme`, `:sync`, `:goto next friday`. See [all commands](docs/keyboard-shortcuts.md#command-line).
-
-<img src="assets/screenshots/command-line.png" alt="Command line with suggestions" width="100%" />
-
-### Command palette
-
-Press `⌘K` to reach any action by name.
-
-<img src="assets/screenshots/command-palette.png" alt="Command palette" width="100%" />
-
-## Features
+Choose the **Standard** keymap with arrows and `⌘`, or **Vim** with `h` `j` `k` `l`, counts and visual selection. Every shortcut can be rebound.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/screenshots/month-view.png" alt="Month view" />
-      <p><b>Day, week and month</b><br />Plus 2 to 6 day views with <code>g2</code> to <code>g6</code>.</p>
+      <img src="assets/screenshots/visual-selection.webp" alt="Vim visual mode selecting a time range" />
+      <p><b>Select, then create</b><br /><kbd>v</kbd> selects time, <kbd>a</kbd> creates the event.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="assets/screenshots/themes.png" alt="Theme settings" />
-      <p><b>Themes</b><br />Dracula, Catppuccin, Nord, Gruvbox, Solarized, Tokyo Night.</p>
+      <img src="assets/screenshots/event-create.webp" alt="New event editor next to the selected time slot" />
+      <p><b>Edit in place</b><br />Time, repeat rule, reminders, location and notes.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/screenshots/search.png" alt="Event search" />
-      <p><b>Search</b><br />Find any event with <code>/</code>.</p>
+      <img src="assets/screenshots/command-palette.webp" alt="Command palette listing event and navigation actions" />
+      <p><b>Command palette</b><br /><kbd>⌘</kbd> <kbd>K</kbd> reaches any action, event or setting.</p>
     </td>
     <td width="50%" valign="top">
-      <img src="assets/screenshots/keyboard-settings.png" alt="Keyboard settings" />
-      <p><b>Your keys</b><br />Search, rebind and check for conflicting shortcuts.</p>
+      <img src="assets/screenshots/command-line.webp" alt="Command line suggesting themes" />
+      <p><b>Command line</b><br /><code>:move friday 11:00</code>, <code>:goto next week</code>, <code>:theme dracula</code>.</p>
     </td>
   </tr>
 </table>
 
-## Sync and privacy
+[All shortcuts and commands](docs/keyboard-shortcuts.md)
 
-- **Google Calendar:** multiple accounts, two-way sync.
-- **CalDAV:** sync with your own server or provider.
-- **Outlook:** view only, in builds with a Microsoft client ID.
-- **Calendar subscriptions:** view an `https` or `webcal` calendar.
-- **Local calendars:** no account needed.
-- **Import and export:** iCalendar and CSV, and import from Excel.
-- **Offline first:** keep working, changes sync later.
-- **No analytics.** Events live in a local SQLite database. It is not encrypted; see [Security](SECURITY.md).
+## Make it yours
 
-## Roadmap
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/theme-dracula.webp" alt="Week view in the Dracula theme" /></td>
+    <td width="50%"><img src="assets/screenshots/theme-catppuccin.webp" alt="Week view in the Catppuccin theme" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/appearance-settings.webp" alt="Appearance settings with light, dark and automatic modes, accent colors and app icons" /></td>
+    <td width="50%"><img src="assets/screenshots/keyboard-settings.webp" alt="Keyboard settings with keymap choice and editable bindings" /></td>
+  </tr>
+</table>
 
-### Platform support
+Themes, accent colors, event styles and workspace layouts, in Settings or in a plain [TOML file](docs/configuration.md).
 
-| Platform | Architecture                        | Status               |
-| :------- | :---------------------------------- | :------------------- |
-| macOS    | Apple Silicon and Intel (universal) | Available            |
-| Linux    | —                                   | Planned              |
-| Windows  | —                                   | Planned              |
-| iOS      | —                                   | Future consideration |
-| Android  | —                                   | Future consideration |
+## Calendars and sync
 
-The current release is one universal binary for Apple Silicon and Intel. Separate, smaller per-architecture downloads are in progress; this table will split once they are published.
+| Calendar                                | Support                                                            |
+| :-------------------------------------- | :----------------------------------------------------------------- |
+| Local calendars                         | Read and write, no account needed                                  |
+| Google Calendar                         | Two-way sync, multiple accounts                                    |
+| CalDAV (iCloud, Nextcloud, Fastmail, …) | Two-way sync                                                       |
+| Subscriptions (`https`, `webcal`)       | View only                                                          |
+| Outlook                                 | View only, in builds with a [Microsoft client ID](docs/outlook.md) |
+| iCalendar, CSV, Excel                   | Import; export to iCalendar and CSV                                |
 
-### Product direction
+<p align="center">
+  <img src="assets/screenshots/account-setup.webp" alt="Add calendar dialog with account, subscription, local and import choices" width="100%" />
+</p>
 
-- Calendar interaction and performance
-- Additional calendar providers
-- Advanced keyboard commands
-- Structured event descriptions and checklists
-- Task management
-- Email-to-calendar workflows
+## Sharing and invitations
 
-Follow development on the [project board](https://github.com/orgs/dayctl/projects/1).
+See guests and join meetings, answer invitations, and share Google calendars you own.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="assets/screenshots/calendar-sharing.webp" alt="Sharing two calendars with an email address" /></td>
+    <td width="50%" valign="top"><img src="assets/screenshots/invitation.webp" alt="Event details with guests, a meeting link and accept, maybe and decline buttons" /></td>
+  </tr>
+</table>
+
+## Reminders and menu bar
+
+<table>
+  <tr>
+    <td width="65%" valign="top"><img src="assets/screenshots/reminder.webp" alt="Reminder alert with snooze and open buttons" /></td>
+    <td width="35%" valign="top"><img src="assets/screenshots/menu-bar-agenda.webp" alt="Menu bar agenda with the next event and a quick add field" /></td>
+  </tr>
+</table>
+
+Native notifications, and a menu bar agenda with a countdown and quick add.
+
+## Your data stays yours
+
+dayctl is local-first. Your calendar data is stored on your Mac,
+works offline and syncs directly with your connected providers.
+
+There is no dayctl account, no central server, no analytics
+and no telemetry.
+
+Account credentials are stored in the macOS Keychain.
+The local database is not encrypted by dayctl.
+
+[Privacy Policy](https://dayctl.github.io/web/privacy/) · [Security](SECURITY.md)
 
 ## Development
 
-Built with Tauri, Rust, React, TypeScript and SQLite. Install the toolchain from the [development guide](docs/development.md), then:
+Built with Tauri, Rust, React, TypeScript and SQLite.
+
+Follow the [development guide](docs/development.md) to set up
+the required toolchain.
 
 ```sh
 corepack enable
@@ -143,10 +165,15 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-Google sign-in needs your own [OAuth client](docs/google-calendar.md). Run `pnpm check` before opening a pull request.
+For Google Calendar integration in development, configure your
+own [OAuth client](docs/google-calendar.md).
 
-[Development](docs/development.md) · [Architecture](docs/architecture.md) · [Keyboard shortcuts](docs/keyboard-shortcuts.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+## Contributing
+
+Contributions, ideas and feedback are welcome.
+
+[Contributing guide](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Issues](https://github.com/dayctl/dayctl/issues) · [Project board](https://github.com/orgs/dayctl/projects/1)
 
 ## License
 
-[MIT](LICENSE). Third-party dependencies keep their own licenses, see [Third-party notices](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

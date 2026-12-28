@@ -14,7 +14,7 @@ Do not post vulnerability details in a public issue. Use GitHub's private vulner
 - Google and Microsoft OAuth refresh tokens, CalDAV server passwords and the addresses of calendar subscriptions are stored in macOS Keychain, not in SQLite or application preferences. Access tokens stay in native memory only.
 - The application has no analytics or telemetry. Network access happens in the native layer, for Google Calendar, Microsoft Graph, CalDAV, calendar subscriptions, and update checks.
 - Calendar subscriptions never connect to the local machine, and to a private network only after you confirm that address ([details](docs/calendar-providers.md#calendar-subscriptions)).
-- Updates are verified with Tauri updater signatures. This is separate from, and does not imply, Apple code signing or notarization — see [Install](README.md#install) for the current signing status.
+- Updates are verified with Tauri updater signatures. This is separate from, and does not imply, Apple code signing or notarization — see [Install](README.md#installation) for the current signing status.
 
 ## Development safety
 
