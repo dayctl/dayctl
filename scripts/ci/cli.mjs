@@ -42,8 +42,10 @@ export async function main(args = process.argv.slice(2)) {
   if (command === "release" && subcommand === "tag" && args.length === 2)
     return withOperationLock(root, () => createReleaseTag(root));
   if (command === "release" && ["local", "publish"].includes(subcommand) && args.length === 2) {
-    const { releaseLocal, releasePublish } = await import("../release/localRelease.mjs");
-    const action = subcommand === "local" ? releaseLocal : releasePublish;
+    const action =
+      subcommand === "local"
+        ? (await import("../release/localRelease.mjs")).releaseLocal
+        : (await import("../release/localPublish.mjs")).releasePublish;
     return withOperationLock(root, () => action(root));
   }
   if (

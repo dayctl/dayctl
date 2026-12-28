@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { eventBlock, openOverlapCalendar } from "./overlapFixture";
-import type { FixtureEvent } from "./overlapFixture";
+import type { FixtureEvent } from "./overlapEvents";
 
 const DURATIONS = [5, 10, 15, 20, 30, 60];
 

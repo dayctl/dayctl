@@ -1,36 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const preferences = (extra: Record<string, unknown> = {}) =>
-  JSON.stringify({
-    version: 1,
-    appearance: "light",
-    startupView: "week",
-    lastView: "week",
-    vimEnabled: false,
-    automaticPatchUpdates: false,
-    ...extra,
-  });
-
-async function open(page: Page, extra: Record<string, unknown> = {}) {
-  await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
-  await page.addInitScript((value) => {
-    if (!localStorage.getItem("dayctl.preferences.v1")) {
-      localStorage.setItem("dayctl.preferences.v1", value);
-    }
-  }, preferences(extra));
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: /Week calendar/ })).toBeVisible();
-}
-
-const mod = "ControlOrMeta";
+import { mod, openWeek } from "./keyboardFixture";
 
 test(
   "Standard profile: navigate, create, save and persist without the mouse",
   { tag: "@smoke" },
   async ({ page }) => {
-    await open(page);
+    await openWeek(page);
 
     await page.keyboard.press("PageDown");
     await page.keyboard.press("PageUp");
@@ -55,7 +32,7 @@ test(
   "Settings shortcut manager remaps a command and persists across reload",
   { tag: "@smoke" },
   async ({ page }) => {
-    await open(page);
+    await openWeek(page);
 
     await page.keyboard.press(`${mod}+,`);
     await page.getByRole("button", { name: "Keyboard", exact: true }).click();
@@ -70,7 +47,7 @@ test(
 );
 
 test("legacy keyboard-only preferences do not disable the pointer", async ({ page }) => {
-  await open(page, { keyboardOnly: true, hidePointer: true });
+  await openWeek(page, { keyboardOnly: true, hidePointer: true });
 
   await page.getByRole("button", { name: "Settings", exact: true }).first().click();
   await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
@@ -89,7 +66,7 @@ test(
   "Standard profile: find, edit, reschedule and delete through the confirmation",
   { tag: "@smoke" },
   async ({ page }) => {
-    await open(page);
+    await openWeek(page);
     await createEvent(page, "Planning");
 
     await page.keyboard.press(`${mod}+f`);
@@ -117,7 +94,7 @@ test(
 test("switching profiles applies immediately and Delete is inert outside the calendar", async ({
   page,
 }) => {
-  await open(page);
+  await openWeek(page);
   await createEvent(page, "Safe");
 
   await page.keyboard.press(`${mod}+,`);

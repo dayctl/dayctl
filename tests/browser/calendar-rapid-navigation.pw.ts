@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openOverlapCalendar } from "./overlapFixture";
-import type { FixtureEvent } from "./overlapFixture";
+import type { FixtureEvent } from "./overlapEvents";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 

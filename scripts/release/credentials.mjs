@@ -5,10 +5,14 @@ import { join } from "node:path";
 import { signArchive } from "./bridgeArtifact.mjs";
 import { verifyUpdaterSignature } from "./updaterSignature.mjs";
 import { withTemporaryDirectory } from "./verifyMacOSApp.mjs";
+import {
+  CLIENT_ID,
+  CLIENT_SECRET,
+  resolveClientId,
+  validateGoogleClient,
+} from "./oauthClients.mjs";
 
 const PASSWORD = "TAURI_SIGNING_PRIVATE_KEY_PASSWORD";
-const CLIENT_ID = "GOOGLE_OAUTH_CLIENT_ID";
-const CLIENT_SECRET = "GOOGLE_OAUTH_CLIENT_SECRET";
 const SENSITIVE = [
   "TAURI_SIGNING_PRIVATE_KEY",
   "TAURI_SIGNING_PRIVATE_KEY_PATH",
@@ -128,39 +132,6 @@ export function validateSigning(environment, publicKey) {
       publicKey,
     });
   });
-}
-
-export async function validateGoogleClient({ id, secret }, request = fetch) {
-  if (!secret.trim()) throw new Error("The Google OAuth client secret is empty.");
-  let reason;
-  try {
-    const response = await request("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: "dayctl-release-check",
-        client_id: id,
-        client_secret: secret,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    reason = (await response.json()).error;
-  } catch {
-    reason = "no answer";
-  }
-  if (["invalid_client", "unauthorized_client"].includes(reason))
-    throw new Error("Google rejected the OAuth client ID or secret.");
-  if (reason !== "invalid_grant")
-    console.warn("Google could not confirm the OAuth client; continuing without that check.");
-}
-
-export function resolveClientId(production, env = process.env) {
-  const id = production;
-  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(id ?? ""))
-    throw new Error(`The GitHub variable ${CLIENT_ID} is missing or malformed.`);
-  if (env[CLIENT_ID] && env[CLIENT_ID] !== id)
-    throw new Error(`${CLIENT_ID} in this shell differs from the GitHub variable; unset it.`);
-  return id;
 }
 
 export async function releaseCredentials({

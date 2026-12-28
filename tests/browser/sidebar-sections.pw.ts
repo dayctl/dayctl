@@ -1,6 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { OVERLAP_WEEK, openOverlapCalendar } from "./overlapFixture";
+import { openOverlapCalendar } from "./overlapFixture";
+import { OVERLAP_WEEK } from "./overlapEvents";
 
 const order = (page: Page) =>
   page
