@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 
 use super::google::KEYCHAIN_SERVICE;
+use crate::environment::{self, PRODUCTION_IDENTIFIER};
 use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
 
 pub(crate) trait CredentialStore: Send + Sync {
@@ -46,24 +47,26 @@ pub(crate) enum CredentialError {
     Unavailable,
 }
 
-const RELEASE_IDENTIFIER: &str = "app.dayctl.calendar";
-
 static IDENTIFIER: OnceLock<String> = OnceLock::new();
 
 pub(crate) fn set_application_identifier(identifier: &str) {
-    let _ = IDENTIFIER.set(identifier.to_owned());
+    let mut identifier = identifier.to_owned();
+    environment::isolate(&mut identifier);
+    let _ = IDENTIFIER.set(identifier);
 }
 
 fn identifier() -> &'static str {
-    IDENTIFIER.get().map_or(RELEASE_IDENTIFIER, String::as_str)
+    IDENTIFIER
+        .get()
+        .map_or_else(environment::default_identifier, String::as_str)
 }
 
 pub(crate) fn may_revoke_grants() -> bool {
-    identifier() == RELEASE_IDENTIFIER
+    identifier() == PRODUCTION_IDENTIFIER
 }
 
 fn scoped(identifier: &str, service: &str) -> String {
-    service.replacen(RELEASE_IDENTIFIER, identifier, 1)
+    service.replacen(PRODUCTION_IDENTIFIER, identifier, 1)
 }
 
 pub(super) struct MacKeychain;
@@ -157,52 +160,4 @@ fn keychain_key(identity: &ProviderCredentialIdentity) -> (String, String) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{KEYCHAIN_SERVICE, keychain_key, scoped};
-    use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
-
-    #[test]
-    fn only_the_released_identifier_uses_the_released_service() {
-        assert_eq!(
-            scoped("app.dayctl.calendar", KEYCHAIN_SERVICE),
-            KEYCHAIN_SERVICE
-        );
-        assert_eq!(
-            scoped("app.dayctl.calendar.test", KEYCHAIN_SERVICE),
-            "app.dayctl.calendar.test:google"
-        );
-    }
-
-    #[test]
-    fn existing_google_identity_is_stable_and_provider_authority_scopes_other_credentials() {
-        let google = ProviderCredentialIdentity {
-            account_id: String::new(),
-            provider: ProviderId::Google,
-            authority: None,
-            subject: "same-subject".into(),
-            purpose: CredentialPurpose::OAuthRefreshToken,
-        };
-        assert_eq!(
-            keychain_key(&google),
-            (KEYCHAIN_SERVICE.to_owned(), "same-subject".to_owned())
-        );
-        let server_one = ProviderCredentialIdentity {
-            account_id: "account-one".into(),
-            provider: ProviderId::Caldav,
-            authority: Some("https://one.example".into()),
-            subject: "same-subject".into(),
-            purpose: CredentialPurpose::AppPassword,
-        };
-        let server_two = ProviderCredentialIdentity {
-            authority: Some("https://two.example".into()),
-            ..server_one.clone()
-        };
-        assert_ne!(keychain_key(&server_one), keychain_key(&server_two));
-        assert_ne!(keychain_key(&google), keychain_key(&server_one));
-        let other_account = ProviderCredentialIdentity {
-            account_id: "account-two".into(),
-            ..server_one.clone()
-        };
-        assert_ne!(keychain_key(&server_one), keychain_key(&other_account));
-    }
-}
+mod tests;

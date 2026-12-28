@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::environment::configuration_directory_name;
+
 pub const CONFIG_FILE_NAME: &str = "dayctl.toml";
 pub const LAST_VALID_FILE_NAME: &str = "dayctl.toml.bak";
 pub const PREVIOUS_FILE_NAME: &str = "dayctl.toml.previous";
@@ -15,7 +17,7 @@ fn configuration_directory() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").filter(|value| !value.is_empty())?;
     let xdg = std::env::var("XDG_CONFIG_HOME").ok();
 
-    Some(config_home_from(xdg.as_deref(), Path::new(&home)).join("dayctl"))
+    Some(config_home_from(xdg.as_deref(), Path::new(&home)).join(configuration_directory_name()))
 }
 
 pub fn configuration_file() -> Option<PathBuf> {
