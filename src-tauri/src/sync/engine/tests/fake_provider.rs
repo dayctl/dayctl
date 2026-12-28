@@ -1,31 +1,61 @@
-use super::*;
+mod responses;
+pub(super) use responses::event;
+use responses::failure;
 
-pub(super) struct FakeProvider;
-pub(super) struct FakeResolver {
-    pub(super) provider: FakeProvider,
+mod resolver;
+pub(super) use resolver::{FakeResolver, NoAdapter};
+
+use std::sync::Mutex;
+
+use super::*;
+use crate::calendars::model::RenameScope;
+
+pub(super) struct FakeProvider {
+    pub(super) id: ProviderId,
+    pub(super) capabilities: ProviderCapabilities,
+    pub(super) calendars: Mutex<Vec<ProviderCalendar>>,
+    pub(super) events: Mutex<Vec<ProviderEvent>>,
+    pub(super) masters: Mutex<Vec<ProviderEvent>>,
+    pub(super) calls: Mutex<Vec<String>>,
+    pub(super) pull_error: Mutex<Option<ProviderErrorKind>>,
+    pub(super) rename_error: Mutex<Option<ProviderErrorKind>>,
 }
 
-impl ProviderResolver for FakeResolver {
-    fn resolve(
-        &self,
-        identity: &ProviderAccountIdentity,
-    ) -> std::result::Result<&dyn CalendarProvider, ProviderError> {
-        if identity.provider == ProviderId::Caldav
-            && identity.authority.as_deref() == Some("https://dav.example")
-        {
-            Ok(&self.provider)
+impl FakeProvider {
+    fn record(&self, call: String) {
+        self.calls.lock().unwrap().push(call);
+    }
+
+    fn written(&self, id: &str, change: &EventChange) -> ProviderEvent {
+        let mut events = self.events.lock().unwrap();
+        let etag = format!("written-{}", self.calls.lock().unwrap().len());
+        let mut stored = event(id, &etag, &change.event.title);
+        stored.event = Some(change.event.clone());
+        if let Some(previous) = events.iter().find(|event| event.provider_event_id == id) {
+            stored.provider_payload = previous.provider_payload.clone();
+        }
+        events.retain(|event| event.provider_event_id != id);
+        events.push(stored.clone());
+        stored
+    }
+
+    fn check(&self, id: &str, if_match: &str) -> std::result::Result<(), ProviderError> {
+        let events = self.events.lock().unwrap();
+        let current = events
+            .iter()
+            .find(|event| event.provider_event_id == id)
+            .ok_or(failure(ProviderErrorKind::MissingResource))?;
+        if current.etag.as_deref() == Some(if_match) {
+            Ok(())
         } else {
-            Err(ProviderError::new(
-                ProviderErrorKind::Unavailable,
-                SyncReason::Unavailable,
-            ))
+            Err(failure(ProviderErrorKind::Conflict))
         }
     }
 }
 
 impl CalendarProvider for FakeProvider {
     fn id(&self) -> ProviderId {
-        ProviderId::Caldav
+        self.id
     }
     fn availability(&self) -> ProviderAvailability {
         ProviderAvailability {
@@ -34,13 +64,7 @@ impl CalendarProvider for FakeProvider {
         }
     }
     fn capabilities(&self) -> ProviderCapabilities {
-        ProviderCapabilities {
-            calendar_discovery: true,
-            incremental_sync: true,
-            conditional_updates: true,
-            conditional_deletes: true,
-            idempotent_creation: true,
-        }
+        self.capabilities
     }
     fn authenticate(
         &self,
@@ -57,41 +81,41 @@ impl CalendarProvider for FakeProvider {
         &self,
         _: &mut ProviderCredential,
     ) -> std::result::Result<Vec<ProviderCalendar>, ProviderError> {
-        Ok(Vec::new())
+        self.record("discover".into());
+        Ok(self.calendars.lock().unwrap().clone())
+    }
+    fn rename_calendar(
+        &self,
+        _: &mut ProviderCredential,
+        calendar_id: &str,
+        _: RenameScope,
+        name: &str,
+    ) -> std::result::Result<(), ProviderError> {
+        self.record(format!("rename {calendar_id} {name}"));
+        if let Some(kind) = *self.rename_error.lock().unwrap() {
+            return Err(failure(kind));
+        }
+        for calendar in self.calendars.lock().unwrap().iter_mut() {
+            if calendar.provider_calendar_id == calendar_id {
+                calendar.name = name.to_owned();
+            }
+        }
+        Ok(())
     }
     fn synchronize_page(
         &self,
         _: &mut ProviderCredential,
         _: &str,
         _: Option<&SyncCursor>,
-        page: Option<&str>,
+        _: Option<&str>,
         _: bool,
     ) -> std::result::Result<SyncPage, ProviderError> {
-        if page.is_some() {
-            return Ok(SyncPage {
-                events: Vec::new(),
-                next_page: None,
-                next_cursor: Some(SyncCursor("fake-cursor".into())),
-                default_reminders: None,
-                rejected: Vec::new(),
-            });
+        if let Some(kind) = *self.pull_error.lock().unwrap() {
+            return Err(failure(kind));
         }
         Ok(SyncPage {
-            events: vec![ProviderEvent {
-                provider_event_id: "fake-event-1".into(),
-                etag: Some("etag-1".into()),
-                provider_payload: "{\"id\":\"fake-event-1\"}".into(),
-                event: Some(EventInput {
-                    title: "Fake provider event".into(),
-                    starts_at: "2026-12-11T09:00:00Z".into(),
-                    ends_at: "2026-12-11T10:00:00Z".into(),
-                    ..EventInput::default()
-                }),
-                deleted: false,
-                recurrence: None,
-                created_at: None,
-                updated_at: None,
-            }],
+            replaced_series: Vec::new(),
+            events: self.events.lock().unwrap().clone(),
             next_page: None,
             next_cursor: Some(SyncCursor("fake-cursor".into())),
             default_reminders: None,
@@ -99,68 +123,63 @@ impl CalendarProvider for FakeProvider {
         })
     }
     fn decode_mutation(&self, raw: &str) -> std::result::Result<StoredMutationV1, ProviderError> {
-        crate::providers::StoredMutation::decode(raw)
-            .ok()
-            .and_then(|decoded| match decoded {
-                crate::providers::DecodedMutation::Versioned(mutation) => Some(*mutation),
-                _ => None,
-            })
-            .ok_or(ProviderError::new(
-                ProviderErrorKind::MalformedResponse,
-                SyncReason::Unavailable,
-            ))
+        match crate::providers::StoredMutation::decode(raw) {
+            Ok(crate::providers::DecodedMutation::Versioned(mutation)) => Ok(*mutation),
+            _ => Err(failure(ProviderErrorKind::MalformedResponse)),
+        }
     }
     fn create_event(
         &self,
         _: &mut ProviderCredential,
         _: &str,
-        _: &EventChange,
+        change: &EventChange,
         _: Option<&EventChange>,
         _: &str,
     ) -> std::result::Result<ProviderEvent, ProviderError> {
-        Err(ProviderError::new(
-            ProviderErrorKind::Unavailable,
-            SyncReason::Unavailable,
-        ))
+        self.record(format!("create {}", change.event.title));
+        Ok(self.written("assigned-by-server", change))
     }
     fn update_event(
         &self,
         _: &mut ProviderCredential,
         _: &str,
-        _: &str,
-        _: &EventChange,
-        _: &str,
+        id: &str,
+        change: &EventChange,
+        if_match: &str,
     ) -> std::result::Result<ProviderEvent, ProviderError> {
-        Err(ProviderError::new(
-            ProviderErrorKind::Unavailable,
-            SyncReason::Unavailable,
-        ))
+        self.record(format!("update {id} {if_match}"));
+        self.check(id, if_match)?;
+        Ok(self.written(id, change))
     }
     fn delete_event(
         &self,
         _: &mut ProviderCredential,
         _: &str,
-        _: &str,
-        _: &str,
+        id: &str,
+        if_match: &str,
     ) -> std::result::Result<Option<String>, ProviderError> {
-        Err(ProviderError::new(
-            ProviderErrorKind::Unavailable,
-            SyncReason::Unavailable,
-        ))
+        self.record(format!("delete {id} {if_match}"));
+        self.check(id, if_match)?;
+        let mut events = self.events.lock().unwrap();
+        events.retain(|event| event.provider_event_id != id);
+        Ok(None)
     }
     fn inspect_event(
         &self,
         _: &mut ProviderCredential,
         _: &str,
-        _: &str,
+        id: &str,
     ) -> std::result::Result<Option<ProviderEvent>, ProviderError> {
-        Ok(None)
+        let events = self.events.lock().unwrap();
+        let masters = self.masters.lock().unwrap();
+        Ok(events
+            .iter()
+            .chain(masters.iter())
+            .find(|event| event.provider_event_id == id)
+            .cloned())
     }
     fn decode_event_snapshot(&self, _: &str) -> std::result::Result<ProviderEvent, ProviderError> {
-        Err(ProviderError::new(
-            ProviderErrorKind::MalformedResponse,
-            SyncReason::Unavailable,
-        ))
+        Err(failure(ProviderErrorKind::MalformedResponse))
     }
     fn invalidate_credentials(&self, _: &ProviderAccountIdentity) {}
     fn disconnect(&self, _: &ProviderAccountIdentity) -> std::result::Result<bool, ProviderError> {

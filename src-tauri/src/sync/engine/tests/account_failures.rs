@@ -80,7 +80,7 @@ fn forbidden_calendar_does_not_block_healthy_calendars() {
 fn one_failed_account_does_not_block_other_accounts() {
     use crate::accounts::{
         credentials::{CredentialError, CredentialStore},
-        token::{GoogleTokenManager, TokenFailure, TokenGrant, TokenRefresher},
+        token::{TokenFailure, TokenGrant, TokenManager, TokenRefresher},
     };
 
     struct Credentials;
@@ -141,7 +141,7 @@ fn one_failed_account_does_not_block_other_accounts() {
         false,
     )
     .unwrap();
-    let tokens = Arc::new(GoogleTokenManager::new(
+    let tokens = Arc::new(TokenManager::new(
         Arc::new(Credentials),
         Arc::new(Refresher),
     ));

@@ -1,3 +1,4 @@
+use reqwest::Method;
 use serde_json::{Value, json};
 
 use super::response::decode;
@@ -36,9 +37,21 @@ impl GoogleApi {
         segments: &[&str],
         body: Value,
     ) -> Result<(), GoogleApiError> {
+        self.metadata(access_token, Method::PATCH, segments, &[], Some(body))
+            .map(|_| ())
+    }
+
+    fn metadata(
+        &self,
+        access_token: &str,
+        method: Method,
+        segments: &[&str],
+        query: &[(&str, &str)],
+        body: Option<Value>,
+    ) -> Result<Value, GoogleApiError> {
         if segments
-            .last()
-            .is_none_or(|id| id.is_empty() || id.len() > 1024)
+            .iter()
+            .any(|segment| segment.is_empty() || segment.len() > 1024)
         {
             return Err(GoogleApiError::invalid());
         }
@@ -47,13 +60,19 @@ impl GoogleApi {
             .map_err(|_| GoogleApiError::invalid())?
             .pop_if_empty()
             .extend(segments);
-        let response = self
+        let deletes = method == Method::DELETE;
+        let mut request = self
             .client
-            .patch(url)
-            .bearer_auth(access_token)
-            .json(&body)
-            .send()
-            .map_err(|_| GoogleApiError::transport())?;
-        decode::<Value>(response).map(|_| ())
+            .request(method, url)
+            .query(query)
+            .bearer_auth(access_token);
+        if let Some(body) = &body {
+            request = request.json(body);
+        }
+        let response = request.send().map_err(|_| GoogleApiError::transport())?;
+        if deletes && response.status().is_success() {
+            return Ok(Value::Null);
+        }
+        decode(response)
     }
 }

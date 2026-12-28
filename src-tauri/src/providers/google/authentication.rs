@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::accounts::token::{GoogleTokenManager, TokenFailure};
+use crate::accounts::token::{TokenFailure, TokenManager};
 use crate::providers::{
     ProviderAccountIdentity, ProviderCredential, ProviderError, ProviderErrorKind, SyncReason,
 };
@@ -9,9 +9,7 @@ use super::{GoogleApi, GoogleApiError, GoogleProvider, provider_error};
 
 impl GoogleProvider {
     pub fn production() -> Result<Self, GoogleApiError> {
-        let tokens = GoogleTokenManager::from_keychain()
-            .ok()
-            .map(std::sync::Arc::new);
+        let tokens = TokenManager::google().ok().map(std::sync::Arc::new);
         Ok(Self {
             api: GoogleApi::new()?,
             configured: tokens.is_some(),
@@ -19,10 +17,7 @@ impl GoogleProvider {
         })
     }
     #[cfg(test)]
-    pub(crate) fn with_api(
-        api: GoogleApi,
-        tokens: Option<std::sync::Arc<GoogleTokenManager>>,
-    ) -> Self {
+    pub(crate) fn with_api(api: GoogleApi, tokens: Option<std::sync::Arc<TokenManager>>) -> Self {
         Self {
             api,
             configured: true,

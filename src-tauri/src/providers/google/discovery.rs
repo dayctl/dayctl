@@ -1,4 +1,4 @@
-use crate::calendars::model::RenameScope;
+use crate::calendars::model::{AccessLevel, RenameScope};
 use crate::providers::{ProviderCalendar, ProviderCredential, ProviderError, SyncReason};
 
 use super::GoogleProvider;
@@ -18,14 +18,16 @@ impl GoogleProvider {
                 return Err(ProviderError::malformed(SyncReason::PaginationLimit));
             }
             calendars.extend(page.items.into_iter().filter_map(|calendar| {
-                let access_level =
-                    crate::calendars::model::AccessLevel::from_provider(&calendar.access_role)?;
+                let access_level = match calendar.access_role.as_str() {
+                    "writerWithoutPrivateAccess" => AccessLevel::Writer,
+                    role => AccessLevel::from_provider(role)?,
+                };
                 let personal_name = calendar
                     .summary_override
                     .as_deref()
                     .map(str::trim)
                     .filter(|name| !name.is_empty());
-                let shared = access_level == crate::calendars::model::AccessLevel::Owner
+                let shared = access_level == AccessLevel::Owner
                     && !calendar.primary
                     && personal_name.is_none();
                 Some(ProviderCalendar {

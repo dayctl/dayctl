@@ -23,7 +23,7 @@ impl SyncEngine {
         } = dispatched;
         if let Err(error) = &result {
             log_failure(
-                &item.provider,
+                item.provider.as_str(),
                 "push_change",
                 "mutation",
                 &item.event_id,
@@ -51,9 +51,8 @@ impl SyncEngine {
             Err(error)
                 if item.operation == "create" && error.reason == SyncReason::RemoteChanged =>
             {
-                let remote_id = item.event_id.replace('-', "");
                 let found = provider
-                    .inspect_event(credential, &item.provider_calendar_id, &remote_id)
+                    .find_created(credential, &item.provider_calendar_id, &item.event_id)
                     .map(|found| found.map(|event| provider_event_to_remote(&event)));
                 match found {
                     Ok(Some(remote)) => {

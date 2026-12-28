@@ -97,7 +97,7 @@ impl Fixture {
                     account_id: account.id.clone(),
                     calendar_id: calendar_id.clone(),
                     provider_calendar_id: "provider-calendar".to_owned(),
-                    provider: "google".to_owned(),
+                    provider: crate::providers::ProviderId::Google,
                     access_level: "writer".to_owned(),
                     sync_token: None,
                     generation: 0,

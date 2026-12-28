@@ -14,6 +14,16 @@ pub(super) fn is_rejected_credential(error: &Error) -> bool {
     matches!(error, Error::Provider(error) if error.kind == ProviderErrorKind::Authentication)
 }
 
+pub(super) fn lost_access(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::Provider(error) if matches!(
+            error.kind,
+            ProviderErrorKind::Permission | ProviderErrorKind::MissingResource
+        )
+    )
+}
+
 pub(super) fn is_account_wide(error: &Error) -> bool {
     matches!(
         error,
@@ -36,7 +46,7 @@ pub(super) fn record_target_error(
         Error::Invalid(message) => *message,
         Error::Provider(error) => {
             log_failure(
-                &target.provider,
+                target.provider.as_str(),
                 operation,
                 "calendar",
                 &target.calendar_id,

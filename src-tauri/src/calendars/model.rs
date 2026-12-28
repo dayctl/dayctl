@@ -1,11 +1,36 @@
 use serde::{Deserialize, Serialize};
 
+use crate::providers::ProviderId;
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CalendarSource {
     Local,
-    Google,
-    Caldav,
+    #[serde(untagged)]
+    Provider(ProviderId),
+}
+
+impl CalendarSource {
+    pub fn from_db(value: &str) -> Option<Self> {
+        match value {
+            "local" => Some(Self::Local),
+            provider => provider.parse().ok().map(Self::Provider),
+        }
+    }
+
+    pub fn can_move_events(&self) -> bool {
+        match self {
+            Self::Local => true,
+            Self::Provider(provider) => provider.capabilities().move_events,
+        }
+    }
+
+    pub fn can_rename(&self) -> bool {
+        match self {
+            Self::Local => true,
+            Self::Provider(provider) => provider.capabilities().rename_calendars,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -77,6 +102,10 @@ pub struct Calendar {
     pub rename_scope: Option<RenameScope>,
     pub rename_pending: bool,
     pub rename_failed: bool,
+    pub can_move_events: bool,
+    pub group_id: Option<String>,
+    pub group_visible: bool,
+    pub access_lost: bool,
 }
 
 #[derive(Clone, Debug)]

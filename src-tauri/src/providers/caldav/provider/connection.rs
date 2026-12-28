@@ -70,6 +70,7 @@ impl CalDavProvider {
             .map_err(|_| ProviderError::malformed(SyncReason::InvalidJson))?;
 
         Ok(SyncPage {
+            replaced_series: Vec::new(),
             events: delta.events,
             next_page: None,
             next_cursor: Some(SyncCursor(next)),

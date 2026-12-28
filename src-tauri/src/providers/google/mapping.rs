@@ -11,7 +11,8 @@ pub(crate) fn map_google_event(
     if event.id.is_empty() || event.id.len() > 1024 {
         return Err(ProviderError::malformed(SyncReason::MissingEventId));
     }
-    let payload = if free_busy {
+    let hidden = has_hidden_details(&event);
+    let mut payload = if free_busy {
         serde_json::json!({"id": &event.id, "status": &event.status, "etag": &event.etag,
             "start": &event.start, "end": &event.end, "recurringEventId": &event.recurring_event_id,
             "originalStartTime": &event.original_start_time})
@@ -19,6 +20,9 @@ pub(crate) fn map_google_event(
         serde_json::to_value(&event)
             .map_err(|_| ProviderError::malformed(SyncReason::InvalidJson))?
     };
+    if hidden {
+        payload["locked"] = true.into();
+    }
     let deleted = event.status.as_deref() == Some("cancelled");
     let content = if deleted {
         None
@@ -36,7 +40,7 @@ pub(crate) fn map_google_event(
         let visible = |text: &Option<String>| text.clone().filter(|_| !free_busy);
         let input = EventInput {
             calendar_id: None,
-            title: if free_busy {
+            title: if free_busy || hidden {
                 "Busy".into()
             } else {
                 event.summary.clone().unwrap_or_default()
@@ -73,6 +77,20 @@ pub(crate) fn map_google_event(
         updated_at: event.updated,
     })
 }
+
+fn has_hidden_details(event: &GoogleEvent) -> bool {
+    event.status.as_deref() != Some("cancelled")
+        && event.summary.is_none()
+        && !event.extra.contains_key("creator")
+        && matches!(
+            event
+                .extra
+                .get("visibility")
+                .and_then(|value| value.as_str()),
+            Some("private" | "confidential")
+        )
+}
+
 pub(crate) fn map_conflict_snapshot(raw: &str) -> Result<ProviderEvent, ProviderError> {
     let event = serde_json::from_str::<GoogleEvent>(raw)
         .map_err(|_| ProviderError::malformed(SyncReason::InvalidJson))?;

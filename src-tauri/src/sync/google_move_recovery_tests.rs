@@ -1,3 +1,4 @@
+mod authentication;
 mod recovery;
 mod refusals;
 

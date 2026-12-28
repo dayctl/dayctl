@@ -65,12 +65,8 @@ impl SyncEngine {
                 }
             }
             Err(error) => {
-                let retryable = matches!(
-                    error.kind,
-                    ProviderErrorKind::Network
-                        | ProviderErrorKind::RateLimited
-                        | ProviderErrorKind::Authentication
-                );
+                let retryable =
+                    error.retryable() || error.kind == ProviderErrorKind::Authentication;
                 self.fail_move(
                     item,
                     if retryable { "retry" } else { "failed" },

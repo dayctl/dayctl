@@ -2,7 +2,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use super::outbox::enqueue_remote;
 use crate::database::{Error, Result};
-use crate::providers::StoredMutationV1;
+use crate::providers::{ProviderId, StoredMutationV1};
 
 pub(super) enum Movement {
     Stay,
@@ -35,7 +35,10 @@ pub(super) fn movement(
         return Ok(Movement::Local);
     }
     let refused = Error::Invalid("Couldn't move this event to that calendar.");
-    if source != "google" || target != "google" || source_account != target_account || series {
+    let movable = source
+        .parse::<ProviderId>()
+        .is_ok_and(|provider| provider.capabilities().move_events);
+    if !movable || source != target || source_account != target_account || series {
         return Err(refused);
     }
     if !writable {

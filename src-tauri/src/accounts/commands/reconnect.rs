@@ -6,6 +6,7 @@ use super::common::{AuthFinish, Store, ipc};
 use super::google::google_setup_status;
 use crate::accounts::{AuthState, repository};
 use crate::commands::app_info::IpcError;
+use crate::providers::ProviderId;
 
 #[tauri::command]
 pub async fn reconnect_google(
@@ -13,6 +14,7 @@ pub async fn reconnect_google(
     auth: State<'_, Arc<AuthState>>,
     sync: State<'_, Arc<crate::sync::SyncScheduler>>,
     account_id: String,
+    manage_calendars: bool,
 ) -> std::result::Result<repository::Account, IpcError> {
     #[cfg(target_os = "macos")]
     {
@@ -37,16 +39,23 @@ pub async fn reconnect_google(
         let result = tauri::async_runtime::spawn_blocking(move || {
             let _guard = AuthFinish(auth.as_ref());
             let lookup_id = account_id.clone();
-            let expected = database.with(move |connection| {
-                repository::reconnect_subject(connection, &lookup_id)
+            let (expected, managed) = database.with(move |connection| {
+                Ok((
+                    repository::reconnect_subject(connection, ProviderId::Google, &lookup_id)?,
+                    repository::manages_calendars(connection, &lookup_id)?,
+                ))
             })?;
-            let identity = crate::accounts::google::authorize(&auth.cancelled, Some(&expected))
-                .map_err(|message| ipc("GOOGLE_AUTH_FAILED", message))?;
+            let identity = crate::accounts::google::authorize(
+                &auth.cancelled,
+                Some(&expected),
+                manage_calendars || managed,
+            )
+            .map_err(|message| ipc("GOOGLE_AUTH_FAILED", message))?;
             let (account, token) = sync.with_exclusive_activity(|| {
                 let id = account_id.clone();
                 let expected_subject = expected.clone();
                 let latest_subject = database.with(move |connection| {
-                    repository::reconnect_subject(connection, &id)
+                    repository::reconnect_subject(connection, ProviderId::Google, &id)
                 })?;
                 if latest_subject != expected {
                     return Err(ipc(
@@ -65,6 +74,7 @@ pub async fn reconnect_google(
                 let email = identity.email;
                 let name = identity.name;
                 let id = account_id.clone();
+                let manages = identity.manages_calendars;
                 let account = database.with(move |connection| {
                     let updated = connection.execute(
                         "UPDATE accounts SET email = ?2, display_name = ?3, status = 'connected', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?1 AND provider_subject = ?4",
@@ -73,6 +83,7 @@ pub async fn reconnect_google(
                     if updated == 0 {
                         return Err(crate::database::Error::NotFound);
                     }
+                    repository::set_manages_calendars(connection, &id, manages)?;
                     repository::list(connection)?
                         .into_iter()
                         .find(|account| account.id == id)
@@ -89,7 +100,7 @@ pub async fn reconnect_google(
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (database, auth, sync, account_id);
+        let _ = (database, auth, sync, account_id, manage_calendars);
         Err(ipc(
             "UNSUPPORTED_PLATFORM",
             "Google Calendar is supported on macOS only.",

@@ -28,6 +28,7 @@ impl SyncScheduler {
         self: &Arc<Self>,
         account_id: &str,
         operation: &DisconnectOperation,
+        discard: Option<u32>,
     ) -> Result<(bool, bool)> {
         let started = Instant::now();
         self.emit_disconnect_stage(operation, DisconnectStage::WaitingForSynchronization);
@@ -55,7 +56,7 @@ impl SyncScheduler {
         self.emit_disconnect_stage(operation, DisconnectStage::PreparingDisconnect);
         let result = self
             .engine
-            .disconnect_account(account_id, operation, |stage| {
+            .disconnect_account(account_id, operation, discard, |stage| {
                 self.emit_disconnect_stage(operation, stage);
             });
         if result.is_ok() {

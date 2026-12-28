@@ -30,6 +30,9 @@ pub enum SyncReason {
     UnsupportedResource,
     InvalidXml,
     AccountMismatch,
+    PrivateAddress,
+    ForbiddenAddress,
+    InvalidFeed,
 
     RemoteChanged,
     Unavailable,
@@ -64,6 +67,9 @@ impl SyncReason {
             Self::UnsupportedResource => "unsupported_resource",
             Self::InvalidXml => "invalid_xml",
             Self::AccountMismatch => "account_mismatch",
+            Self::PrivateAddress => "private_address",
+            Self::ForbiddenAddress => "forbidden_address",
+            Self::InvalidFeed => "invalid_feed",
             Self::RemoteChanged => "remote_changed",
             Self::Unavailable => "unavailable",
         }
@@ -72,7 +78,9 @@ impl SyncReason {
     const fn stage(self) -> &'static str {
         match self {
             Self::CredentialRemovalFailed => "remove_local_credential",
-            Self::ResponseTooLarge | Self::InvalidJson | Self::InvalidXml => "decode_response",
+            Self::ResponseTooLarge | Self::InvalidJson | Self::InvalidXml | Self::InvalidFeed => {
+                "decode_response"
+            }
             Self::MissingEventId | Self::MissingStart | Self::MissingEnd => "normalize_event",
             Self::InvalidTimestamp | Self::InvalidDateRange | Self::ProviderContentLimit => {
                 "validate_event"

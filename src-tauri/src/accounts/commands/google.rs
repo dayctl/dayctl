@@ -54,7 +54,7 @@ pub async fn connect_google(
         let sync = Arc::clone(&sync);
         let result = tauri::async_runtime::spawn_blocking(move || {
             let _guard = AuthFinish(auth.as_ref());
-            let identity = crate::accounts::google::authorize(&auth.cancelled, None)
+            let identity = crate::accounts::google::authorize(&auth.cancelled, None, false)
                 .map_err(|message| ipc("GOOGLE_AUTH_FAILED", message))?;
             let account = sync
                 .with_activity(|| {
@@ -73,6 +73,15 @@ pub async fn connect_google(
                                 &identity.subject,
                                 &identity.email,
                                 identity.name.as_deref(),
+                            )
+                        })
+                        .map_err(Into::<IpcError>::into)?;
+                    database
+                        .with(|connection| {
+                            repository::set_manages_calendars(
+                                connection,
+                                &account.id,
+                                identity.manages_calendars,
                             )
                         })
                         .map_err(Into::<IpcError>::into)?;

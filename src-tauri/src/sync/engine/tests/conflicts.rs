@@ -10,7 +10,7 @@ fn conflict_revalidation_requires_the_inspected_remote_etag() {
         remote_etag: Some("etag-1".to_owned()),
         remote_value: Some(r#"{"id":"remote","etag":"etag-1","status":"confirmed"}"#.to_owned()),
         provider_calendar_id: "provider-calendar".to_owned(),
-        provider: "google".to_owned(),
+        provider: crate::providers::ProviderId::Google,
         access_level: "writer".to_owned(),
         account_status: "connected".to_owned(),
         provider_event_id: Some("remote".to_owned()),

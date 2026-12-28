@@ -12,6 +12,7 @@ pub async fn disconnect_account(
     registry: State<'_, Arc<DisconnectRegistry>>,
     id: String,
     operation_id: String,
+    discard_changes: Option<u32>,
 ) -> std::result::Result<bool, IpcError> {
     let operation = registry.begin(operation_id.clone(), &id).map_err(|_| {
         ipc(
@@ -24,7 +25,7 @@ pub async fn disconnect_account(
     let registry = Arc::clone(&registry);
     let disconnect_sync = Arc::clone(&sync);
     let result = tauri::async_runtime::spawn_blocking(move || {
-        disconnect_sync.disconnect_account(&id, &operation)
+        disconnect_sync.disconnect_account(&id, &operation, discard_changes)
     })
     .await
     .map_err(|_| {

@@ -29,6 +29,7 @@ impl GoogleProvider {
             }
         }
         Ok(SyncPage {
+            replaced_series: Vec::new(),
             events,
             next_page: page.next_page_token,
             next_cursor: page.next_sync_token.map(SyncCursor),

@@ -8,7 +8,7 @@ pub use accounts::{
     retry_deferred, set_retry_after, stored_account_identity, targets,
 };
 pub(super) use conflicts::{local_version, record_conflict};
-pub(super) use events::{insert_link, update_event};
+pub(super) use events::{insert_link, instances_of, update_event};
 pub(super) use model::ConflictLocal;
 pub use model::{EventChanges, OutboxItem, RemoteEvent, SyncTarget};
 pub use pages::{begin_full_sync, finish_sync, persist_page};

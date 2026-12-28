@@ -60,7 +60,7 @@ pub(super) fn rebase(
     remote: &RemoteEvent,
     database: &crate::database::Database,
 ) -> Result<bool> {
-    if item.provider != "google"
+    if !item.provider.merges_edits()
         || item.operation != "update"
         || item.attempt_count >= 2
         || remote.deleted

@@ -1,4 +1,5 @@
 mod constraints;
+mod order;
 
 use rusqlite::{Connection, params};
 use uuid::Uuid;
@@ -131,7 +132,7 @@ fn version_nineteen_keeps_every_row_and_object() {
     let database = fixture.open();
     let listed = database.with(accounts::list).unwrap();
     assert_eq!(listed.len(), 2);
-    assert_eq!(database.with(calendars::list).unwrap().len(), 4);
+    assert_eq!(database.with(calendars::list).unwrap().len(), 3);
     assert_eq!(database.with(events::list).unwrap().len(), 2);
 
     let connection = fixture.raw();

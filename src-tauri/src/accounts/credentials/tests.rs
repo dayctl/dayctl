@@ -1,5 +1,7 @@
-use super::{KEYCHAIN_SERVICE, keychain_key, scoped};
-use crate::providers::{CredentialPurpose, ProviderCredentialIdentity, ProviderId};
+use super::{CredentialError, KEYCHAIN_SERVICE, keychain_key, read_failure, scoped};
+use crate::providers::{
+    CredentialPurpose, ProviderCredentialIdentity, ProviderErrorKind, ProviderId,
+};
 
 #[test]
 fn only_the_released_identifier_uses_the_released_service() {
@@ -51,4 +53,13 @@ fn existing_google_identity_is_stable_and_provider_authority_scopes_other_creden
         ..server_one.clone()
     };
     assert_ne!(keychain_key(&server_one), keychain_key(&other_account));
+}
+
+#[test]
+fn a_locked_keychain_is_retried_and_only_a_missing_secret_asks_to_reconnect() {
+    let locked = read_failure(CredentialError::Unavailable);
+    assert_eq!(locked.kind, ProviderErrorKind::TemporarilyUnavailable);
+    assert!(locked.retryable());
+    let missing = read_failure(CredentialError::Missing);
+    assert_eq!(missing.kind, ProviderErrorKind::Authentication);
 }
