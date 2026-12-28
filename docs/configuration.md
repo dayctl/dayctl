@@ -8,6 +8,8 @@ Every dayctl setting is stored in one TOML file you can read, edit and keep in a
 | `~/.config/dayctl/dayctl.toml.bak`      | The last file that parsed                          |
 | `~/.config/dayctl/dayctl.toml.previous` | The file as it was before the last import or reset |
 
+Development builds use `dayctl-dev` instead of the `dayctl` directory.
+
 `XDG_CONFIG_HOME` replaces `~/.config` when it holds an absolute path. The file may be a symbolic link; dayctl writes to its target.
 
 ## Ownership

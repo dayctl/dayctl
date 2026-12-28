@@ -101,7 +101,10 @@ Press `⌘K` to reach any action by name.
 
 - **Google Calendar:** multiple accounts, two-way sync.
 - **CalDAV:** sync with your own server or provider.
+- **Outlook:** view only, in builds with a Microsoft client ID.
+- **Calendar subscriptions:** view an `https` or `webcal` calendar.
 - **Local calendars:** no account needed.
+- **Import and export:** iCalendar and CSV, and import from Excel.
 - **Offline first:** keep working, changes sync later.
 - **No analytics.** Events live in a local SQLite database. It is not encrypted; see [Security](SECURITY.md).
 
@@ -137,7 +140,7 @@ Built with Tauri, Rust, React, TypeScript and SQLite. Install the toolchain from
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
+pnpm tauri dev
 ```
 
 Google sign-in needs your own [OAuth client](docs/google-calendar.md). Run `pnpm check` before opening a pull request.

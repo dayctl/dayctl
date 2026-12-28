@@ -92,7 +92,7 @@ Expansion walks from the series start, so old and sparse series cost more than t
 
 ## Interoperability
 
-Local series are not sent to a provider. Google series stay in Google and are stored as their instances ([calendar providers](calendar-providers.md#recurring-events)); the engine here only previews Google series that have not been sent yet. Google “this and following” writes are temporarily disabled because the API cannot condition a master write on the exception collection revision. CalDAV is not implemented, and no iCalendar parser or serializer exists. A future adapter would map a series to `UID` and an original position to `RECURRENCE-ID`, and would have to preserve unrelated components, because a CalDAV resource holds a series and its exceptions under one ETag.
+Local series are not sent to a provider. Google series stay in Google and are stored as their instances ([calendar providers](calendar-providers.md#recurring-events)); the engine here only previews Google series that have not been sent yet. Google “this and following” writes are temporarily disabled because the API cannot condition a master write on the exception collection revision. CalDAV series are expanded by the engine here and stored as instances. The iCalendar codec maps a series to `UID` and an original position to `RECURRENCE-ID`, and preserves unrelated components, because a CalDAV resource holds a series and its exceptions under one ETag ([CalDAV](calendar-providers.md#caldav)).
 
 ## Changing and deleting
 

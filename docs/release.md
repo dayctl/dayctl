@@ -45,13 +45,14 @@ If `release local` stops, fix the reported problem and run it again. It continue
 | Updater key password       | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, Keychain, hidden prompt                                  |
 | Google OAuth client ID     | GitHub Actions variable `GOOGLE_OAUTH_CLIENT_ID` only                                          |
 | Google OAuth client secret | `GOOGLE_OAUTH_CLIENT_SECRET`, Keychain, hidden prompt                                          |
+| Microsoft client ID        | GitHub Actions variable `MICROSOFT_OAUTH_CLIENT_ID` only, optional                             |
 | GitHub                     | The `gh` session                                                                               |
 
 The first run asks for the password and the client secret. Both are checked before any build: the password signs a test file that must verify against the public key in `tauri.macos.conf.json`, and Google is asked whether it knows the client. Only then does the command offer to store them in the login Keychain, as `dayctl release: NAME`. macOS asks before each use; choosing **Always Allow** gives every program that runs `security` access to the entry. Delete an entry in Keychain Access to be asked again.
 
 After storing a value the command reads it back, which makes macOS ask once more, and reports whether the entry was stored. If you deny access, or the entry cannot be stored, the release continues with the value you typed.
 
-Without the client ID variable the release stops. A different `GOOGLE_OAUTH_CLIENT_ID` in the shell is an error, so a test client cannot reach a release.
+Without the client ID variable the release stops. A different `GOOGLE_OAUTH_CLIENT_ID` in the shell is an error, so a test client cannot reach a release. `MICROSOFT_OAUTH_CLIENT_ID` follows the same rule. When the variable is not set, the release continues without [Outlook](outlook.md) and says so. The local release and the GitHub workflow read the same variables, and the local release accepts a build only when it contains both client IDs.
 
 Do not pass the password through shell variables. `read` removes spaces and backslashes, `echo` expands escapes, and `security` prints passwords with accents as hexadecimal, so the key is rejected although the password is right. The prompt and the Keychain entry keep it exactly.
 

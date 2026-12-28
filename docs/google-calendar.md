@@ -8,7 +8,7 @@ Google account connection is optional. Local calendars work without Google crede
 2. Enable Google Calendar API.
 3. Configure Google Auth Platform branding, audience, support contact, and privacy policy.
 4. Choose External audience for public users. Add developer test accounts while the app remains in Testing.
-5. Add only `openid`, `email`, `https://www.googleapis.com/auth/calendar.events`, and `https://www.googleapis.com/auth/calendar.calendarlist.readonly`.
+5. Add only `openid`, `https://www.googleapis.com/auth/userinfo.email` (Google may report it as `email`), `https://www.googleapis.com/auth/calendar.events`, and `https://www.googleapis.com/auth/calendar.calendarlist.readonly`. For [renaming and sharing](#calendar-names-and-sharing) also add `https://www.googleapis.com/auth/calendar.acls`, `https://www.googleapis.com/auth/calendar.calendars` and `https://www.googleapis.com/auth/calendar.calendarlist`.
 6. Create an OAuth client with application type **Desktop app**.
 7. Keep its client ID separate from user credentials. Desktop clients are public clients. The optional client secret can be distributed and is not a security boundary.
 
@@ -19,7 +19,7 @@ Google requires OAuth verification for public apps that use sensitive scopes. da
 Set native compile-time variables before launching Tauri:
 
 ```bash
-GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
+GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev
 ```
 
 `GOOGLE_OAUTH_CLIENT_SECRET` is sent with the code exchange and every refresh when it is set. Google's [desktop app guide](https://developers.google.com/identity/protocols/oauth2/native-app) lists it as optional and also requires PKCE, but does not say that PKCE replaces it. If sign-in reports that Google rejected the OAuth client, set the secret of the Desktop client. Changing the client ID or secret requires every account to reconnect. Do not put either value in `.env`, `VITE_*`, frontend code, or source control. Rebuild the native app after changing configuration. Builds without a client ID show Google connection as unavailable.
@@ -38,20 +38,20 @@ In the Google Cloud console, under Google Auth Platform, the application name is
 
 Authorization, synchronization, conflicts and disconnection are described in [calendar providers](calendar-providers.md).
 
-| Operation                         | Support                                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| Create, edit, delete events       | In owner and writer calendars, also while offline.                                      |
-| Create a repeating event          | Daily, weekly, monthly, yearly, intervals, weekdays, end date or count.                 |
-| Change one instance               | Edit, move, resize, delete.                                                             |
-| Change all events                 | Text, time of day and rule; the date stays. Delete.                                     |
-| Change this and following events  | Temporarily unavailable while concurrent exception changes cannot be protected safely.  |
-| Change how a series repeats       | For all events, when the editor can express the rule.                                   |
-| Make an existing event repeat     | Keeps the event and its Google properties.                                              |
-| Remove a repeat rule              | Not available.                                                                          |
-| Reminders                         | Pop-up reminders are shown. Changes stay [on this Mac](notifications.md#reminder-data). |
-| Move an event to another calendar | Not available.                                                                          |
+| Operation                         | Support                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| Create, edit, delete events       | In owner and writer calendars, also while offline.                                          |
+| Create a repeating event          | Daily, weekly, monthly, yearly, intervals, weekdays, end date or count.                     |
+| Change one instance               | Edit, move, resize, delete.                                                                 |
+| Change all events                 | Text, time of day and rule; the date stays. Delete.                                         |
+| Change this and following events  | Temporarily unavailable while concurrent exception changes cannot be protected safely.      |
+| Change how a series repeats       | For all events, when the editor can express the rule.                                       |
+| Make an existing event repeat     | Keeps the event and its Google properties.                                                  |
+| Remove a repeat rule              | Not available.                                                                              |
+| Reminders                         | Pop-up reminders are shown. Changes stay [on this Mac](notifications.md#reminder-data).     |
+| Move an event to another calendar | [Within one account](#moving-events-between-calendars), for ordinary events without guests. |
 
-Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in dayctl.
+Repeating events created or changed while offline are shown as they will be and marked as waiting. Single occurrences of a series that has not reached Google yet can be edited and deleted. Cases that would lose changes to single occurrences are refused before anything is written ([calendar providers](calendar-providers.md#recurring-events)). Attendees are not notified of changes made in dayctl. Answering invitations and sharing let the user choose ([invitations](calendar-providers.md#invitations)).
 
 Google offers no revision that covers a series master and its exceptions, so dayctl refuses new and queued “this and following” Google changes ([why](calendar-providers.md#splitting-a-series)). The local change stays in the outbox and is shown as a conflict. The user can keep the current Google version or leave the conflict open. Single-occurrence edits and conditional whole-series changes still work.
 
@@ -59,11 +59,7 @@ Disconnecting does not revoke authorization held by other devices, and when offl
 
 ## Test instances
 
-The application identifier selects both the data directory and the Keychain service. A build with another identifier has its own database and credentials, and disconnecting in it does not revoke the Google grant.
-
-```bash
-pnpm tauri dev --config '{"identifier":"app.dayctl.calendar.test"}'
-```
+The application identifier selects both the data directory and the Keychain service. Development builds use their own ([development data](development.md#development-data)), and disconnecting in them does not revoke the Google grant.
 
 Separate local storage and Keychain namespaces do not isolate changes to the remote account. The test build shares the Google account and, unless configured otherwise, the OAuth client with the released application, and its writes reach the same Google calendars. Use a dedicated Google test account with its own calendars for any test that creates, edits or deletes events, and a separate OAuth client if revoking the test grant must not affect the released application.
 
@@ -90,13 +86,15 @@ A failed provider operation prints one line, `[dayctl] {…}`, with the provider
 - [Google Calendar recurring event instances](https://developers.google.com/workspace/calendar/api/v3/reference/events/instances)
 - [Manage OAuth app audience and test users](https://support.google.com/cloud/answer/15549945)
 
-## Calendar names
+## Calendar names and sharing
 
 Google keeps two names: the calendar's own `summary`, shared with everyone it is shared with, and the `summaryOverride` in each user's calendar list. The app shows `summaryOverride` when it is set, otherwise `summary`.
 
-A calendar missing from a complete calendar list (deleted, unshared) becomes read-only and stops synchronizing; its events and unsent changes are kept, and a failed or partial listing changes nothing.
+A calendar missing from a complete calendar list follows [lost access](calendar-providers.md#lost-access).
 
-Calendar names are refreshed at startup, after a rename and at most every five minutes while synchronizing, using one calendar-list request per account and no event synchronization. Renaming in the app changes the shared `summary` only for a non-primary calendar the user owns that has no personal name; every other rename sets the user's `summaryOverride`, so no one else sees it. The edit dialog says when a name is personal. A rename is confirmed once Google accepts it; a refused rename (permission) returns to the last confirmed name, and a failed request stays pending and is retried. A remote rename never replaces a local rename that has not been sent yet.
+Calendar names are refreshed at startup, on **Sync now** and otherwise at most every five minutes while synchronizing, using one calendar-list request per account and no event synchronization.
+
+Signing in asks only for events and the calendar list. Renaming a calendar and managing who has access need three more permissions, which dayctl requests when the user opens **Sharing** for a calendar they own. An account that never does this keeps its narrower grant and is not asked to reconnect. With the permission, an owner renames the calendar for everyone and other users change only their own name for it. Without it, the edit dialog changes the display color, and a rename queued by an earlier version returns to the last confirmed name and is shown as not accepted.
 
 ## Moving events between calendars
 

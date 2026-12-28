@@ -11,7 +11,7 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 - Settings belong in `Preferences` and in the configuration schema. Do not add a second store for them, and do not read or write `~/.config/dayctl` outside `src-tauri/src/config`.
 - Name internal components after their parent: `CalendarToolbarHeading`, not `Heading`.
 - Named exports, type-only imports, no `any`, no commented-out code, no dead code.
-- One responsibility per file. Review files over 150 lines; over 200 needs a reason listed in [development](docs/development.md#file-size-exceptions). Do not split cohesive code only to meet a number.
+- One responsibility per file. A handwritten source file, test or stylesheet has at most 200 physical lines; prefer 50 to 150. `pnpm lint` enforces it. Split by responsibility, never by removing comments, compressing formatting or adding wrappers. There are no exceptions; see [development](docs/development.md#file-size).
 - Date-only values (`YYYY-MM-DD`), local wall-clock time and absolute timestamps are different things. Never convert between them implicitly. All-day end dates are exclusive.
 - Events are read and written only through `EventRepository`. SQL lives only in `src-tauri`; expose no generic query command and never fall back to temporary storage in a production build.
 - Schema changes are new migrations. Never edit a released migration or discard user data.

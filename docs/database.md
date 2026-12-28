@@ -73,6 +73,8 @@ There is no read-by-ID: nothing needs it. `update` replaces the whole event, so 
 
 Further tables hold accounts, calendars, external event links, sync cursors, the outbox and conflicts ([calendar providers](calendar-providers.md)), and recurring series with their exceptions ([recurrence](recurrence.md)). `event_reminders` holds the reminders chosen in dayctl under the event, series or occurrence they belong to; `reminder_deliveries` and `reminder_state` record what was shown, and `calendar_default_reminders` the Google defaults ([reminders](notifications.md)). OAuth credentials are stored in Keychain, never in SQLite.
 
+`calendar_groups` and `calendar_group_members` hold the groups made by the user; deleting a group removes only its membership. `account_permissions` records what an account allowed beyond events, `event_responses` holds [answers to invitations](calendar-providers.md#invitations) that were not sent, and `imported_events` the UIDs that [importing](import-export.md) has seen.
+
 `sync_outbox.progress` holds the saved state of a change that takes several requests. `series_masters` caches the recurring events behind imported instances; it can be emptied and is filled again by synchronization.
 
 One process owns a data directory. It holds an operating system lock on `dayctl.lock` before the database, migrations, credentials or scheduler are touched, and a second instance exits. The lock is released when the process ends, however it ends. Each application identifier has its own directory and lock.
@@ -83,26 +85,29 @@ One process owns a data directory. It holds an operating system lock on `dayctl.
 
 Notes on specific migrations:
 
-| Migration      | Note                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0002`         | Creates the local `Personal` calendar and assigns every existing event to it.                                                                                                         |
-| `0003`, `0004` | Full-snapshot generations; recovery of interrupted outbound operations.                                                                                                               |
-| `0005`         | Some development databases reached version 4 before `is_default` existed, so it adds the column only when absent, then repairs the default while keeping an existing writable choice. |
-| `0007`, `0008` | Conflict resolution state and an opaque revision that rejects stale choices.                                                                                                          |
-| `0009`         | Rebuilds `accounts` and `calendars` for provider identities. Foreign keys are off only during the rebuild, then restored and verified. IDs and data are kept.                         |
-| `0010`, `0011` | Recurrence tables. `0011` replaces the tables from `0010`, which no application command could write to.                                                                               |
-| `0012`         | Adds `event_series.revision` and the triggers that raise it when a series or one of its exceptions changes.                                                                           |
-| `0013`         | Schema recovery, see below.                                                                                                                                                           |
-| `0014`         | Data only. Events Google holds without a summary, saved earlier as `(No title)`, become untitled.                                                                                     |
-| `0015`         | Rebuilds `events` to allow empty titles and zero-length timed events, and replaces the U+001F marker of 0014 with an empty title. IDs, rows and indexes are kept.                     |
-| `0016`         | Adds `sync_outbox.progress` and the `series_masters` cache. Existing rows are unchanged.                                                                                              |
-| `0019`         | Adds the reminder tables and the triggers that empty them with their event, series or calendar. Existing rows are unchanged.                                                          |
+| Migration      | Note                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0002`         | Creates the local `Personal` calendar and assigns every existing event to it.                                                                                                                                                         |
+| `0003`, `0004` | Full-snapshot generations; recovery of interrupted outbound operations.                                                                                                                                                               |
+| `0005`         | Some development databases reached version 4 before `is_default` existed, so it adds the column only when absent, then repairs the default while keeping an existing writable choice.                                                 |
+| `0007`, `0008` | Conflict resolution state and an opaque revision that rejects stale choices.                                                                                                                                                          |
+| `0009`         | Rebuilds `accounts` and `calendars` for provider identities. Foreign keys are off only during the rebuild, then restored and verified. IDs and data are kept.                                                                         |
+| `0010`, `0011` | Recurrence tables. `0011` replaces the tables from `0010`, which no application command could write to.                                                                                                                               |
+| `0012`         | Adds `event_series.revision` and the triggers that raise it when a series or one of its exceptions changes.                                                                                                                           |
+| `0013`         | Schema recovery, see below.                                                                                                                                                                                                           |
+| `0014`         | Data only. Events Google holds without a summary, saved earlier as `(No title)`, become untitled.                                                                                                                                     |
+| `0015`         | Rebuilds `events` to allow empty titles and zero-length timed events, and replaces the U+001F marker of 0014 with an empty title. IDs, rows and indexes are kept.                                                                     |
+| `0016`         | Adds `sync_outbox.progress` and the `series_masters` cache. Existing rows are unchanged.                                                                                                                                              |
+| `0019`         | Adds the reminder tables and the triggers that empty them with their event, series or calendar. Existing rows are unchanged.                                                                                                          |
+| `0020`         | Rebuilds `accounts` and `calendars` to accept the providers `outlook` and `ics`. Unknown providers, incomplete rows and a calendar whose source differs from its account are still refused. Every row, ID, index and trigger is kept. |
+| `0021`         | Adds calendar groups, account permissions, unsent invitation answers and the UIDs of imported events. Existing rows are unchanged.                                                                                                    |
+| `0022`         | Adds `calendars.position`, the order of calendars in the sidebar. It is empty until a calendar is moved. Existing rows are unchanged.                                                                                                 |
 
 ### Schema recovery and validation
 
 `user_version` counts applied migrations; it does not prove the schema. Some development databases advanced past `0006` and `0009` before those files reached their released form, so they have version 12 and the provider triggers but no `accounts.provider_authority` or `calendar_sync_state.failure_count`. Git shows no edit or renumbering of any committed migration, so the exact sequence cannot be proven from history.
 
-Migrations `0009`, `0013` and `0015` rebuild tables with foreign keys off. `PRAGMA foreign_key_check` runs inside their transaction, so a violation rolls back schema, rows and version, and the connection pragmas are restored on every path.
+Migrations `0009`, `0013`, `0015` and `0020` rebuild tables with foreign keys off. `PRAGMA foreign_key_check` runs inside their transaction, so a violation rolls back schema, rows and version, and the connection pragmas are restored on every path.
 
 `0013` repairs only supported differences, inside its transaction, and otherwise fails the migration, leaving `user_version` unchanged:
 
