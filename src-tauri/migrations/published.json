@@ -94,6 +94,21 @@
       "file": "0019_reminders.sql",
       "sha256": "225b5cb95d80dee04bd4dfc7268c4208b4224ed8d8218b21a744f38931c33ade",
       "release": "v0.2.9"
+    },
+    {
+      "file": "0020_provider_foundation.sql",
+      "sha256": "f4ffaa2cff40474661f6be1c5c324b68783027955c7e87e23fbb0c28b73953c2",
+      "release": "v0.2.10"
+    },
+    {
+      "file": "0021_groups_and_invitations.sql",
+      "sha256": "1246b8fe2cffe376c3c402c5ef6abd0aa55fc05fcb68d15c77b785cd25acf210",
+      "release": "v0.2.10"
+    },
+    {
+      "file": "0022_calendar_order.sql",
+      "sha256": "f719f4a5c381197ae8f40d78577cbab159215c611afca8869a20832914ac622e",
+      "release": "v0.2.10"
     }
   ]
 }

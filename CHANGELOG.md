@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.10
+
 - **Added:** Optional read-only Outlook support in builds configured with a Microsoft OAuth client.
 - **Added:** CalDAV support for iCloud, Nextcloud, Fastmail and Radicale.
 - **Added:** Calendar subscriptions via ICS.
