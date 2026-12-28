@@ -2,6 +2,7 @@ import eslint from "@eslint/js";
 import hooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import { fileSizeProcessor, MAX_LINES } from "./scripts/ci/fileSize.mjs";
 
 export default tseslint.config(
   { ignores: ["dist/**", "src-tauri/gen/**", "src-tauri/target/**"] },
@@ -19,12 +20,10 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}"],
-    rules: {
-      "max-lines": ["warn", { max: 200, skipBlankLines: true, skipComments: true }],
-    },
+    files: ["**/*.{ts,tsx,js,mjs}"],
+    rules: { "max-lines": ["error", MAX_LINES] },
   },
+  { files: ["**/*.{css,rs}"], processor: fileSizeProcessor },
   {
     files: ["src/design-system/components/**/*.{ts,tsx}"],
     rules: {
