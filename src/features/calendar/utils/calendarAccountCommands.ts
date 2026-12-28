@@ -98,6 +98,19 @@ export function createAccountCommands({
       enabled: setup !== null,
       execute: () => setup?.open(),
     },
+    "calendars.import": {
+      enabled: setup?.canImport ?? false,
+      unavailable: "Importing is only available in the installed app.",
+      execute: () => setup?.open({ id: "import" }),
+    },
+    "calendars.export": {
+      enabled: enabled && Boolean(setup?.exportCalendar),
+      unavailable: enabled ? "Exporting is only available in the installed app." : unavailable,
+      options: () => getCalendarOptions(calendars.filter(({ accessLost }) => !accessLost)),
+      execute: (_, id) => {
+        if (id) setup?.exportCalendar?.(id, "ics");
+      },
+    },
     "sync.run": {
       enabled: connected.length > 0 && accounts?.operation === null,
       unavailable:

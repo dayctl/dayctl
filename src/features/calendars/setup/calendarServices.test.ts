@@ -21,9 +21,13 @@ it("offers only what this build can connect", () => {
   const ids = (...args: Parameters<typeof getSetupServices>) =>
     getSetupServices(...args).map(({ id }) => id);
 
-  expect(ids([])).toEqual(["local"]);
-  expect(ids([provider("google", true), provider("outlook", false)])).toEqual(["google", "local"]);
-  expect(ids([provider("caldav", true), provider("ics", true)])).toEqual([
+  expect(ids([], false)).toEqual(["local"]);
+  expect(ids([provider("google", true), provider("outlook", false)], true)).toEqual([
+    "google",
+    "local",
+    "import",
+  ]);
+  expect(ids([provider("caldav", true), provider("ics", true)], false)).toEqual([
     "icloud",
     "nextcloud",
     "fastmail",

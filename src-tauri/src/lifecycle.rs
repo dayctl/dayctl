@@ -5,7 +5,7 @@ use tauri::Manager;
 use crate::reminders::service::ReminderService;
 #[cfg(target_os = "macos")]
 use crate::system_appearance;
-use crate::{accounts, commands, database, environment, instance, main_window, sync};
+use crate::{accounts, commands, database, environment, instance, main_window, sync, transfer};
 #[cfg(desktop)]
 use crate::{settings_window, window_state};
 
@@ -87,6 +87,7 @@ fn start_services(app: &tauri::App, directory: &std::path::Path) {
     app.manage(database);
     app.manage(scheduler);
     app.manage(Arc::new(accounts::AuthState::default()));
+    app.manage(Arc::new(transfer::ImportState::default()));
     app.manage(Arc::new(accounts::disconnect::DisconnectRegistry::default()));
 }
 

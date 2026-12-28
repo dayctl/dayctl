@@ -25,6 +25,7 @@ mod settings_window;
 mod sync;
 #[cfg(target_os = "macos")]
 mod system_appearance;
+mod transfer;
 #[cfg(desktop)]
 mod window_state;
 
@@ -115,6 +116,11 @@ pub fn run() {
             events::commands::responses::open_event_meeting,
             events::commands::responses::respond_to_invitation,
             events::commands::responses::withdraw_invitation_response,
+            transfer::commands::open_import,
+            transfer::commands::preview_import,
+            transfer::commands::confirm_import,
+            transfer::commands::close_import,
+            transfer::commands::export_calendar,
             calendars::commands::list_calendars,
             calendars::commands::calendar_access,
             calendars::commands::discard_inaccessible_calendar,

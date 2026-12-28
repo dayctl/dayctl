@@ -46,7 +46,7 @@ export function setup(aliases: CommandAliases = {}) {
   const create = vi.fn();
   const updateCalendar = vi.fn(() => Promise.resolve(true));
   const updatePreferences = vi.fn();
-  const setup = { open: vi.fn() };
+  const setup = { open: vi.fn(), canImport: true, exportCalendar: vi.fn() };
   const simple = { execute: vi.fn() };
   const registry: CommandRegistry = {
     ...createEventCommands({

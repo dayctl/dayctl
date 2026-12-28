@@ -73,11 +73,15 @@ describe("parsing", () => {
     expect(updateCalendar).toHaveBeenLastCalledWith({ id: "t", isDefault: true });
   });
 
-  it("adds calendars", () => {
+  it("adds, imports and exports calendars", () => {
     const { run, setup: calendarSetup } = setup();
 
     run("calendar add");
     expect(calendarSetup.open).toHaveBeenLastCalledWith();
+    run("import");
+    expect(calendarSetup.open).toHaveBeenLastCalledWith({ id: "import" });
+    run("export personal");
+    expect(calendarSetup.exportCalendar).toHaveBeenCalledWith("p", "ics");
   });
 
   it("uses custom names with further arguments", () => {

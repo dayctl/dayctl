@@ -32,6 +32,22 @@ pub fn create(
     Ok(series)
 }
 
+pub(super) fn insert(
+    connection: &Connection,
+    calendar_id: &str,
+    input: SeriesInput,
+    exceptions: &[SeriesException],
+) -> Result<String> {
+    let input = validate(input)?;
+    let id = Uuid::new_v4().to_string();
+    ensure_local(connection, calendar_id)?;
+    save(connection, calendar_id, &id, &input)?;
+    for exception in exceptions {
+        insert_exception(connection, &id, &input.schedule, exception)?;
+    }
+    Ok(id)
+}
+
 pub fn read(connection: &Connection, calendar_id: &str, id: &str) -> Result<Series> {
     validate_id(id)?;
     if !exists(connection, id, calendar_id)? {

@@ -1,4 +1,4 @@
-import { CalendarDays, Rss, Server } from "lucide-react";
+import { CalendarDays, FileInput, Rss, Server } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import fastmail from "../../../assets/providers/fastmail.svg?no-inline";
@@ -9,12 +9,13 @@ import nextcloud from "../../../assets/providers/nextcloud.svg?no-inline";
 import radicale from "../../../assets/providers/radicale.svg?no-inline";
 import type { SetupServiceId } from "./setup/calendarServices";
 
-type PictogramId = "caldav" | "subscription" | "local";
+type PictogramId = "caldav" | "subscription" | "local" | "import";
 
 const PICTOGRAMS: Readonly<Record<PictogramId, LucideIcon>> = {
   caldav: Server,
   subscription: Rss,
   local: CalendarDays,
+  import: FileInput,
 };
 
 const ARTWORK: Readonly<

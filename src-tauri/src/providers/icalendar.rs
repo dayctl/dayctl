@@ -17,11 +17,13 @@ mod mapping;
 mod recurrence;
 mod series;
 mod timezone;
+mod transfer;
 mod writer;
 use validation::MAX_DEPTH;
 
 pub use feed::{Feed, FeedResource, MAX_FEED_BYTES, digest};
 pub use recurrence::Instance;
+pub use transfer::export;
 pub use writer::create_event;
 
 const MAX_RESOURCE_BYTES: usize = 4 * 1024 * 1024;
@@ -84,6 +86,13 @@ impl<'a> CalendarResource<'a> {
         viewer: chrono_tz::Tz,
     ) -> Result<Option<serde_json::Value>, CodecError> {
         recurrence::master_description(&self.0, viewer)
+    }
+
+    pub fn portable(
+        &self,
+        viewer: chrono_tz::Tz,
+    ) -> Result<Vec<crate::events::portable::Portable>, CodecError> {
+        transfer::read(&self.0, viewer)
     }
 
     pub fn invitation(&self, addresses: &[String]) -> Option<serde_json::Value> {

@@ -36,3 +36,16 @@ test(
     await expect(page.getByRole("checkbox", { name: "Show Reading" })).toBeVisible();
   },
 );
+
+test("dropping a file elsewhere in the window never leaves the calendar", async ({ page }) => {
+  await open(page);
+  const handled = await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["BEGIN:VCALENDAR"], "a.ics"));
+    const event = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data });
+    document.body.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(handled).toBe(true);
+  await expect(page.getByRole("button", { name: "Add calendar" })).toBeVisible();
+});

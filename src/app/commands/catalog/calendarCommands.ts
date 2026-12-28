@@ -40,6 +40,19 @@ export const CALENDAR_COMMAND_DEFINITIONS = {
     names: ["calendar add"],
     keywords: ["connect", "account", "subscribe", "google", "outlook", "icloud", "caldav"],
   },
+  "calendars.import": {
+    label: "Import a calendar file",
+    category: "Calendars",
+    names: ["import"],
+    keywords: ["ics", "csv", "excel", "xlsx"],
+  },
+  "calendars.export": {
+    label: "Export a calendar",
+    category: "Calendars",
+    names: ["export"],
+    keywords: ["ics", "backup"],
+    argument: { ...CALENDAR_ARGUMENT, searchable: false },
+  },
   "sync.run": {
     label: "Sync calendars",
     category: "Calendars",

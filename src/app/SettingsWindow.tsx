@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { PrimaryActionHintContext } from "../design-system/components";
 import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
 import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
+import { tauriTransferRepository } from "../platform/tauri/tauriTransferRepository";
 import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarRepository";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
 import { findSettingsSection } from "../features/settings/settingsSections";
@@ -53,7 +54,10 @@ function SettingsWindowContent() {
     <PrimaryActionHintContext value={shortcutHints}>
       <UpdateContext.Provider value={updates}>
         <CalendarAccountsProvider repository={tauriAccountRepository}>
-          <CalendarSetupProvider calendarRepository={tauriCalendarRepository}>
+          <CalendarSetupProvider
+            calendarRepository={tauriCalendarRepository}
+            transferRepository={tauriTransferRepository}
+          >
             <main className="settings-window text-primary" data-window-active={active}>
               <div className="settings-window__drag" data-tauri-drag-region aria-hidden="true" />
               <SettingsPanel

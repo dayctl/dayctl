@@ -3,7 +3,7 @@ mod queued;
 mod series;
 pub(super) use queued::apply;
 use queued::{load, new_rules};
-pub(super) use series::{master, series};
+pub(super) use series::{master, read_master, series};
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, TimeDelta};
 use rusqlite::Connection;

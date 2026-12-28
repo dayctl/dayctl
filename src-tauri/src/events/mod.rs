@@ -2,6 +2,7 @@ pub mod commands;
 pub mod invitations;
 pub mod model;
 mod occurrence_queue;
+pub mod portable;
 mod projection;
 mod provider_series;
 pub mod range;
