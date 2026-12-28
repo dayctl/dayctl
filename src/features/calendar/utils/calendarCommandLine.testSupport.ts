@@ -46,6 +46,7 @@ export function setup(aliases: CommandAliases = {}) {
   const create = vi.fn();
   const updateCalendar = vi.fn(() => Promise.resolve(true));
   const updatePreferences = vi.fn();
+  const setup = { open: vi.fn() };
   const simple = { execute: vi.fn() };
   const registry: CommandRegistry = {
     ...createEventCommands({
@@ -75,6 +76,7 @@ export function setup(aliases: CommandAliases = {}) {
       calendars,
       updateCalendar,
       accounts: null,
+      setup,
     }),
     "calendar.goto": createDateCommand(dates, go),
     "calendar.today": simple,
@@ -95,5 +97,5 @@ export function setup(aliases: CommandAliases = {}) {
   };
   const names = (input: string) => line.suggest(input).map(({ name }) => name);
 
-  return { line, run, names, go, create, updateCalendar, updatePreferences };
+  return { line, run, names, go, create, updateCalendar, updatePreferences, setup };
 }

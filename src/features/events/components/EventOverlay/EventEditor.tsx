@@ -38,7 +38,7 @@ function EventEditorForm({ editor, keyboard, onCancel }: EventEditorFormProps) {
 
   const mode = editor.mode;
   const origin = editor.calendars.find((item) => item.id === editor.originCalendarId);
-  const movable = origin?.source === "local" || origin?.source === "google";
+  const movable = origin?.source === "local" || origin?.canMoveEvents === true;
   const ready = Boolean(editor.values);
   const { vimEnabled } = usePreferences().preferences;
 

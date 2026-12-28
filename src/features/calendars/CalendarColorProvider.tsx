@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 
 import type { Calendar } from "./calendar.types";
 import { normalizeCalendarColor } from "./calendarColor";

@@ -7,4 +7,5 @@ export interface CalendarRepository {
   deleteLocal(id: string): Promise<void>;
   updateLocal(update: CalendarUpdate): Promise<Calendar>;
   updatePresentation(update: CalendarUpdate): Promise<Calendar>;
+  discardInaccessible?: (id: string) => Promise<void>;
 }

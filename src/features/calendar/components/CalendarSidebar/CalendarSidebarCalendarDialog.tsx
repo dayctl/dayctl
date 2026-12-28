@@ -5,7 +5,7 @@ import type { Calendar } from "../../../calendars/calendar.types";
 import { canRenameCalendar } from "../../../calendars/calendarRename";
 
 interface CalendarSidebarCalendarDialogProps {
-  calendar: Calendar | null;
+  calendar: Calendar;
   open: boolean;
   deleting: boolean;
   eventCount: number | null;
@@ -25,12 +25,12 @@ export function CalendarSidebarCalendarDialog({
   onDelete,
   onCloseAutoFocus,
 }: CalendarSidebarCalendarDialogProps) {
-  const [name, setName] = useState(calendar && !deleting ? calendar.name : "");
-  const [color, setColor] = useState(calendar && !deleting ? calendar.color : "#64748b");
+  const [name, setName] = useState(calendar.name);
+  const [color, setColor] = useState(calendar.color);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const editing = calendar !== null && !deleting;
-  const renamable = calendar === null || canRenameCalendar(calendar);
+  const editing = !deleting;
+  const renamable = canRenameCalendar(calendar);
 
   async function save() {
     if (busy) return;
@@ -59,11 +59,11 @@ export function CalendarSidebarCalendarDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={deleting ? "Delete calendar?" : editing ? "Edit calendar" : "New calendar"}
+      title={deleting ? "Delete calendar?" : "Edit calendar"}
       description={
         deleting
-          ? `This removes the local calendar${eventCount === null ? " and its events" : eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac. Google calendars are never deleted here.`
-          : calendar && calendar.source !== "local"
+          ? `This removes the local calendar${eventCount === null ? " and its events" : eventCount ? ` and its ${eventCount} event${eventCount === 1 ? "" : "s"}` : ""} from this Mac.`
+          : calendar.source !== "local"
             ? calendar.renameScope === "personal"
               ? "This name is only yours. The calendar keeps its name for everyone else."
               : renamable
@@ -117,7 +117,7 @@ export function CalendarSidebarCalendarDialog({
           primary
           onClick={() => void (deleting ? remove() : save())}
         >
-          {deleting ? "Delete" : calendar ? "Save" : "Create"}
+          {deleting ? "Delete" : "Save"}
         </Button>
       </div>
     </Dialog>

@@ -125,13 +125,21 @@ export function buildCommandOptions(
 }
 
 function getCalendarResults(commands: CommandRegistry, query: string): SearchResult[] {
-  return buildCommandOptions(commands, "calendars.toggle", query).results.map((result) => ({
-    ...result,
-    title:
-      commands["calendars.toggle"]?.options?.("").find(({ value }) => value === result.argument)
-        ?.title ?? result.title,
-    detail: undefined,
-  }));
+  const calendars = buildCommandOptions(commands, "calendars.toggle", query).results;
+  const add = searchCommands(commands, "Add calendar", 1)
+    .filter(({ item }) => item.id === "calendars.add")
+    .map(({ item }) => toResult(item));
+
+  return [
+    ...calendars.map((result) => ({
+      ...result,
+      title:
+        commands["calendars.toggle"]?.options?.("").find(({ value }) => value === result.argument)
+          ?.title ?? result.title,
+      detail: undefined,
+    })),
+    ...add,
+  ];
 }
 
 function getSettingsResults(commands: CommandRegistry, query: string): SearchResult[] {

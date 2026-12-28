@@ -1,12 +1,12 @@
 import type { Calendar } from "../../calendars/calendar.types";
-import { isProviderSource } from "./seriesCapabilities";
+import { PROVIDER_TEXT } from "../../calendars/calendarProviders";
 
 export function describeReminderSource(
   source: Calendar["source"] | undefined,
   synced: boolean,
 ): string | null {
-  if (!isProviderSource(source)) return null;
+  if (source === undefined || source === "local") return null;
   if (!synced) return "Only on this Mac.";
 
-  return source === "google" ? "From Google Calendar." : "From the calendar server.";
+  return `From ${PROVIDER_TEXT[source].service}.`;
 }

@@ -1,8 +1,10 @@
 import type { CalendarAccount } from "../../../accounts/account.types";
+import { PROVIDER_TEXT } from "../../../calendars/calendarProviders";
 import { Button, Dialog } from "../../../../design-system/components";
 
 interface SettingsAccountsDisconnectDialogProps {
   provider?: CalendarAccount["provider"];
+  unsent: number;
   open: boolean;
   busy: boolean;
   cancellable: boolean;
@@ -13,6 +15,7 @@ interface SettingsAccountsDisconnectDialogProps {
 
 export function SettingsAccountsDisconnectDialog({
   provider,
+  unsent,
   open,
   busy,
   cancellable,
@@ -24,14 +27,20 @@ export function SettingsAccountsDisconnectDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={provider === "caldav" ? "Disconnect CalDAV account?" : "Disconnect Google account?"}
+      title={`Disconnect ${provider ? `${PROVIDER_TEXT[provider].name} ` : ""}account?`}
       description={
-        provider === "caldav"
-          ? "dayctl will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
-          : "dayctl will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other dayctl installations."
+        provider === "google"
+          ? "dayctl will remove this account and its downloaded calendar data from this Mac. Your Google calendars and events won't be deleted. Revoking Google access may affect other dayctl installations."
+          : "dayctl will remove this account, its password and its downloaded calendar data from this Mac. Nothing is deleted on the server."
       }
       showCloseButton
     >
+      {!busy && unsent > 0 && (
+        <p className="m-0 mb-4 text-sm text-danger" role="alert">
+          {unsent} {unsent === 1 ? "change has" : "changes have"} not been sent. Disconnecting
+          discards {unsent === 1 ? "it" : "them"} permanently.
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         {busy && cancellable ? (
           <Button variant="quiet" onClick={onCancel}>
@@ -44,7 +53,7 @@ export function SettingsAccountsDisconnectDialog({
         )}
         {!busy && (
           <Button variant="danger" onClick={onConfirm} primary>
-            Disconnect
+            {unsent > 0 ? "Discard and disconnect" : "Disconnect"}
           </Button>
         )}
       </div>

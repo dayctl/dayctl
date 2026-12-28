@@ -15,8 +15,23 @@ export function createMemoryCalendarRepository(): CalendarRepository {
       accountEmail: null,
     },
   ];
+  const listeners = new Set<() => void>();
+  const changed = <T>(result: T): Promise<T> => {
+    listeners.forEach((listener) => listener());
+    return Promise.resolve(result);
+  };
+
   return {
-    list: () => Promise.resolve(calendars.map((calendar) => ({ ...calendar }))),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return Promise.resolve(() => void listeners.delete(listener));
+    },
+    list: () =>
+      Promise.resolve(
+        calendars.map((calendar) => ({
+          ...calendar,
+        })),
+      ),
     createLocal: (name, color) => {
       const calendar: Calendar = {
         id: crypto.randomUUID(),
@@ -30,7 +45,7 @@ export function createMemoryCalendarRepository(): CalendarRepository {
         accountEmail: null,
       };
       calendars.push(calendar);
-      return Promise.resolve({ ...calendar });
+      return changed({ ...calendar });
     },
     deleteLocal: (id) => {
       const index = calendars.findIndex((calendar) => calendar.id === id);

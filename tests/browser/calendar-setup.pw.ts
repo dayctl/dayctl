@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+async function open(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Add calendar" })).toBeVisible();
+}
+
+async function addLocal(page: Page, name: string) {
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Command palette" }).fill("add calendar");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add calendar" });
+  await expect(dialog.getByRole("button", { name: /New local calendar/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Calendar name")).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+test(
+  "adds a calendar from the keyboard and returns focus to where it started",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await open(page);
+    const add = page.getByRole("button", { name: "Add calendar" });
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Add calendar" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(add).toBeFocused();
+
+    await addLocal(page, "Reading");
+    await expect(page.getByRole("checkbox", { name: "Show Reading" })).toBeVisible();
+  },
+);

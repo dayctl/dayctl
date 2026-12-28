@@ -47,6 +47,7 @@ export type CommandId =
   | "calendars.hide"
   | "calendars.toggle"
   | "calendars.default"
+  | "calendars.add"
   | "sync.run"
   | "sync.status"
   | "sidebar.toggle"

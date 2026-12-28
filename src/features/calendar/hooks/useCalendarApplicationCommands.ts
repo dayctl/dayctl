@@ -13,6 +13,7 @@ import { useKeymap } from "../../../app/keyboard/useKeymap";
 import { useUpdates } from "../../../app/updates/useUpdates";
 import { getAppInfo } from "../../../platform/tauri/appInfo";
 import { useOptionalCalendarAccounts } from "../../accounts/hooks/CalendarAccountsProvider";
+import { useCalendarSetup } from "../../calendars/setup/calendarSetupContext";
 import type { useCalendars } from "../../calendars/useCalendars";
 import { createAccountCommands } from "../utils/calendarAccountCommands";
 import { createPreferenceCommands } from "../utils/calendarPreferenceCommands";
@@ -45,6 +46,7 @@ export function useCalendarApplicationCommands({
   const updates = useUpdates();
   const reminders = useReminders();
   const accounts = useOptionalCalendarAccounts();
+  const setup = useCalendarSetup();
   const { preferences, update, configuration } = usePreferences();
   const { profile, aliases, custom, shortcuts } = useKeymap();
   const darkMode = useDarkMode(preferences);
@@ -115,7 +117,12 @@ export function useCalendarApplicationCommands({
 
   const commands: CommandRegistry = {
     ...createPreferenceCommands({ preferences, darkMode, update }),
-    ...createAccountCommands({ calendars, updateCalendar, accounts }),
+    ...createAccountCommands({
+      calendars,
+      updateCalendar,
+      accounts,
+      setup,
+    }),
     ...createReminderCommands({
       reminders,
       snoozeMinutes: preferences.snoozeMinutes,

@@ -1,4 +1,5 @@
-import { useState, type RefObject } from "react";
+import { useState } from "react";
+import type { RefObject } from "react";
 import { flushSync } from "react-dom";
 
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";

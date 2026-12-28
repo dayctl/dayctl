@@ -1,8 +1,10 @@
+export type CalendarProvider = "google" | "caldav";
+
 export interface Calendar {
   id: string;
   name: string;
   color: string;
-  source: "local" | "google" | "caldav";
+  source: "local" | CalendarProvider;
   accessLevel: "owner" | "writer" | "reader" | "freeBusyReader";
   visible: boolean;
   isDefault: boolean;
@@ -11,6 +13,8 @@ export interface Calendar {
   renameScope?: "shared" | "personal" | null;
   renamePending?: boolean;
   renameFailed?: boolean;
+  canMoveEvents?: boolean;
+  accessLost?: boolean;
 }
 
 export interface CalendarUpdate {

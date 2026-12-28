@@ -1,19 +1,19 @@
 import { useMemo } from "react";
 
 import type { Calendar } from "../../../calendars/calendar.types";
+import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { groupCalendars } from "../../../calendars/groupCalendars";
+import type { CalendarSidebarActions } from "./calendarSidebarActions.types";
 import { CalendarSidebarCalendarGroup } from "./CalendarSidebarCalendarGroup";
+import { CalendarSidebarCalendarRow } from "./CalendarSidebarCalendarRow";
 
 interface CalendarSidebarCalendarsProps {
   calendars: readonly Calendar[];
   error: string | null;
   loading: boolean;
   collapsedGroups: readonly string[];
+  actions: CalendarSidebarActions;
   onToggleGroup: (id: string) => void;
-  onToggleCalendar: (id: string, visible: boolean) => void;
-  onEditCalendar: (calendar: Calendar) => void;
-  onDeleteCalendar: (calendar: Calendar) => void;
-  onSetDefault: (calendar: Calendar) => void;
 }
 
 export function CalendarSidebarCalendars({
@@ -21,13 +21,20 @@ export function CalendarSidebarCalendars({
   error,
   loading,
   collapsedGroups,
+  actions,
   onToggleGroup,
-  onToggleCalendar,
-  onEditCalendar,
-  onDeleteCalendar,
-  onSetDefault,
 }: CalendarSidebarCalendarsProps) {
-  const groups = useMemo(() => groupCalendars(calendars), [calendars]);
+  const accountGroups = useMemo(() => groupCalendars(calendars), [calendars]);
+  const deletable =
+    calendars.filter((item) => item.source === "local" && isWritableCalendar(item)).length > 1;
+  const renderRow = (calendar: Calendar) => (
+    <CalendarSidebarCalendarRow
+      key={calendar.id}
+      calendar={calendar}
+      deletable={deletable}
+      actions={actions}
+    />
+  );
 
   return (
     <div className="grid gap-2 px-1 pb-3 pt-1">
@@ -43,23 +50,21 @@ export function CalendarSidebarCalendars({
         </p>
       )}
 
-      {!error && !loading && groups.length === 0 && (
+      {!error && !loading && calendars.length === 0 && (
         <p className="m-0 text-xs text-secondary" role="status">
           No calendars available.
         </p>
       )}
 
-      {groups.map((group) => (
+      {accountGroups.map((group) => (
         <CalendarSidebarCalendarGroup
           key={group.id}
           group={group}
           expanded={!collapsedGroups.includes(group.id)}
           onToggle={() => onToggleGroup(group.id)}
-          onToggleCalendar={onToggleCalendar}
-          onEditCalendar={onEditCalendar}
-          onDeleteCalendar={onDeleteCalendar}
-          onSetDefault={onSetDefault}
-        />
+        >
+          {group.calendars.map(renderRow)}
+        </CalendarSidebarCalendarGroup>
       ))}
     </div>
   );

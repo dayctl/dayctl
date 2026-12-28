@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { ChevronRight, GripVertical } from "lucide-react";
 
+import { getMoveStep } from "./getMoveStep";
+
 export interface CalendarSidebarSectionMove {
   id: string;
   index: number;
@@ -38,6 +40,7 @@ export function CalendarSidebarSection({
       data-flexible={flexible}
       aria-labelledby={`${id}-heading`}
       data-sortable-id={move.id}
+      data-keeps-editor={move.id === "calendars" || undefined}
     >
       <div
         className="calendar-sidebar__section-header"
@@ -57,8 +60,8 @@ export function CalendarSidebarSection({
             data-sortable-handle
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={(event) => {
-              const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-              if (!event.altKey || !step) return;
+              const step = getMoveStep(event);
+              if (!step) return;
               event.preventDefault();
               event.stopPropagation();
               move.to(move.id, move.index + step);

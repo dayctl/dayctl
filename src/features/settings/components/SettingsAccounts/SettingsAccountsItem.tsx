@@ -1,9 +1,10 @@
-import { LogIn, MoreHorizontal, RefreshCw, Server } from "lucide-react";
+import { LogIn, MoreHorizontal, RefreshCw } from "lucide-react";
 
 import type { AccountOperation, CalendarAccount } from "../../../accounts/account.types";
+import { CalendarServiceIcon } from "../../../calendars/CalendarServiceIcon";
+import { PROVIDER_TEXT } from "../../../calendars/calendarProviders";
 import { Button, DropdownMenu } from "../../../../design-system/components";
 import { SettingsAccountsStatus } from "./SettingsAccountsStatus";
-import { SettingsAccountsGoogleIcon } from "./SettingsAccountsGoogleIcon";
 
 function serverHost(url: string | null | undefined) {
   try {
@@ -39,39 +40,33 @@ export function SettingsAccountsItem({
   const disconnecting = operation?.kind === "disconnect" && operation.accountId === account.id;
 
   const busy = operation !== null;
-  const calDav = account.provider === "caldav";
+  const provider = PROVIDER_TEXT[account.provider];
   const requiresReconnect = account.status === "revoked";
   const canReconnect = requiresReconnect || account.status === "attention";
 
-  const identity = account.displayName?.trim();
+  const label = account.email;
+  const identity = label === account.email ? account.displayName?.trim() : null;
   const host = serverHost(account.serverUrl);
 
   return (
-    <article
-      className="settings-account"
-      aria-label={`${account.email} ${calDav ? "CalDAV" : "Google"} account`}
-    >
+    <article className="settings-account" aria-label={`${label} ${provider.name} account`}>
       <header className="flex min-w-0 items-center gap-3">
-        <span className="settings-account__icon">
-          {calDav ? (
-            <Server className="size-icon-md text-secondary" aria-hidden="true" />
-          ) : (
-            <SettingsAccountsGoogleIcon />
-          )}
-        </span>
+        <CalendarServiceIcon service={account.provider} />
 
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate text-sm font-semibold text-primary" title={account.email}>
-            {account.email}
+          <p className="m-0 truncate text-sm font-semibold text-primary" title={label}>
+            {label}
           </p>
           <p className="m-0 truncate text-xs text-secondary">
-            {[calDav ? "CalDAV" : "Google Calendar", identity, host].filter(Boolean).join(" · ")}
+            {[account.provider === "google" ? provider.service : provider.name, identity, host]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
 
         <DropdownMenu
           icon={MoreHorizontal}
-          triggerAriaLabel={`Actions for ${account.email}`}
+          triggerAriaLabel={`Actions for ${label}`}
           disabled={busy}
           items={[
             ...(canReconnect && !requiresReconnect

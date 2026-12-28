@@ -15,6 +15,7 @@ import { createMemoryCalendarRepository } from "../features/calendars/memoryCale
 import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarRepository";
 import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
 import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAccountsProvider";
+import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
 import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
 import { seedDemoData } from "./demo/seedDemoData";
 import { calendarDateToLocalDate, getToday } from "../shared/calendarDate";
@@ -104,11 +105,13 @@ function CalendarWithDemoSeed() {
 
   return (
     <CalendarAccountsProvider repository={tauriAccountRepository}>
-      <CalendarScreen
-        repository={eventRepository}
-        calendarRepository={calendarRepository}
-        conflictRepository={tauriConflictRepository}
-      />
+      <CalendarSetupProvider calendarRepository={calendarRepository}>
+        <CalendarScreen
+          repository={eventRepository}
+          calendarRepository={calendarRepository}
+          conflictRepository={tauriConflictRepository}
+        />
+      </CalendarSetupProvider>
     </CalendarAccountsProvider>
   );
 }

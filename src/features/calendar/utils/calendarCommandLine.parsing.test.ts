@@ -73,6 +73,13 @@ describe("parsing", () => {
     expect(updateCalendar).toHaveBeenLastCalledWith({ id: "t", isDefault: true });
   });
 
+  it("adds calendars", () => {
+    const { run, setup: calendarSetup } = setup();
+
+    run("calendar add");
+    expect(calendarSetup.open).toHaveBeenLastCalledWith();
+  });
+
   it("uses custom names with further arguments", () => {
     const { line } = setup({ v: "view", gm: "goto next monday" });
 

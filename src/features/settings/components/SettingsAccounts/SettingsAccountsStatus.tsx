@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, CloudOff, RefreshCw } from "lucide-react";
 
 import type { CalendarAccount } from "../../../accounts/account.types";
+import { PROVIDER_TEXT } from "../../../calendars/calendarProviders";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { formatLastSync, formatLastSyncTimestamp } from "../../utils/formatLastSync";
@@ -15,11 +16,11 @@ interface SettingsAccountsStatusProps {
   onCancelDisconnect: () => void;
 }
 
-function partialNextStep({ status, conflictCount, failedChangeCount }: CalendarAccount) {
+function partialNextStep({ provider, status, conflictCount, failedChangeCount }: CalendarAccount) {
   if (status === "revoked") return "Reconnect to finish.";
   if (conflictCount > 0) return "Review the conflict to finish.";
   if (failedChangeCount) return "Sync now to finish.";
-  return "It finishes when Google can be reached.";
+  return `It finishes when ${provider === "google" ? "Google" : PROVIDER_TEXT[provider].service} can be reached.`;
 }
 
 export function SettingsAccountsStatus({
@@ -127,7 +128,7 @@ export function SettingsAccountsStatus({
         <p className="m-0 text-xs text-secondary">
           {pending} pending {pending === 1 ? "change" : "changes"}
           {uncertain > 0 &&
-            `. ${uncertain} may already be ${account.provider === "caldav" ? "on the server" : "in Google"}`}
+            `. ${uncertain} may already be ${PROVIDER_TEXT[account.provider].place}`}
         </p>
       )}
 
@@ -140,8 +141,8 @@ export function SettingsAccountsStatus({
 
       {partial > 0 && (
         <p className="m-0 text-xs text-warning">
-          {partial} {partial === 1 ? "change is" : "changes are"} only partly applied in Google.{" "}
-          {partialNextStep(account)}
+          {partial} {partial === 1 ? "change is" : "changes are"} only partly applied{" "}
+          {PROVIDER_TEXT[account.provider].place}.{partialNextStep(account)}
         </p>
       )}
 

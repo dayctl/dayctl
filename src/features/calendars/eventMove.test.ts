@@ -18,20 +18,32 @@ const calendar = (overrides: Partial<Calendar>): Calendar => ({
 
 it("allows local to local and Google to Google within one account only", () => {
   const local = calendar({});
-  const google = calendar({ id: "g1", source: "google", accountId: "one" });
+  const google = calendar({ id: "g1", source: "google", canMoveEvents: true, accountId: "one" });
   expect(canMoveEventBetween(local, calendar({ id: "b" }))).toBe(true);
   expect(canMoveEventBetween(local, google)).toBe(false);
   expect(
-    canMoveEventBetween(google, calendar({ id: "g2", source: "google", accountId: "one" })),
+    canMoveEventBetween(
+      google,
+      calendar({ id: "g2", source: "google", canMoveEvents: true, accountId: "one" }),
+    ),
   ).toBe(true);
   expect(
-    canMoveEventBetween(google, calendar({ id: "g3", source: "google", accountId: "two" })),
+    canMoveEventBetween(
+      google,
+      calendar({ id: "g3", source: "google", canMoveEvents: true, accountId: "two" }),
+    ),
   ).toBe(false);
   expect(canMoveEventBetween(google, local)).toBe(false);
   expect(
     canMoveEventBetween(
       google,
-      calendar({ id: "g4", source: "google", accountId: "one", accessLevel: "reader" }),
+      calendar({
+        id: "g4",
+        source: "google",
+        canMoveEvents: true,
+        accountId: "one",
+        accessLevel: "reader",
+      }),
     ),
   ).toBe(false);
   expect(

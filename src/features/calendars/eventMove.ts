@@ -7,8 +7,8 @@ export function canMoveEventBetween(origin: Calendar, destination: Calendar): bo
   if (!WRITABLE.includes(destination.accessLevel)) return false;
   if (origin.source === "local") return destination.source === "local";
   return (
-    origin.source === "google" &&
-    destination.source === "google" &&
+    origin.canMoveEvents === true &&
+    origin.source === destination.source &&
     origin.accountId === destination.accountId
   );
 }
