@@ -94,7 +94,14 @@ it("groups accounts apart from everything that needs none", () => {
       .getAllByRole("button")
       .map((button) => button.lastElementChild?.textContent);
 
-  expect(names("Connect an account")).toEqual(["Google Calendar", "Other calendar server"]);
+  expect(names("Connect an account")).toEqual([
+    "Google Calendar",
+    "iCloud",
+    "Nextcloud",
+    "Fastmail",
+    "Radicale",
+    "Other calendar server",
+  ]);
   expect(names("Add without an account")).toEqual(["New local calendar"]);
 });
 

@@ -5,6 +5,7 @@ import type { CalendarAccount } from "../../../accounts/account.types";
 import { useCalendarAccountsController } from "../../../accounts/hooks/CalendarAccountsProvider";
 import { isSigningIn } from "../../../accounts/accountOperation";
 import { useCalendarSetup } from "../../../calendars/setup/calendarSetupContext";
+import { getPresetForServer } from "../../../calendars/setup/calendarServices";
 import { Button } from "../../../../design-system/components";
 import { SettingsAccountsDisconnectDialog } from "./SettingsAccountsDisconnectDialog";
 import { SettingsAccountsItem } from "./SettingsAccountsItem";
@@ -30,7 +31,7 @@ export function SettingsAccounts({
   function reconnect({ id, provider, serverUrl, email }: CalendarAccount) {
     if (provider === "caldav") {
       const url = serverUrl ?? "";
-      setup?.open({ id: "server", preset: "caldav", url, username: email });
+      setup?.open({ id: "server", preset: getPresetForServer(url), url, username: email });
     } else {
       void controller.reconnect(id);
     }

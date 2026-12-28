@@ -32,14 +32,14 @@ impl EventDate {
         let mut tzid = None;
 
         for param in &line.params {
-            let [value] = param.values.as_slice() else {
-                return Err(CodecError::InvalidEvent);
-            };
-
             let slot = match param.name.get().to_ascii_uppercase().as_str() {
                 "VALUE" => &mut value_type,
                 "TZID" => &mut tzid,
-                _ => return Err(CodecError::UnsupportedEvent),
+                "RANGE" => return Err(CodecError::UnsupportedEvent),
+                _ => continue,
+            };
+            let [value] = param.values.as_slice() else {
+                return Err(CodecError::InvalidEvent);
             };
 
             if slot.replace(value.get().trim_matches('"')).is_some() {
@@ -47,8 +47,9 @@ impl EventDate {
             }
         }
 
-        if value_type.is_some_and(|value| value.eq_ignore_ascii_case("DATE")) {
-            if tzid.is_some() || raw.len() != 8 {
+        let date_only = raw.len() == 8 && raw.bytes().all(|byte| byte.is_ascii_digit());
+        if value_type.map_or(date_only, |value| value.eq_ignore_ascii_case("DATE")) {
+            if raw.len() != 8 {
                 return Err(CodecError::InvalidEvent);
             }
 
@@ -64,10 +65,6 @@ impl EventDate {
         }
 
         let (value, zone) = if let Some(value) = raw.strip_suffix('Z') {
-            if tzid.is_some() {
-                return Err(CodecError::InvalidEvent);
-            }
-
             (value, EventZone::Standard(Zone::Utc))
         } else if let Some(tzid) = tzid {
             (raw, EventZone::resolve(calendar, tzid)?)
@@ -141,7 +138,12 @@ pub(super) fn read_range(
                 return Err(CodecError::InvalidEvent);
             }
 
-            end.project(0, 0)?
+            let end = end.project(0, 0)?;
+            if all_day && end == start.project(0, 0)? {
+                start.project(1, 0)?
+            } else {
+                end
+            }
         }
         (None, Some(line)) => {
             let (days, seconds) = parse_duration(line, all_day)?;

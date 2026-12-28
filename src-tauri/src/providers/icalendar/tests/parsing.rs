@@ -62,3 +62,36 @@ fn rejects_deeply_nested_components_before_parsing_them() {
 
     assert!(CalendarResource::parse(&raw).is_err());
 }
+
+#[test]
+fn accepts_harmless_date_variants() {
+    for (start, end, expected) in [
+        (
+            "DTSTART;X-VOBJ-FLOATINGTIME-ALLOWED=TRUE;TZID=Europe/Prague:20261220T090000",
+            "DTEND;TZID=Europe/Prague:20261220T100000",
+            "2026-12-20T08:00:00.000Z",
+        ),
+        (
+            "DTSTART;TZID=Central Europe Standard Time:20261220T090000",
+            "DURATION;X-A=1:PT1H",
+            "2026-12-20T08:00:00.000Z",
+        ),
+        (
+            "DTSTART;TZID=Europe/Prague:20261220T090000Z",
+            "DTEND:20261220T100000Z",
+            "2026-12-20T09:00:00.000Z",
+        ),
+        ("DTSTART:20261220", "DTEND:20261220", "2026-12-20"),
+        (
+            "DTSTART;VALUE=DATE;TZID=Europe/Prague:20261220",
+            "DTEND;VALUE=DATE:20261221",
+            "2026-12-20",
+        ),
+    ] {
+        assert_eq!(
+            starts(&resource(&vevent(&[start, end]))),
+            [expected],
+            "{start}"
+        );
+    }
+}

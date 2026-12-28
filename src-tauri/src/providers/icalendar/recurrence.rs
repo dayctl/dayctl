@@ -13,6 +13,7 @@ use ical_wire::tree::{
 use serde_json::{Value, json};
 
 use super::{CodecError, property};
+use crate::providers::windows_zones;
 
 type Result<T> = std::result::Result<T, CodecError>;
 
@@ -20,6 +21,9 @@ const DAY: &str = "%Y%m%d";
 pub(super) const INSTANT: &str = "%Y-%m-%dT%H:%M:%S.000Z";
 
 pub(super) fn tzid(line: &IcalLine<'_>) -> Option<String> {
+    if line.raw_value_str().ends_with('Z') {
+        return None;
+    }
     line.params
         .iter()
         .find(|param| param.name.get().eq_ignore_ascii_case("TZID"))
@@ -53,7 +57,7 @@ pub(super) fn master_description(calendar: &IcalCst<'_>, viewer: Tz) -> Result<O
     let series = Series::of(calendar, master, viewer)?;
     let (starts_at, ends_at) = series.range(series.schedule.position())?;
     let zone = match (&series.zone, &series.tzid) {
-        (Some(_), Some(tzid)) => tzid.parse::<Tz>().ok().map(|_| tzid.clone()),
+        (Some(_), Some(tzid)) => windows_zones::zone(tzid).map(|zone| zone.name().to_owned()),
         _ => Some("UTC".to_owned()),
     };
     let rule = property(master, "RRULE")?.map(IcalLine::raw_value_str);

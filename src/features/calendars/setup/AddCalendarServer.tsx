@@ -27,7 +27,7 @@ export function AddCalendarServer({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const updating = initial.url !== "";
-  const { addressHint, usernameLabel, passwordLabel } = SERVER_PRESETS[preset];
+  const { address, addressHint, usernameLabel, passwordLabel, help } = SERVER_PRESETS[preset];
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -37,7 +37,7 @@ export function AddCalendarServer({
     onBusyChange(true);
     const connected = await accounts.connectCalDav({
       ...login,
-      url: updating ? initial.url : getServerAddress(login.url),
+      url: updating ? initial.url : getServerAddress(preset, login.url),
     });
     onBusyChange(false);
     setBusy(false);
@@ -66,9 +66,17 @@ export function AddCalendarServer({
 
   return (
     <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
-      {field("url", "Server address", "text", updating)}
+      {(updating || !address) && field("url", "Server address", "text", updating)}
       {field("username", usernameLabel, "text", updating)}
       {field("password", passwordLabel, "password")}
+      {help && (
+        <details className="text-sm text-secondary">
+          <summary className="w-fit cursor-pointer rounded-sm text-primary focus-visible:bg-focus-background">
+            Where do I get this password?
+          </summary>
+          <p className="m-0 mt-1">{help}</p>
+        </details>
+      )}
       {busy && (
         <p className="m-0 text-sm text-secondary" role="status">
           Signing in and finding calendars…

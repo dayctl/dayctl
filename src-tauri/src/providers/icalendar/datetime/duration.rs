@@ -32,8 +32,7 @@ pub fn parse_duration(line: &IcalLine<'_>, all_day: bool) -> Result<(i64, i64)> 
     let (seconds, rest) = take_unit(rest, b'S');
     let timed = hours || minutes || seconds;
 
-    if !line.params.is_empty()
-        || !date.is_empty()
+    if !date.is_empty()
         || !rest.is_empty()
         || time.is_some() != timed
         || !(weeks || days || timed)
@@ -46,6 +45,6 @@ pub fn parse_duration(line: &IcalLine<'_>, all_day: bool) -> Result<(i64, i64)> 
 
     IcalDuration::from(raw.as_ref())
         .nominal()
-        .filter(|duration| *duration != (0, 0))
+        .filter(|duration| !all_day || *duration != (0, 0))
         .ok_or(CodecError::InvalidEvent)
 }

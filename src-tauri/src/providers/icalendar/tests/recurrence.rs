@@ -80,3 +80,40 @@ fn rejects_unsupported_recurrence() {
         );
     }
 }
+
+#[test]
+fn until_is_read_in_the_form_of_the_series_start() {
+    for (start, until, count) in [
+        ("DTSTART;TZID=Europe/Prague:20261217T090000", "20261219", 3),
+        (
+            "DTSTART;TZID=Romance Standard Time:20261217T090000",
+            "20261219T080000Z;",
+            3,
+        ),
+        ("DTSTART;VALUE=DATE:20261217", "20261219T000000Z", 3),
+    ] {
+        let raw = resource(&vevent(&[
+            start,
+            &format!("RRULE:FREQ=DAILY;UNTIL={until}"),
+        ]));
+        assert_eq!(starts(&raw).len(), count, "{start} {until}");
+    }
+}
+
+#[test]
+fn a_range_exception_stays_unsupported() {
+    let raw = resource(&format!(
+        "{}{}",
+        vevent(&["DTSTART:20261217T090000Z", "RRULE:FREQ=DAILY;COUNT=5"]),
+        vevent(&[
+            "RECURRENCE-ID;RANGE=THISANDFUTURE:20261218T090000Z",
+            "DTSTART:20261218T100000Z",
+        ])
+    ));
+    assert!(
+        CalendarResource::parse(&raw)
+            .unwrap()
+            .instances(chrono_tz::UTC, window())
+            .is_err()
+    );
+}

@@ -109,3 +109,23 @@ fn prefers_embedded_timezone_definition() {
     assert_eq!(event.ends_at, "2026-12-20T07:00:00.000Z");
     assert_eq!(calendar.serialize(), raw.as_bytes());
 }
+
+#[test]
+fn an_unusable_zone_definition_falls_back_to_the_named_zone() {
+    let broken = "BEGIN:VTIMEZONE\r\nTZID:Europe/Prague\r\nEND:VTIMEZONE\r\n";
+    let event = vevent(&[
+        "DTSTART;TZID=Europe/Prague:20261220T090000",
+        "DURATION:PT1H",
+    ]);
+    assert_eq!(
+        starts(&resource(&format!("{broken}{event}"))),
+        ["2026-12-20T08:00:00.000Z"]
+    );
+    let unknown = resource(&format!("{broken}{event}").replace("Europe/Prague", "Office"));
+    assert!(
+        CalendarResource::parse(&unknown)
+            .unwrap()
+            .instances(chrono_tz::UTC, window())
+            .is_err()
+    );
+}

@@ -22,3 +22,4 @@ mod google_series;
 #[cfg(target_os = "macos")]
 mod google_split;
 pub mod icalendar;
+pub(crate) mod windows_zones;

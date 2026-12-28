@@ -40,7 +40,8 @@ pub fn patch_text(event: &mut IcalCst<'_>, name: &'static str, value: Option<&st
     if line
         .params
         .iter()
-        .any(|param| !param.name.get().eq_ignore_ascii_case("LANGUAGE"))
+        .map(|param| param.name.get().to_ascii_uppercase())
+        .any(|name| name != "LANGUAGE" && !name.starts_with("X-"))
     {
         return Err(CodecError::UnsupportedEvent);
     }
