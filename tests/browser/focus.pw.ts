@@ -1,30 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-const preferences = (extra: Record<string, unknown> = {}) =>
-  JSON.stringify({
-    version: 1,
-    appearance: "light",
-    startupView: "week",
-    lastView: "week",
-    vimEnabled: false,
-    automaticPatchUpdates: false,
-    ...extra,
-  });
-
-async function open(page: Page, extra: Record<string, unknown> = {}) {
-  await page.clock.install({ time: new Date("2026-01-05T12:00:00") });
-  await page.addInitScript((value) => {
-    if (!localStorage.getItem("dayctl.preferences.v1")) {
-      localStorage.setItem("dayctl.preferences.v1", value);
-    }
-  }, preferences(extra));
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: /Week calendar/ })).toBeVisible();
-}
-
-const mod = "ControlOrMeta";
+import { mod, openWeek } from "./keyboardFixture";
 
 const region = (page: Page) =>
   page.evaluate(
@@ -35,7 +12,7 @@ const region = (page: Page) =>
   );
 
 test("F6 cycles regions and remembers the last focus in each", async ({ page }) => {
-  await open(page);
+  await openWeek(page);
   await page.keyboard.press(`${mod}+n`);
   await page.getByLabel("Event title").fill("Focus me");
   await page.keyboard.press(`${mod}+Enter`);
@@ -61,7 +38,7 @@ test(
   "F6 reaches the workspace and draws a focus indicator on it",
   { tag: "@smoke" },
   async ({ page }) => {
-    await open(page);
+    await openWeek(page);
 
     const order: string[] = [];
     for (let step = 0; step < 4; step += 1) {
@@ -83,7 +60,7 @@ test(
   "focus returns to the workspace after the palette, the editor, a delete and settings",
   { tag: "@smoke" },
   async ({ page }) => {
-    await open(page);
+    await openWeek(page);
     await page.keyboard.press(`${mod}+n`);
     await page.getByLabel("Event title").fill("Focus me");
     await page.keyboard.press(`${mod}+Enter`);
@@ -111,7 +88,7 @@ test(
 );
 
 test("the palette, event search and command line each do their own job", async ({ page }) => {
-  await open(page, { vimEnabled: true });
+  await openWeek(page, { vimEnabled: true });
 
   await page.keyboard.press(`${mod}+Shift+F`);
   await expect(page.getByRole("dialog", { name: "Search events" })).toBeVisible();
@@ -133,7 +110,7 @@ test("the palette, event search and command line each do their own job", async (
 });
 
 test("the toolbar keeps the whole date range beside the open Settings panel", async ({ page }) => {
-  await open(page);
+  await openWeek(page);
   const heading = page.getByRole("button", { name: /go to date/ });
   const fits = () =>
     heading.evaluate(

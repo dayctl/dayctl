@@ -1,29 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-
-const STORAGE_KEY = "dayctl.preferences.v1";
-
-async function seed(page: Page, preferences: Record<string, unknown> = {}) {
-  await page.addInitScript(
-    ([key, value]) => {
-      localStorage.setItem(key as string, JSON.stringify(value));
-    },
-    [STORAGE_KEY, { version: 1, ...preferences }],
-  );
-}
-
-const settings = (page: Page) => page.getByRole("region", { name: "Settings" });
-
-async function openSection(page: Page, name: string) {
-  await settings(page).getByRole("button", { name, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
-}
-
-async function openAppearance(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-  await openSection(page, "Appearance");
-}
+import {
+  seed,
+  settings,
+  openSection,
+  openAppearance,
+  stored,
+  chooseLayout,
+} from "./appearanceWorkspaceFixture";
 
 async function pick(page: Page, label: string, option: string) {
   await page
@@ -36,12 +20,6 @@ const token = (page: Page, name: string) =>
   page.evaluate(
     (variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim(),
     name,
-  );
-
-const stored = (page: Page) =>
-  page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key)!) as Record<string, unknown>,
-    STORAGE_KEY,
   );
 
 async function choose(page: Page, field: string, option: string) {
@@ -112,13 +90,6 @@ test("keeps an accent readable by deriving its foreground", async ({ page }) => 
   expect(foreground).not.toBe("");
 });
 
-const chooseLayout = (page: Page, label: string) =>
-  page
-    .getByRole("radiogroup", { name: "Layout" })
-    .locator("label")
-    .filter({ hasText: label })
-    .click();
-
 test("switches layout presets and restores the default", async ({ page }) => {
   await seed(page, { motion: "off" });
   await openAppearance(page);
@@ -133,70 +104,6 @@ test("switches layout presets and restores the default", async ({ page }) => {
   await expect(page.getByRole("banner")).toBeVisible();
   await expect.poll(async () => (await stored(page)).eventStyle).toBe("classic");
   await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
-});
-
-test("defers hiding the sidebar until the settings panel closes", async ({ page }) => {
-  await seed(page, { motion: "off" });
-  await openAppearance(page);
-  await openSection(page, "Workspace");
-
-  await chooseLayout(page, "Focus");
-  await expect(page.locator(".app-shell")).toHaveAttribute("data-sidebar-visible", "true");
-
-  await page.getByRole("button", { name: "Close settings" }).click();
-  await expect(page.locator(".app-shell")).toHaveAttribute("data-sidebar-visible", "false");
-});
-
-test("hides and restores each panel independently", async ({ page }) => {
-  await seed(page, { motion: "off" });
-  await openAppearance(page);
-  await openSection(page, "Workspace");
-
-  const toolbarSwitch = page.getByRole("switch", { name: "Show toolbar" });
-
-  await toolbarSwitch.scrollIntoViewIfNeeded();
-  await toolbarSwitch.click();
-  await expect(page.getByRole("banner")).toHaveCount(0);
-
-  await page.getByRole("switch", { name: "Show context panel" }).click();
-  await expect(page.getByRole("complementary", { name: "Context" })).toBeVisible();
-
-  await toolbarSwitch.click();
-  await expect(page.getByRole("banner")).toBeVisible();
-
-  await openSection(page, "Calendar");
-  await page.getByRole("switch", { name: "Show grid lines" }).click();
-  await expect.poll(async () => (await stored(page)).showGridLines).toBe(false);
-  await expect(page.locator("html")).toHaveAttribute("data-grid-lines", "false");
-});
-
-test("moves the sidebar to the right and keeps the calendar usable", async ({ page }) => {
-  await seed(page, { sidebarPosition: "right" });
-  await page.goto("/");
-
-  await expect(page.locator(".app-shell")).toHaveAttribute("data-sidebar-position", "right");
-
-  const [sidebar, workspace] = await page.evaluate(() => [
-    document.querySelector(".app-shell__sidebar")!.getBoundingClientRect().left,
-    document.querySelector(".app-shell__workspace")!.getBoundingClientRect().left,
-  ]);
-
-  expect(sidebar).toBeGreaterThan(workspace);
-  await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
-});
-
-test("turns calendar grid lines off and on", async ({ page }) => {
-  await seed(page, { showGridLines: false, startupView: "week", lastView: "week" });
-  await page.goto("/");
-
-  await expect(page.locator("html")).toHaveAttribute("data-grid-lines", "false");
-
-  const hidden = await page
-    .locator(".time-grid__slot")
-    .first()
-    .evaluate((node) => getComputedStyle(node).borderBottomColor);
-
-  expect(hidden).toBe("rgba(0, 0, 0, 0)");
 });
 
 test("keeps appearance reachable with the keyboard only", async ({ page }) => {
@@ -227,41 +134,6 @@ for (const appearance of ["light", "dark"] as const) {
       .toBe(await token(page, "--accent-subtle"));
   });
 }
-
-test("shows today as selected in the mini calendar", async ({ page }) => {
-  await seed(page, { appearance: "light", accent: "#3b82f6" });
-  await page.goto("/");
-
-  const today = page
-    .getByRole("group", { name: "Choose a date" })
-    .locator('[data-today="true"][aria-pressed="true"]');
-
-  await expect(today).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(page.locator(".mini-calendar__selection-indicator")).toHaveCSS(
-    "background-color",
-    "rgb(59, 130, 246)",
-  );
-});
-
-test("keeps the calendar solid beside a translucent sidebar", async ({ page }) => {
-  await seed(page, { appearance: "light" });
-  await page.goto("/");
-
-  const sidebar = page.locator(".app-shell__sidebar");
-  const workspace = page.locator(".app-shell__workspace");
-
-  await expect(sidebar).toHaveCSS("background-color", "rgb(245, 245, 247)");
-  await page.evaluate(() => {
-    document.documentElement.dataset.sidebarMaterial = "translucent";
-  });
-
-  await expect(sidebar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(workspace).toHaveCSS("background-color", "rgb(255, 255, 255)");
-
-  await page.setViewportSize({ width: 700, height: 900 });
-  await expect(page.locator(".app-shell")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-});
 
 test("strengthens borders and text when more contrast is requested", async ({ page }) => {
   await page.emulateMedia({ contrast: "more" });

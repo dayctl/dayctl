@@ -1,29 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { chmod, mkdtemp, readFile, rm } from "node:fs/promises";
+import { chmod, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ask } from "../ci/prompt.mjs";
 import { tauri } from "./bridgeArtifact.mjs";
-import {
-  cleanEnvironment,
-  keychain,
-  releaseCredentials,
-  resolveClientId,
-  resolveSecret,
-  signingEnvironment,
-  validateGoogleClient,
-  validateSigning,
-} from "./credentials.mjs";
+import { keychain, resolveSecret } from "./credentials.mjs";
 
 const password = String.raw` a\n$HOME"'!%\é🔑	z `;
-const id = "123-abc.apps.googleusercontent.com";
 const accept = async () => {};
 const emptyStore = () => ({ read: () => null, store: vi.fn() });
 let directory;
 let key;
-let publicKey;
 
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "dayctl-credentials-test-"));
@@ -32,69 +21,9 @@ beforeAll(async () => {
     stdio: "ignore",
   });
   await chmod(key, 0o600);
-  publicKey = await readFile(`${key}.pub`, "utf8");
 }, 30_000);
 afterAll(() => rm(directory, { recursive: true, force: true }));
 afterEach(() => vi.restoreAllMocks());
-
-const google = (error) => async () => ({ json: async () => ({ error }) });
-
-describe("updater signing credentials", () => {
-  it("signs with a password that holds spaces, quotes, backslashes and emoji", async () => {
-    await expect(
-      validateSigning(await signingEnvironment(password, {}, key), publicKey),
-    ).resolves.toBeUndefined();
-  });
-
-  it("accepts the key content that CI provides", async () => {
-    const content = await readFile(key, "utf8");
-    const env = await signingEnvironment(password, { TAURI_SIGNING_PRIVATE_KEY: content });
-    expect(env).not.toHaveProperty("TAURI_SIGNING_PRIVATE_KEY_PATH");
-    await expect(validateSigning(env, publicKey)).resolves.toBeUndefined();
-  });
-
-  it("rejects a trimmed or empty password without repeating it", async () => {
-    for (const wrong of [password.trim(), ""]) {
-      const failure = await validateSigning(
-        await signingEnvironment(wrong, {}, key),
-        publicKey,
-      ).catch((error) => error);
-      expect(failure.message).toContain("signing failed");
-      expect(failure.message).not.toContain(password.trim());
-    }
-  });
-
-  it("rejects a key that does not match the public key of the app", async () => {
-    const { plugins } = JSON.parse(await readFile("src-tauri/tauri.macos.conf.json", "utf8"));
-    await expect(
-      validateSigning(await signingEnvironment(password, {}, key), plugins.updater.pubkey),
-    ).rejects.toThrow("different key");
-  });
-
-  it("rejects a missing key and one that other users can read", async () => {
-    await expect(signingEnvironment(password, {}, join(directory, "none"))).rejects.toThrow(
-      "not found",
-    );
-    await chmod(key, 0o644);
-    await expect(signingEnvironment(password, {}, key)).rejects.toThrow("chmod 600");
-    await chmod(key, 0o600);
-  });
-
-  it("removes every credential from the environment of other steps", () => {
-    const env = cleanEnvironment(
-      {},
-      {
-        PATH: "/bin",
-        TAURI_SIGNING_PRIVATE_KEY: "x",
-        TAURI_SIGNING_PRIVATE_KEY_PATH: "x",
-        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "x",
-        GOOGLE_OAUTH_CLIENT_SECRET: "x",
-        GH_TOKEN: "x",
-      },
-    );
-    expect(env).toEqual({ PATH: "/bin", CI: "true" });
-  });
-});
 
 describe("secret lookup", () => {
   const input = { name: "SECRET", label: "secret", validate: accept, env: {} };
@@ -217,47 +146,5 @@ describe("Keychain", () => {
       security("delete-keychain", path);
     }
     expect(keychain({ path, execute: open }).store("OPEN", password)).toBe("not stored");
-  });
-});
-
-describe("Google OAuth client", () => {
-  it("rejects a client that Google refuses", async () => {
-    await expect(
-      validateGoogleClient({ id, secret: "x" }, google("invalid_client")),
-    ).rejects.toThrow("rejected");
-    await expect(validateGoogleClient({ id, secret: " " }, google())).rejects.toThrow("empty");
-  });
-
-  it("accepts a known client and says when Google could not confirm it", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await validateGoogleClient({ id, secret: "x" }, google("invalid_grant"));
-    expect(warn).not.toHaveBeenCalled();
-    await validateGoogleClient({ id, secret: "x" }, async () => {
-      throw new Error("offline");
-    });
-    expect(warn).toHaveBeenCalledOnce();
-  });
-
-  it("uses the production client ID and refuses a different one in the shell", () => {
-    expect(resolveClientId(id, {})).toBe(id);
-    expect(resolveClientId(id, { GOOGLE_OAUTH_CLIENT_ID: id })).toBe(id);
-    expect(() => resolveClientId(id, { GOOGLE_OAUTH_CLIENT_ID: `test-${id}` })).toThrow("differs");
-    for (const missing of [null, "", "malformed"])
-      expect(() => resolveClientId(missing, { GOOGLE_OAUTH_CLIENT_ID: id })).toThrow("missing");
-  });
-
-  it("checks both credentials before returning them", async () => {
-    const env = {
-      TAURI_SIGNING_PRIVATE_KEY_PATH: key,
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: password,
-      GOOGLE_OAUTH_CLIENT_SECRET: "secret",
-    };
-    const input = { publicKey, productionClientId: id, env, store: emptyStore() };
-    const result = await releaseCredentials({ ...input, request: google("invalid_grant") });
-    expect(result.google).toEqual({ id, secret: "secret" });
-    expect(result.signing).not.toHaveProperty("GOOGLE_OAUTH_CLIENT_SECRET");
-    await expect(
-      releaseCredentials({ ...input, request: google("invalid_client") }),
-    ).rejects.toThrow("rejected");
   });
 });
