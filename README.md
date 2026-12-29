@@ -4,7 +4,7 @@
 
 <h1 align="center">run your own day.</h1>
 
-<p align="center">A keyboard-first calendar for macOS. Like <code>systemctl</code>, but for your day.</p>
+<p align="center">A keyboard-first calendar and task manager for macOS. Like <code>systemctl</code>, but for your day.</p>
 
 <p align="center">
   <a href="https://dayctl.github.io/web/">Website</a> ·
@@ -57,6 +57,10 @@ The [download page](https://dayctl.github.io/web/download/) has detailed instruc
 </table>
 
 Custom views show 2 to 6 days.
+
+## Tasks beside your calendar
+
+Capture a task, give it a list, a due date or a tag, and drag it into the week to plan time for it. Tasks stay on your Mac and need no account.
 
 ## Keyboard first
 

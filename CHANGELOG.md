@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Added:** Tasks workspace with Inbox, Today, Upcoming, Anytime, Someday and Completed views, lists, tags, priorities, due dates, estimates and subtasks.
+- **Added:** List, Details and Planning layouts for tasks, with grouping, sorting and filters.
+- **Added:** Typing `@list`, `#tag`, `!priority` or `^date` while adding a task, with suggestions.
+- **Added:** Markdown notes for tasks.
+- **Added:** Time blocks: drag a task into the calendar or place it with the calendar cursor, then move, resize or complete it there.
+- **Added:** Task shortcuts for the Standard and Vim keymaps, task commands, and tasks in search and the command palette.
+- **Added:** Vim navigation between sidebar sections, the main area and details, with the next keys shown in the status bar.
+- **Added:** Task settings, and workspace settings for the startup workspace, workspace order and sidebar sections.
+- **Improved:** Sidebar customization is in Workspace settings and the section menus instead of the sidebar footer.
+- **Improved:** dayctl saves a copy of the database before upgrading it.
+- **Fixed:** Escape not closing the command line after switching to another app and back.
+- **Fixed:** The window buttons covering the toolbar title when the sidebar is on the right.
+
 ## 0.2.10
 
 - **Added:** Optional read-only Outlook support in builds configured with a Microsoft OAuth client.

@@ -94,7 +94,7 @@ ls "$APP/Contents/Resources/licenses"
 
 ## Demo workspace
 
-`pnpm dev` (frontend-only, in-memory repositories) can seed a deterministic, realistic two-month calendar dataset — six local calendars, recurring and one-off events, a multi-day trip, a holiday, a couple of intentionally dense days — for UI development and screenshots, without a native build and without touching any real calendar data.
+`pnpm dev` (frontend-only, in-memory repositories) can seed a deterministic, realistic two-month calendar dataset — six local calendars, recurring and one-off events, a multi-day trip, a holiday, a couple of intentionally dense days, plus tasks with lists, tags, subtasks and time blocks — for UI development and screenshots, without a native build and without touching any real calendar data.
 
 ```sh
 pnpm dev
@@ -107,7 +107,7 @@ This only activates in a development build running outside Tauri, and only with 
 
 ## Product screenshots and demo video
 
-`scripts/demo` captures the README assets from the native app on macOS. It builds `dayctlDemo` under the identifier `app.dayctl.calendar.webdemo`, so it has its own database, and seeds fictional events. It never reads the real database or an account.
+`scripts/demo` captures the README assets from the native app on macOS. It builds `dayctlDemo` under the identifier `app.dayctl.calendar.webdemo`, so it has its own database, and seeds fictional events and the tasks of the demo workspace. It never reads the real database or an account.
 
 It needs Screen Recording and Accessibility permission for the terminal, plus `node`, `cwebp`, `img2webp` and Xcode's Swift compiler. Do not use the keyboard while it runs: it activates the demo app and sends it keys. Close windows you would not want recorded, and review every image and the whole video before publishing.
 
@@ -196,7 +196,7 @@ Sidebar, calendar, Settings and event interactions, in WebKit with sparse and de
 TZ=UTC pnpm test:performance
 ```
 
-This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from Playwright's WebKit and a development-mode bundle, not the native macOS web view.
+This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines, and `TASKS_PROFILE` for two task libraries: a daily one with 60 open tasks, 200 completed ones and 25 time blocks, and a large one with 5,000, 20,000 and 8,000. For each action it reports the mean time in the key handler, until React has committed and until the next frame, with the number of commits, rendered components and rows, and repository requests. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from Playwright's WebKit and a development-mode bundle, not the native macOS web view.
 
 ## Continuous integration
 
