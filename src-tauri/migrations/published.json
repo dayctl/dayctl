@@ -109,6 +109,11 @@
       "file": "0022_calendar_order.sql",
       "sha256": "f719f4a5c381197ae8f40d78577cbab159215c611afca8869a20832914ac622e",
       "release": "v0.2.10"
+    },
+    {
+      "file": "0023_tasks.sql",
+      "sha256": "b981921279c9b36ce2c1a16a8005646a7456185220822a65324e23f11395e313",
+      "release": "v0.3.0"
     }
   ]
 }

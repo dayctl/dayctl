@@ -1,6 +1,6 @@
 [package]
 name = "dayctl"
-version = "0.2.10"
+version = "0.3.0"
 description = "A keyboard-first calendar and personal productivity workspace"
 authors = ["dayctl contributors"]
 license = "MIT"
