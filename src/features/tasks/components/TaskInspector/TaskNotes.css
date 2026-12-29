@@ -47,6 +47,10 @@
   overflow-wrap: anywhere;
 }
 
+.task-markdown__plain {
+  white-space: pre-wrap;
+}
+
 .task-markdown > :first-child {
   margin-block-start: 0;
 }

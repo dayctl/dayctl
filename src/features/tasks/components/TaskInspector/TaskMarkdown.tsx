@@ -4,6 +4,7 @@ import type { Definition, Nodes, Parents, Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 
 import { splitLinks } from "../../utils/taskLinks";
+import { isSlowMarkdown } from "../../utils/taskMarkdownLimits";
 
 const NESTING_LIMIT = 100;
 
@@ -21,7 +22,17 @@ export function TaskMarkdown({ text, onOpenLink }: TaskMarkdownProps) {
   const root = useMemo(() => parseNotes(text), [text]);
   const definitions = useMemo(() => getDefinitions(root), [root]);
 
-  return <div className="task-markdown">{renderChildren(root, { onOpenLink, definitions })}</div>;
+  const context = { onOpenLink, definitions };
+
+  return (
+    <div className="task-markdown">
+      {root ? (
+        renderChildren(root, context)
+      ) : (
+        <p className="task-markdown__plain">{renderText(text, context)}</p>
+      )}
+    </div>
+  );
 }
 
 function isTooDeep(node: Nodes, levels: number): boolean {
@@ -30,19 +41,16 @@ function isTooDeep(node: Nodes, levels: number): boolean {
   return levels === 0 || node.children.some((child) => isTooDeep(child, levels - 1));
 }
 
-function parseNotes(text: string): Root {
-  const root = fromMarkdown(text);
-  if (!isTooDeep(root, NESTING_LIMIT)) return root;
+function parseNotes(text: string): Root | null {
+  if (isSlowMarkdown(text)) return null;
 
-  return {
-    type: "root",
-    children: [{ type: "paragraph", children: [{ type: "text", value: text }] }],
-  };
+  const root = fromMarkdown(text);
+  return isTooDeep(root, NESTING_LIMIT) ? null : root;
 }
 
-function getDefinitions(root: Root): ReadonlyMap<string, string> {
+function getDefinitions(root: Root | null): ReadonlyMap<string, string> {
   return new Map(
-    root.children
+    (root?.children ?? [])
       .filter((node): node is Definition => node.type === "definition")
       .map((node) => [node.identifier, node.url]),
   );
@@ -73,14 +81,16 @@ function renderLink(url: string | undefined, content: ReactNode, { onOpenLink }:
   );
 }
 
+function renderText(value: string, context: RenderContext): ReactNode {
+  return splitLinks(value).map(({ text, url }, index) => (
+    <Fragment key={index}>{url ? renderLink(url, text, context) : text}</Fragment>
+  ));
+}
+
 function renderNode(node: Nodes, context: RenderContext, linked: boolean): ReactNode {
   switch (node.type) {
     case "text":
-      return linked
-        ? node.value
-        : splitLinks(node.value).map(({ text, url }, index) => (
-            <Fragment key={index}>{url ? renderLink(url, text, context) : text}</Fragment>
-          ));
+      return linked ? node.value : renderText(node.value, context);
     case "html":
       return node.value;
     case "heading":
