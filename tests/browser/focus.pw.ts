@@ -91,7 +91,7 @@ test("the palette, event search and command line each do their own job", async (
   await openWeek(page, { vimEnabled: true });
 
   await page.keyboard.press(`${mod}+Shift+F`);
-  await expect(page.getByRole("dialog", { name: "Search events" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.keyboard.press(`${mod}+k`);
@@ -107,6 +107,26 @@ test("the palette, event search and command line each do their own job", async (
   await page.keyboard.press(`${mod}+Enter`);
 
   await expect(page.getByText("Standup").first()).toBeVisible();
+});
+
+test("Escape closes the command line after the window loses and regains focus", async ({
+  page,
+}) => {
+  await openWeek(page, { vimEnabled: true });
+  const command = page.getByRole("combobox", { name: "Calendar command" });
+
+  await page.keyboard.press(":");
+  await command.fill("today");
+  await command.blur();
+  await page.keyboard.press("Escape");
+  await expect(command).toHaveCount(0);
+
+  await page.keyboard.press(":");
+  await command.blur();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(command).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(command).toHaveCount(0);
 });
 
 test("the toolbar keeps the whole date range beside the open Settings panel", async ({ page }) => {
