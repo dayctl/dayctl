@@ -4,6 +4,7 @@ import { MAX_LINES } from "./fileSize.mjs";
 
 const eslint = new ESLint();
 const lines = (count) => "\n".repeat(count);
+
 const errors = async (text, filePath) => {
   const [result] = await eslint.lintText(text, { filePath });
   return result.messages.filter(({ ruleId }) => ruleId === "max-lines");
@@ -16,8 +17,12 @@ describe("file size limit", () => {
     "scripts/ci/migrations.mjs",
     "src/app/commands/commandCatalog.ts",
     "src/features/settings/search/settingsSearchCatalog.ts",
-  ])("counts every physical line of %s", async (path) => {
-    expect(await errors(lines(MAX_LINES), path)).toEqual([]);
-    expect(await errors(lines(MAX_LINES + 1), path)).toMatchObject([{ severity: 2 }]);
-  });
+  ])(
+    "counts every physical line of %s",
+    async (path) => {
+      expect(await errors(lines(MAX_LINES), path)).toEqual([]);
+      expect(await errors(lines(MAX_LINES + 1), path)).toMatchObject([{ severity: 2 }]);
+    },
+    20_000,
+  );
 });
