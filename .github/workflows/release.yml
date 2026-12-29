@@ -1,12 +1,13 @@
 name: Release
 
-# Fallback for `pnpm release:draft` on a Mac; start it by hand on a release tag.
+# `pnpm release:tag` and `pnpm release:draft` start this on a release tag.
 # It leaves a draft. Publishing stays manual.
 
 on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -32,8 +33,22 @@ jobs:
         run: |
           corepack enable && pnpm install --frozen-lockfile
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          cargo install cargo-deny --version 0.20.2 --locked
-          cargo install cargo-about --version 0.9.3 --features cli --locked
+
+      - name: Install license tools
+        timeout-minutes: 3
+        env:
+          DENY: cargo-deny-0.20.2-aarch64-apple-darwin
+          DENY_SHA256: fe67d82a10d8597a3549364cb733a3f9cc1bfff9031b7ae46384a9f2a72090c3
+          ABOUT: cargo-about-0.9.3-aarch64-apple-darwin
+          ABOUT_SHA256: 45520df8680978a6e7c4023ace0e3f311c73efc208cd68e5a7f4ed4822fa0349
+        run: |
+          cd "$RUNNER_TEMP"
+          github=https://github.com/EmbarkStudios
+          curl -fsSL --retry 3 -o deny.tar.gz "$github/cargo-deny/releases/download/0.20.2/$DENY.tar.gz"
+          curl -fsSL --retry 3 -o about.tar.gz "$github/cargo-about/releases/download/0.9.3/$ABOUT.tar.gz"
+          printf '%s  %s\n' "$DENY_SHA256" deny.tar.gz "$ABOUT_SHA256" about.tar.gz | shasum -a 256 -c -
+          tar -xzf deny.tar.gz --strip-components=1 -C "$HOME/.cargo/bin" "$DENY/cargo-deny"
+          tar -xzf about.tar.gz --strip-components=1 -C "$HOME/.cargo/bin" "$ABOUT/cargo-about"
 
       - name: Build, sign, verify and upload the draft
         env:
@@ -43,4 +58,4 @@ jobs:
           GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
           MICROSOFT_OAUTH_CLIENT_ID: ${{ vars.MICROSOFT_OAUTH_CLIENT_ID }}
-        run: pnpm release:draft
+        run: node scripts/release/draft.mjs

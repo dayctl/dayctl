@@ -1,5 +1,4 @@
-import { createInterface } from "node:readline/promises";
-import { currentRelease, findRelease, output, run } from "./common.mjs";
+import { confirmTag, currentRelease, findRelease, output, run } from "./common.mjs";
 import { verifyRelease } from "./verify-release.mjs";
 import { updaterPublicKey, withTemporaryDirectory } from "./verifyMacOSApp.mjs";
 
@@ -18,9 +17,6 @@ await withTemporaryDirectory(async (directory) => {
 });
 console.log(`Draft ${tag} is verified.`);
 
-const prompt = createInterface({ input: process.stdin, output: process.stdout });
-const answer = await prompt.question(`Publish ${tag} to every user? Type ${tag} to confirm: `);
-prompt.close();
-if (answer.trim() !== tag) console.log("Not published.");
+if (!(await confirmTag(`Publish ${tag} to every user?`, tag))) console.log("Not published.");
 else if (facts() !== verified) throw new Error("The draft changed after verification.");
 else run("gh", ["release", "edit", tag, "--draft=false", "--latest"]);

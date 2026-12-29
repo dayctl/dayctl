@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectFrontendBundle } from "./bundle.mjs";
 import { writeNodeNotices } from "./generate.mjs";
@@ -13,6 +14,7 @@ const tauriDirectory = join(root, "src-tauri");
 const resourcesDirectory = join(tauriDirectory, "resources");
 const outputDirectory = join(resourcesDirectory, "licenses");
 const toolVersions = { cargoAbout: "0.9.3", cargoDeny: "0.20.2" };
+process.env.PATH = `${join(homedir(), ".cargo/bin")}${delimiter}${process.env.PATH}`;
 
 function versionOf(command, args) {
   return execFileSync(command, args, { encoding: "utf8" }).trim();
@@ -77,7 +79,7 @@ export async function generateAllResources() {
   try {
     console.log("Checking dependency licenses...");
     assertToolVersion("cargo", ["deny", "--version"], toolVersions.cargoDeny, "cargo-deny");
-    execFileSync("pnpm", ["licenses:check:all"], { cwd: root, stdio: "inherit" });
+    execFileSync("pnpm", ["licenses:check"], { cwd: root, stdio: "inherit" });
 
     console.log("Inspecting production frontend bundle...");
     const report = readLicenses(false);

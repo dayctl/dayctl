@@ -1,7 +1,14 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createBridge, tauri } from "./bridgeArtifact.mjs";
-import { currentRelease, findRelease, requireTaggedCheckout, run } from "./common.mjs";
+import {
+  currentRelease,
+  findRelease,
+  output as read,
+  requireSuccessfulCi,
+  requireTaggedCheckout,
+  run,
+} from "./common.mjs";
 import { macOSArtifacts, releaseAssetNames, UPDATER_METADATA } from "./macosArtifacts.mjs";
 import { releaseSecrets } from "./secrets.mjs";
 import { createSplitUpdaterMetadata } from "./splitUpdaterMetadata.mjs";
@@ -11,6 +18,7 @@ import { updaterPublicKey } from "./verifyMacOSApp.mjs";
 const release = currentRelease();
 const { version, tag, repository, notes } = release;
 requireTaggedCheckout(tag);
+requireSuccessfulCi(read("git", ["rev-parse", "HEAD"]));
 const existing = findRelease(tag);
 if (existing && !existing.isDraft) throw new Error(`${tag} is already published.`);
 

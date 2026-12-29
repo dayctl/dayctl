@@ -16,4 +16,16 @@ describe("release secrets", () => {
     expect(Object.keys(clean)).toEqual(["PATH"]);
     expect({ ...signing, ...oauth }).toEqual({ ...env, PATH: undefined });
   });
+
+  it.each(Object.keys(env).filter((name) => name !== "PATH" && !name.startsWith("MICROSOFT")))(
+    "refuses to build without %s",
+    (name) => {
+      expect(() => releaseSecrets({ ...env, [name]: "" })).toThrow(name);
+    },
+  );
+
+  it("builds without the optional Microsoft client", () => {
+    const { oauth } = releaseSecrets({ ...env, MICROSOFT_OAUTH_CLIENT_ID: undefined });
+    expect(oauth.MICROSOFT_OAUTH_CLIENT_ID).toBe("");
+  });
 });

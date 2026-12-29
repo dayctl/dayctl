@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { FONTS } from "../../design-system/typography/fonts";
 import { DATE_FORMATS } from "../../shared/dateFormat";
 import { beforeEach, expect, it } from "vitest";

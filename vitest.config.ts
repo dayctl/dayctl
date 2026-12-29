@@ -10,10 +10,7 @@ const calendarIntegrationTests = "src/features/calendar/*.test.tsx";
 const infrastructureTests = "scripts/**/*.test.{js,mjs,cjs,ts,mts,cts}";
 const distributionTests = "scripts/homebrew/**/*.test.{js,mjs,cjs,ts,mts,cts}";
 
-const applicationEnvironment = {
-  environment: "jsdom" as const,
-  setupFiles: "./src/test.setup.ts",
-};
+const setupFiles = "./src/test.setup.ts";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), changelogPlugin("."), fontsPlugin("."), themesPlugin(".")],
@@ -23,16 +20,28 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          ...applicationEnvironment,
           name: "unit",
-          exclude: [...configDefaults.exclude, calendarIntegrationTests, infrastructureTests],
+          environment: "node",
+          setupFiles,
+          include: ["src/**/*.test.ts"],
         },
       },
       {
         extends: true,
         test: {
-          ...applicationEnvironment,
+          name: "components",
+          environment: "jsdom",
+          setupFiles,
+          include: ["src/**/*.test.tsx"],
+          exclude: [...configDefaults.exclude, calendarIntegrationTests],
+        },
+      },
+      {
+        extends: true,
+        test: {
           name: "integration",
+          environment: "jsdom",
+          setupFiles,
           include: [calendarIntegrationTests],
           testTimeout: 15_000,
         },
