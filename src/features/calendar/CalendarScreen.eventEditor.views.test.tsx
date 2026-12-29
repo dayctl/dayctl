@@ -5,7 +5,7 @@ import { getDateKey, getToday } from "../../shared/calendarDate";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   expectEditorMode,
   findDetails,
@@ -24,7 +24,7 @@ beforeEach(() => {
 it("creates an event from a tapped time slot", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -40,7 +40,7 @@ it("creates an event from a tapped time slot", () => {
 it("opens event actions after a long press on an event", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: "a" });
@@ -74,7 +74,7 @@ it("loads the shared stored-event fixture across a month boundary", async () => 
 it("shows a live draft block while creating and removes it on cancel", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -104,7 +104,7 @@ it("keeps a Month View all-day draft in the event flow and reserves its row", as
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 

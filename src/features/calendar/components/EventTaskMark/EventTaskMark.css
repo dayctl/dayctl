@@ -1,0 +1,73 @@
+.event-task-mark {
+  position: relative;
+  display: inline-grid;
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1.5px solid currentcolor;
+  border-radius: var(--ds-radius-round);
+  margin-inline-end: 0.3rem;
+  vertical-align: -1px;
+}
+
+.event-task-mark::before {
+  position: absolute;
+  content: "";
+  inset: -0.3rem;
+}
+
+.event-task-mark svg {
+  width: 0.5rem;
+  height: 0.5rem;
+  opacity: 0;
+  stroke-width: 4;
+}
+
+.event-task-mark:hover svg,
+.event-task-mark[data-completed] svg {
+  opacity: 1;
+}
+
+.event-task-flag {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  flex-shrink: 0;
+}
+
+.ds-event[data-task]:not([data-selected="true"]) {
+  --event-fill: color-mix(in srgb, var(--event-color) 7%, var(--background));
+  --event-fill-hover: color-mix(in srgb, var(--event-color) 14%, var(--background));
+  --event-text: var(--text-primary);
+
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--event-color) 45%, var(--background));
+}
+
+[data-task-blocks="filled"] .ds-event[data-task]:not([data-selected="true"]) {
+  --event-fill: color-mix(in srgb, var(--event-color) 24%, var(--background));
+  --event-fill-hover: color-mix(in srgb, var(--event-color) 32%, var(--background));
+}
+
+.ds-event[data-task="due"][data-task]:not([data-selected="true"]) {
+  --event-fill: transparent;
+
+  border-inline-start-width: 0;
+  box-shadow: none;
+}
+
+.ds-event[data-task="due"] .event-task-flag {
+  color: var(--event-color);
+}
+
+.ds-event[data-task="due"][data-selected="true"] .event-task-flag {
+  color: inherit;
+}
+
+.ds-event[data-task-completed]:not([data-selected="true"]) {
+  --event-fade: 45%;
+  --event-text-fade: 25%;
+}
+
+.ds-event[data-task-completed] :is(.time-grid__event-title, .month-view__title) {
+  text-decoration: line-through;
+}

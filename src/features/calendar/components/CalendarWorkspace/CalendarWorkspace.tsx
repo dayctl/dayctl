@@ -18,8 +18,11 @@ import { MonthView } from "../MonthView/MonthView";
 import { TimeGrid } from "../TimeGrid/TimeGrid";
 import { CalendarEventTransitions } from "./CalendarEventTransitions";
 import { useCalendarPageMotion } from "../../hooks/useCalendarPageMotion";
+import { CalendarPlanningNotice } from "./CalendarPlanningNotice";
 import { CalendarWorkspaceFeedback } from "./CalendarWorkspaceFeedback";
 import { EventHintsContext, getEventHintKey } from "../../context/eventHintsContext";
+import { CalendarTaskToggleContext } from "../../context/calendarTaskContext";
+import type { TasksController } from "../../../tasks/hooks/useTasksController";
 import { EventPreviewSuppressedContext } from "../../context/eventPreviewContext";
 import { CalendarEventPreviewProvider } from "../CalendarEventPreview/CalendarEventPreviewProvider";
 import { usePreferences } from "../../../../app/preferences/PreferencesProvider";
@@ -37,6 +40,7 @@ interface CalendarWorkspaceProps {
   compact: boolean;
   scheduleOpen: boolean;
   onScheduleOpenChange: (open: boolean) => void;
+  tasks: TasksController;
 }
 
 export function CalendarWorkspace({
@@ -52,6 +56,7 @@ export function CalendarWorkspace({
   compact,
   scheduleOpen,
   onScheduleOpenChange,
+  tasks,
 }: CalendarWorkspaceProps) {
   const { selectedDate, anchorDate, view, selectVisibleDate } = navigation;
   const { events } = store;
@@ -112,53 +117,57 @@ export function CalendarWorkspace({
         <EventPreviewSuppressedContext.Provider
           value={state.mode !== "closed" || Boolean(touch.contextMenu.menu?.open)}
         >
-          <EventHintsContext.Provider value={hintContext}>
-            <CalendarEventTransitions
-              events={events}
-              scope={`${view} ${anchorDate.getTime()} ${store.loadState.status}`}
-            >
-              {view === "month" ? (
-                <CalendarEventPreviewProvider
-                  events={gridProps.events}
-                  disabled={Boolean(active) || manipulating}
-                  resetKey={JSON.stringify([anchorDate, keyboard.selectedEventId])}
-                >
-                  <MonthView
+          <CalendarTaskToggleContext.Provider value={tasks.toggle}>
+            <EventHintsContext.Provider value={hintContext}>
+              <CalendarEventTransitions
+                events={events}
+                scope={`${view} ${anchorDate.getTime()} ${store.loadState.status}`}
+              >
+                {view === "month" ? (
+                  <CalendarEventPreviewProvider
+                    events={gridProps.events}
+                    disabled={Boolean(active) || manipulating}
+                    resetKey={JSON.stringify([anchorDate, keyboard.selectedEventId])}
+                  >
+                    <MonthView
+                      {...gridProps}
+                      anchorDate={anchorDate}
+                      selection={selection}
+                      cursorEnabled={cursorMinute !== null}
+                      onCreateEvent={onCreateEvent}
+                      onShowMore={onShowMoreMonth}
+                    />
+                  </CalendarEventPreviewProvider>
+                ) : (
+                  <TimeGrid
                     {...gridProps}
+                    view={view}
                     anchorDate={anchorDate}
+                    slot={
+                      editing || selection || keyboard.eventHints.active || keyboard.eventFocusScope
+                        ? null
+                        : touch.slot
+                    }
                     selection={selection}
-                    cursorEnabled={cursorMinute !== null}
+                    cursorMinute={cursorMinute}
                     onCreateEvent={onCreateEvent}
-                    onShowMore={onShowMoreMonth}
+                    onShowMore={onShowMoreDay}
+                    dragPreview={
+                      manipulation.state?.preview ??
+                      keyboard.planning.preview ??
+                      (reschedule.scopePrompt ? reschedule.pending : null)
+                    }
+                    draggingEventId={
+                      manipulation.state?.eventId ??
+                      keyboard.planning.movingId ??
+                      (reschedule.scopePrompt ? reschedule.pending?.id : null)
+                    }
+                    resizeEventId={touch.resizeEventId}
                   />
-                </CalendarEventPreviewProvider>
-              ) : (
-                <TimeGrid
-                  {...gridProps}
-                  view={view}
-                  anchorDate={anchorDate}
-                  slot={
-                    editing || selection || keyboard.eventHints.active || keyboard.eventFocusScope
-                      ? null
-                      : touch.slot
-                  }
-                  selection={selection}
-                  cursorMinute={cursorMinute}
-                  onCreateEvent={onCreateEvent}
-                  onShowMore={onShowMoreDay}
-                  dragPreview={
-                    manipulation.state?.preview ??
-                    (reschedule.scopePrompt ? reschedule.pending : null)
-                  }
-                  draggingEventId={
-                    manipulation.state?.eventId ??
-                    (reschedule.scopePrompt ? reschedule.pending?.id : null)
-                  }
-                  resizeEventId={touch.resizeEventId}
-                />
-              )}
-            </CalendarEventTransitions>
-          </EventHintsContext.Provider>
+                )}
+              </CalendarEventTransitions>
+            </EventHintsContext.Provider>
+          </CalendarTaskToggleContext.Provider>
         </EventPreviewSuppressedContext.Provider>
       </div>
 
@@ -183,6 +192,7 @@ export function CalendarWorkspace({
         manipulation={manipulation}
       />
 
+      {keyboard.planning.active && <CalendarPlanningNotice planning={keyboard.planning} />}
       <CalendarContextMenu keyboard={keyboard} touch={touch} events={events} view={view} />
     </div>
   );

@@ -1,5 +1,6 @@
 import { createDragOverlay } from "../../../shared/interactions/dragOverlay";
 import type { PointerPosition } from "../../../shared/interactions/dragOverlay";
+import { createSortablePreview } from "../../../shared/interactions/sortablePreview";
 import type { CalendarDragSession } from "./calendarGesture.types";
 import { cloneEventElement } from "./eventGhost";
 
@@ -36,14 +37,19 @@ export function findDroppedEvent(
 }
 
 export function createCalendarDragOverlay(root: HTMLElement, session: CalendarDragSession) {
-  const source = document
-    .elementFromPoint(session.origin.x, session.origin.y)
-    ?.closest<HTMLElement>(".time-grid__event, .month-view__event");
+  const { incoming } = session;
+  const source =
+    incoming?.element ??
+    document
+      .elementFromPoint(session.origin.x, session.origin.y)
+      ?.closest<HTMLElement>(".time-grid__event, .month-view__event");
 
-  if (!source || !root.contains(source)) return null;
-  if (source.dataset.eventId !== session.eventId) return null;
+  if (!source) return null;
+  if (!incoming && (!root.contains(source) || source.dataset.eventId !== session.eventId)) {
+    return null;
+  }
 
-  const element = cloneEventElement(source);
+  const element = incoming ? createSortablePreview(source) : cloneEventElement(source);
   const time = element.querySelector(".time-grid__event-time");
   const destination = document.createElement("span");
 

@@ -5,7 +5,7 @@ import { localDateTimeToIso } from "../events/utils/eventDate";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 import type { CalendarRepository } from "../calendars/calendarRepository";
 
@@ -35,7 +35,7 @@ export async function setup(
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
   await flush();

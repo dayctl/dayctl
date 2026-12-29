@@ -1,0 +1,68 @@
+.task-row__meta {
+  min-width: 0;
+  max-width: 60%;
+  flex-shrink: 0;
+}
+
+.task-row__details {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.task-row:is(:hover, [data-current], [aria-selected="true"]) .task-row__details {
+  color: color-mix(in srgb, var(--text-primary) 25%, var(--text-secondary));
+}
+
+.task-row__due,
+.task-row__when {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.task-row__when {
+  gap: 0.375rem;
+}
+
+.task-row__due svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.task-row__due[data-overdue] {
+  color: var(--status-danger);
+}
+
+.task-row:is(:hover, [data-current], [aria-selected="true"]) .task-row__due[data-overdue] {
+  color: color-mix(in srgb, var(--text-primary) 25%, var(--status-danger));
+}
+
+.task-row__list {
+  display: inline-flex;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@container task-list (width < 40rem) {
+  .task-row__tag,
+  .task-row__extra {
+    display: none;
+  }
+}
+
+@container task-list (width < 30rem) {
+  .task-row__list {
+    display: none;
+  }
+}

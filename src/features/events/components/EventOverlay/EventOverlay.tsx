@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { CalendarEvent, MutationScope } from "../../event.types";
 import type { InvitationRepository } from "../../repositories/eventRepository";
@@ -17,6 +18,7 @@ interface EventOverlayProps {
   calendars: readonly Calendar[];
   compact: boolean;
   invitations?: InvitationRepository;
+  renderTask?: (taskId: string) => ReactNode;
   onRequestDelete: () => void;
   onDelete: (event: CalendarEvent, scope: MutationScope) => Promise<void>;
 }
@@ -27,6 +29,7 @@ export function EventOverlay({
   calendars,
   compact,
   invitations,
+  renderTask,
   onRequestDelete,
   onDelete,
 }: EventOverlayProps) {
@@ -77,7 +80,9 @@ export function EventOverlay({
 
   return (
     <Surface state={open} restoreRef={restoreRef} onDismiss={dismiss} onEscape={handleEscape}>
-      {open?.mode === "details" && event ? (
+      {event?.task ? (
+        renderTask?.(event.task.id)
+      ) : open?.mode === "details" && event ? (
         <EventDetails
           key={event.id}
           event={event}

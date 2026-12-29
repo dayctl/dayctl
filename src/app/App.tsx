@@ -7,7 +7,7 @@ import { PrimaryActionHintContext } from "../design-system/components";
 import { ConfigurationNotice } from "./configuration/ConfigurationNotice";
 import { useWindowRestoreSync } from "./window/useWindowRestoreSync";
 import { SettingsAppearance } from "../features/settings/components/SettingsAppearance/SettingsAppearance";
-import { CalendarScreen } from "../features/calendar/CalendarScreen";
+import { WorkspaceScreen } from "./workspace/WorkspaceScreen";
 import { ApplicationInfoScreen } from "../features/application-info/ApplicationInfoScreen";
 import { createMemoryEventRepository } from "../features/events/repositories/memoryEventRepository";
 import { tauriEventRepository } from "../platform/tauri/tauriEventRepository";
@@ -18,6 +18,9 @@ import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAcc
 import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
 import { tauriTransferRepository } from "../platform/tauri/tauriTransferRepository";
 import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
+import { createMemoryTaskRepository } from "../features/tasks/memoryTaskRepository";
+import { createTaskStore } from "../features/tasks/store/taskStore";
+import { tauriTaskRepository } from "../platform/tauri/tauriTaskRepository";
 import { seedDemoData } from "./demo/seedDemoData";
 import { calendarDateToLocalDate, getToday } from "../shared/calendarDate";
 
@@ -40,6 +43,8 @@ const eventRepository = isDevBrowser ? createMemoryEventRepository() : tauriEven
 const calendarRepository = isDevBrowser
   ? createMemoryCalendarRepository()
   : tauriCalendarRepository;
+const taskRepository = isDevBrowser ? createMemoryTaskRepository() : tauriTaskRepository;
+const taskStore = createTaskStore(taskRepository);
 
 const demoParams = isDevBrowser ? new URLSearchParams(window.location.search) : null;
 const demoReady =
@@ -47,6 +52,7 @@ const demoReady =
     ? seedDemoData(
         eventRepository,
         calendarRepository,
+        taskRepository,
         demoParams.get("demoDate")
           ? calendarDateToLocalDate(demoParams.get("demoDate")!)
           : getToday(),
@@ -96,12 +102,12 @@ function AppView() {
 
   return (
     <Suspense fallback={null}>
-      <CalendarWithDemoSeed />
+      <WorkspaceWithDemoSeed />
     </Suspense>
   );
 }
 
-function CalendarWithDemoSeed() {
+function WorkspaceWithDemoSeed() {
   if (demoReady) use(demoReady);
 
   return (
@@ -110,10 +116,11 @@ function CalendarWithDemoSeed() {
         calendarRepository={calendarRepository}
         transferRepository={tauriTransferRepository}
       >
-        <CalendarScreen
+        <WorkspaceScreen
           repository={eventRepository}
           calendarRepository={calendarRepository}
           conflictRepository={tauriConflictRepository}
+          taskStore={taskStore}
         />
       </CalendarSetupProvider>
     </CalendarAccountsProvider>

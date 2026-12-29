@@ -5,6 +5,7 @@ import { APPLICATION_SETTINGS } from "./catalog/applicationSettings";
 import { CALENDAR_SETTINGS } from "./catalog/calendarSettings";
 import { GENERAL_SETTINGS } from "./catalog/generalSettings";
 import { NOTIFICATION_SETTINGS } from "./catalog/notificationSettings";
+import { TASK_SETTINGS } from "./catalog/taskSettings";
 import { WORKSPACE_SETTINGS } from "./catalog/workspaceSettings";
 import { SETTINGS_SEARCH_IDS } from "./settingsSearchIds";
 
@@ -13,6 +14,7 @@ export { SETTINGS_SEARCH_IDS };
 export const SETTINGS_SEARCH_DEFINITIONS: readonly SearchDefinition[] = [
   ...GENERAL_SETTINGS,
   ...CALENDAR_SETTINGS,
+  ...TASK_SETTINGS,
   ...NOTIFICATION_SETTINGS,
   ...APPEARANCE_SETTINGS,
   ...WORKSPACE_SETTINGS,

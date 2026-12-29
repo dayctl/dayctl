@@ -1,7 +1,12 @@
 import { getDateKey } from "../../../shared/calendarDate";
 import type { CalendarEvent, CreateEventInput } from "../../events/event.types";
-import { calendarDaysBetween } from "../../events/utils/eventDate";
-import { moveEventByDays, moveTimedEvent, resizeTimedEvent } from "../../events/utils/eventMove";
+import { addCalendarDays, calendarDaysBetween } from "../../events/utils/eventDate";
+import {
+  moveEventByDays,
+  moveTimedEvent,
+  resizeTimedEvent,
+  toEventInput,
+} from "../../events/utils/eventMove";
 import type { CalendarManipulationKind } from "./calendarGesture.types";
 import {
   getAllDaySelection,
@@ -32,6 +37,7 @@ export interface CalendarEventSource {
   type: CalendarDropTarget["type"];
   date: string;
   grabOffset: number;
+  incoming?: boolean;
 }
 
 export type CalendarManipulationSource = CalendarCreateSource | CalendarEventSource;
@@ -68,6 +74,15 @@ export function proposeEvent(
   target: CalendarDropTarget | null,
   snap = SNAP_MINUTES,
 ): CreateEventInput | null {
+  if (target && source.incoming && target.type !== "slot") {
+    return {
+      ...toEventInput(source.event),
+      allDay: true,
+      startsAt: target.date,
+      endsAt: addCalendarDays(target.date, 1),
+    };
+  }
+
   if (!target || (target.type !== source.type && target.type !== "date")) {
     return null;
   }

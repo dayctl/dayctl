@@ -9,7 +9,8 @@ import type {
   SearchResult,
 } from "./components/SearchDialog/searchDialog.types";
 
-import { buildPaletteResults } from "./paletteResults";
+import { buildPaletteResults, groupResults } from "./paletteResults";
+import type { RankedResult } from "./paletteResults";
 import { isCalendarShown } from "../../features/calendars/calendarLabels";
 import { getSourceLabel } from "../../features/calendars/calendarProviders";
 import { searchEvents } from "../../features/events/search/searchEvents";
@@ -21,6 +22,10 @@ export type SearchCalendar = Pick<
   "id" | "name" | "color" | "visible" | "accessLevel" | "source" | "accountEmail"
 >;
 
+export type SearchTasks = (query: string, limit: number) => RankedResult[];
+
+const TASK_LIMIT = 50;
+
 interface SearchResultOptions {
   events: readonly CalendarEvent[];
   calendars: readonly SearchCalendar[];
@@ -31,6 +36,7 @@ interface SearchResultOptions {
   aliases?: CommandAliases;
   formatEventDate: (event: CalendarEvent) => string;
   shortcuts?: Readonly<Record<string, string>>;
+  searchTasks?: SearchTasks;
 }
 
 export function buildSearchResults({
@@ -43,6 +49,7 @@ export function buildSearchResults({
   aliases,
   formatEventDate,
   shortcuts,
+  searchTasks = () => [],
 }: SearchResultOptions): SearchResult[] {
   if (mode === "palette") {
     return buildPaletteResults({
@@ -51,12 +58,21 @@ export function buildSearchResults({
       recent,
       aliases,
       shortcuts,
-      searchEvents: (text, limit) =>
-        findEvents({ events, calendars, query: text, formatEventDate }).slice(0, limit),
+      searchItems: (text, limit) => [
+        ...findEvents({ events, calendars, query: text, formatEventDate }).slice(0, limit),
+        ...searchTasks(text, limit),
+      ],
     });
   }
 
-  return findEvents({ events, calendars, query, formatEventDate }).map(({ result }) => result);
+  const found = [
+    ...findEvents({ events, calendars, query, formatEventDate }),
+    ...searchTasks(query, TASK_LIMIT),
+  ];
+
+  return groupResults(
+    found.sort((first, second) => second.score - first.score).map(({ result }) => result),
+  );
 }
 
 function findEvents({

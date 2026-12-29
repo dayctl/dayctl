@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY } from "../../../../app/preferences/preferences";
 import type { CalendarEvent } from "../../../events/event.types";
+import { DEFAULT_SIDEBAR_LAYOUT } from "../../../../app/layouts/sidebarLayout";
 import { CalendarSidebar } from "./CalendarSidebar";
 import type { CalendarSidebarProps } from "./CalendarSidebar";
 
@@ -43,7 +44,7 @@ const props: CalendarSidebarProps = {
   calendarError: null,
   calendarLoading: false,
   selectedEventId: null,
-  sections: { miniCalendar: true, timeline: true, calendars: true },
+  sections: DEFAULT_SIDEBAR_LAYOUT.sections,
   collapsedCalendarGroups: [],
   onToggleSection: vi.fn(),
   onToggleCalendarGroup: vi.fn(),

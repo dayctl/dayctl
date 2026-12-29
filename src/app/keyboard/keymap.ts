@@ -1,6 +1,7 @@
 import type { CommandId } from "../commands/command.types";
 export { formatSequence } from "./sequenceFormat";
 import { META, STANDARD_DEFAULTS, VIM_DEFAULTS } from "./keymapDefaults";
+import { CALENDAR_TASK_BINDINGS } from "./taskBindings";
 import type { CalendarKeyBinding } from "./keybindings";
 import type { KeyboardMode } from "./keyboardEngine";
 import { isValidSequence } from "./keymapSequences";
@@ -14,7 +15,23 @@ export const APPLICATION_COMMANDS: ReadonlySet<CommandId> = new Set([
   "search.open",
   "palette.open",
   "calendar.open",
+  "tasks.open",
+  "task.capture",
 ]);
+
+const SHARED_COMMANDS: ReadonlySet<string> = new Set([
+  "sidebar.toggle",
+  "commandLine.open",
+  "help.open",
+  "event.escape",
+  "task.toggle",
+  "task.plan",
+  "workspace.next",
+]);
+
+const CALENDAR_TASK_COMMANDS: ReadonlySet<string> = new Set(
+  CALENDAR_TASK_BINDINGS.map(({ command }) => command),
+);
 
 const YIELDING_COMMANDS: ReadonlySet<string> = new Set([
   "search.open",
@@ -22,18 +39,30 @@ const YIELDING_COMMANDS: ReadonlySet<string> = new Set([
   "commandLine.open",
 ]);
 
-type KeymapContext = "app" | "editor" | "calendar";
+export type KeymapContext = "app" | "shared" | "editor" | "calendar" | "tasks";
 
-function getContext(id: string): KeymapContext {
-  return id.startsWith("editor.")
-    ? "editor"
-    : APPLICATION_COMMANDS.has(id as CommandId)
-      ? "app"
-      : "calendar";
+const TASK_COMMAND = /^tasks?\./;
+
+export function getKeymapContext(id: string): KeymapContext {
+  if (id.startsWith("editor.")) return "editor";
+  if (APPLICATION_COMMANDS.has(id as CommandId)) return "app";
+  if (SHARED_COMMANDS.has(id)) return "shared";
+
+  return TASK_COMMAND.test(id) && !CALENDAR_TASK_COMMANDS.has(id) ? "tasks" : "calendar";
+}
+
+function canClash(first: KeymapContext, second: KeymapContext): boolean {
+  if (first === second || first === "app" || second === "app") return true;
+
+  return (first === "shared" || second === "shared") && first !== "editor" && second !== "editor";
+}
+
+export function yieldsToUser(id: string): boolean {
+  return TASK_COMMAND.test(id) || id.startsWith("calendar.region.") || id === "workspace.next";
 }
 
 export function isApplicable(profile: KeyboardProfile, id: string): boolean {
-  return profile === "vim" || getContext(id) !== "editor";
+  return profile === "vim" || getKeymapContext(id) !== "editor";
 }
 
 export const KEYMAP_COMMAND_IDS: readonly string[] = [...META.keys()];
@@ -82,6 +111,14 @@ export function getSequences(
   const defaults = getDefaultSequences(profile, id);
 
   if (own) return own;
+  if (yieldsToUser(id)) {
+    const context = getKeymapContext(id);
+    const taken = Object.entries(overrides[profile] ?? {})
+      .filter(([other]) => canClash(context, getKeymapContext(other)))
+      .flatMap(([, sequences]) => sequences.map((sequence) => sequence.split(" ")));
+
+    return defaults.filter((sequence) => !clashes(sequence.split(" "), taken));
+  }
   if (!YIELDING_COMMANDS.has(id)) return defaults;
 
   const taken = new Set(Object.values(overrides[profile] ?? {}).flat());
@@ -119,6 +156,10 @@ export function isPrefix(shorter: readonly string[], longer: readonly string[]):
   return shorter.length <= longer.length && shorter.every((key, index) => key === longer[index]);
 }
 
+export function clashes(keys: readonly string[], others: readonly (readonly string[])[]): boolean {
+  return others.some((other) => isPrefix(keys, other) || isPrefix(other, keys));
+}
+
 export function findConflicts(
   profile: KeyboardProfile,
   overrides: KeymapOverrides,
@@ -130,23 +171,19 @@ export function findConflicts(
   const conflicts = new Set<string>();
 
   for (const [other, meta] of META) {
-    const context = getContext(other);
-    const own = getContext(id);
-
     if (
       other === id ||
       !isApplicable(profile, other) ||
       !meta.modes.some((mode) => modes.has(mode)) ||
-      (context !== own && context !== "app" && own !== "app")
+      !canClash(getKeymapContext(other), getKeymapContext(id))
     ) {
       continue;
     }
 
-    const clash = getSequences(profile, overrides, other).some((existing) => {
-      const existingKeys = existing.split(" ");
-
-      return isPrefix(keys, existingKeys) || isPrefix(existingKeys, keys);
-    });
+    const clash = clashes(
+      keys,
+      getSequences(profile, overrides, other).map((existing) => existing.split(" ")),
+    );
 
     if (clash) conflicts.add(other);
   }

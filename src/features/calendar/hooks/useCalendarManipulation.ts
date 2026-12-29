@@ -135,7 +135,9 @@ export function useCalendarManipulation(options: CalendarManipulationOptions) {
       return;
     }
 
-    const latest = events.find((item) => item.id === current.event.id);
+    const latest = current.incoming
+      ? current.event
+      : events.find((item) => item.id === current.event.id);
 
     const { input } = result;
 

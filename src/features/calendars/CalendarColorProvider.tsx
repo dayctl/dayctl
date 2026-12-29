@@ -7,14 +7,24 @@ import { CalendarColorContext, CalendarMetadataContext } from "./calendarColorCo
 
 interface CalendarColorProviderProps {
   calendars: readonly Calendar[];
+  extraColors?: ReadonlyMap<string, string>;
   children: ReactNode;
 }
 
-export function CalendarColorProvider({ calendars, children }: CalendarColorProviderProps) {
+export function CalendarColorProvider({
+  calendars,
+  extraColors,
+  children,
+}: CalendarColorProviderProps) {
   const colors = useMemo(
     () =>
-      new Map(calendars.map((calendar) => [calendar.id, normalizeCalendarColor(calendar.color)])),
-    [calendars],
+      new Map([
+        ...(extraColors ?? []),
+        ...calendars.map(
+          (calendar) => [calendar.id, normalizeCalendarColor(calendar.color)] as const,
+        ),
+      ]),
+    [calendars, extraColors],
   );
 
   const metadata = useMemo(

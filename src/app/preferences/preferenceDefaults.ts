@@ -31,11 +31,13 @@ import type {
   AlertHistoryDays,
 } from "./preferenceOptions";
 import { ALL_SIDEBAR_SECTIONS, DEFAULT_SIDEBAR_SECTIONS } from "./sidebarSections";
-import type { SidebarSectionPreference } from "./sidebarSections";
+import type { CalendarSectionId, SidebarSectionPreference } from "./sidebarSections";
+import { DEFAULT_TASK_PREFERENCES } from "./taskPreferences";
+import type { TaskPreferences } from "./taskPreferences";
 import { DEFAULT_VISIBLE_HOURS } from "./visibleHours";
 import type { VisibleHours } from "./visibleHours";
 
-export interface Preferences {
+export interface Preferences extends TaskPreferences {
   advancedSettings: boolean;
   appearance: Appearance;
   theme: string;
@@ -73,7 +75,7 @@ export interface Preferences {
   calendarFontSize: CalendarFontSize;
   motion: MotionIntensity;
   activityIndicators: boolean;
-  sidebarSections: readonly SidebarSectionPreference[];
+  sidebarSections: readonly SidebarSectionPreference<CalendarSectionId>[];
   shortcutHints: boolean;
   showCursor: boolean;
   showStatusBar: boolean;
@@ -106,6 +108,7 @@ export const PREFERENCES_VERSION = 2;
 export const LEGACY_PREFERENCES_VERSION = 1;
 
 export const DEFAULT_PREFERENCES: Preferences = {
+  ...DEFAULT_TASK_PREFERENCES,
   advancedSettings: false,
   appearance: "system",
   theme: DEFAULT_THEME_ID,

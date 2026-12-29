@@ -10,11 +10,11 @@ import type { CalendarGroupActions } from "../../../calendars/calendarGroupActio
 import { useCalendarSetup } from "../../../calendars/setup/calendarSetupContext";
 import { CalendarSidebarCalendars } from "./CalendarSidebarCalendars";
 import type { CalendarSidebarDialogState } from "./CalendarSidebarDialogs";
-import { CalendarSidebarSection } from "./CalendarSidebarSection";
-import type { CalendarSidebarSectionMove } from "./CalendarSidebarSection";
+import { SidebarSection } from "../../../../app/layouts/SidebarSection";
+import type { SidebarSectionMove } from "../../../../app/layouts/SidebarSection";
 
 export interface CalendarSidebarCalendarsSectionProps {
-  move: CalendarSidebarSectionMove;
+  move: SidebarSectionMove;
   expanded: boolean;
   onToggle: () => void;
   calendars: readonly Calendar[];
@@ -49,7 +49,7 @@ export function CalendarSidebarCalendarsSection({
   const setup = useCalendarSetup();
 
   return (
-    <CalendarSidebarSection
+    <SidebarSection
       move={move}
       title="Calendars"
       expanded={expanded}
@@ -95,6 +95,6 @@ export function CalendarSidebarCalendarsSection({
           onCreateGroup: (calendar) => onOpenDialog({ mode: "createGroup", calendar }),
         }}
       />
-    </CalendarSidebarSection>
+    </SidebarSection>
   );
 }

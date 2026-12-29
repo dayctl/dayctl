@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -17,7 +17,7 @@ beforeEach(() => {
 it("keeps DatePicker Escape and Vim keys inside the picker", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -71,7 +71,7 @@ it("keeps DatePicker Escape and Vim keys inside the picker", async () => {
 it("opens and closes DatePicker in Normal mode without leaving the editor", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -122,7 +122,7 @@ it("opens and closes DatePicker in Normal mode without leaving the editor", asyn
 it("opens and closes TimePicker in Normal mode without leaving the editor", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

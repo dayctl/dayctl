@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export function usePanelFocusRestore(panel: string, home = "calendar") {
+export function usePanelFocusRestore(panel: string, home = "workspace") {
   const previous = useRef(panel);
 
   useEffect(() => {

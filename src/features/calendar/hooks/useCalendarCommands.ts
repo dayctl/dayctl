@@ -1,15 +1,14 @@
 import type { CommandRegistry } from "../../../app/commands/command.types";
-import { createRegistryCommandLine } from "../../../app/commands/commandLine/registryCommandLine";
-import type { OpenSidebarPanel } from "../../../app/layouts/useSidebarLayout";
-import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
-import { createCalendarTimeCommands, createSearchCommands } from "../utils/calendarTimeCommands";
-import { useCalendarApplicationCommands } from "./useCalendarApplicationCommands";
-import { getDateKey } from "../../../shared/calendarDate";
+import type { WorkspaceKeyboard } from "../../../app/workspace/workspace.types";
+import { getTimePointOffset } from "../utils/calendarSelection";
+import { createCalendarTimeCommands } from "../utils/calendarTimeCommands";
+import { calendarDateToLocalDate, getDateKey } from "../../../shared/calendarDate";
 import { pasteEventDraft } from "../../events/utils/eventClipboard";
-import { createEscapeCommand, createInterfaceCommands } from "../utils/calendarInterfaceCommands";
+import { createEscapeCommand, createSelectionCommands } from "../utils/calendarInterfaceCommands";
+import { createTaskItemCommands, createTaskPlaceCommand } from "../utils/calendarTaskCommands";
 import { createEventCommands } from "../utils/calendarEventCommands";
-import { useCalendarCommandDispatch } from "./useCalendarCommandDispatch";
 import { useCalendarTargetCommands } from "./useCalendarTargetCommands";
+import { useCalendarPlanning } from "./useCalendarPlanning";
 import { useCalendarCommandContext } from "./useCalendarCommandContext";
 import type { CalendarCommandContextOptions } from "./useCalendarCommandContext";
 
@@ -17,14 +16,7 @@ import type { CalendarEvent } from "../../events/event.types";
 
 interface CalendarCommandsOptions extends CalendarCommandContextOptions {
   timelineEvents: readonly CalendarEvent[];
-  toggleSidebar: () => void;
-  sidebarAvailable: boolean;
   panelOpen: boolean;
-  isResizing: () => boolean;
-  onOpenSearch: (request: SearchRequest) => void;
-  onOpenPanel: OpenSidebarPanel;
-  onClosePanel: () => void;
-  openNextEvent: () => Promise<void>;
 }
 
 export function useCalendarCommands(options: CalendarCommandsOptions) {
@@ -34,31 +26,20 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
     events,
     timelineEvents,
     reschedule,
-    toggleSidebar,
-    sidebarAvailable,
     manipulating,
     panelOpen,
     workspaceBlocked,
     searchOpen,
-    isResizing,
-    calendars,
-    onOpenSearch,
-    onOpenPanel,
-    onClosePanel,
-    openNextEvent,
+    tasks,
+    shell: { sidebar, commandLine, installationLocked, run },
   } = options;
   const {
-    installationLocked,
     vimEnabled,
+    taskBlockDuration,
     visibleHours,
     expand,
-    commandLine,
     clipboard,
-    cursor,
-    cursorPoint,
-    focus,
-    selection,
-    visual,
+    interaction,
     selectedEventId,
     selectedEvent,
     mode,
@@ -67,25 +48,16 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
     eventContext,
     searchUnavailable,
   } = useCalendarCommandContext(options);
+  const { cursor, cursorPoint, focus, selection, visual } = interaction;
   const { selectedDate } = navigation;
   const { state, editing } = overlay;
   const { open: commandLineOpen } = commandLine;
   const dateKey = getDateKey(selectedDate);
-  const application = useCalendarApplicationCommands({
-    calendars,
-    installationLocked,
-    openShortcuts: () => onOpenPanel("settings", "keyboard"),
-    openNextEvent,
-  });
-  const openSearch = (request: SearchRequest) => {
-    if (!searchUnavailable && !isResizing()) onOpenSearch(request);
-  };
 
   const pastedDraft = clipboard.item
     ? pasteEventDraft(clipboard.item, dateKey, cursor.minute)
     : null;
   const sidebarBusy = manipulating || Boolean(reschedule.scopePrompt);
-  const sidebarEnabled = sidebarAvailable && !sidebarBusy;
 
   const targetCommands = useCalendarTargetCommands({
     blocked: () =>
@@ -96,7 +68,7 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
       workspaceBlocked ||
       searchOpen ||
       commandLineOpen ||
-      isResizing() ||
+      sidebar.isResizing() ||
       state.mode !== "closed",
     events,
     timelineEvents,
@@ -104,8 +76,31 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
     context: eventContext,
     navigation,
     cancelEventHints: eventHints.cancel,
+    tasks,
+    onPlaceTask: (at) => {
+      if (at !== undefined) cursor.setMinute(at);
+      run("task.place");
+    },
   });
-  const calendarCommands: CommandRegistry = {
+  const planning = useCalendarPlanning({
+    tasks,
+    navigation,
+    interaction,
+    shell: options.shell,
+  });
+  function getPlace() {
+    if (selection?.kind !== "timed") {
+      return { date: selectedDate, minute: cursor.minute, duration: null };
+    }
+    const { start, end } = selection;
+
+    return {
+      date: calendarDateToLocalDate(start.date),
+      minute: start.minute,
+      duration: getTimePointOffset(start, end),
+    };
+  }
+  const commands: CommandRegistry = {
     ...navigation.commands,
     ...cursor.commands,
     ...createCalendarTimeCommands({
@@ -115,7 +110,6 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
       visibleHours,
       expand,
     }),
-    ...createSearchCommands({ enabled: !searchUnavailable, openSearch }),
     ...createEventCommands({
       ...eventContext,
       selectedEvent,
@@ -123,6 +117,15 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
       minute: cursor.minute,
       pastedDraft,
       busy: editing || manipulating,
+    }),
+    ...createTaskItemCommands(selectedEvent, tasks, !editing && !manipulating),
+    ...createTaskPlaceCommand({
+      tasks,
+      ...getPlace(),
+      defaultDuration: taskBlockDuration,
+      busy: editing || manipulating,
+      run,
+      after: visual.clear,
     }),
     ...createEscapeCommand({
       overlay,
@@ -135,41 +138,20 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
       closeCommandLine: commandLine.close,
       clearVisual: visual.clear,
       clearFocusedEvent: focus.clear,
-      closePanel: onClosePanel,
+      closePanel: sidebar.closePanel,
     }),
-    ...createInterfaceCommands({
+    ...createSelectionCommands({
       visual,
       cursorPoint,
       selection,
       overlay,
       dateKey,
       busy: editing || manipulating,
-      panelsAvailable: !editing && !sidebarBusy,
-      sidebarEnabled,
-      toggleSidebar,
-      openCommandLine: commandLine.show,
-      onOpenPanel,
     }),
+    ...planning.commands,
   };
-  const { commands, keymap, pending, run } = useCalendarCommandDispatch({
-    calendarCommands,
-    applicationCommands: application.commands,
-    editing,
-    manipulating,
-    installationLocked,
-    searchOpen,
-    isResizing,
-    mode,
-    eventHints,
-    onOpenSearch: openSearch,
-    showOutput: application.showOutput,
-  });
-
-  return {
+  const workspace: WorkspaceKeyboard = {
     commands,
-    ...targetCommands,
-    installationLocked,
-    run,
     context,
     mode,
     pending:
@@ -177,7 +159,27 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
         ? vimEnabled
           ? overlay.editorKeyboard.sequence.pending
           : ""
-        : pending,
+        : undefined,
+    enabled: !editing && !manipulating,
+    busy: editing || manipulating,
+    panelsLocked: editing || sidebarBusy,
+    searchUnavailable,
+    activity: planning.activity,
+    interceptKeyDown: eventHints.handleKeyDown,
+    beforeRun: (id) => {
+      if (!eventHints.active) return true;
+      eventHints.cancel();
+      return id !== "event.escape";
+    },
+  };
+
+  return {
+    workspace,
+    ...targetCommands,
+    planning,
+    run,
+    context,
+    mode,
     selection,
     selectedEventId,
     eventFocusScope: focus.scope,
@@ -186,10 +188,5 @@ export function useCalendarCommands(options: CalendarCommandsOptions) {
     cursorMinute: cursor.minute,
     setCursorMinute: cursor.setMinute,
     selectEvent: focus.select,
-    searchBlocked: searchUnavailable || commandLineOpen,
-    keymap,
-    output: application.output,
-    closeOutput: application.closeOutput,
-    commandLine: commandLine.connect(createRegistryCommandLine(commands, keymap.aliases), run),
   };
 }

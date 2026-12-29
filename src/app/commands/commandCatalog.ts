@@ -4,10 +4,14 @@ import { CALENDAR_COMMAND_DEFINITIONS } from "./catalog/calendarCommands";
 import { EVENT_COMMAND_DEFINITIONS } from "./catalog/eventCommands";
 import { INTERFACE_COMMAND_DEFINITIONS } from "./catalog/interfaceCommands";
 import { NAVIGATION_COMMAND_DEFINITIONS } from "./catalog/navigationCommands";
+import { REGION_COMMAND_DEFINITIONS } from "./catalog/regionCommands";
 import { SHORTCUT_COMMAND_DEFINITIONS } from "./catalog/shortcutCommands";
+import { TASK_COMMAND_DEFINITIONS } from "./catalog/taskCommands";
 
 const CATALOG: Readonly<Record<CommandId, CommandDefinition>> = {
   ...EVENT_COMMAND_DEFINITIONS,
+  ...TASK_COMMAND_DEFINITIONS,
+  ...REGION_COMMAND_DEFINITIONS,
   ...NAVIGATION_COMMAND_DEFINITIONS,
   ...CALENDAR_COMMAND_DEFINITIONS,
   ...INTERFACE_COMMAND_DEFINITIONS,

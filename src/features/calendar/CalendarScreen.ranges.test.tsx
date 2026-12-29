@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import "./CalendarScreen.testSupport";
 
 beforeEach(() => {
@@ -20,7 +20,7 @@ afterEach(() => {
 function renderScreen(repository: EventRepository) {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 }
@@ -78,8 +78,8 @@ it("finds an event far outside the loaded range through search and opens it", as
   await settle();
   expect(listRange.mock.calls.every(([range]) => range.endDate < "2031-01-01")).toBe(true);
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
-  fireEvent.change(screen.getByRole("combobox", { name: "Search events" }), {
+  fireEvent.click(screen.getAllByRole("button", { name: "Search" })[0]);
+  fireEvent.change(screen.getByRole("combobox", { name: "Search" }), {
     target: { value: "anniversary" },
   });
   fireEvent.click(await screen.findByRole("option", { name: /Anniversary dinner/ }));

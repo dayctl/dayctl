@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   expectEditorMode,
   findDetails,
@@ -23,7 +23,7 @@ beforeEach(() => {
 it("discards a dirty draft after leaving Insert mode and submits timed events with Ctrl+Enter", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -87,7 +87,7 @@ it("discards a dirty draft after leaving Insert mode and submits timed events wi
 it("submits a draft only once", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -114,7 +114,7 @@ it.each([
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 

@@ -1,0 +1,13 @@
+.workspace-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  contain: strict;
+}
+
+.workspace-pane[data-active="false"] {
+  transform: translateX(-200vw);
+}

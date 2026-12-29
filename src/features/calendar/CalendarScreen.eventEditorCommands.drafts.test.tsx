@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 
 it("protects dirty drafts with :q and lets :q! discard only the current draft", async () => {
@@ -11,7 +11,7 @@ it("protects dirty drafts with :q and lets :q! discard only the current draft", 
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -45,7 +45,7 @@ it("protects invalid picker drafts from :q and invalid :wq, while allowing :q! t
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: "a" });
@@ -85,7 +85,7 @@ it("retains a saved event when :q! discards only later edits", async () => {
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: "a" });

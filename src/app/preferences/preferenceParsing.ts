@@ -38,6 +38,7 @@ import {
 } from "./preferenceOptions";
 import { parseVisibleHours } from "./visibleHours";
 import { parseSidebarSections } from "./sidebarSections";
+import { parseTaskPreferences } from "./taskPreferences";
 
 export function pick<T>(options: readonly T[], value: unknown, fallback: T): T {
   return options.find((option) => option === value) ?? fallback;
@@ -88,6 +89,7 @@ export function completePreferences(
   defaults: Preferences,
 ): Preferences {
   return {
+    ...parseTaskPreferences(data, defaults),
     advancedSettings: flag(data.advancedSettings, defaults.advancedSettings),
     appearance: pick(APPEARANCES, data.appearance, defaults.appearance),
     theme: findTheme(data.theme)?.id ?? defaults.theme,

@@ -7,6 +7,7 @@ import { addCalendarDays, calendarDaysBetween } from "../../../events/utils/even
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
 import { syncStateSuffix } from "../../../events/utils/syncState";
 import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
+import { describeTaskItem, EventTaskMark } from "../EventTaskMark/EventTaskMark";
 import { EventHint } from "../EventHint/EventHint";
 import { useEventPreview } from "../../context/eventPreviewContext";
 
@@ -77,8 +78,10 @@ export function MonthViewEvent({
       data-selected={selected}
       data-past={past || undefined}
       data-sync-state={event.syncState}
+      data-task={event.task ? (event.allDay ? "due" : "block") : undefined}
+      data-task-completed={event.task?.completed || undefined}
       aria-pressed={selected}
-      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${formatEventTitle(event.title)}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
+      aria-label={`${continues ? "Continues, " : ""}${time ?? "All day"} ${formatEventTitle(event.title)}${describeTaskItem(event)}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
       onPointerEnter={(pointer) => preview?.request({ event, anchor: pointer.currentTarget })}
       onPointerLeave={() => preview?.leave()}
       onFocus={(focus) => {
@@ -105,6 +108,7 @@ export function MonthViewEvent({
           ↳
         </span>
       )}
+      <EventTaskMark event={event} />
       {time && startKey === key && (
         <span className="month-view__meta shrink-0 tabular-nums">{time}</span>
       )}

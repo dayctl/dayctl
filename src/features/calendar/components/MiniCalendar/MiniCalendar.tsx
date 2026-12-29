@@ -98,6 +98,7 @@ export const MiniCalendar = memo(function MiniCalendar({
         className="mini-calendar__grid relative grid gap-0.5"
         data-week-numbers={showWeekNumbers}
         data-swipe-ignore
+        data-region-grid
         role="group"
         aria-label="Choose a date"
       >
@@ -134,6 +135,7 @@ export const MiniCalendar = memo(function MiniCalendar({
                   className="relative z-[1] grid size-7 min-w-0 cursor-pointer place-items-center justify-self-center rounded-round border-0 bg-transparent p-0 text-xs tabular-nums text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[outside=true]:text-tertiary data-[today=true]:bg-accent data-[today=true]:font-semibold data-[today=true]:text-accent-foreground data-[today=true]:aria-pressed:bg-transparent aria-pressed:font-semibold pointer-coarse:size-9"
                   data-outside={outside}
                   data-today={currentDay}
+                  data-region-item
                   data-navigation-id={getDateKey(date)}
                   data-drop-date={getDateKey(date)}
                   aria-pressed={selected}

@@ -6,7 +6,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 import type { Preferences } from "../../app/preferences/preferenceDefaults";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 export const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
 
@@ -26,7 +26,7 @@ export const sidebarLayout = () =>
 export async function setup() {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   await flush();

@@ -35,6 +35,7 @@ export const TimelineEvent = memo(function TimelineEvent({
     <button
       type="button"
       className="flex min-h-control-regular w-full min-w-0 cursor-pointer items-stretch gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-left text-primary hover:bg-surface-hover focus-visible:bg-focus-background data-[selected=true]:bg-accent-subtle data-[state=past]:text-secondary compact:min-h-control-touch pointer-coarse:min-h-control-touch"
+      data-region-item
       data-selected={selected}
       data-state={state}
       data-timeline-event={event.id}

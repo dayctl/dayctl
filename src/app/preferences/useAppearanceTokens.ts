@@ -14,6 +14,8 @@ export function useAppearanceTokens(
 ): void {
   const {
     appearance,
+    coloredIcons,
+    taskBlockStyle,
     theme,
     darkTheme,
     font,
@@ -55,6 +57,11 @@ export function useAppearanceTokens(
   useLayoutEffect(() => {
     document.documentElement.dataset.reduceTransparency = String(reduceTransparency);
   }, [reduceTransparency]);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.coloredIcons = String(coloredIcons);
+    document.documentElement.dataset.taskBlocks = taskBlockStyle;
+  }, [coloredIcons, taskBlockStyle]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.motion = motion;

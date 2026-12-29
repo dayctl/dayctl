@@ -20,3 +20,11 @@ it("does not suppress reopening search inside the duplicate window", () => {
   expect(accept("search.open")).toBe(true);
   expect(accept("search.open")).toBe(true);
 });
+
+it("accepts a command again after another command ran in between", () => {
+  const accept = createCommandDeduper(() => 1000);
+
+  expect(accept("calendar.open")).toBe(true);
+  expect(accept("tasks.open")).toBe(true);
+  expect(accept("calendar.open")).toBe(true);
+});

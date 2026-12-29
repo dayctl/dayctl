@@ -1,0 +1,112 @@
+.task-sidebar__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.task-sidebar__row {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  border-radius: var(--ds-radius-control);
+}
+
+.task-sidebar__row:hover,
+.task-sidebar__row:focus-within {
+  background: var(--surface-hover);
+}
+
+.task-sidebar__row[data-current] {
+  background: var(--surface-pressed);
+}
+
+.task-sidebar__row[data-drop] {
+  background: var(--accent-subtle);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.task-sidebar__link {
+  display: flex;
+  min-width: 0;
+  min-height: inherit;
+  flex: 1;
+  cursor: pointer;
+  align-items: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  padding-inline: 8px;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  outline: none;
+  text-align: left;
+}
+
+.task-sidebar__link:focus-visible {
+  background: var(--focus-background);
+}
+
+.task-sidebar__row[data-sortable-id] .task-sidebar__icon {
+  color: var(--calendar-color, var(--text-secondary));
+}
+
+.task-sidebar__note {
+  min-height: 28px;
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  padding-inline: 8px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: start;
+}
+
+.task-sidebar__note:is(:hover, :focus-visible) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.task-sidebar__count {
+  flex-shrink: 0;
+  opacity: var(--count-opacity, 1);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-sidebar__row[data-current] .task-sidebar__count {
+  color: inherit;
+}
+
+.task-sidebar__row .task-sidebar__menu {
+  position: absolute;
+  inset-inline-end: 0;
+  opacity: var(--menu-opacity, 0);
+}
+
+.task-sidebar__row .task-sidebar__menu[data-state="open"] {
+  opacity: 1;
+}
+
+.task-sidebar__row[data-menu]:is(:hover, :focus-within) {
+  --menu-opacity: 1;
+  --count-opacity: 0;
+}
+
+@media (pointer: coarse) {
+  .task-sidebar__row {
+    min-height: var(--control-touch);
+  }
+
+  .task-sidebar__row .task-sidebar__menu {
+    position: static;
+    opacity: 1;
+  }
+
+  .task-sidebar__row[data-menu] .task-sidebar__count {
+    opacity: 1;
+  }
+}

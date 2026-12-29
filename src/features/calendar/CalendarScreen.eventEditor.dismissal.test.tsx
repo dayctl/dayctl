@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   clickOutside,
   expectEditorMode,
@@ -24,7 +24,7 @@ beforeEach(() => {
 it("keeps a clean Escape path and exposes event controls without nested buttons", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -73,7 +73,7 @@ it("keeps the stored event when edits are dismissed by an outside click", async 
 it("hides the Escape hint while a Vim sequence owns Escape", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -129,7 +129,7 @@ it("returns to event details without persisting cancelled edits", async () => {
 it("uses ordinary Escape behavior when Vim mode is disabled", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

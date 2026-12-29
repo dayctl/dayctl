@@ -18,7 +18,7 @@ describe("SearchDialog", () => {
 
     expect(
       screen.getByRole("dialog", {
-        name: "Search events",
+        name: "Search",
       }),
     ).toBeTruthy();
 

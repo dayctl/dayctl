@@ -5,7 +5,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import type { CalendarEvent } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { findDetails } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 import {
@@ -132,7 +132,7 @@ describe("multi-day and timeline targets", () => {
     });
     render(
       <PreferencesProvider>
-        <CalendarScreen repository={repository} />
+        <WorkspaceScreen repository={repository} />
       </PreferencesProvider>,
     );
     await flush();

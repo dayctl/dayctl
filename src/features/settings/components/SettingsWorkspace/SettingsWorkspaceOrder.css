@@ -1,0 +1,23 @@
+.settings-order {
+  display: grid;
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+
+.settings-order__item {
+  display: flex;
+  min-height: var(--control-regular);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.settings-order__label {
+  flex: 1;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.settings-order__item > [role="switch"] {
+  margin-inline-start: var(--space-2);
+}

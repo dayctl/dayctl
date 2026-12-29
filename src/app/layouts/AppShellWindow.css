@@ -96,7 +96,7 @@
   min-width: 0;
 }
 
-.calendar-toolbar__drag-region {
+.app-toolbar__drag-region {
   display: none;
 }
 
@@ -109,20 +109,20 @@
     display: flex;
   }
 
-  .app-shell[data-native-macos="true"][data-sidebar-visible="true"] .app-shell__toolbar {
+  .app-shell[data-native-macos="true"][data-sidebar-position="left"][data-sidebar-visible="true"]
+    .app-shell__toolbar {
     padding-inline-start: var(--space-4);
   }
 
-  .app-shell[data-native-macos="true"][data-sidebar-visible="true"]
-    .calendar-toolbar__sidebar-toggle {
+  .app-shell[data-native-macos="true"][data-sidebar-visible="true"] .app-toolbar__sidebar-toggle {
     display: none;
   }
 
-  .app-shell[data-native-macos="true"] .calendar-toolbar__leading {
+  .app-shell[data-native-macos="true"] .app-toolbar__leading {
     flex: 0 1 auto;
   }
 
-  .app-shell[data-native-macos="true"] .calendar-toolbar__drag-region {
+  .app-shell[data-native-macos="true"] .app-toolbar__drag-region {
     display: block;
     min-width: 16px;
     min-height: 32px;

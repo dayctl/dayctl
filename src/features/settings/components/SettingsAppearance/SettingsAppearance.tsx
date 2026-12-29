@@ -31,6 +31,11 @@ export function SettingsAppearance() {
 
       <SettingsSection title="Color">
         <SettingsAccentPicker />
+        <SettingsSwitch
+          id={SETTINGS_SEARCH_IDS.coloredIcons}
+          checked={preferences.coloredIcons}
+          onCheckedChange={(coloredIcons) => update({ coloredIcons })}
+        />
         {system && (
           <SettingsSegmented
             id={SETTINGS_SEARCH_IDS.sidebarMaterial}

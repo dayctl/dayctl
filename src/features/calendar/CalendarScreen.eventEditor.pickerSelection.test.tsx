@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -20,7 +20,7 @@ it.each([
 ])("selects a value from %s in Normal mode", async (label, value) => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -63,7 +63,7 @@ it.each([
 it("selects a time using keyboard navigation in Normal mode", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -122,7 +122,7 @@ it("selects a time using keyboard navigation in Normal mode", async () => {
 it.each(["Starts date", "Ends date"])("selects a value from %s in Normal mode", async (label) => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

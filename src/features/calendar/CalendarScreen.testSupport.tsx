@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import type { EventEditorMode } from "../events/eventOverlay.types";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -91,7 +91,7 @@ export async function renderWithEvent(date = "2027-01-01") {
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: ":" });

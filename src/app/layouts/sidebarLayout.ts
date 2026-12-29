@@ -1,3 +1,5 @@
+import { CALENDAR_SECTIONS, TASK_SECTIONS } from "../preferences/sidebarSections";
+import type { SidebarSectionId } from "../preferences/sidebarSections";
 import { clampPanelWidth } from "../../design-system/components/resizeLimits";
 
 export const SIDEBAR_STORAGE_KEY = "dayctl.sidebar.v1";
@@ -16,25 +18,25 @@ export const SETTINGS_WIDTH = {
   step: 16,
 } as const;
 
-export type SidebarSection = "miniCalendar" | "timeline" | "calendars";
-
 export interface SidebarLayoutState {
   collapsed: boolean;
   width: number;
   workspaceWidth: number;
-  sections: Record<SidebarSection, boolean>;
+  sections: Record<SidebarSectionId, boolean>;
   collapsedCalendarGroups: string[];
+}
+
+function parseExpanded(stored: Record<string, unknown>): Record<SidebarSectionId, boolean> {
+  return Object.fromEntries(
+    [...CALENDAR_SECTIONS, ...TASK_SECTIONS].map((id) => [id, stored[id] !== false]),
+  ) as Record<SidebarSectionId, boolean>;
 }
 
 export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayoutState = {
   collapsed: false,
   width: SIDEBAR_WIDTH.default,
   workspaceWidth: SETTINGS_WIDTH.default,
-  sections: {
-    miniCalendar: true,
-    timeline: true,
-    calendars: true,
-  },
+  sections: parseExpanded({}),
   collapsedCalendarGroups: [],
 };
 
@@ -64,11 +66,7 @@ export function parseSidebarLayout(value: unknown): SidebarLayoutState {
     collapsed: data.collapsed === true,
     width: clampPanelWidth(data.width, SIDEBAR_WIDTH),
     workspaceWidth: clampPanelWidth(data.workspaceWidth, SETTINGS_WIDTH),
-    sections: {
-      miniCalendar: sections.miniCalendar !== false,
-      timeline: sections.timeline !== false,
-      calendars: sections.calendars !== false,
-    },
+    sections: parseExpanded(sections),
     collapsedCalendarGroups: parseCollapsedCalendarGroups(data.collapsedCalendarGroups),
   };
 }

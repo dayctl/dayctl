@@ -1,4 +1,6 @@
 import type { CustomDayCount } from "../../features/calendar/calendar.types";
+import type { RegionCommandId } from "./regionCommand.types";
+import type { TaskCommandId } from "./taskCommand.types";
 
 export type ViewCommandId =
   | "calendar.view.day"
@@ -7,6 +9,8 @@ export type ViewCommandId =
   | `calendar.view.${CustomDayCount}days`;
 
 export type CommandId =
+  | TaskCommandId
+  | RegionCommandId
   | "calendar.today"
   | "calendar.goto"
   | "calendar.nextDay"
@@ -95,7 +99,7 @@ export type CommandId =
   | "application.quit";
 
 export type CommandCategory =
-  "Events" | "Navigate" | "Calendars" | "View" | "Appearance" | "Application";
+  "Events" | "Tasks" | "Navigate" | "Calendars" | "View" | "Appearance" | "Application";
 
 export interface CommandArgument {
   kind: "choice" | "date" | "text";

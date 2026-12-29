@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, Circle, CircleCheck } from "lucide-react";
 
 import { getCommandIcon } from "./commandIcons";
 import type { SearchResult } from "./searchDialog.types";
@@ -13,6 +13,14 @@ interface SearchResultRowProps {
 }
 
 function ResultIcon({ result }: { result: SearchResult }) {
+  if (result.kind === "task") {
+    return createElement(result.completed ? CircleCheck : Circle, {
+      "aria-hidden": true,
+      className: "search-dialog__result-icon",
+      style: result.color ? { color: result.color } : undefined,
+      strokeWidth: 1.8,
+    });
+  }
   if (result.kind === "event" || result.color) {
     return (
       <span
@@ -65,7 +73,7 @@ export function SearchResultRow({
       <span className="search-dialog__result-content">
         <span className="search-dialog__result-title">{result.title}</span>
 
-        {result.kind === "event" && (
+        {result.kind !== "command" && result.subtitle && (
           <span className="search-dialog__result-subtitle">{result.subtitle}</span>
         )}
       </span>

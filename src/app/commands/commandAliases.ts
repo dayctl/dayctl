@@ -18,10 +18,15 @@ export interface CommandIssue {
 }
 
 const NAME_WORDS = 2;
+const YIELDING_WORDS: ReadonlySet<string> = new Set(["task", "tasks", "list"]);
 const ALIAS_NAME = /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u;
 
+function hasOwnAlias(aliases: CommandAliases, name: string): boolean {
+  return Object.prototype.hasOwnProperty.call(aliases, name);
+}
+
 function getAlias(aliases: CommandAliases, name: string): string | undefined {
-  if (Object.prototype.hasOwnProperty.call(aliases, name)) return aliases[name];
+  if (hasOwnAlias(aliases, name)) return aliases[name];
 
   return COMMAND_SHORTHANDS.get(name);
 }
@@ -37,10 +42,17 @@ function findName(words: readonly string[]): string | undefined {
 }
 
 function startsBuiltInName(word: string): boolean {
-  return [...COMMAND_LINE_NAMES.keys()].some((name) => name.split(" ")[0] === word);
+  return (
+    !YIELDING_WORDS.has(word) &&
+    [...COMMAND_LINE_NAMES.keys()].some((name) => name.split(" ")[0] === word)
+  );
 }
 
-export function locateCommand(line: string, aliases: CommandAliases = {}): LocateResult {
+export function locateCommand(
+  line: string,
+  aliases: CommandAliases = {},
+  scope?: string,
+): LocateResult {
   const { words, open } = splitCommandWords(line.replace(/^\s*:/, ""));
 
   if (open) return { ok: false, message: "Close the quotation mark." };
@@ -49,8 +61,18 @@ export function locateCommand(line: string, aliases: CommandAliases = {}): Locat
   let texts = words.map(({ text }) => text);
   const seen = new Set<string>();
 
+  if (
+    scope &&
+    !hasOwnAlias(aliases, texts[0].toLowerCase()) &&
+    findName([scope, texts[0]])?.includes(" ")
+  ) {
+    texts = [scope, ...texts];
+  }
+
   for (;;) {
-    const name = findName(texts);
+    const word = texts[0].toLowerCase();
+    const replaced = YIELDING_WORDS.has(word) && hasOwnAlias(aliases, word) && !seen.has(word);
+    const name = replaced ? undefined : findName(texts);
 
     if (name) {
       return {
@@ -63,7 +85,6 @@ export function locateCommand(line: string, aliases: CommandAliases = {}): Locat
       };
     }
 
-    const word = texts[0].toLowerCase();
     const target = getAlias(aliases, word);
 
     if (target === undefined) return { ok: false, message: `Unknown command: ${texts[0]}` };

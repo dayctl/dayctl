@@ -24,6 +24,12 @@ export const CALENDAR_SHORTCUT: ApplicationShortcut = {
   description: "Open calendar",
 };
 
+export const TASKS_SHORTCUT: ApplicationShortcut = {
+  command: "tasks.open",
+  key: "2",
+  description: "Open tasks",
+};
+
 export const SETTINGS_SEARCH_SHORTCUT = {
   key: "/",
   description: "Search settings",
@@ -33,6 +39,7 @@ export const APPLICATION_SHORTCUTS: readonly ApplicationShortcut[] = [
   SETTINGS_SHORTCUT,
   PALETTE_SHORTCUT,
   CALENDAR_SHORTCUT,
+  TASKS_SHORTCUT,
 ];
 
 export function matchesApplicationShortcut(

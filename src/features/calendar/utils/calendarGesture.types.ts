@@ -1,3 +1,4 @@
+import type { CalendarEvent } from "../../events/event.types";
 import type { DRAG_THRESHOLD_SCALE } from "./calendarGestureConfig";
 
 export interface CalendarPointerPosition {
@@ -13,6 +14,7 @@ export interface CalendarDragSession {
   sourceDate: string;
   origin: CalendarPointerPosition;
   position: CalendarPointerPosition;
+  incoming?: { event: CalendarEvent; element: HTMLElement };
 }
 
 export type CalendarDragPhase = "start" | "move" | "end" | "cancel";

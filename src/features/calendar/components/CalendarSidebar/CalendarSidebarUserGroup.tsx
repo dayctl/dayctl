@@ -4,7 +4,7 @@ import { ChevronRight, Ellipsis, Eye, EyeOff } from "lucide-react";
 
 import { DropdownMenu, IconButton } from "../../../../design-system/components";
 import type { UserCalendarGroup } from "../../../calendars/calendar.types";
-import { getMoveStep } from "./getMoveStep";
+import { getMoveStep } from "../../../../shared/interactions/getMoveStep";
 import type { CalendarGroupActions } from "../../../calendars/calendarGroupActions";
 
 interface CalendarSidebarUserGroupProps {

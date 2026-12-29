@@ -7,7 +7,7 @@ import type { Calendar } from "../calendars/calendar.types";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import type { CalendarEvent } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { findDetails, overlay } from "./CalendarScreen.testSupport";
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
@@ -43,7 +43,7 @@ async function setup(
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
   await flush();

@@ -1,0 +1,53 @@
+import type { BuiltInTaskView } from "../../features/tasks/utils/taskViews";
+
+type TaskViewCommandId = `tasks.view.${BuiltInTaskView}`;
+type TaskPriorityCommandId = `task.priority.${"none" | "low" | "medium" | "high"}`;
+
+export type TaskCommandId =
+  | "tasks.open"
+  | TaskViewCommandId
+  | "tasks.next"
+  | "tasks.previous"
+  | "tasks.first"
+  | "tasks.last"
+  | "tasks.expand"
+  | "tasks.collapse"
+  | "tasks.nextView"
+  | "tasks.previousView"
+  | "tasks.visual"
+  | "tasks.extendNext"
+  | "tasks.extendPrevious"
+  | "tasks.selectAll"
+  | "tasks.filter"
+  | "tasks.sort"
+  | "tasks.group"
+  | "tasks.layout"
+  | "tasks.searchTags"
+  | "tasks.inspector"
+  | "tasks.newList"
+  | "task.capture"
+  | "task.create"
+  | "task.createSubtask"
+  | "task.open"
+  | "task.edit"
+  | "task.toggle"
+  | "task.delete"
+  | "task.duplicate"
+  | "task.move"
+  | "task.convert"
+  | "task.moveUp"
+  | "task.moveDown"
+  | "task.due"
+  | "task.schedule"
+  | "task.scheduleToday"
+  | "task.someday"
+  | "task.estimate"
+  | "task.priority"
+  | TaskPriorityCommandId
+  | "task.tag"
+  | "task.undo"
+  | "task.place"
+  | "task.plan"
+  | "task.lengthen"
+  | "task.shorten"
+  | "tasks.sidebar";

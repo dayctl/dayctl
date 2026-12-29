@@ -66,4 +66,25 @@ describe("aliases", () => {
     expect(valid).toEqual({ w: "view week", focus: "layout focus", constructor: "today" });
     expect(issues.map(({ key }) => key)).toEqual(["today", "week", "two words", "nothing"]);
   });
+
+  it("keeps an alias that has the first word of a newer command", () => {
+    const { valid, issues } = checkAliases({ task: "task new", list: "calendar list" });
+
+    expect(issues).toEqual([]);
+    expect(locateCommand("task Buy milk", valid)).toMatchObject({
+      command: { id: "task.create", argument: "Buy milk" },
+    });
+    expect(locateCommand("list", valid)).toMatchObject({ command: { id: "calendars.list" } });
+  });
+
+  it("tries the commands of the open workspace first", () => {
+    expect(locateCommand("delete", {}, "task")).toMatchObject({ command: { id: "task.delete" } });
+    expect(locateCommand("delete")).toMatchObject({ command: { id: "event.delete" } });
+    expect(locateCommand("goto friday", {}, "task")).toMatchObject({
+      command: { id: "calendar.goto", argument: "friday" },
+    });
+    expect(locateCommand("due", { due: "sync" }, "task")).toMatchObject({
+      command: { id: "sync.run" },
+    });
+  });
 });

@@ -1,0 +1,8 @@
+.tasks-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  border-block-start: 1px solid var(--border);
+  font-family: var(--font-family-sans);
+}

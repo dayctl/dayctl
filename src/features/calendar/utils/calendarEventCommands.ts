@@ -70,7 +70,8 @@ export function createEventCommands({
       (state.mode === "closed" && selectedEvent !== null));
   const selectedEventWritable =
     selectedEvent !== null &&
-    writableCalendarIds.has(selectedEvent.calendarId ?? DEFAULT_CALENDAR_ID);
+    (selectedEvent.task !== undefined ||
+      writableCalendarIds.has(selectedEvent.calendarId ?? DEFAULT_CALENDAR_ID));
   const createAtCursor = () => overlay.create(createEventDraft(selectedDate, minute, duration));
   const anchorFor = (event: CalendarEvent) => eventAnchor ?? getAnchor(event);
   const noEvent = selectedEvent ? "This event cannot be changed here." : "Select an event first.";
@@ -108,9 +109,14 @@ export function createEventCommands({
       enabled: changeable,
       unavailable: noEvent,
       execute: () =>
-        state.mode === "details"
+        state.mode === "details" && !selectedEvent?.task
           ? overlay.edit()
-          : selectedEvent && overlay.show(selectedEvent.id, anchorFor(selectedEvent), "edit"),
+          : selectedEvent &&
+            overlay.show(
+              selectedEvent.id,
+              anchorFor(selectedEvent),
+              selectedEvent.task ? "details" : "edit",
+            ),
     },
     "event.duplicate": {
       contextual,
@@ -158,7 +164,7 @@ export function createEventCommands({
       execute: () => pastedDraft && overlay.create(pastedDraft),
     },
     "event.undo": {
-      enabled: Boolean(reschedule.notice?.undo) && !reschedule.pending,
+      enabled: reschedule.canUndo,
       unavailable: "There is no recent move to undo.",
       execute: () => void reschedule.undo(),
     },

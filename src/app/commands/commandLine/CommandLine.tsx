@@ -59,6 +59,17 @@ export function CommandLine<TAction>({
     [opener],
   );
 
+  useEffect(() => {
+    function reclaimFocus() {
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost) inputElementRef.current?.focus({ preventScroll: true });
+    }
+
+    window.addEventListener("focus", reclaimFocus);
+
+    return () => window.removeEventListener("focus", reclaimFocus);
+  }, []);
+
   function change(next: string) {
     setValue(next);
     setError(null);

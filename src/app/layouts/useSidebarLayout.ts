@@ -9,17 +9,17 @@ import {
 } from "./sidebarLayout";
 
 import { tauriSettingsWindow } from "../../platform/tauri/settingsWindow";
-import type { SidebarSection } from "./sidebarLayout";
+import type { SidebarSectionId } from "../preferences/sidebarSections";
 import type { SettingsSectionId } from "../../features/settings/settingsSections";
 
-export type SidebarPanel = "calendar" | "settings";
+export type SidebarPanel = "workspace" | "settings";
 
 export type OpenSidebarPanel = (panel: SidebarPanel, section?: SettingsSectionId) => void;
 
 export function useSidebarLayout(compact = false) {
   const [layout, setLayout] = useState(loadSidebarLayout);
 
-  const [panel, setPanel] = useState<SidebarPanel>("calendar");
+  const [panel, setPanel] = useState<SidebarPanel>("workspace");
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>("general");
   const [settingsDetailOpen, setSettingsDetailOpen] = useState(false);
   const [settingsNavigationRevision, setSettingsNavigationRevision] = useState(0);
@@ -66,7 +66,7 @@ export function useSidebarLayout(compact = false) {
 
   const closePanel = useCallback(() => {
     if (!resizingRef.current) {
-      setPanel("calendar");
+      setPanel("workspace");
     }
   }, []);
 
@@ -102,7 +102,7 @@ export function useSidebarLayout(compact = false) {
     });
   }, []);
 
-  const toggleSection = useCallback((section: SidebarSection) => {
+  const toggleSection = useCallback((section: SidebarSectionId) => {
     setLayout((current) => ({
       ...current,
       sections: {

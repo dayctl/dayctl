@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { overlay, pressEscape, renderWithEvent } from "./CalendarScreen.testSupport";
 
 it("keeps a failed :w draft and retries without duplicating its event", async () => {
@@ -82,7 +82,7 @@ it("preserves hidden times and event identity when a saved draft switches all-da
   const update = vi.spyOn(repository, "update");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: "a" });

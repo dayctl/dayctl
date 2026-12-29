@@ -5,8 +5,8 @@ import { IconButton } from "../../../../design-system/components";
 import { addMonths, getDateKey, getMonthDays, isSameMonth } from "../../../../shared/calendarDate";
 import { useStableCallback } from "../../../../shared/useStableCallback";
 import { MiniCalendar } from "../MiniCalendar/MiniCalendar";
-import { CalendarSidebarSection } from "./CalendarSidebarSection";
-import type { CalendarSidebarSectionMove } from "./CalendarSidebarSection";
+import { SidebarSection } from "../../../../app/layouts/SidebarSection";
+import type { SidebarSectionMove } from "../../../../app/layouts/SidebarSection";
 import { useBrowsedMonthEvents } from "../../hooks/useBrowsedMonthEvents";
 import type { DayActivitySource } from "../../hooks/useBrowsedMonthEvents";
 import { getDayActivity } from "../../utils/dayActivity";
@@ -25,7 +25,7 @@ interface CalendarSidebarMiniCalendarProps {
   expanded: boolean;
   onToggle: () => void;
   onSelectDate: (date: Date) => void;
-  move: CalendarSidebarSectionMove;
+  move: SidebarSectionMove;
   events: readonly CalendarEvent[];
   activitySource?: DayActivitySource;
   calendars: readonly Calendar[];
@@ -67,7 +67,7 @@ export function CalendarSidebarMiniCalendar({
   }, [activityIndicators, browsedEvents, events, calendars, displayedMonth, weekStart]);
 
   return (
-    <CalendarSidebarSection
+    <SidebarSection
       move={move}
       title={monthFormatter.format(displayedMonth)}
       expanded={expanded}
@@ -97,6 +97,6 @@ export function CalendarSidebarMiniCalendar({
         onSelectDate={onSelectDate}
         activity={activity}
       />
-    </CalendarSidebarSection>
+    </SidebarSection>
   );
 }

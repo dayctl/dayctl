@@ -5,7 +5,6 @@ import { useWeekStart } from "../../../app/preferences/useWeekStart";
 import type { CalendarGestureHandlers } from "../utils/calendarGesture.types";
 import { attachCalendarGestures } from "../utils/attachCalendarGestures";
 
-export type { CalendarGestureHandlers as GestureHandlers } from "../utils/calendarGesture.types";
 export { LONG_PRESS_MS };
 
 export function useCalendarGestures(

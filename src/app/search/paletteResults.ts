@@ -6,6 +6,7 @@ import type {
   CommandSearchResult,
   SearchResult,
 } from "./components/SearchDialog/searchDialog.types";
+import { getSearchResultGroup } from "./components/SearchDialog/searchDialog.types";
 import { searchCommands, toOptionItem } from "./searchCommands";
 import type { CommandSearchItem } from "./searchCommands";
 import { searchSettingsEntries } from "./searchSettingsEntries";
@@ -14,11 +15,11 @@ import { tokenizeSearchQuery } from "./searchText";
 
 const COMMAND_LIMIT = 100;
 const SEARCH_LIMIT = 20;
-const EVENT_LIMIT = 5;
+const ITEM_LIMIT = 5;
 const SETTINGS_LIMIT = 6;
 const DATE_SCORE = 190;
 
-interface RankedResult {
+export interface RankedResult {
   score: number;
   result: SearchResult;
 }
@@ -29,7 +30,7 @@ export interface PaletteOptions {
   recent: readonly CommandId[];
   aliases?: CommandAliases;
   shortcuts?: Readonly<Record<string, string>>;
-  searchEvents: (query: string, limit: number) => RankedResult[];
+  searchItems: (query: string, limit: number) => RankedResult[];
 }
 
 function toResult(
@@ -47,13 +48,9 @@ function toResult(
   };
 }
 
-function getGroup(result: SearchResult): string {
-  return result.kind === "event" ? "Events" : result.group;
-}
-
-function groupResults(results: readonly SearchResult[]): SearchResult[] {
-  return [...new Set(results.map(getGroup))].flatMap((group) =>
-    results.filter((result) => getGroup(result) === group),
+export function groupResults(results: readonly SearchResult[]): SearchResult[] {
+  return [...new Set(results.map(getSearchResultGroup))].flatMap((group) =>
+    results.filter((result) => getSearchResultGroup(result) === group),
   );
 }
 
@@ -64,7 +61,9 @@ function getInitialResults({ commands, recent, shortcuts }: PaletteOptions): Sea
   const rest = items.filter((item) => !contextual.includes(item));
 
   return [
-    ...contextual.map((item) => toResult(item, shortcuts, "Selected event")),
+    ...contextual.map((item) =>
+      toResult(item, shortcuts, /^tasks?\./.test(item.id) ? "Selected task" : "Selected event"),
+    ),
     ...used
       .filter((item) => !contextual.includes(item))
       .map((item) => toResult(item, shortcuts, "Recent")),
@@ -151,7 +150,7 @@ function getSettingsResults(commands: CommandRegistry, query: string): SearchRes
 }
 
 export function buildPaletteResults(options: PaletteOptions): SearchResult[] {
-  const { commands, query, aliases, shortcuts, searchEvents } = options;
+  const { commands, query, aliases, shortcuts, searchItems } = options;
   const [, scope, scoped] = /^\s*([>@#])(.*)$/.exec(query) ?? [];
   const text = scope === ">" ? scoped : query;
 
@@ -177,7 +176,7 @@ export function buildPaletteResults(options: PaletteOptions): SearchResult[] {
   }
 
   if (!scope) {
-    ranked.push(...searchEvents(text, EVENT_LIMIT));
+    ranked.push(...searchItems(text, ITEM_LIMIT));
 
     if (commands["settings.open"]?.enabled !== false) {
       ranked.push(

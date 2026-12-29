@@ -1,6 +1,16 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
-import { ClipboardPaste, Copy, Maximize2, MoveVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarPlus,
+  CircleCheck,
+  ClipboardPaste,
+  Copy,
+  Maximize2,
+  MoveVertical,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { getBindingLabel } from "../../../../app/keyboard/keybindings";
@@ -25,9 +35,21 @@ const ACTIONS: Record<TargetCommandId, { label: string; icon: LucideIcon }> = {
   "event.edit": { label: "Edit event", icon: Pencil },
   "event.copy": { label: "Copy event", icon: Copy },
   "event.delete": { label: "Delete event", icon: Trash2 },
+  "task.toggle": { label: "Complete task", icon: CircleCheck },
+  "task.delete": { label: "Delete task", icon: Trash2 },
+  "task.plan": { label: "Place with the cursor", icon: CalendarPlus },
   "event.create": { label: "New event", icon: Plus },
+  "task.place": { label: "Place a task", icon: CalendarPlus },
   "event.paste": { label: "Paste event", icon: ClipboardPaste },
 };
+
+function getTaskLabel(id: TargetCommandId, { task, allDay }: CalendarEvent): string {
+  if (id === "event.open") return "Open task";
+  if (id === "event.delete") return allDay ? "Remove due date" : "Remove time block";
+  if (id === "task.toggle" && task?.completed) return "Reopen task";
+
+  return ACTIONS[id].label;
+}
 
 function getMenuBindings(bindings: readonly CalendarKeyBinding[], ids: readonly TargetCommandId[]) {
   return bindings.filter(
@@ -116,15 +138,17 @@ export function CalendarContextMenu({ keyboard, touch, events, view }: CalendarC
     }
   }
 
+  const item = target.kind === "event" && events.find(({ id }) => id === target.eventId);
   const items: ContextMenuItem[] = ids.map((id) => {
     const binding = (input === "touch" ? [] : calendar).find((item) => item.command === id);
 
     return {
       id,
       ...ACTIONS[id],
+      ...(item && item.task && { label: getTaskLabel(id, item) }),
       shortcut: binding ? getBindingLabel(binding) : undefined,
       disabled: !actions[id],
-      destructive: id === "event.delete",
+      destructive: id === (item && item.task ? "task.delete" : "event.delete"),
       separatorBefore: id === "event.delete",
       onSelect: () => runAction(id),
     };

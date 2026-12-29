@@ -7,6 +7,7 @@ import { SettingsConfiguration } from "./SettingsConfiguration/SettingsConfigura
 import { SettingsGeneral } from "./SettingsGeneral/SettingsGeneral";
 import { SettingsKeyboard } from "./SettingsKeyboard/SettingsKeyboard";
 import { SettingsNotifications } from "./SettingsNotifications/SettingsNotifications";
+import { SettingsTasks } from "./SettingsTasks/SettingsTasks";
 import { SettingsWorkspace } from "./SettingsWorkspace/SettingsWorkspace";
 
 interface SettingsPanelSectionProps {
@@ -29,6 +30,8 @@ export function SettingsPanelSection({
       return <SettingsAppearance />;
     case "calendar":
       return <SettingsCalendar />;
+    case "tasks":
+      return <SettingsTasks />;
     case "notifications":
       return <SettingsNotifications />;
     case "keyboard":

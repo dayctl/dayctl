@@ -5,7 +5,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY, PREFERENCES_VERSION } from "../../app/preferences/preferences";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { stubCompactLayout } from "./CalendarScreen.testSupport";
 
 it("opens hidden calendar events from search without changing calendar visibility", async () => {
@@ -23,12 +23,12 @@ it("opens hidden calendar events from search without changing calendar visibilit
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
-  fireEvent.change(screen.getByRole("combobox", { name: "Search events" }), {
+  fireEvent.click(screen.getAllByRole("button", { name: "Search" })[0]);
+  fireEvent.change(screen.getByRole("combobox", { name: "Search" }), {
     target: { value: "project" },
   });
   fireEvent.click(await screen.findByRole("option", { name: /Project review.*Hidden calendar/ }));
@@ -46,7 +46,7 @@ it("executes a searchable calendar command through the application command path"
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
 
@@ -65,7 +65,7 @@ it("reopens search after Settings and completes 50 independent command sessions"
   vi.spyOn(performance, "now").mockImplementation(() => time);
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -103,7 +103,7 @@ it("opens Keyboard shortcuts from the command palette with Vim disabled", async 
   );
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -118,7 +118,7 @@ it("opens Keyboard shortcuts from the command palette with Vim disabled", async 
 it("opens from the platform application shortcut and closes back to calendar focus", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -134,20 +134,20 @@ it("keeps toolbar search available on compact layouts without a keyboard", async
   stubCompactLayout();
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Search events" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Search" })[0]);
 
-  expect(await screen.findByRole("dialog", { name: "Search events" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "Search" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Close search" })).toBeTruthy();
 });
 
 it("blocks the palette while an event editor is open", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -163,7 +163,7 @@ it("toggles Settings with its shortcut and ignores a duplicate event", () => {
   vi.spyOn(performance, "now").mockImplementation(() => time);
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   const press = () => fireEvent.keyDown(window, { key: ",", ctrlKey: true });

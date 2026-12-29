@@ -13,10 +13,10 @@ import "./SearchDialog.css";
 import "./SearchDialogResults.css";
 
 const COPY = {
-  search: { title: "Search events", placeholder: "Search events...", empty: "Search for an event" },
+  search: { title: "Search", placeholder: "Search events and tasks...", empty: "Start typing" },
   palette: {
     title: "Command palette",
-    placeholder: "Search commands, events and settings...",
+    placeholder: "Search commands, events, tasks and settings...",
     empty: "No commands available",
   },
 } as const;

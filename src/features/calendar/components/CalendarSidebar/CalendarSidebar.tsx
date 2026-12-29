@@ -1,35 +1,34 @@
-import { Fragment, useRef } from "react";
 import type { ReactNode } from "react";
 
-import type { SidebarLayoutState, SidebarSection } from "../../../../app/layouts/sidebarLayout";
+import { SidebarSections } from "../../../../app/layouts/SidebarSections";
+import type { SidebarSectionsState } from "../../../../app/layouts/SidebarSections";
 import type { CalendarEvent } from "../../../events/event.types";
 import { Timeline } from "../Timeline/Timeline";
 import { CalendarSidebarMiniCalendar } from "./CalendarSidebarMiniCalendar";
-import { CalendarSidebarSection } from "./CalendarSidebarSection";
-import type { CalendarSidebarSectionMove } from "./CalendarSidebarSection";
+import { SidebarSection } from "../../../../app/layouts/SidebarSection";
+import type { SidebarSectionMove } from "../../../../app/layouts/SidebarSection";
 import { CalendarSidebarCalendarsSection } from "./CalendarSidebarCalendarsSection";
 import type { CalendarSidebarCalendarsSectionProps } from "./CalendarSidebarCalendarsSection";
+import { CalendarSidebarTasksSection } from "./CalendarSidebarTasksSection";
+import type { TasksController } from "../../../tasks/hooks/useTasksController";
+import type { CalendarDragHandler } from "../../utils/calendarGesture.types";
 import type { DayActivitySource } from "../../hooks/useBrowsedMonthEvents";
-import type { SidebarSectionId } from "../../../../app/preferences/sidebarSections";
-import { useCalendarSidebarSections } from "./useCalendarSidebarSections";
-import type { OpenSidebarMenu } from "./CalendarSidebarMenu";
-import "./CalendarSidebar.css";
+import type { CalendarSectionId } from "../../../../app/preferences/sidebarSections";
 import "./CalendarSidebarRows.css";
 
-export interface CalendarSidebarProps extends Omit<
-  CalendarSidebarCalendarsSectionProps,
-  "move" | "expanded" | "onToggle"
-> {
+export interface CalendarSidebarProps
+  extends
+    Omit<CalendarSidebarCalendarsSectionProps, "move" | "expanded" | "onToggle">,
+    SidebarSectionsState {
   selectedDate: Date;
   events: readonly CalendarEvent[];
   onShowLaterOccurrences?: () => void;
   selectedEventId: string | null;
-  sections: SidebarLayoutState["sections"];
-  onToggleSection: (section: SidebarSection) => void;
   onSelectDate: (date: Date) => void;
   onSelectEvent: (event: CalendarEvent, date: Date, edit?: boolean) => void;
   activitySource?: DayActivitySource;
-  onOpenMenu?: OpenSidebarMenu;
+  tasks?: TasksController;
+  onDragTask?: CalendarDragHandler;
 }
 
 export function CalendarSidebar({
@@ -42,13 +41,11 @@ export function CalendarSidebar({
   onSelectDate,
   onSelectEvent,
   activitySource,
-  onOpenMenu,
+  tasks,
+  onDragTask,
   ...calendars
 }: CalendarSidebarProps) {
-  const body = useRef<HTMLDivElement>(null);
-  const { visibleSections, moveSection, announcement } = useCalendarSidebarSections(body);
-
-  const renderSection: Record<SidebarSectionId, (move: CalendarSidebarSectionMove) => ReactNode> = {
+  const renderSection: Record<CalendarSectionId, (move: SidebarSectionMove) => ReactNode> = {
     miniCalendar: (move) => (
       <CalendarSidebarMiniCalendar
         move={move}
@@ -62,7 +59,7 @@ export function CalendarSidebar({
       />
     ),
     timeline: (move) => (
-      <CalendarSidebarSection
+      <SidebarSection
         move={move}
         title="Timeline"
         expanded={sections.timeline}
@@ -77,8 +74,18 @@ export function CalendarSidebar({
           onSelectEvent={onSelectEvent}
           showHeading={false}
         />
-      </CalendarSidebarSection>
+      </SidebarSection>
     ),
+    tasks: (move) =>
+      tasks && (
+        <CalendarSidebarTasksSection
+          move={move}
+          tasks={tasks}
+          onDrag={onDragTask}
+          expanded={sections.tasks}
+          onToggle={() => onToggleSection("tasks")}
+        />
+      ),
     calendars: (move) => (
       <CalendarSidebarCalendarsSection
         move={move}
@@ -88,23 +95,14 @@ export function CalendarSidebar({
       />
     ),
   };
+
   return (
-    <div className="calendar-sidebar">
-      <div ref={body} className="calendar-sidebar__body">
-        {visibleSections.map((section, index) => (
-          <Fragment key={section.id}>
-            {renderSection[section.id]({
-              id: section.id,
-              index,
-              to: moveSection,
-              menu: onOpenMenu && ((origin) => onOpenMenu(origin, section.id)),
-            })}
-          </Fragment>
-        ))}
-      </div>
-      <p className="sr-only" aria-live="polite">
-        {announcement}
-      </p>
-    </div>
+    <SidebarSections
+      workspace="calendar"
+      label="Calendar sidebar"
+      sections={sections}
+      onToggleSection={onToggleSection}
+      renderSection={(id, move) => renderSection[id as CalendarSectionId](move)}
+    />
   );
 }

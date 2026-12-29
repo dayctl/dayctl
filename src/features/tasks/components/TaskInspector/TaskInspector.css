@@ -1,0 +1,181 @@
+.task-inspector {
+  position: relative;
+  display: flex;
+  width: var(--inspector-width);
+  min-height: 0;
+  flex-shrink: 0;
+  flex-direction: column;
+  overflow: hidden auto;
+  border-inline-start: 1px solid var(--border);
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) var(--space-8);
+  scrollbar-width: thin;
+}
+
+.task-inspector__resize {
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+  inset-block: 0;
+  inset-inline-start: 0;
+  touch-action: none;
+}
+
+.task-inspector__close {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-4);
+}
+
+.task-inspector__empty {
+  margin: 0;
+  padding-block: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.task-inspector__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block-end: var(--space-4);
+}
+
+.task-inspector__row {
+  position: relative;
+  border-radius: var(--ds-radius-control);
+  outline: none;
+}
+
+.task-inspector__row:focus-visible {
+  background: var(--focus-background);
+  box-shadow: 0 0 0 var(--space-1) var(--focus-background);
+}
+
+.task-inspector__row[data-hint]:is(:hover, :focus-visible)::after {
+  position: absolute;
+  color: var(--text-tertiary);
+  content: attr(data-hint);
+  font-size: var(--font-size-xs);
+  inset-inline-end: 1.75rem;
+  pointer-events: none;
+}
+
+.task-inspector__control {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-inspector__control[data-empty] .ds-field {
+  color: var(--text-secondary);
+}
+
+.task-inspector__control .ds-field,
+.task-inspector .task-inspector__select,
+[role="dialog"] .task-inspector__select {
+  width: 100%;
+  background-color: transparent;
+  padding-inline: var(--space-2);
+  font-weight: var(--ds-font-weight-regular);
+}
+
+.task-inspector__control .ds-field:is(:hover, :focus-visible, [data-state="open"]),
+.task-inspector__select.ds-field:is(:hover, :focus-visible, [data-state="open"]) {
+  background-color: var(--surface-hover);
+}
+
+.task-inspector__control .ds-field > svg,
+.task-inspector__select.ds-field svg:last-child {
+  opacity: 0;
+}
+
+.task-inspector__control .ds-field:is(:hover, :focus-visible) > svg,
+.task-inspector__select.ds-field:is(:hover, :focus-visible) svg:last-child {
+  opacity: 1;
+}
+
+.task-inspector__time {
+  background: transparent;
+}
+
+.task-inspector__time input {
+  min-height: var(--control-compact);
+  padding-inline: var(--space-1);
+}
+
+.task-inspector__tag {
+  display: inline-flex;
+  min-height: 1.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-muted);
+  padding-inline: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+}
+
+.task-inspector__tag:is(:hover, :focus-visible) {
+  background: var(--focus-background);
+  outline: none;
+}
+
+.task-inspector__tag svg {
+  color: var(--text-tertiary);
+}
+
+.task-inspector__tag-entry {
+  position: relative;
+  flex: 1;
+  order: 1;
+}
+
+.task-inspector__tag-field {
+  width: 100%;
+  min-width: 5rem;
+  min-height: var(--control-compact);
+  flex: 1;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.task-inspector__add {
+  display: inline-flex;
+  min-height: var(--control-compact);
+  cursor: pointer;
+  align-items: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.task-inspector__add:is(:hover, :focus-visible) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  outline: none;
+}
+
+@media (width <= 768px) {
+  .task-inspector__add,
+  .task-inspector__select.ds-field,
+  .task-inspector__control .ds-field,
+  .task-inspector__time input,
+  .task-inspector__tag-entry {
+    position: relative;
+    flex: 1;
+    order: 1;
+  }
+
+  .task-inspector__tag-field {
+    width: 100%;
+    min-height: var(--control-touch);
+  }
+}

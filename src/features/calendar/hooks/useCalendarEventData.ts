@@ -31,7 +31,7 @@ export function useCalendarEventData(
     [
       getRenderedWindow(selectedDate, anchorDate, view, weekStart),
       timelineWindow,
-      ...(draggedEvent ? [getStartWindow(draggedEvent)] : []),
+      ...(draggedEvent && !draggedEvent.task ? [getStartWindow(draggedEvent)] : []),
     ],
     timeZone,
   );

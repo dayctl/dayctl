@@ -1,8 +1,3 @@
-.month-view__draft-placeholder {
-  flex: none;
-  height: var(--month-draft-height);
-}
-
 .month-view__draft-layer {
   position: absolute;
   inset-inline: 0;

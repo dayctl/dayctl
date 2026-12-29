@@ -1,9 +1,9 @@
 export type KeyboardMode = "normal" | "visual" | "visualLine" | "insert" | "command";
 
-export type KeyboardContext = "calendar" | "eventEditor";
+export type KeyboardContext = "calendar" | "tasks" | "eventEditor";
 
 export const MAX_COUNT = 999;
-export const SEQUENCE_TIMEOUT_MS = 1000;
+export const SEQUENCE_TIMEOUT_MS = 3000;
 
 export interface KeyBinding<Command extends string = string> {
   keys: readonly string[];
