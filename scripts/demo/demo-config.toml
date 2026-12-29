@@ -12,6 +12,17 @@ time_format = "24h"
 [calendar.visible_hours]
 full_day = false
 
+[events]
+dim_past = false
+
+[layout]
+sidebar_sections = [
+  { id = "miniCalendar", visible = true },
+  { id = "calendars", visible = true },
+  { id = "tasks", visible = true },
+  { id = "timeline", visible = false },
+]
+
 [keyboard]
 vim = true
 shortcut_hints = true
