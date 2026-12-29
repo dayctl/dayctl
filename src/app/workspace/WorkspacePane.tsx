@@ -1,6 +1,7 @@
 import { memo, useDeferredValue, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { usePaneFocus } from "./usePaneFocus";
 import { useSkippedByTab } from "./useSkippedByTab";
 
 import "./WorkspacePane.css";
@@ -25,6 +26,7 @@ export function WorkspacePane({ active, eager = false, children }: WorkspacePane
   if (active && !opened) setOpened(true);
 
   useSkippedByTab(pane, !active);
+  usePaneFocus(pane, active && wasActive);
 
   return (
     <div ref={pane} className="workspace-pane" data-active={active} aria-hidden={!active}>

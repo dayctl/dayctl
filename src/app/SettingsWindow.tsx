@@ -5,12 +5,14 @@ import { CalendarAccountsProvider } from "../features/accounts/hooks/CalendarAcc
 import { CalendarSetupProvider } from "../features/calendars/setup/CalendarSetupProvider";
 import { tauriTransferRepository } from "../platform/tauri/tauriTransferRepository";
 import { tauriCalendarRepository } from "../platform/tauri/tauriCalendarRepository";
+import { createScaleCommands } from "../features/calendar/utils/calendarScaleCommands";
 import { SettingsPanel } from "../features/settings/SettingsPanel";
 import { findSettingsSection } from "../features/settings/settingsSections";
 import { tauriAccountRepository } from "../platform/tauri/tauriAccountRepository";
 import { tauriConflictRepository } from "../platform/tauri/tauriConflictRepository";
 import { tauriSettingsWindow } from "../platform/tauri/settingsWindow";
 import { useApplicationShortcuts } from "./keyboard/useApplicationShortcuts";
+import { useKeymap } from "./keyboard/useKeymap";
 import { useWindowActive } from "./layouts/useWindowActive";
 import { PreferencesProvider, usePreferences } from "./preferences/PreferencesProvider";
 import { useRemoteUpdates } from "./updates/updateBridge";
@@ -18,8 +20,6 @@ import { UpdateContext } from "./updates/updateContext";
 
 import "../design-system/global.css";
 import "./SettingsWindow.css";
-
-const ignoreCommand = () => undefined;
 
 export function SettingsWindow() {
   return (
@@ -30,7 +30,9 @@ export function SettingsWindow() {
 }
 
 function SettingsWindowContent() {
-  const { shortcutHints } = usePreferences().preferences;
+  const { preferences, update } = usePreferences();
+  const scale = createScaleCommands({ preferences, update });
+  const { application } = useKeymap();
   const updates = useRemoteUpdates();
   const active = useWindowActive();
   const [location, setLocation] = useState(() => ({
@@ -38,7 +40,10 @@ function SettingsWindowContent() {
     revision: 0,
   }));
 
-  useApplicationShortcuts(ignoreCommand, []);
+  useApplicationShortcuts(
+    (command) => scale[command]?.execute(),
+    application.filter(({ command }) => command in scale),
+  );
 
   useEffect(
     () =>
@@ -51,7 +56,7 @@ function SettingsWindowContent() {
   );
 
   return (
-    <PrimaryActionHintContext value={shortcutHints}>
+    <PrimaryActionHintContext value={preferences.shortcutHints}>
       <UpdateContext.Provider value={updates}>
         <CalendarAccountsProvider repository={tauriAccountRepository}>
           <CalendarSetupProvider

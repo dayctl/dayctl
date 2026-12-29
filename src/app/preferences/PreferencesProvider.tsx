@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { parseVisibleHours } from "./visibleHours";
 import { useAppearanceTokens } from "./useAppearanceTokens";
+import { useInterfaceScale } from "./useInterfaceScale";
 import { useSidebarMaterial } from "./useSidebarMaterial";
 import { useSystemAppearance } from "./useSystemAppearance";
 import type { SystemAppearance } from "../../platform/tauri/systemAppearance";
@@ -133,6 +134,7 @@ export function PreferencesProvider({
   const system = useSystemAppearance();
 
   useAppearanceTokens(preferences, system);
+  useInterfaceScale(preferences.interfaceScale);
   useSidebarMaterial(preferences, hasSidebar ? system : null);
 
   const value = useMemo(

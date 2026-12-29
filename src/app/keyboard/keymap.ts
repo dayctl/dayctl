@@ -17,6 +17,9 @@ export const APPLICATION_COMMANDS: ReadonlySet<CommandId> = new Set([
   "calendar.open",
   "tasks.open",
   "task.capture",
+  "scale.increase",
+  "scale.decrease",
+  "scale.reset",
 ]);
 
 const SHARED_COMMANDS: ReadonlySet<string> = new Set([
@@ -42,6 +45,7 @@ const YIELDING_COMMANDS: ReadonlySet<string> = new Set([
 export type KeymapContext = "app" | "shared" | "editor" | "calendar" | "tasks";
 
 const TASK_COMMAND = /^tasks?\./;
+const YIELDS_TO_USER = /^(?:tasks?\.|calendar\.region\.|scale\.|workspace\.next$)/;
 
 export function getKeymapContext(id: string): KeymapContext {
   if (id.startsWith("editor.")) return "editor";
@@ -58,7 +62,7 @@ function canClash(first: KeymapContext, second: KeymapContext): boolean {
 }
 
 export function yieldsToUser(id: string): boolean {
-  return TASK_COMMAND.test(id) || id.startsWith("calendar.region.") || id === "workspace.next";
+  return YIELDS_TO_USER.test(id);
 }
 
 export function isApplicable(profile: KeyboardProfile, id: string): boolean {

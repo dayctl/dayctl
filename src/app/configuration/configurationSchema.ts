@@ -82,6 +82,7 @@ export const CONFIGURATION_FIELDS: readonly ConfigurationField[] = [
   field("appearance.app_icon", "appIcon", "yellow, black or white"),
   field("appearance.sidebar_material", "sidebarMaterial", "automatic, solid or translucent"),
   field("appearance.colored_icons", "coloredIcons", FLAG),
+  field("appearance.interface_scale", "interfaceScale", "80, 90, 100, 110, 120, 125 or 150"),
   field("appearance.density", "density", "compact, comfortable or spacious"),
   field("appearance.radius", "radius", "0, 2, 4, 6, 8 or 12"),
   field("typography.interface_family", "font", "an installed font id"),

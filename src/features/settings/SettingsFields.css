@@ -57,7 +57,7 @@
   padding-block: var(--space-2);
 }
 
-.settings-field:has([role="switch"]) {
+.settings-field:has([role="switch"]):not(:has(.settings-field__description)) {
   padding-block: 0;
 }
 

@@ -1,4 +1,4 @@
-import type { CommandRegistry } from "../commands/command.types";
+import type { Command, CommandRegistry } from "../commands/command.types";
 import type { SearchRequest } from "../search/components/SearchDialog/searchDialog.types";
 import { SETTINGS_SECTIONS, findSettingsSection } from "../../features/settings/settingsSections";
 import { createRegionCommands } from "./regionCommands";
@@ -10,6 +10,7 @@ export function createWorkspaceCommands(
   order: readonly WorkspaceId[],
   { busy, panelsLocked, searchUnavailable }: WorkspaceKeyboard,
   openSearch: (request: SearchRequest) => void,
+  openTasks: Command | undefined,
 ): CommandRegistry {
   const { active, openWorkspace, compact, sidebar, commandLine } = shell;
   const panelsAvailable = !panelsLocked;
@@ -45,7 +46,14 @@ export function createWorkspaceCommands(
       execute: () => sidebar.openPanel("settings", "notifications"),
     },
     "calendar.open": { enabled: panelsAvailable, execute: () => open("calendar") },
-    "tasks.open": { enabled: panelsAvailable, execute: () => open("tasks") },
+    "tasks.open": {
+      options: openTasks?.options,
+      enabled: panelsAvailable,
+      execute: (count, view) => {
+        if (view === undefined) open("tasks");
+        else openTasks?.execute(count, view);
+      },
+    },
     "keyboard.customize": {
       enabled: panelsAvailable,
       execute: () => {

@@ -51,7 +51,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
 }
 
 export function AgendaPanel({ repository, calendarRepository }: AgendaPanelProps) {
-  const { dateFormat, timeFormat } = usePreferences().preferences;
+  const { dateFormat, timeFormat, interfaceScale } = usePreferences().preferences;
   const now = useCurrentTime();
   const panelRef = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(0);
@@ -69,13 +69,15 @@ export function AgendaPanel({ repository, calendarRepository }: AgendaPanelProps
     if (!panel || typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver(() => {
-      void tauriAgendaWindow.resize(panel.offsetHeight).catch(() => undefined);
+      void tauriAgendaWindow
+        .resize(panel.offsetHeight, interfaceScale / 100)
+        .catch(() => undefined);
     });
 
     observer.observe(panel);
 
     return () => observer.disconnect();
-  }, []);
+  }, [interfaceScale]);
 
   useEffect(
     () =>

@@ -18,8 +18,8 @@
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 
-  --window-controls-height: 36px;
-  --window-controls-width: 88px;
+  --window-controls-height: max(36px, 36px / var(--interface-scale, 1));
+  --window-controls-width: calc(88px / var(--interface-scale, 1));
 }
 
 .app-shell__sidebar,

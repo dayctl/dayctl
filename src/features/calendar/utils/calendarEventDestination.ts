@@ -4,13 +4,17 @@ import type { CalendarEvent, CreateEventInput } from "../../events/event.types";
 import { calendarDaysBetween } from "../../events/utils/eventDate";
 import { moveEventByDays, moveTimedEvent } from "../../events/utils/eventMove";
 import { getEventStart } from "../../events/utils/eventRange";
+import { DUE_DATE_TIME_MESSAGE } from "../../tasks/utils/taskDates";
 
 export function rescheduleEvent(
   event: CalendarEvent,
   { date, minute }: DateDestination,
 ): { ok: true; event: CreateEventInput } | { ok: false; message: string } {
   if (event.allDay && minute !== undefined) {
-    return { ok: false, message: "An all-day event has no start time." };
+    return {
+      ok: false,
+      message: event.task ? DUE_DATE_TIME_MESSAGE : "An all-day event has no start time.",
+    };
   }
 
   try {

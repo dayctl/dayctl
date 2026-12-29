@@ -8,6 +8,7 @@ import type { SelectItem } from "../../../design-system/components/Select/Select
 import { ALERT_HISTORY_DAYS } from "../../../app/preferences/preferenceOptions";
 import { SNOOZE_MINUTES } from "../../../app/preferences/preferenceOptions";
 import { CALENDAR_FONT_SIZES } from "../../../app/preferences/preferenceOptions";
+import { INTERFACE_SCALES } from "../../../app/preferences/preferenceOptions";
 import { INTERFACE_FONT_SIZES } from "../../../app/preferences/preferenceOptions";
 import { STARTUP_VIEWS } from "../../../app/preferences/preferenceOptions";
 import { EVENT_DURATIONS } from "../../../app/preferences/preferenceOptions";
@@ -146,6 +147,10 @@ const sizeOptions = (sizes: readonly number[]): SelectItem<string>[] =>
 
 export const INTERFACE_FONT_SIZE_OPTIONS = sizeOptions(INTERFACE_FONT_SIZES);
 export const CALENDAR_FONT_SIZE_OPTIONS = sizeOptions(CALENDAR_FONT_SIZES);
+
+export const INTERFACE_SCALE_OPTIONS: readonly SelectItem<string>[] = INTERFACE_SCALES.map(
+  (scale) => ({ value: String(scale), label: `${scale}%` }),
+);
 
 export function parseSize<T extends number>(sizes: readonly T[], value: string, fallback: T): T {
   return sizes.find((size) => String(size) === value) ?? fallback;

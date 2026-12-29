@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import { Button, Dialog, Input } from "../../../../design-system/components";
-import { TASK_TAG_LIMIT, isTaskTag } from "../../utils/taskValidation";
+import { TASK_TAG_LIMIT, cleanTag, isTaskTag } from "../../utils/taskValidation";
 
 interface TaskRenameTagDialogProps {
   tag: string;
@@ -16,7 +16,7 @@ export function TaskRenameTagDialog({ tag, onSave, onClose }: TaskRenameTagDialo
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const next = name.trim().replace(/^#/, "");
+    const next = cleanTag(name);
     if (!isTaskTag(next)) return setError("A tag cannot be empty or contain spaces or commas.");
 
     try {

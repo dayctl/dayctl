@@ -7,6 +7,7 @@ import { TASK_TITLE_LIMIT } from "../../utils/taskValidation";
 interface TaskInspectorTitleProps {
   task: Task;
   focusRequest: number;
+  takeFocusRequest: () => boolean;
   onSave: (title: string) => void;
   onLeave: () => void;
 }
@@ -14,6 +15,7 @@ interface TaskInspectorTitleProps {
 export function TaskInspectorTitle({
   task,
   focusRequest,
+  takeFocusRequest,
   onSave,
   onLeave,
 }: TaskInspectorTitleProps) {
@@ -24,8 +26,8 @@ export function TaskInspectorTitle({
   });
 
   useEffect(() => {
-    if (focusRequest > 0) field.current?.focus();
-  }, [focusRequest]);
+    if (focusRequest > 0 && takeFocusRequest()) field.current?.focus();
+  }, [focusRequest, takeFocusRequest]);
 
   return (
     <textarea

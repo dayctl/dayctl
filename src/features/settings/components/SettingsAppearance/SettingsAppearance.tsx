@@ -15,6 +15,7 @@ import { SettingsSwitch } from "../SettingsSwitch";
 import { SettingsAccentPicker } from "./SettingsAccentPicker";
 import { SettingsAppIconPicker } from "./SettingsAppIconPicker";
 import { SettingsEventStylePicker } from "./SettingsEventStylePicker";
+import { SettingsInterfaceScale } from "./SettingsInterfaceScale";
 import { SettingsModePicker } from "./SettingsModePicker";
 import { SettingsThemePicker } from "./SettingsThemePicker";
 import { SettingsTypography } from "./SettingsTypography";
@@ -28,6 +29,10 @@ export function SettingsAppearance() {
   return (
     <>
       <SettingsModePicker />
+
+      <SettingsSection title="Interface">
+        <SettingsInterfaceScale />
+      </SettingsSection>
 
       <SettingsSection title="Color">
         <SettingsAccentPicker />

@@ -6,7 +6,7 @@ export function createCommandDeduper(now: () => number = () => performance.now()
   let last: { id: CommandId; time: number } | null = null;
 
   return function accept(id: CommandId): boolean {
-    if (id === "search.open" || id === "palette.open") return true;
+    if (id === "search.open" || id === "palette.open" || id.startsWith("scale.")) return true;
 
     const time = now();
     if (last?.id === id && time - last.time < DUPLICATE_WINDOW_MS) return false;

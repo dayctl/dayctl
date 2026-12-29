@@ -12,6 +12,7 @@ export const SETTINGS_SEARCH_IDS = {
   customAccent: "settings-appearance-custom-accent",
   appIcon: "settings-appearance-app-icon",
   sidebarMaterial: "settings-appearance-sidebar-material",
+  interfaceScale: "settings-appearance-interface-scale",
   density: "settings-appearance-density",
   radius: "settings-appearance-radius",
   layoutPreset: "settings-appearance-layout-preset",

@@ -1,5 +1,7 @@
 import { isMotionEnabled } from "../../../shared/motion";
 
+const CONTROL = "button,a,input:not([aria-hidden]),[role='switch'],[role='combobox']";
+
 export function revealSettingsTarget(target: HTMLElement): () => void {
   target.closest("details")?.setAttribute("open", "");
   const scroller = target.closest<HTMLElement>(".settings-panel__body");
@@ -14,10 +16,10 @@ export function revealSettingsTarget(target: HTMLElement): () => void {
     });
   }
   target.classList.add("settings-search-target");
-  const focusTarget = target.matches("button,a,input,[role='switch'],[role='combobox']")
+  const focusTarget = target.matches(CONTROL)
     ? target
-    : (target.querySelector<HTMLElement>("input:checked") ??
-      target.querySelector<HTMLElement>("button,a,input,[role='switch'],[role='combobox']") ??
+    : (target.querySelector<HTMLElement>("input:checked:not([aria-hidden])") ??
+      target.querySelector<HTMLElement>(CONTROL) ??
       target);
   const hadTabIndex = focusTarget.hasAttribute("tabindex");
   if (!hadTabIndex) focusTarget.setAttribute("tabindex", "-1");

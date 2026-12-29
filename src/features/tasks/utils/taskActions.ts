@@ -15,7 +15,7 @@ import {
 import type { TaskDraft } from "./taskChanges";
 import type { TaskIndex } from "./taskIndex";
 import { convertToTask, moveTasksToList, placeTasks, shiftTasks } from "./taskMoves";
-import { hasTag } from "./taskViews";
+import { hasTag, isSameTag } from "./taskViews";
 
 export interface TaskNotice {
   title: string;
@@ -142,9 +142,7 @@ export function createTaskActions({ store, getIndex, onNotice }: TaskActionsOpti
         (task) => {
           if (hasTag(task, tag) === add) return {};
           return {
-            tags: add
-              ? [...task.tags, tag]
-              : task.tags.filter((other) => other.toLowerCase() !== tag.toLowerCase()),
+            tags: add ? [...task.tags, tag] : task.tags.filter((other) => !isSameTag(other, tag)),
           };
         },
         add ? "Add tag" : "Remove tag",

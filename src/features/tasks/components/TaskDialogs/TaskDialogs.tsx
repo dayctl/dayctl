@@ -1,6 +1,7 @@
 import type { TasksController } from "../../hooks/useTasksController";
 import { describeTasks } from "../../utils/taskActions";
 import { createTaskList, getNextListColor, updateTaskList } from "../../utils/taskLists";
+import { getViewTag, isSameTag } from "../../utils/taskViews";
 import { TaskConfirmDialog } from "./TaskConfirmDialog";
 import { TaskListDialog } from "./TaskListDialog";
 import { TaskRenameTagDialog } from "./TaskRenameTagDialog";
@@ -8,6 +9,12 @@ import { TaskRenameTagDialog } from "./TaskRenameTagDialog";
 export function TaskDialogs({ tasks }: { tasks: TasksController }) {
   const { deleting, setDeleting, listDialog, setListDialog, store, index, actions, notice } = tasks;
   const close = () => setListDialog(null);
+
+  async function renameTag(from: string, to: string | null) {
+    await store.renameTag(from, to);
+    const shown = getViewTag(tasks.view.view);
+    if (shown && isSameTag(shown, from)) tasks.view.show(to ? `tag:${to}` : "inbox");
+  }
 
   if (deleting) {
     const nested = new Set(
@@ -66,7 +73,7 @@ export function TaskDialogs({ tasks }: { tasks: TasksController }) {
       return (
         <TaskRenameTagDialog
           tag={listDialog.tag}
-          onSave={(next) => store.renameTag(listDialog.tag, next)}
+          onSave={(next) => renameTag(listDialog.tag, next)}
           onClose={close}
         />
       );
@@ -76,7 +83,7 @@ export function TaskDialogs({ tasks }: { tasks: TasksController }) {
           title={`Remove #${listDialog.tag}?`}
           description="The tag is removed from every task. The tasks are kept. This cannot be undone."
           action="Remove tag"
-          onConfirm={() => store.renameTag(listDialog.tag, null)}
+          onConfirm={() => renameTag(listDialog.tag, null)}
           onClose={close}
         />
       );

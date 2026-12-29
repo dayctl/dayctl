@@ -5,6 +5,7 @@ import {
   LAYOUT_PRESET_OPTIONS,
   MOTION_OPTIONS,
 } from "../../settings/utils/settingsOptions";
+import { createScaleCommands } from "./calendarScaleCommands";
 import { choose, createAccentCommand, createThemeCommand } from "./calendarThemeCommands";
 
 export interface PreferenceCommandContext {
@@ -71,6 +72,7 @@ export function createPreferenceCommands(context: PreferenceCommandContext): Com
         ),
       }),
     ),
+    ...createScaleCommands(context),
     "appearance.theme": createThemeCommand(context),
     "appearance.accent": createAccentCommand(context),
     "appearance.eventStyle": choose(

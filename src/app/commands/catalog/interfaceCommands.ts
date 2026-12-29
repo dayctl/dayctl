@@ -76,6 +76,31 @@ export const INTERFACE_COMMAND_DEFINITIONS = {
     keywords: ["appearance", "colors"],
     argument: { kind: "choice", name: "theme", prompt: "Choose a theme or light and dark mode" },
   },
+  "appearance.scale": {
+    label: "Change interface scale",
+    category: "Appearance",
+    names: ["scale"],
+    keywords: ["zoom", "size", "larger", "smaller"],
+    argument: { kind: "choice", name: "percent", prompt: "Choose an interface scale" },
+  },
+  "scale.increase": {
+    label: "Increase interface scale",
+    category: "Appearance",
+    names: ["scale up"],
+    keywords: ["zoom in", "larger", "bigger"],
+  },
+  "scale.decrease": {
+    label: "Decrease interface scale",
+    category: "Appearance",
+    names: ["scale down"],
+    keywords: ["zoom out", "smaller"],
+  },
+  "scale.reset": {
+    label: "Reset interface scale",
+    category: "Appearance",
+    names: ["scale reset"],
+    keywords: ["zoom", "actual size", "100%"],
+  },
   "appearance.accent": {
     label: "Change accent color",
     category: "Appearance",

@@ -3,7 +3,7 @@ import type { WorkspaceId } from "./workspace.types";
 
 const SHARED_COMMANDS: Readonly<Record<WorkspaceId, RegExp>> = {
   calendar: /^(calendar\.(goto|today|view(\..+)?)|event\.create)$/,
-  tasks: /^(tasks\.(view\..+|newList)|task\.(create|capture))$/,
+  tasks: /^(tasks\.(open|view\..+|newList)|task\.(create|capture))$/,
 };
 
 const STAYS_IN_PLACE: ReadonlySet<CommandId> = new Set(["task.capture", "tasks.newList"]);

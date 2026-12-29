@@ -21,6 +21,7 @@ import type {
   EventDuration,
   CalendarZoomMode,
   InterfaceFontSize,
+  InterfaceScale,
   CalendarFontSize,
   MotionIntensity,
   RepeatingDrag,
@@ -46,6 +47,7 @@ export interface Preferences extends TaskPreferences {
   appIcon: AppIcon;
   sidebarMaterial: SidebarMaterial;
   density: Density;
+  interfaceScale: InterfaceScale;
   radius: RadiusStep;
   layoutPreset: LayoutPreset;
   sidebarPosition: SidebarPosition;
@@ -117,6 +119,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   appIcon: "yellow",
   sidebarMaterial: "automatic",
   density: "comfortable",
+  interfaceScale: 100,
   radius: 6,
   layoutPreset: "essential",
   sidebarPosition: "left",

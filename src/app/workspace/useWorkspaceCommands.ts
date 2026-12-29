@@ -36,10 +36,10 @@ export function useWorkspaceCommands({
   const openSearch = (request: SearchRequest) => {
     if (!workspace.searchUnavailable && !isResizing()) setSearchRequest(request);
   };
+  const own: CommandRegistry = { ...crossCommands, ...workspace.commands };
   const commands: CommandRegistry = {
-    ...crossCommands,
-    ...workspace.commands,
-    ...createWorkspaceCommands(shell, workspaceOrder, workspace, openSearch),
+    ...own,
+    ...createWorkspaceCommands(shell, workspaceOrder, workspace, openSearch, own["tasks.open"]),
     ...applicationCommands,
   };
   const { pending, pendingKeys } = useKeyboard({
