@@ -1,10 +1,15 @@
 <p align="center">
-  <img src="assets/branding/app-banner.png" alt="dayctl: run your day" width="100%" />
+  <img src="assets/branding/app-banner.png" alt="dayctl" width="100%" />
 </p>
 
-<h1 align="center">run your own day.</h1>
+<h1 align="center">dayctl — keyboard-first calendar and task manager for macOS</h1>
 
-<p align="center">A keyboard-first calendar and task manager for macOS. Like <code>systemctl</code>, but for your day.</p>
+<p align="center"><b>run your own day.</b></p>
+
+<p align="center">
+  Your calendar and tasks. One workspace.<br />
+  Free, open source and local first, with Vim keybindings when you want them.
+</p>
 
 <p align="center">
   <a href="https://dayctl.github.io/web/">Website</a> ·
@@ -19,19 +24,25 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FCC931?style=flat-square&labelColor=161614" alt="MIT license" /></a>
 </p>
 
-<p align="center">
-  <a href="https://dayctl.github.io/web/">
-    <img src="assets/screenshots/demo-preview.webp" alt="Keyboard demo: selecting a time range, creating an event and moving it, with each pressed key shown" width="100%" />
-  </a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/week-dark.webp" />
+  <img src="assets/screenshots/week-light.webp" alt="Week view with events from three calendars, task time blocks with check rings, and today's tasks in the sidebar" width="100%" />
+</picture>
 
-## Install
+dayctl puts your calendar and your to-do lists in one macOS window. See the week, write down what needs doing, and drag a task into the calendar to give it a time. It works with Google Calendar and CalDAV, or with no account at all.
+
+- **Keyboard first.** Standard macOS shortcuts or a Vim keymap, a command palette and a command line.
+- **Local first.** Events and tasks are stored on your Mac and work offline.
+- **Customizable.** Themes, layouts, event styles and every shortcut, in Settings or in a text file.
+- **Open source.** MIT licensed and free.
+
+## Installation
 
 ```sh
 brew install --cask dayctl/tap/dayctl
 ```
 
-Or download the `.dmg` for your Mac from the [latest release](https://github.com/dayctl/dayctl/releases/latest) and drag dayctl into Applications.
+Or download the `.dmg` for your Mac from the [latest release](https://github.com/dayctl/dayctl/releases/latest) and drag dayctl into Applications. There are separate downloads for Apple Silicon and Intel. The [download page](https://dayctl.github.io/web/download/) has detailed instructions.
 
 > [!IMPORTANT]
 > dayctl is not notarized by Apple yet. If macOS blocks the first launch, check that you got the app from the official release page or Homebrew tap, then run:
@@ -40,73 +51,100 @@ Or download the `.dmg` for your Mac from the [latest release](https://github.com
 > xattr -dr com.apple.quarantine /Applications/dayctl.app
 > ```
 
-The [download page](https://dayctl.github.io/web/download/) has detailed instructions.
+## Calendar
 
-## Day, week and month
+- Day, week and month views, and custom views of 2 to 6 days
+- Several calendars with colors, groups and drag-and-drop ordering
+- Repeating events, with changes to one occurrence or the whole series
+- Drag to move, resize and undo
+- Native notifications with snooze, and a menu bar agenda with a countdown and quick add
+- Guests, meeting links and answers to invitations; sharing for Google calendars you own
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/month.webp" alt="Month view with week numbers, all-day events and due dates" /></td>
+    <td width="50%"><img src="assets/screenshots/event-create.webp" alt="Event editor next to the selected time" /></td>
+  </tr>
+</table>
+
+## Tasks and to-do lists
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/week-dark.webp" />
-  <img src="assets/screenshots/week-light.webp" alt="Week view with three color-coded calendars, a mini month and an upcoming timeline" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/task-details-dark.webp" />
+  <img src="assets/screenshots/task-details.webp" alt="A task list with the details of one task: time blocks, due date, estimate, Markdown notes and subtasks" width="100%" />
 </picture>
 
-<table>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/day.webp" alt="Day view of a single day" /></td>
-    <td width="50%"><img src="assets/screenshots/month.webp" alt="Month view with week numbers" /></td>
-  </tr>
-</table>
+- **Views:** Inbox, Today, Upcoming, Anytime, Someday and Completed
+- **Organization:** lists with colors and icons, tags, priorities, due dates and subtasks
+- **Notes** in Markdown, and time estimates
+- **Quick capture:** <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>N</kbd> adds a task from anywhere in dayctl; type `@list`, `#tag`, `!priority` or `^date` in the line
+- **Filtering, grouping and sorting**, with the list alone, next to the details or next to the day's plan
 
-Custom views show 2 to 6 days.
+Tasks are local. They are not synchronized to Google Calendar, CalDAV or another computer. [How tasks work](docs/tasks.md)
 
-## Tasks beside your calendar
+## Time blocking
 
-Capture a task, give it a list, a due date or a tag, and drag it into the week to plan time for it. Tasks stay on your Mac and need no account.
+Drag a task into the week, or select it and press <kbd>P</kbd> to place it with the calendar cursor. It becomes a time block beside your events. Move it, resize it, split the work into several blocks, and complete the task right there.
 
-## Keyboard first
+<img src="assets/screenshots/task-placement.webp" alt="A task being placed in the week with the keyboard, with a preview of its day and time" width="100%" />
 
-Choose the **Standard** keymap with arrows and `⌘`, or **Vim** with `h` `j` `k` `l`, counts and visual selection. Every shortcut can be rebound.
+## Vim and keyboard navigation
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="assets/screenshots/visual-selection.webp" alt="Vim visual mode selecting a time range" />
-      <p><b>Select, then create</b><br /><kbd>v</kbd> selects time, <kbd>a</kbd> creates the event.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="assets/screenshots/event-create.webp" alt="New event editor next to the selected time slot" />
-      <p><b>Edit in place</b><br />Time, repeat rule, reminders, location and notes.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="assets/screenshots/command-palette.webp" alt="Command palette listing event and navigation actions" />
-      <p><b>Command palette</b><br /><kbd>⌘</kbd> <kbd>K</kbd> reaches any action, event or setting.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="assets/screenshots/command-line.webp" alt="Command line suggesting themes" />
-      <p><b>Command line</b><br /><code>:move friday 11:00</code>, <code>:goto next week</code>, <code>:theme dracula</code>.</p>
-    </td>
-  </tr>
-</table>
+Choose the **Standard** keymap with arrows and <kbd>⌘</kbd>, or **Vim** with motions, counts and visual selection. Both cover the calendar, tasks and the sidebar, and every shortcut can be rebound.
+
+|                              | Standard        | Vim                 |
+| :--------------------------- | :-------------- | :------------------ |
+| Move by day or time          | `←` `→` `↑` `↓` | `h` `l` `k` `j`     |
+| New event or task            | `⌘N`            | `a`                 |
+| Select a time range          | with the mouse  | `v`, then `j` / `k` |
+| Calendar / Tasks             | `⌘1` / `⌘2`     | `⌘1` / `⌘2`         |
+| Complete a task              | `Space`         | `Space`             |
+| Place a task in the calendar | `⇧⌘P`           | `P`                 |
+
+<p align="center">
+  <img src="assets/screenshots/demo-preview.webp" alt="Keyboard demo: adding a task, placing it in the calendar, making it longer, moving it and completing it, with each pressed key shown" width="100%" />
+</p>
 
 [All shortcuts and commands](docs/keyboard-shortcuts.md)
 
-## Make it yours
+## Command palette and command line
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/command-palette-crop.webp" alt="Command palette with results for the word task and their shortcuts" />
+      <p><b>Command palette</b><br /><kbd>⌘</kbd> <kbd>K</kbd> finds any action, event, task, calendar or setting.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/command-line-crop.webp" alt="Command line suggesting themes" />
+      <p><b>Command line</b><br /><code>:move friday 11:00</code>, <code>:goto next week</code>, <code>:task due tomorrow</code>, <code>:theme dracula</code>.</p>
+    </td>
+  </tr>
+</table>
+
+## Customization
+
+Seven themes in light and dark, accent colors, five event styles and four layouts. Reorder the workspaces and the sidebar, choose what a task row shows, and change any shortcut. Everything is in Settings and in one readable [TOML file](docs/configuration.md).
 
 <table>
   <tr>
     <td width="50%"><img src="assets/screenshots/theme-dracula.webp" alt="Week view in the Dracula theme" /></td>
-    <td width="50%"><img src="assets/screenshots/theme-catppuccin.webp" alt="Week view in the Catppuccin theme" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/appearance-settings.webp" alt="Appearance settings with light, dark and automatic modes, accent colors and app icons" /></td>
-    <td width="50%"><img src="assets/screenshots/keyboard-settings.webp" alt="Keyboard settings with keymap choice and editable bindings" /></td>
+    <td width="50%"><img src="assets/screenshots/theme-gruvbox.webp" alt="Week view in the Gruvbox light theme" /></td>
   </tr>
 </table>
 
-Themes, accent colors, event styles and workspace layouts, in Settings or in a plain [TOML file](docs/configuration.md).
+```toml
+[appearance]
+dark_theme = "dracula"
 
-## Calendars and sync
+[keyboard]
+vim = true
+
+[aliases]
+gm = "goto next monday"
+```
+
+## Calendar provider support
 
 | Calendar                                | Support                                                            |
 | :-------------------------------------- | :----------------------------------------------------------------- |
@@ -117,42 +155,15 @@ Themes, accent colors, event styles and workspace layouts, in Settings or in a p
 | Outlook                                 | View only, in builds with a [Microsoft client ID](docs/outlook.md) |
 | iCalendar, CSV, Excel                   | Import; export to iCalendar and CSV                                |
 
-<p align="center">
-  <img src="assets/screenshots/account-setup.webp" alt="Add calendar dialog with account, subscription, local and import choices" width="100%" />
-</p>
+In Google and CalDAV calendars you can change one occurrence of a series or all of them, but not this and following events. Calendars and events you may only view stay read-only. [Provider details](docs/calendar-providers.md)
 
-## Sharing and invitations
+## Local-first privacy
 
-See guests and join meetings, answer invitations, and share Google calendars you own.
+dayctl stores your calendar data and tasks on your Mac, works offline and syncs directly with the calendar providers you connect.
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="assets/screenshots/calendar-sharing.webp" alt="Sharing two calendars with an email address" /></td>
-    <td width="50%" valign="top"><img src="assets/screenshots/invitation.webp" alt="Event details with guests, a meeting link and accept, maybe and decline buttons" /></td>
-  </tr>
-</table>
+There is no dayctl account, no central server, no analytics and no telemetry.
 
-## Reminders and menu bar
-
-<table>
-  <tr>
-    <td width="65%" valign="top"><img src="assets/screenshots/reminder.webp" alt="Reminder alert with snooze and open buttons" /></td>
-    <td width="35%" valign="top"><img src="assets/screenshots/menu-bar-agenda.webp" alt="Menu bar agenda with the next event and a quick add field" /></td>
-  </tr>
-</table>
-
-Native notifications, and a menu bar agenda with a countdown and quick add.
-
-## Your data stays yours
-
-dayctl is local-first. Your calendar data is stored on your Mac,
-works offline and syncs directly with your connected providers.
-
-There is no dayctl account, no central server, no analytics
-and no telemetry.
-
-Account credentials are stored in the macOS Keychain.
-The local database is not encrypted by dayctl.
+Account credentials are stored in the macOS Keychain. The local database is not encrypted by dayctl.
 
 [Privacy Policy](https://dayctl.github.io/web/privacy/) · [Security](SECURITY.md)
 

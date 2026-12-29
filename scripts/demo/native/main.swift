@@ -28,16 +28,13 @@ guard arguments.count >= 2, let pid = pid_t(arguments[1]) else {
     print("usage: demo windows|size|keys|text|agenda|shot|record <pid> ... | compose <work> <root> | frames <movie> <dir> <from> <to> <fps> <width>")
     exit(2)
 }
-NSRunningApplication(processIdentifier: pid)?.activate()
-usleep(300_000)
-
 switch command {
 case "windows":
     for window in windows(of: pid) { print(window.id, window.title, window.frame) }
 case "size":
     let screen = NSScreen.screens.max { $0.backingScaleFactor < $1.backingScaleFactor }!
     let top = NSScreen.screens[0].frame.height - screen.frame.maxY
-    resizeFrontWindow(of: pid, to: CGSize(width: 1440, height: 900), at: CGPoint(x: screen.frame.minX + 200, y: top + 120))
+    resizeFrontWindow(of: pid, to: CGSize(width: 1280, height: 800), at: CGPoint(x: screen.frame.minX + 4, y: top + 120))
 case "keys":
     for combo in arguments.dropFirst(2) { _ = post(pid, combo); usleep(350_000) }
 case "text":
@@ -56,7 +53,7 @@ case "record":
     try? FileManager.default.removeItem(at: raw)
     let recorder = Recorder()
     try await recorder.start(window: window.id, to: raw)
-    var performer = Performer(pid: pid, origin: recorder.startedAt, work: work)
+    var performer = Performer(pid: pid, origin: recorder.startedAt)
     try await performer.perform()
     try await recorder.stop()
     try JSONEncoder().encode(performer.cues).write(to: work.appending(path: "cues.json"))

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { seedTasks } from "./seedTasks.mjs";
 
 const [path, reminderLead = "12"] = process.argv.slice(2);
-if (!/app\.dayctl\.calendar\.(webdemo|tasksdemo)\//.test(path ?? ""))
+if (!/app\.dayctl\.calendar\.[a-z]*demo\//.test(path ?? ""))
   throw new Error("Refusing to seed a non-demo database.");
 
 const db = new DatabaseSync(path);
@@ -113,4 +113,7 @@ const reminded = add(
 );
 db.prepare("insert into event_reminders(owner,minutes) values(?,'[10]')").run(reminded);
 await seedTasks(db);
+db.prepare(
+  "delete from events where all_day = 0 and id <> ? and exists (select 1 from task_time_blocks where starts_at < events.ends_at and ends_at > events.starts_at)",
+).run(reminded);
 db.close();

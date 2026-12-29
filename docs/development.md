@@ -105,25 +105,35 @@ pnpm dev
 
 This only activates in a development build running outside Tauri, and only with the explicit `demo=1` query parameter — it never runs in a production build or the native app, and it never touches the real database, a real account, or Keychain. Reloading re-seeds from scratch; there's nothing to reset separately.
 
+## Browser demo
+
+The website embeds the application itself. `pnpm build:demo` builds it from `demo.html` and `src/demo.tsx` with `vite.demo.config.ts` into `node_modules/.cache/dayctl-browser-demo`. The website copies that folder with its own `pnpm sync:demo`. The desktop build does not use any of these files.
+
+- `src/app/demo/DemoApp.tsx` renders the same `ApplicationProviders` and `WorkspaceRoot` as the desktop application, with the in-memory repositories and the demo workspace data. A new workspace or feature appears in the demo without extra work; add sample data for it to `seedDemoData`.
+- `@tauri-apps/*` resolves to `src/platform/browser/nativeUnavailable.ts`, which refuses every native call. A feature that needs the installed app must check `isTauri()` or show the refusal.
+- The page has a content security policy without any connections, and its storage is replaced by memory, so a reload restores the initial state.
+- The demo runs in an iframe. `guardHostPage` hands wheel scrolling to the page until someone clicks the demo or presses a key in it, and `Shift+Esc` returns the focus to the page. `demoMessages.ts` lists the messages both sides exchange.
+
+`pnpm test:demo` builds the demo and tests the production bundle inside a host page. Run it after changing one of these files or the application shell.
+
 ## Product screenshots and demo video
 
-`scripts/demo` captures the README assets from the native app on macOS. It builds `dayctlDemo` under the identifier `app.dayctl.calendar.webdemo`, so it has its own database, and seeds fictional events and the tasks of the demo workspace. It never reads the real database or an account.
+`scripts/demo` captures the images of the README and the website from the native app on macOS. It builds `dayctlDemo` under the identifier `app.dayctl.calendar.webdemo`, so it has its own database, and seeds fictional events and the tasks of the demo workspace. Set `DAYCTL_DEMO` to another name ending in `demo` for a separate build and database. It never reads the real database or an account.
 
-It needs Screen Recording and Accessibility permission for the terminal, plus `node`, `cwebp`, `img2webp` and Xcode's Swift compiler. Do not use the keyboard while it runs: it activates the demo app and sends it keys. Close windows you would not want recorded, and review every image and the whole video before publishing.
+It needs Screen Recording and Accessibility permission for the terminal, plus `node`, `cwebp`, `img2webp` and Xcode's Swift compiler. It sends keys to the demo app only, and works while another app is in front. The demo app comes to the front for a moment each time it starts, so do not type while it does. Review every image and the whole video before publishing.
 
 ```sh
 work=$(mktemp -d)
 scripts/demo/native.sh build "$work"
 env -u TOOLCHAINS xcrun --toolchain XcodeDefault swiftc scripts/demo/native/*.swift -o "$work/demo"
 scripts/demo/record.sh "$work"
-scripts/demo/native.sh reset "$work"
 scripts/demo/screenshots.sh "$work"
 scripts/demo/native.sh stop "$work"
 DAYCTL_CAPTURE_DIR="$work/shots" pnpm exec playwright test capture-sharing --project=webkit
 scripts/demo/export.sh "$work"
 ```
 
-Sharing and invitations need a Google account, so those two images come from the browser build with test fixtures. Images go to `assets/screenshots/`; the video and poster go to `demo-output/`, which Git ignores. The video's key overlay lists the keys the recorder sent, timed against the captured frames.
+Sharing and invitations need a Google account, so those two images come from the browser build with test fixtures. `screenshots.sh` takes the names of the parts to repeat, such as `calendar` or `tasks`. Images go to `assets/screenshots/`, from where the website copies them; the video and poster go to `demo-output/`, which Git ignores. The video's key overlay lists the keys the recorder sent, timed against the captured frames.
 
 ## Running checks
 
@@ -152,8 +162,9 @@ Calendar screen integration tests (`src/features/calendar/*.test.tsx`) and Homeb
 | `pnpm check:webkit`     | Scenarios tagged `@smoke`, one worker, no flaky passes allowed | `pnpm check`                                          |
 | `pnpm test:browser`     | Every functional scenario in `tests/browser`                   | Before merging interaction, layout or styling changes |
 | `pnpm test:performance` | [Benchmarks](#benchmarks) in `tests/performance`               | On demand                                             |
+| `pnpm test:demo`        | The [browser demo](#browser-demo) in `tests/demo`              | Before updating the website demo                      |
 
-All three use Playwright's WebKit and a bundled build. Playwright builds the application with `NODE_ENV=development` and serves it with `vite preview` on port 4173, or on `PLAYWRIGHT_PORT`. The bundle loads a few files instead of several hundred modules, and it keeps the in-memory repositories that a production build never contains. The tests do not use or disturb a running `pnpm dev`. They use fixed dates and preferences, never access the native SQLite database or a Google account, and don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
+The first three use Playwright's WebKit and a bundled build. Playwright builds the application with `NODE_ENV=development` and serves it with `vite preview` on port 4173, or on `PLAYWRIGHT_PORT`. The bundle loads a few files instead of several hundred modules, and it keeps the in-memory repositories that a production build never contains. The tests do not use or disturb a running `pnpm dev`. They use fixed dates and preferences, never access the native SQLite database or a Google account, and don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
 
 Tests that need a native backend stub `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context.
 
