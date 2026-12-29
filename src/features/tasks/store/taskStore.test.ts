@@ -107,3 +107,19 @@ it("deleting a list keeps its tasks and ends the undo history", async () => {
   expect(store.getSnapshot().data.tasks.get(task.id)?.listId).toBeNull();
   expect(store.getSnapshot().undo).toEqual([]);
 });
+
+it("renames and removes a tag in every spelling, beyond ASCII letters too", async () => {
+  const { repository, store } = await setup();
+  const tagged = makeTask({ tags: ["émile", "ŘÍJEN"] });
+  const plain = makeTask({ tags: ["emile"] });
+  await repository.change({ tasks: [tagged, plain] });
+  await store.load();
+  const tags = (id: string) => store.getSnapshot().data.tasks.get(id)?.tags;
+
+  await store.renameTag("Émile", "říjen");
+  expect(tags(tagged.id)).toEqual(["říjen"]);
+  expect(tags(plain.id)).toEqual(["emile"]);
+
+  await store.renameTag("ŘÍJEN", null);
+  expect(tags(tagged.id)).toEqual([]);
+});

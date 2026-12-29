@@ -26,6 +26,10 @@ pub fn is_tag(value: &str) -> bool {
     is_text(value, TAG_LIMIT) && !value.contains([',', '#']) && !value.contains(char::is_whitespace)
 }
 
+pub fn same_tag(first: &str, second: &str) -> bool {
+    first.to_lowercase() == second.to_lowercase()
+}
+
 fn identifier(value: &str) -> Result<()> {
     validate_id(value).map_err(|_| Error::InvalidTask("Invalid task identifier."))
 }
@@ -99,11 +103,7 @@ pub fn task(task: &Task) -> Result<()> {
             .is_none_or(|minutes| (5..=1440).contains(&minutes)),
         "An estimate is between 5 minutes and 24 hours.",
     )?;
-    let unique: BTreeSet<_> = task
-        .tags
-        .iter()
-        .map(|tag| tag.to_ascii_lowercase())
-        .collect();
+    let unique: BTreeSet<_> = task.tags.iter().map(|tag| tag.to_lowercase()).collect();
     ensure(
         task.tags.len() <= TAGS_LIMIT
             && unique.len() == task.tags.len()

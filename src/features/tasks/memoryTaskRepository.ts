@@ -3,6 +3,7 @@ import type { Task, TaskPage } from "./task.types";
 import { COMPLETED_PAGE_SIZE } from "./taskRepository";
 import type { TaskRepository } from "./taskRepository";
 import { validateTaskChange } from "./utils/taskValidation";
+import { hasTag, isSameTag } from "./utils/taskViews";
 import { calendarDateToLocalDate } from "../../shared/calendarDate";
 
 export function createMemoryTaskRepository(): TaskRepository {
@@ -74,10 +75,13 @@ export function createMemoryTaskRepository(): TaskRepository {
     },
     renameTag: (from, to) => {
       const tasks = [...data.tasks.values()]
-        .filter((task) => task.tags.includes(from))
+        .filter((task) => hasTag(task, from))
         .map((task) => ({
           ...task,
-          tags: [...new Set(task.tags.flatMap((tag) => (tag === from ? (to ?? []) : tag)))],
+          tags: [
+            ...task.tags.filter((tag) => !isSameTag(tag, from) && !(to && isSameTag(tag, to))),
+            ...(to ? [to] : []),
+          ],
         }));
       data = applyTaskChange(data, { tasks });
       return Promise.resolve();
