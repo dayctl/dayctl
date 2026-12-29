@@ -55,13 +55,13 @@ Rust and TypeScript share the validation cases in `taskValidation.fixtures.json`
 
 ## Notes
 
-`TaskMarkdown` renders the syntax tree of `mdast-util-from-markdown` as React elements. HTML is shown as text and images as links; nothing is loaded. Notes nested more than 100 levels deep are shown as plain text. Only `https` links open, through `open_task_link`, which checks that the link is in the notes of that task.
+`TaskMarkdown` renders the syntax tree of `mdast-util-from-markdown` as React elements. HTML is shown as text and images as links; nothing is loaded. Notes that would take long to parse are shown as plain text: nesting deeper than 50 levels, more than 2,000 lines, or a paragraph with more than 2,000 emphasis or link characters. `taskMarkdownLimits.ts` holds the limits. Only `https` links open, through `open_task_link`, which checks that the link is in the notes of that task.
 
 ## In the calendar
 
 `getTaskCalendarItems` turns time blocks and due dates into calendar items with IDs of the form `task-block:<id>` and `task-due:<id>`. They share the layout, drag, resize, snapping and selection of events. They are added after the event data is read, so search, the Timeline, counts, export, reminders and synchronization do not see them. `assertSingleEventId` refuses such an ID in every event operation, and moves are sent to the task store by `useCalendarReschedule`.
 
-A block has a check ring, an outline and a lighter fill than an event. A due date is a flag and a title without a fill. Removing one from the calendar removes the block or the due date, not the task.
+A block has a check ring, an outline and a lighter fill than an event. A due date is a flag and a title without a fill. It has no time, so moving one to a clock time is refused with an explanation. Removing one from the calendar removes the block or the due date, not the task.
 
 ### Placing with the cursor
 

@@ -131,7 +131,13 @@ The palette does not open while an event is being edited or another dialog is op
 | Open Settings                                   | `Mod+,`                        |
 | Move a focused calendar or group in the sidebar | `Alt+↑` / `Alt+↓`              |
 | Toggle the sidebar                              | `Mod+B` (Standard) / `b` (Vim) |
+| Increase / decrease the interface scale         | `Mod+=` / `Mod+-`              |
+| Reset the interface scale                       | `Mod+0`                        |
 | Cancel / close                                  | `Escape`                       |
+
+In Settings, the arrow keys or Vim `j` / `k` move through the pages, `Enter` opens one, and `→` or `l` opens it and goes to its first control.
+
+The interface scale shortcuts work in the desktop app, also in the Settings window. In a browser they keep their usual meaning. When you assign one of these keys to another command, that command gets it.
 
 Settings → Keyboard lets you search, filter to customized/unassigned/conflicting bindings, and reset the keymap. Standard bindings with no modifier only act while the calendar workspace has focus.
 
@@ -151,7 +157,7 @@ The command line works in both keymaps. Tab completes, the arrow keys choose a s
 | `:new [date] [time] [title] [@calendar]`                             | Open a new event with these values                                    |
 | `:find [words]` (`:search`)                                          | Search events and tasks                                               |
 | `:open`, `:edit`, `:duplicate`, `:copy`, `:paste`                    | Act on the selected event                                             |
-| `:move <date>` (`:reschedule`)                                       | Move the selected event to a date or time                             |
+| `:move <date>` (`:reschedule`)                                       | Move the selected event to a date or time, a task due date to a date  |
 | `:calendar move <calendar>`                                          | Move the selected event to another calendar                           |
 | `:delete`                                                            | Delete the selected event after the usual confirmation                |
 | `:undo`                                                              | Undo the last reschedule                                              |
@@ -179,6 +185,7 @@ The command line works in both keymaps. Tab completes, the arrow keys choose a s
 | `:theme <theme, system, light or dark>`                              | Change the appearance, or the theme of the current light or dark mode |
 | `:accent <automatic, system, theme or #RRGGBB>`                      | Change the accent color                                               |
 | `:style <style>`, `:motion <intensity>`                              | Change event style or motion                                          |
+| `:scale <percent>`, `:scale up`, `down` or `reset`                   | Change the interface scale                                            |
 | `:layout <layout>`, `:focus`                                         | Change the layout                                                     |
 | `:sidebar`, `:timeline`, `:panel`, `:statusbar`, `:toolbar`          | Toggle a part of the window, or add `show` or `hide`                  |
 | `:weeknumbers`, `:scheduled-time`, `:grid`, `:cursor`                | The same for calendar details                                         |

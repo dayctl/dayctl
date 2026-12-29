@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Added:** Interface scale from 80% to 150% in Appearance settings, with shortcuts, commands and a configuration key.
+- **Improved:** Settings pages can be browsed with the arrow keys, or `j` and `k` with the Vim keymap.
+- **Improved:** Resetting the workspace layout also restores the toolbar, status bar and the other interface options.
+- **Improved:** Completing a task is faster in large libraries.
+- **Fixed:** Renaming a tag to the same name in a different case, including letters such as É.
+- **Fixed:** `:move` and `:task due` doing nothing when a task due date was given a time; they now explain that a due date has no time.
+- **Fixed:** `:tasks` not accepting the name of a list.
+- **Fixed:** Task details becoming slow with deeply nested or very long Markdown notes.
+- **Fixed:** Keyboard focus staying in the hidden workspace after switching between Calendar and Tasks.
+- **Fixed:** Moving through tasks with the arrow keys jumping into the title after task details had been opened.
+- **Fixed:** Toolbar buttons cut off in small windows.
+
 ## 0.3.0
 
 - **Added:** Tasks workspace with Inbox, Today, Upcoming, Anytime, Someday and Completed views, lists, tags, priorities, due dates, estimates and subtasks.
