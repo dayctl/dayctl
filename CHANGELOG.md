@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0
+
 - **Added:** Tasks workspace with Inbox, Today, Upcoming, Anytime, Someday and Completed views, lists, tags, priorities, due dates, estimates and subtasks.
 - **Added:** List, Details and Planning layouts for tasks, with grouping, sorting and filters.
 - **Added:** Typing `@list`, `#tag`, `!priority` or `^date` while adding a task, with suggestions.
