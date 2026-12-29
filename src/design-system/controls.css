@@ -5,7 +5,7 @@
   min-height: var(--control-compact);
   align-items: center;
   gap: var(--space-2);
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--ds-radius-control);
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   padding-inline: var(--space-2) var(--space-1);
@@ -19,9 +19,7 @@
 }
 
 .ds-search:focus-within {
-  border-color: var(--accent);
-  background: var(--surface);
-  outline: 2px solid var(--accent-subtle);
+  background: var(--focus-background);
 }
 
 .ds-search__icon {
@@ -64,8 +62,12 @@
   font-size: var(--font-size-xs);
 }
 
-.ds-search:focus-within .ds-search__hint:not(:only-child) {
-  visibility: hidden;
+.ds-search:focus-within {
+  --hint-visibility: hidden;
+}
+
+.ds-search__hint:not(:only-child) {
+  visibility: var(--hint-visibility, visible);
 }
 
 @media (pointer: coarse) {

@@ -9,6 +9,7 @@
 @import "./date-picker.css";
 @import "./sortable.css";
 @import "./controls.css";
+@import "./check-ring.css";
 
 @custom-variant short (@media (height <= 500px));
 

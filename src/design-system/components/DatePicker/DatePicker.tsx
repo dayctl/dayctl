@@ -155,7 +155,7 @@ export function DatePicker({
           className={className}
           disabled={disabled}
           aria-label={label}
-          aria-invalid={invalid || !selected || undefined}
+          aria-invalid={invalid || (value !== "" && !selected) || undefined}
           aria-describedby={errorMessage ? `${id}-value ${id}-error` : `${id}-value`}
         />
       )}

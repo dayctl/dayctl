@@ -2,7 +2,7 @@ import type { Ref } from "react";
 
 import { AlignLeft, MapPin } from "lucide-react";
 
-import { Switch } from "../../../../design-system/components";
+import { Switch, PropertyRow } from "../../../../design-system/components";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { getInputLockProps } from "../../../../design-system/utils/inputLock";
 import type { EventEditorErrorField } from "../../eventEditor.types";
@@ -13,8 +13,6 @@ import { EventEditorCalendarField } from "./EventEditorCalendarField";
 import type { EventFormValues } from "../../utils/eventForm";
 
 import { EVENT_LIMITS } from "../../utils/eventValidation";
-
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventEditorFieldsProps {
   values: EventFormValues;
@@ -145,7 +143,7 @@ export function EventEditorFields({
         onChange={(reminders) => onChange("reminders", reminders)}
       />
 
-      <EventPropertyRow icon={MapPin}>
+      <PropertyRow icon={MapPin}>
         <input
           data-editor-field="location"
           id="event-location"
@@ -165,9 +163,9 @@ export function EventEditorFields({
             {error}
           </p>
         )}
-      </EventPropertyRow>
+      </PropertyRow>
 
-      <EventPropertyRow icon={AlignLeft}>
+      <PropertyRow icon={AlignLeft}>
         <textarea
           data-editor-field="description"
           id="event-description"
@@ -187,7 +185,7 @@ export function EventEditorFields({
             {error}
           </p>
         )}
-      </EventPropertyRow>
+      </PropertyRow>
 
       {error && errorField === "form" && (
         <p className="m-0 pl-6 text-sm text-danger" role="alert">

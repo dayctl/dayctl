@@ -1,10 +1,10 @@
 import { Bell } from "lucide-react";
+import { PropertyRow } from "../../../../design-system/components";
 
 import type { Calendar } from "../../../calendars/calendar.types";
 import type { EventFormValues } from "../../utils/eventForm";
 import { describeReminderSource } from "../../utils/reminderSource";
 import { ReminderFields } from "../ReminderFields/ReminderFields";
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventEditorRemindersProps {
   values: EventFormValues;
@@ -25,7 +25,7 @@ export function EventEditorReminders({
 
   return (
     <>
-      <EventPropertyRow icon={Bell}>
+      <PropertyRow icon={Bell}>
         <ReminderFields
           key={String(values.allDay)}
           value={values.reminders}
@@ -34,7 +34,7 @@ export function EventEditorReminders({
           inputLocked={inputLocked}
           onChange={onChange}
         />
-      </EventPropertyRow>
+      </PropertyRow>
       {source && values.reminders.length > 0 && (
         <p className="m-0 pl-6 text-xs text-secondary">
           {values.remindersSynced ? `${source} Changes here stay on this Mac.` : source}

@@ -8,6 +8,7 @@ export interface ResizeOptions {
   width: number;
   limits: PanelWidthLimits;
   property: string;
+  edge?: "start" | "end";
   disabled?: boolean;
   onResize: (width: number) => void;
   onResizingChange?: (resizing: boolean) => void;
@@ -37,6 +38,7 @@ export function useResizeSession({
   width,
   limits,
   property,
+  edge = "end",
   disabled,
   onResize,
   onResizingChange,
@@ -149,7 +151,7 @@ export function useResizeSession({
     }
 
     session.currentWidth = clampPanelWidth(
-      session.startWidth + event.clientX - session.startX,
+      session.startWidth + (event.clientX - session.startX) * (edge === "end" ? 1 : -1),
       limits,
     );
 
@@ -171,7 +173,7 @@ export function useResizeSession({
     if (!session || session.pointerId !== event.pointerId) return;
 
     session.currentWidth = clampPanelWidth(
-      session.startWidth + event.clientX - session.startX,
+      session.startWidth + (event.clientX - session.startX) * (edge === "end" ? 1 : -1),
       limits,
     );
     finish(true);
