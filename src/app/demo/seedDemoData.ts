@@ -1,6 +1,7 @@
 import type { CalendarRepository } from "../../features/calendars/calendarRepository";
 import type { EventRepository } from "../../features/events/repositories/eventRepository";
 import type { CreateEventInput, RecurrenceConfig } from "../../features/events/event.types";
+import type { TaskTimeBlock } from "../../features/tasks/task.types";
 import type { TaskRepository } from "../../features/tasks/taskRepository";
 import { buildDemoTasks } from "./demoTasks";
 import { buildDemoDataset, DEMO_CALENDARS } from "./demoDataset";
@@ -37,6 +38,13 @@ function toCreateInput(draft: DemoEventDraft, calendarId: string): CreateEventIn
     : { calendarId, title: draft.title, startsAt: draft.startsAt, endsAt: draft.endsAt };
 }
 
+function overlapsBlock(draft: DemoEventDraft, blocks: readonly TaskTimeBlock[] = []): boolean {
+  return (
+    !draft.allDay &&
+    blocks.some((block) => block.startsAt < draft.endsAt && block.endsAt > draft.startsAt)
+  );
+}
+
 export async function seedDemoData(
   eventRepository: EventRepository,
   calendarRepository: CalendarRepository,
@@ -44,7 +52,8 @@ export async function seedDemoData(
   referenceDate: Date,
 ) {
   const calendarIds = new Map<string, string>();
-  await taskRepository.change(buildDemoTasks(referenceDate));
+  const tasks = buildDemoTasks(referenceDate);
+  await taskRepository.change(tasks);
   const existing = await calendarRepository.list();
   const defaultCalendar = existing.find((calendar) => calendar.isDefault);
   const [first, ...rest] = DEMO_CALENDARS;
@@ -70,7 +79,7 @@ export async function seedDemoData(
 
   for (const draft of dataset.events) {
     const calendarId = calendarIds.get(draft.calendar);
-    if (!calendarId) continue;
+    if (!calendarId || overlapsBlock(draft, tasks.blocks)) continue;
     await eventRepository.create(toCreateInput(draft, calendarId));
   }
 
