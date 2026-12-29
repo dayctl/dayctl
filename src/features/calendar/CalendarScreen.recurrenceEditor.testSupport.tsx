@@ -7,7 +7,7 @@ import { createMemoryEventRepository } from "../events/repositories/memoryEventR
 import type { EventRepository } from "../events/repositories/eventRepository";
 import { addCalendarDays, localDateTimeToIso } from "../events/utils/eventDate";
 import { eventOverlapsDates } from "../events/utils/eventRange";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 export const SERIES = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e";
 export const created = { seriesId: SERIES, calendarId: "local-personal" };
@@ -62,7 +62,7 @@ export const flush = () => act(() => new Promise<void>((resolve) => setTimeout(r
 export async function open(repository: EventRepository) {
   render(
     <PreferencesProvider>
-      <CalendarScreen
+      <WorkspaceScreen
         repository={repository}
         calendarRepository={createMemoryCalendarRepository()}
       />

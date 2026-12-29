@@ -1,0 +1,17 @@
+.workspace-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-block-start: 1px solid var(--border);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+
+.workspace-footer__button[aria-current="page"] {
+  background: var(--surface-pressed);
+  color: var(--text-primary);
+}
+
+.workspace-footer__button[aria-current="page"] svg {
+  color: var(--accent-readable);
+}

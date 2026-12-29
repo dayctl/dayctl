@@ -57,71 +57,86 @@ end = 21
 "calendar.nextDay" = ["l", "Mod+j"]
 ```
 
-| Key                               | Values                                                             | Default           |
-| --------------------------------- | ------------------------------------------------------------------ | ----------------- |
-| `general.advanced_settings`       | true or false                                                      | false             |
-| `general.restore_session`         | true or false                                                      | false             |
-| `general.restore_window`          | true or false                                                      | false             |
-| `general.time_format`             | 24h or 12h                                                         | `"24h"`           |
-| `general.date_format`             | a supported date format                                            | `"DD.MM.YYYY"`    |
-| `general.automatic_patch_updates` | true or false                                                      | true              |
-| `general.show_whats_new`          | true or false                                                      | true              |
-| `appearance.mode`                 | system, light or dark                                              | `"system"`        |
-| `appearance.light_theme`          | an installed theme id                                              | `"default"`       |
-| `appearance.dark_theme`           | an installed theme id                                              | `"default"`       |
-| `appearance.accent`               | automatic, system, theme or a #RRGGBB color                        | `"automatic"`     |
-| `appearance.app_icon`             | yellow, black or white                                             | `"yellow"`        |
-| `appearance.sidebar_material`     | automatic, solid or translucent                                    | `"automatic"`     |
-| `appearance.density`              | compact, comfortable or spacious                                   | `"comfortable"`   |
-| `appearance.radius`               | 0, 2, 4, 6, 8 or 12                                                | 6                 |
-| `typography.interface_family`     | an installed font id                                               | `"system"`        |
-| `typography.interface_size`       | 12 to 15                                                           | 13                |
-| `typography.calendar_family`      | an installed font id                                               | `"system"`        |
-| `typography.calendar_size`        | 10 to 14                                                           | 12                |
-| `layout.preset`                   | workspace, essential, focus or classic                             | `"essential"`     |
-| `layout.sidebar_position`         | left or right                                                      | `"left"`          |
-| `layout.sidebar_sections`         | a list of { id, visible } with miniCalendar, timeline or calendars | timeline hidden   |
-| `layout.toolbar_visible`          | true or false                                                      | true              |
-| `layout.context_panel_visible`    | true or false                                                      | false             |
-| `layout.statusbar_visible`        | true or false                                                      | false             |
-| `layout.scheduled_time_visible`   | true or false                                                      | false             |
-| `layout.activity_indicators`      | true or false                                                      | false             |
-| `calendar.default_view`           | day, 2 to 6, week, month or last                                   | `"week"`          |
-| `calendar.week_start`             | monday or sunday                                                   | `"monday"`        |
-| `calendar.visible_hours`          | whole hours, with start before end                                 | full day, 6 to 24 |
-| `calendar.scroll_snap`            | true or false                                                      | false             |
-| `calendar.pinch`                  | time-grid or semantic                                              | `"time-grid"`     |
-| `calendar.show_week_numbers`      | true or false                                                      | false             |
-| `calendar.show_grid_lines`        | true or false                                                      | true              |
-| `events.style`                    | soft, solid, outline, minimal or classic                           | `"soft"`          |
-| `events.dim_past`                 | true or false                                                      | true              |
-| `events.default_duration`         | 15, 30, 60, 90 or 120                                              | 60                |
-| `events.repeating_drag`           | ask or occurrence                                                  | `"ask"`           |
-| `events.drag_haptics`             | true or false                                                      | false             |
-| `events.drag_tilt`                | true or false                                                      | true              |
-| `events.drag_sensitivity`         | low, standard or high                                              | `"standard"`      |
-| `events.long_press_drag`          | true or false                                                      | false             |
-| `events.snap_interval`            | 5, 10, 15 or 30                                                    | 15                |
-| `notifications.native`            | true or false                                                      | true              |
-| `notifications.in_app`            | true or false                                                      | true              |
-| `notifications.sound`             | true or false                                                      | true              |
-| `notifications.default_reminders` | up to 8 [lead times](notifications.md#reminder-data) in minutes    | `[10]`            |
-| `notifications.all_day_reminders` | the same, counted from midnight                                    | `[]`              |
-| `notifications.synced_reminders`  | true or false                                                      | true              |
-| `notifications.snooze`            | 5, 10, 15, 30 or 60                                                | 10                |
-| `notifications.missed`            | notify or history                                                  | `"notify"`        |
-| `notifications.show_details`      | true or false                                                      | true              |
-| `notifications.history_days`      | 0, 1, 7 or 30                                                      | 7                 |
-| `notifications.background`        | true or false                                                      | false             |
-| `menu_bar.visible`                | true or false                                                      | false             |
-| `menu_bar.countdown`              | true or false                                                      | false             |
-| `motion.mode`                     | off, subtle, balanced or playful                                   | `"balanced"`      |
-| `keyboard.vim`                    | true or false                                                      | false             |
-| `keyboard.cursor_visible`         | true or false                                                      | false             |
-| `keyboard.shortcut_hints`         | true or false                                                      | true              |
-| `keyboard.keymap`                 | a list of valid shortcuts for a known command                      | none              |
-| `aliases`                         | a table of names and the commands they run                         | none              |
-| `keybindings`                     | a table of shortcuts and the commands they run                     | none              |
+| Key                               | Values                                                                    | Default           |
+| --------------------------------- | ------------------------------------------------------------------------- | ----------------- |
+| `general.advanced_settings`       | true or false                                                             | false             |
+| `general.restore_session`         | true or false                                                             | false             |
+| `general.restore_window`          | true or false                                                             | false             |
+| `general.time_format`             | 24h or 12h                                                                | `"24h"`           |
+| `general.date_format`             | a supported date format                                                   | `"DD.MM.YYYY"`    |
+| `general.automatic_patch_updates` | true or false                                                             | true              |
+| `general.show_whats_new`          | true or false                                                             | true              |
+| `appearance.mode`                 | system, light or dark                                                     | `"system"`        |
+| `appearance.light_theme`          | an installed theme id                                                     | `"default"`       |
+| `appearance.dark_theme`           | an installed theme id                                                     | `"default"`       |
+| `appearance.accent`               | automatic, system, theme or a #RRGGBB color                               | `"automatic"`     |
+| `appearance.app_icon`             | yellow, black or white                                                    | `"yellow"`        |
+| `appearance.sidebar_material`     | automatic, solid or translucent                                           | `"automatic"`     |
+| `appearance.colored_icons`        | true or false                                                             | true              |
+| `appearance.density`              | compact, comfortable or spacious                                          | `"comfortable"`   |
+| `appearance.radius`               | 0, 2, 4, 6, 8 or 12                                                       | 6                 |
+| `typography.interface_family`     | an installed font id                                                      | `"system"`        |
+| `typography.interface_size`       | 12 to 15                                                                  | 13                |
+| `typography.calendar_family`      | an installed font id                                                      | `"system"`        |
+| `typography.calendar_size`        | 10 to 14                                                                  | 12                |
+| `layout.startup_workspace`        | calendar, tasks or last                                                   | `"calendar"`      |
+| `layout.preset`                   | workspace, essential, focus or classic                                    | `"essential"`     |
+| `layout.sidebar_position`         | left or right                                                             | `"left"`          |
+| `layout.workspace_order`          | a list with calendar and tasks                                            | calendar, tasks   |
+| `layout.task_sidebar_sections`    | a list of { id, visible } with views, lists or tags                       | all visible       |
+| `layout.sidebar_sections`         | a list of { id, visible } with miniCalendar, timeline, calendars or tasks | timeline hidden   |
+| `layout.toolbar_visible`          | true or false                                                             | true              |
+| `layout.context_panel_visible`    | true or false                                                             | false             |
+| `layout.statusbar_visible`        | true or false                                                             | false             |
+| `layout.scheduled_time_visible`   | true or false                                                             | false             |
+| `layout.activity_indicators`      | true or false                                                             | false             |
+| `calendar.default_view`           | day, 2 to 6, week, month or last                                          | `"week"`          |
+| `calendar.week_start`             | monday or sunday                                                          | `"monday"`        |
+| `calendar.visible_hours`          | whole hours, with start before end                                        | full day, 6 to 24 |
+| `calendar.scroll_snap`            | true or false                                                             | false             |
+| `calendar.pinch`                  | time-grid or semantic                                                     | `"time-grid"`     |
+| `calendar.show_week_numbers`      | true or false                                                             | false             |
+| `calendar.show_grid_lines`        | true or false                                                             | true              |
+| `events.style`                    | soft, solid, outline, minimal or classic                                  | `"soft"`          |
+| `events.dim_past`                 | true or false                                                             | true              |
+| `events.default_duration`         | 15, 30, 60, 90 or 120                                                     | 60                |
+| `events.repeating_drag`           | ask or occurrence                                                         | `"ask"`           |
+| `events.drag_haptics`             | true or false                                                             | false             |
+| `events.drag_tilt`                | true or false                                                             | true              |
+| `events.drag_sensitivity`         | low, standard or high                                                     | `"standard"`      |
+| `events.long_press_drag`          | true or false                                                             | false             |
+| `events.snap_interval`            | 5, 10, 15 or 30                                                           | 15                |
+| `tasks.default_view`              | inbox, today, upcoming, anytime, someday or last                          | `"today"`         |
+| `tasks.default_list`              | inbox or the id of a list                                                 | `"inbox"`         |
+| `tasks.layout`                    | list, details or planning                                                 | `"list"`          |
+| `tasks.content_width`             | comfortable, wide or full                                                 | `"comfortable"`   |
+| `tasks.grouping`                  | schedule, list, priority or none                                          | `"schedule"`      |
+| `tasks.sorting`                   | manual, due, scheduled, priority, title or created                        | `"manual"`        |
+| `tasks.row_details`               | a list with schedule, due, estimate, subtasks, tags or list               | all               |
+| `tasks.block_style`               | outline or filled                                                         | `"outline"`       |
+| `tasks.default_block_duration`    | 15, 30, 60, 90 or 120                                                     | 30                |
+| `tasks.show_time_blocks`          | true or false                                                             | true              |
+| `tasks.show_due_dates`            | true or false                                                             | true              |
+| `notifications.native`            | true or false                                                             | true              |
+| `notifications.in_app`            | true or false                                                             | true              |
+| `notifications.sound`             | true or false                                                             | true              |
+| `notifications.default_reminders` | up to 8 [lead times](notifications.md#reminder-data) in minutes           | `[10]`            |
+| `notifications.all_day_reminders` | the same, counted from midnight                                           | `[]`              |
+| `notifications.synced_reminders`  | true or false                                                             | true              |
+| `notifications.snooze`            | 5, 10, 15, 30 or 60                                                       | 10                |
+| `notifications.missed`            | notify or history                                                         | `"notify"`        |
+| `notifications.show_details`      | true or false                                                             | true              |
+| `notifications.history_days`      | 0, 1, 7 or 30                                                             | 7                 |
+| `notifications.background`        | true or false                                                             | false             |
+| `menu_bar.visible`                | true or false                                                             | false             |
+| `menu_bar.countdown`              | true or false                                                             | false             |
+| `motion.mode`                     | off, subtle, balanced or playful                                          | `"balanced"`      |
+| `keyboard.vim`                    | true or false                                                             | false             |
+| `keyboard.cursor_visible`         | true or false                                                             | false             |
+| `keyboard.shortcut_hints`         | true or false                                                             | true              |
+| `keyboard.keymap`                 | a list of valid shortcuts for a known command                             | none              |
+| `aliases`                         | a table of names and the commands they run                                | none              |
+| `keybindings`                     | a table of shortcuts and the commands they run                            | none              |
 
 `src/app/configuration/configurationSchema.ts` is the one list of keys. Adding a preference there adds it to reading, writing, validation and reset.
 

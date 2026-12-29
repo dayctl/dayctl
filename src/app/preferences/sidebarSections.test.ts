@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 
 import {
   DEFAULT_SIDEBAR_SECTIONS,
-  moveSidebarSection,
-  moveVisibleSidebarSection,
+  moveItem,
+  moveVisibleSection,
   parseSidebarSections,
 } from "./sidebarSections";
 
@@ -17,18 +17,18 @@ it("repairs corrupted or partial section preferences", () => {
     { id: "calendars", visible: false },
     { id: "miniCalendar", visible: true },
     { id: "timeline", visible: true },
+    { id: "tasks", visible: true },
   ]);
 });
 
 it("moves a section and ignores targets outside the list", () => {
-  expect(ids(moveSidebarSection(DEFAULT_SIDEBAR_SECTIONS, "calendars", 0))).toEqual([
+  expect(ids(moveItem(DEFAULT_SIDEBAR_SECTIONS, 2, 0))).toEqual([
     "calendars",
     "miniCalendar",
     "timeline",
+    "tasks",
   ]);
-  expect(moveSidebarSection(DEFAULT_SIDEBAR_SECTIONS, "timeline", 3)).toEqual(
-    DEFAULT_SIDEBAR_SECTIONS,
-  );
+  expect(moveItem(DEFAULT_SIDEBAR_SECTIONS, 1, 4)).toEqual(DEFAULT_SIDEBAR_SECTIONS);
 });
 
 it("moves among visible sections without reordering hidden ones against the others", () => {
@@ -38,15 +38,17 @@ it("moves among visible sections without reordering hidden ones against the othe
     { id: "calendars" },
   ]);
 
-  expect(moveVisibleSidebarSection(stored, "miniCalendar", 1).map(({ id }) => id)).toEqual([
+  expect(moveVisibleSection(stored, "miniCalendar", 1).map(({ id }) => id)).toEqual([
     "timeline",
     "calendars",
     "miniCalendar",
+    "tasks",
   ]);
-  expect(moveVisibleSidebarSection(stored, "calendars", 0).map(({ id }) => id)).toEqual([
+  expect(moveVisibleSection(stored, "calendars", 0).map(({ id }) => id)).toEqual([
     "calendars",
     "miniCalendar",
     "timeline",
+    "tasks",
   ]);
-  expect(moveVisibleSidebarSection(stored, "calendars", 2)).toEqual(stored);
+  expect(moveVisibleSection(stored, "calendars", 3)).toEqual(stored);
 });

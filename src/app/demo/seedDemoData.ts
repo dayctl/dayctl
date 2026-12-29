@@ -1,6 +1,8 @@
 import type { CalendarRepository } from "../../features/calendars/calendarRepository";
 import type { EventRepository } from "../../features/events/repositories/eventRepository";
 import type { CreateEventInput, RecurrenceConfig } from "../../features/events/event.types";
+import type { TaskRepository } from "../../features/tasks/taskRepository";
+import { buildDemoTasks } from "./demoTasks";
 import { buildDemoDataset, DEMO_CALENDARS } from "./demoDataset";
 import type { DemoEventDraft } from "./demoDataset";
 
@@ -38,9 +40,11 @@ function toCreateInput(draft: DemoEventDraft, calendarId: string): CreateEventIn
 export async function seedDemoData(
   eventRepository: EventRepository,
   calendarRepository: CalendarRepository,
+  taskRepository: TaskRepository,
   referenceDate: Date,
 ) {
   const calendarIds = new Map<string, string>();
+  await taskRepository.change(buildDemoTasks(referenceDate));
   const existing = await calendarRepository.list();
   const defaultCalendar = existing.find((calendar) => calendar.isDefault);
   const [first, ...rest] = DEMO_CALENDARS;

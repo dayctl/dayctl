@@ -58,6 +58,13 @@ it.each([
   expect(bindingIssues[0]?.message).toContain(message);
 });
 
+it("accepts a shortcut that a task command also uses", () => {
+  expect(resolve({ s: "sync", x: "today" }, true).bindingIssues.map(({ key }) => key)).toEqual([
+    "x",
+  ]);
+  expect(resolve({ "cmd+2": "sync" }).bindingIssues).toEqual([]);
+});
+
 it("refuses unknown commands, needless arguments and repeated shortcuts", () => {
   const { bindings, bindingIssues } = resolve({
     "alt+1": "shell rm",

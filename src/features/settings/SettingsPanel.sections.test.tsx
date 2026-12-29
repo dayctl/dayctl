@@ -15,8 +15,10 @@ it("reveals advanced sections and options with one switch", () => {
     "General",
     "Accounts",
     "Calendar",
+    "Tasks",
     "Appearance",
     "Keyboard",
+    "Workspace",
     "About",
   ]);
 
@@ -27,11 +29,9 @@ it("reveals advanced sections and options with one switch", () => {
   fireEvent.click(screen.getByRole("switch", { name: "Advanced settings" }));
   expect(screen.getByRole("region", { name: "Themes" })).toBeTruthy();
   expect(screen.getByLabelText("Custom accent color")).toBeTruthy();
-  expect(sectionNames()).toContain("Workspace");
 
-  fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
   fireEvent.click(screen.getByRole("switch", { name: "Advanced settings" }));
-  expect(screen.getByRole("heading", { level: 3, name: "General" })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Themes" })).toBeNull();
 });
 
 it("manages accounts and returns from conflict review to Accounts", async () => {

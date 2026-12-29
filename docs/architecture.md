@@ -31,12 +31,12 @@ macOS is the released platform. iOS and browser development use the same fronten
 ```text
 src/              React and TypeScript frontend
   app/            Layout, preferences, commands, keyboard handling
-  features/       Calendar views, events, accounts, settings
+  features/       Calendar views, events, tasks, accounts, settings
   design-system/   Components, styles, design tokens
   shared/         Shared types and utilities
   platform/tauri/ Native platform adapters and IPC
 src-tauri/        Rust backend (see Native backend below)
-  src/            database, events, recurrence, calendars, accounts, providers, sync
+  src/            database, events, tasks, recurrence, calendars, accounts, providers, sync
   migrations/     Numbered SQLite migrations
 docs/             This documentation
 scripts/          CI, release, Homebrew, license, theme/font and demo-data tooling
@@ -51,7 +51,7 @@ See [Frontend](frontend.md) and [Design system](design-system.md) for what each 
 | Directory            | Responsibility                                               |
 | -------------------- | ------------------------------------------------------------ |
 | `src/app`            | Application layout, preferences, commands, keyboard handling |
-| `src/features`       | Calendar views, events, accounts, settings                   |
+| `src/features`       | Calendar views, events, tasks, accounts, settings            |
 | `src/design-system`  | Components, styles, design tokens                            |
 | `src/shared`         | Shared types and utilities                                   |
 | `src/platform/tauri` | Native platform adapters and IPC                             |
@@ -72,6 +72,7 @@ See [Frontend](frontend.md) and [Design system](design-system.md).
 | ------------ | ------------------------------------------------------------ |
 | `database`   | SQLite connection, migrations, transactions                  |
 | `events`     | Event persistence, validation, series editing, range queries |
+| `tasks`      | Task persistence, validation and queries                     |
 | `recurrence` | Recurrence expansion and time zone handling                  |
 | `calendars`  | Local and external calendars                                 |
 | `accounts`   | Authorization and credential storage                         |
@@ -85,7 +86,7 @@ The Rust backend owns data validation, persistence, synchronization, and access 
 
 The frontend communicates with Rust through named Tauri commands with typed arguments.
 
-Rust validates every request. Commands do not accept arbitrary SQL, table names, or file paths. The only command that accepts a URL is `connect_caldav`, which requires an HTTPS server address without user information, query or fragment. Errors return a structured `code` and `message` without exposing SQL, file paths, or event content.
+Rust validates every request. Commands do not accept arbitrary SQL, table names, or file paths. Two commands accept a URL: `connect_caldav` requires an HTTPS server address without user information, query or fragment, and `open_task_link` opens an HTTPS link only when it is in the notes of the given task. Errors return a structured `code` and `message` without exposing SQL, file paths, or event content.
 
 Native events notify the frontend of data and synchronization changes:
 
@@ -96,7 +97,7 @@ Native events notify the frontend of data and synchronization changes:
 
 ## Storage
 
-SQLite stores calendars, events, recurring series, account metadata, and pending synchronization changes. Application settings are stored separately as TOML in the user's configuration directory; `src-tauri/src/config` is the only code that reads or writes it, and it never holds credentials or event data. See [Configuration](configuration.md).
+SQLite stores calendars, events, tasks, recurring series, account metadata, and pending synchronization changes. Application settings are stored separately as TOML in the user's configuration directory; `src-tauri/src/config` is the only code that reads or writes it, and it never holds credentials or event data. See [Configuration](configuration.md).
 
 Numbered migrations run inside transactions. The native layer serializes database access through a single connection and releases the database lock before expanding recurrence rules.
 
@@ -109,7 +110,7 @@ Calendar views load events within a bounded date range. Search, Timeline, and ca
 - Recurring series distinguish floating, UTC, and zoned time.
 - Date-only values, local times, and absolute timestamps remain separate types.
 
-See [Database](database.md), [Recurrence](recurrence.md) and [Configuration](configuration.md).
+See [Database](database.md), [Tasks](tasks.md), [Recurrence](recurrence.md) and [Configuration](configuration.md).
 
 ## Synchronization
 
@@ -151,7 +152,7 @@ See [Calendar providers](calendar-providers.md), [Google Calendar](google-calend
 - Tauri capabilities restrict native permissions.
 - Rust validates all data received from the frontend.
 - OAuth tokens never enter frontend state, SQLite, or the outbox.
-- Event titles, descriptions, and locations never appear in logs. Subscription addresses are credentials and are never logged or stored outside the Keychain.
+- Event and task titles, notes, descriptions, and locations never appear in logs. Subscription addresses are credentials and are never logged or stored outside the Keychain.
 - Imported files are parsed in Rust with [size limits](import-export.md#limits).
 - A development build refuses the storage of the released application.
 - SQLite relies on operating system protection. dayctl does not encrypt the database.

@@ -2,7 +2,7 @@ import { isApplePlatform } from "../../shared/platform";
 import { checkAliases, locateCommand } from "../commands/commandAliases";
 import type { CommandAliases, CommandIssue } from "../commands/commandAliases";
 import { getCommandDefinition } from "../commands/commandCatalog";
-import { buildBindings, isPrefix } from "./keymap";
+import { buildBindings, isPrefix, yieldsToUser } from "./keymap";
 import { isValidSequence } from "./keymapSequences";
 import { RESERVED_SEQUENCES } from "./keymapSequences";
 import { MODIFIERS } from "./keymapSequences";
@@ -94,7 +94,8 @@ export function resolveCommandKeyboard({
   const bindingIssues: CommandIssue[] = [];
   const bindings: CalendarKeyBinding[] = [];
   const existing = buildBindings(profile, keymap).filter(
-    ({ command, modes }) => !command.startsWith("editor.") && modes.includes("normal"),
+    ({ command, modes }) =>
+      !command.startsWith("editor.") && !yieldsToUser(command) && modes.includes("normal"),
   );
 
   for (const [key, line] of Object.entries(keybindings)) {

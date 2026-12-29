@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 import { flush, setup, press, selectedDay, prepareTests } from "./CalendarKeyboard.testSupport";
 
@@ -150,7 +150,7 @@ it("starts the cursor at the current time and returns it there with Today", () =
   vi.setSystemTime(new Date(2026, 11, 7, 14, 37));
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   const label = () => document.querySelector(".time-grid__cursor-label")?.textContent;

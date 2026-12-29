@@ -60,12 +60,11 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  opacity: 0;
+  opacity: var(--action-opacity, 0);
 }
 
-.settings-keymap__row:hover .settings-keymap__action,
-.settings-keymap__row:focus-within .settings-keymap__action {
-  opacity: 1;
+.settings-keymap__row:is(:hover, :focus-within) {
+  --action-opacity: 1;
 }
 
 .settings-keymap__action:hover {

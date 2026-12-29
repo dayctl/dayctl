@@ -16,7 +16,8 @@ src/
 │   ├── calendar/
 │   ├── calendars/
 │   ├── events/
-│   └── settings/
+│   ├── settings/
+│   └── tasks/
 ├── platform/
 │   └── tauri/
 └── shared/
@@ -54,24 +55,27 @@ Component folders use the name of their primary component. Related child compone
 
 ## State management
 
-`CalendarScreen` composes feature controllers through `useCalendarScreenState`. Individual hooks own navigation, event data, selection, gestures, and editor state.
+`WorkspaceScreen` holds one shell for the Calendar and Tasks [workspaces](tasks.md#workspaces) and composes the calendar controllers through `useCalendarScreenState` and the task controller through `useTasksController`. Individual hooks own navigation, event data, selection, gestures, and editor state.
 
-| Controller                | Responsibility                             |
-| ------------------------- | ------------------------------------------ |
-| `PreferencesProvider`     | Application preferences                    |
-| `useCalendarNavigation`   | Selected date, anchor, calendar view       |
-| `useCalendarEvents`       | Event loading and mutations                |
-| `useEventRanges`          | Range cache and invalidation               |
-| `useEventLibrary`         | Ordinary event collection                  |
-| `useEventOverlay`         | Editor, details, and delete confirmation   |
-| `useSidebarLayout`        | Sidebar layout and panel navigation        |
-| `useCalendarCommands`     | Calendar command registry                  |
-| `useCalendarGestures`     | Pointer interaction ownership              |
-| `useCalendarManipulation` | Move, resize, and creation previews        |
-| `useEventReschedule`      | Rescheduling, persistence, and undo        |
-| `useEventEditor`          | Form values, validation, and submission    |
-| `ReminderProvider`        | Reminder alerts, history and their actions |
-| `useCalendarEventTarget`  | Events opened from outside the window      |
+| Controller                | Responsibility                                  |
+| ------------------------- | ----------------------------------------------- |
+| `PreferencesProvider`     | Application preferences                         |
+| `useCalendarNavigation`   | Selected date, anchor, calendar view            |
+| `useCalendarEvents`       | Event loading and mutations                     |
+| `useEventRanges`          | Range cache and invalidation                    |
+| `useEventLibrary`         | Ordinary event collection                       |
+| `useEventOverlay`         | Editor, details, and delete confirmation        |
+| `useSidebarLayout`        | Sidebar layout and panel navigation             |
+| `useCalendarCommands`     | Calendar command registry                       |
+| `useCalendarGestures`     | Pointer interaction ownership                   |
+| `useCalendarManipulation` | Move, resize, and creation previews             |
+| `useEventReschedule`      | Rescheduling, persistence, and undo             |
+| `useEventEditor`          | Form values, validation, and submission         |
+| `ReminderProvider`        | Reminder alerts, history and their actions      |
+| `useWorkspaceShell`       | Active workspace, sidebar, search, command line |
+| `useTasksController`      | Task view, selection, editing and changes       |
+| `useCalendarPlanning`     | Placing a task with the calendar cursor         |
+| `useCalendarEventTarget`  | Events opened from outside the window           |
 
 Derived state stays with the controller that owns its source. Avoid maintaining independent copies of selected dates, event ranges, and editor values.
 
@@ -334,11 +338,11 @@ Future custom bindings must reference registered commands and pass mode-aware co
 
 ## Search and command palette
 
-`app/search` serves two modes of one dialog: event search (toolbar, `Mod+Shift+F`, Vim `/`) and the command palette (`Mod+K`). A user binding that claims one of these keys takes precedence over the default. Both read the existing event library and command registry. Typing does not trigger IPC, repository, or network requests.
+`app/search` serves two modes of one dialog: search in events and tasks (toolbar, `Mod+Shift+F`, Vim `/`) and the command palette (`Mod+K`). A user binding that claims one of these keys takes precedence over the default. Both read the existing event library, the loaded tasks and the command registry. Typing triggers one local query, for completed tasks that are not loaded yet, after a short pause. There are no network requests.
 
 Hidden and read-only event calendars remain searchable. Removed calendars and free/busy-only calendars do not.
 
-The empty palette lists actions for the selected event, then frequently used commands. A command that needs an argument opens a second list in place; Backspace on an empty field or Escape returns to the first. Unavailable commands appear only while searching, after the available ones, with the reason. `>`, `@` and `#` limit results to commands, calendars and settings.
+The empty palette lists actions for the selected event or task, then frequently used commands. A command that needs an argument opens a second list in place; Backspace on an empty field or Escape returns to the first. Unavailable commands appear only while searching, after the available ones, with the reason. `>`, `@` and `#` limit results to commands, calendars and settings.
 
 Before executing a result, search revalidates the current event, calendar, or command.
 
@@ -416,6 +420,7 @@ See [Design system](design-system.md).
 | Preferences        | `~/.config/dayctl/dayctl.toml` |
 | Last used view     | `dayctl.preferences.v1`        |
 | Sidebar layout     | `dayctl.sidebar.v1`            |
+| Last workspace     | `dayctl.workspace.v1`          |
 | Last selected date | `dayctl.session.v1`            |
 | Window geometry    | Native `window-state.json`     |
 | Launch at login    | macOS `SMAppService`           |
@@ -428,7 +433,7 @@ Launch at login reflects the registration state reported by macOS.
 
 ## Sidebar and settings
 
-`AppShell` provides the application layout. `CalendarSidebarPanels` and `CalendarPanelContent` render the active panel.
+`AppShell` provides the application layout. `WorkspaceSidebar` renders the sidebar of the active workspace or the open panel.
 
 On macOS Settings opens in its own window (see [Settings window](#settings-window)). Where that window is unavailable, desktop layouts show Settings in the sidebar and compact layouts show it in the main workspace.
 

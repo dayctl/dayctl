@@ -15,6 +15,25 @@ beforeEach(() => localStorage.clear());
 
 it("starts new installations with the everyday defaults", () => {
   expect(DEFAULT_PREFERENCES).toEqual({
+    startupWorkspace: "calendar",
+    workspaceOrder: ["calendar", "tasks"],
+    taskSidebarSections: [
+      { id: "views", visible: true },
+      { id: "lists", visible: true },
+      { id: "tags", visible: true },
+    ],
+    coloredIcons: true,
+    taskView: "today",
+    taskList: "inbox",
+    taskLayout: "list",
+    taskWidth: "comfortable",
+    taskGrouping: "schedule",
+    taskSort: "manual",
+    taskRowDetails: ["schedule", "due", "estimate", "subtasks", "tags", "list"],
+    taskBlockStyle: "outline",
+    taskBlockDuration: 30,
+    showTaskBlocks: true,
+    showTaskDueDates: true,
     advancedSettings: false,
     showCursor: false,
     showStatusBar: false,
@@ -67,6 +86,7 @@ it("starts new installations with the everyday defaults", () => {
       { id: "miniCalendar", visible: true },
       { id: "timeline", visible: false },
       { id: "calendars", visible: true },
+      { id: "tasks", visible: true },
     ],
     dragHaptics: false,
     dragTilt: true,

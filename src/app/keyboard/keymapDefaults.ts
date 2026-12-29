@@ -3,12 +3,16 @@ import { CALENDAR_VIEWS, getViewCommand } from "../../features/calendar/utils/ca
 import { EVENT_EDITOR_BINDINGS } from "../../features/events/keyboard/eventEditorBindings";
 import { KEY_BINDINGS } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
+import { REGION_BINDINGS } from "./regionBindings";
+import { CALENDAR_TASK_BINDINGS, TASK_BINDINGS } from "./taskBindings";
 
 export const SHARED_DEFAULTS: Record<string, readonly string[]> = {
   "settings.open": ["Mod+,"],
   "search.open": ["Mod+Shift+f"],
   "palette.open": ["Mod+k"],
   "calendar.open": ["Mod+1"],
+  "tasks.open": ["Mod+2"],
+  "task.capture": ["Mod+Shift+n"],
 };
 
 export const STANDARD_DEFAULTS: Record<string, readonly string[]> = {
@@ -61,9 +65,11 @@ VIM_DEFAULTS["search.open"].push("/");
 
 const SHARED_META: Record<string, [string, string]> = {
   "settings.open": ["Application", "Open settings"],
-  "search.open": ["Application", "Search events"],
+  "search.open": ["Application", "Search events and tasks"],
   "palette.open": ["Application", "Command palette"],
   "calendar.open": ["Application", "Open calendar"],
+  "tasks.open": ["Application", "Open tasks"],
+  "task.capture": ["Application", "New task in Inbox"],
 };
 
 for (const [command, [group, description]] of Object.entries(SHARED_META)) {
@@ -88,4 +94,14 @@ for (const binding of EVENT_EDITOR_BINDINGS) {
     META.get(binding.command) ?? (binding as unknown as CalendarKeyBinding),
   );
   (VIM_DEFAULTS[binding.command] ??= []).push(binding.keys.join(" "));
+}
+
+for (const { standard, ...binding } of [
+  ...TASK_BINDINGS,
+  ...CALENDAR_TASK_BINDINGS,
+  ...REGION_BINDINGS,
+]) {
+  META.set(binding.command, binding);
+  VIM_DEFAULTS[binding.command] = binding.keys.length > 0 ? [binding.keys.join(" ")] : [];
+  STANDARD_DEFAULTS[binding.command] = standard;
 }

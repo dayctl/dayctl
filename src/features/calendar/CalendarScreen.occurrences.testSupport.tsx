@@ -7,7 +7,7 @@ import type { CalendarEvent, RangeFailure } from "../events/event.types";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { eventOverlapsDates } from "../events/utils/eventRange";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import "./CalendarScreen.testSupport";
 
 export const SERIES = "9f0d7a3e-5a3e-4b8e-9f0d-7a3e5a3e4b8e";
@@ -88,7 +88,7 @@ export async function setup(
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
   await flush();

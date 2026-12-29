@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   expectEditorMode,
   findDetails,
@@ -20,7 +20,7 @@ it("creates once with :w, updates the persisted identity, and closes with :wq", 
   const update = vi.spyOn(repository, "update");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
 
@@ -117,7 +117,7 @@ it("keeps an unchanged existing event without writing for :w and :q closes it", 
 it("opens and cancels editor command mode from eligible controls with focus restoration", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   fireEvent.keyDown(window, { key: "a" });

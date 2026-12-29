@@ -15,6 +15,9 @@ pub enum Error {
     Mutation(MutationKind, &'static str),
     Confirmation(String),
     Invalid(&'static str),
+    InvalidTask(&'static str),
+    TaskNotFound,
+    Backup,
     InvalidRange(&'static str),
     NotFound,
     Conflict,
@@ -77,6 +80,12 @@ impl From<&Error> for IpcError {
             ),
             Error::InvalidRange(message) => ("INVALID_RANGE", *message),
             Error::Invalid(message) => ("INVALID_EVENT", *message),
+            Error::InvalidTask(message) => ("INVALID_TASK", *message),
+            Error::TaskNotFound => ("TASK_NOT_FOUND", "This task no longer exists."),
+            Error::Backup => (
+                "BACKUP_FAILED",
+                "dayctl could not back up its database before the update. Free some disk space and try again. Nothing was changed.",
+            ),
             Error::NotFound => ("EVENT_NOT_FOUND", "This event no longer exists."),
             Error::Conflict => (
                 "SYNC_CONFLICT",

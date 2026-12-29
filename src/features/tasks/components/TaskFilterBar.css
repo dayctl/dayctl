@@ -1,0 +1,21 @@
+.task-filter {
+  display: flex;
+  min-height: var(--control-regular);
+  align-items: center;
+  border-radius: var(--ds-radius-control);
+  margin-block-end: var(--space-2);
+  gap: calc(var(--task-ring-inset) + var(--space-1));
+  margin-inline-start: var(--task-gutter);
+  background: var(--surface-muted);
+  padding-inline: calc(var(--task-ring-inset) + 1px) 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.task-filter:focus-within {
+  background: var(--focus-background);
+}
+
+.task-filter .task-token {
+  background: var(--surface);
+}

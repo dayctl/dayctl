@@ -16,7 +16,7 @@ export function useLayoutPresetSidebar(
     controller.current = sidebar;
   }, [sidebar]);
 
-  const panelOpen = sidebar.panel !== "calendar";
+  const panelOpen = sidebar.panel !== "workspace";
 
   useEffect(() => {
     if (compact || panelOpen || applied.current === preset) {

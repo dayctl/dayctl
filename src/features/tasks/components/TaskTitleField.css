@@ -1,0 +1,26 @@
+.task-title-field {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.task-title-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+.task-row:has(input) {
+  background: var(--focus-background);
+}
+
+@media (pointer: coarse) {
+  .task-title-field {
+    font-size: 1rem;
+  }
+}

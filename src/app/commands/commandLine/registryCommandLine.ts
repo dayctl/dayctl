@@ -28,8 +28,9 @@ function parseLine(
   input: string,
   registry: CommandRegistry,
   aliases: CommandAliases,
+  scope?: string,
 ): CommandLineResult<CommandCall> {
-  const located = locateCommand(input, aliases);
+  const located = locateCommand(input, aliases, scope);
 
   if (!located.ok) return located;
 
@@ -96,8 +97,9 @@ function suggestOptions(
   line: string,
   registry: CommandRegistry,
   aliases: CommandAliases,
+  scope?: string,
 ): CommandLineEntry[] | null {
-  const located = locateCommand(line.replace(/"/g, ""), aliases);
+  const located = locateCommand(line.replace(/"/g, ""), aliases, scope);
 
   if (!located.ok || !/\s/.test(line)) return null;
 
@@ -139,17 +141,18 @@ function suggestOptions(
 export function createRegistryCommandLine(
   registry: CommandRegistry,
   aliases: CommandAliases,
+  scope?: string,
 ): CommandLineDefinition<CommandCall> {
   return {
-    parse: (input) => parseLine(input, registry, aliases),
+    parse: (input) => parseLine(input, registry, aliases, scope),
     suggest: (input) => {
       const line = stripPrefix(input);
-      const options = suggestOptions(line, registry, aliases);
+      const options = suggestOptions(line, registry, aliases, scope);
 
       return options?.length ? options : suggestNames(line.trimEnd(), registry, aliases);
     },
     describe: (input) => {
-      const located = locateCommand(input, aliases);
+      const located = locateCommand(input, aliases, scope);
 
       if (!located.ok) return null;
 
@@ -158,7 +161,7 @@ export function createRegistryCommandLine(
 
       if (!argument) return definition.argument ? getCommandUsage(name, definition) : null;
 
-      const result = parseLine(input, registry, aliases);
+      const result = parseLine(input, registry, aliases, scope);
 
       return result.ok ? (result.description ?? null) : null;
     },

@@ -1,0 +1,42 @@
+.task-inspector__subtasks {
+  display: grid;
+  justify-items: start;
+  margin-inline-start: -0.375rem;
+}
+
+.task-inspector__subtasks > .task-inspector__add {
+  gap: 0.875rem;
+  padding-inline-start: 0.375rem;
+}
+
+.task-inspector__subtask {
+  display: flex;
+  width: 100%;
+  min-height: var(--control-regular);
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--font-size-sm);
+}
+
+.task-inspector__subtask > button:last-child:not([role]) {
+  min-width: 0;
+  min-height: 1.5rem;
+  flex: 1;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-primary);
+  outline: none;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.task-inspector__subtask > button[data-completed] {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+}
+
+.task-inspector__subtask > button:focus-visible {
+  text-decoration: underline;
+}

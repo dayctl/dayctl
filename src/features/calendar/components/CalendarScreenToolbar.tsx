@@ -1,13 +1,23 @@
-import type { useCalendarScreenState } from "../hooks/useCalendarScreenState";
+import type { RunCommand } from "../../../app/workspace/workspace.types";
+import type { WorkspaceShell } from "../../../app/workspace/useWorkspaceShell";
+import type { CalendarScreenState } from "../hooks/useCalendarScreenState";
 import { getViewCommand } from "../utils/calendarViews";
 import { CalendarToolbar } from "./CalendarToolbar/CalendarToolbar";
 
+interface CalendarScreenToolbarProps {
+  screen: CalendarScreenState;
+  sidebar: WorkspaceShell["sidebar"];
+  run: RunCommand;
+  searchDisabled: boolean;
+}
+
 export function CalendarScreenToolbar({
   screen,
-}: {
-  screen: ReturnType<typeof useCalendarScreenState>;
-}) {
-  const { navigation, sidebar, run } = screen;
+  sidebar,
+  run,
+  searchDisabled,
+}: CalendarScreenToolbarProps) {
+  const { navigation } = screen;
   const { selectedDate, anchorDate, visibleRange, view } = navigation;
 
   return (
@@ -21,7 +31,7 @@ export function CalendarScreenToolbar({
       onToggleSchedule={() => screen.setScheduleOpen((open) => !open)}
       onOpenSettings={() => run("settings.open")}
       onOpenSearch={() => run("search.open")}
-      searchDisabled={screen.searchBlocked}
+      searchDisabled={searchDisabled}
       onViewChange={(next) => run(getViewCommand(next))}
       onPrevious={() => run("calendar.previousPeriod")}
       onNext={() => run("calendar.nextPeriod")}

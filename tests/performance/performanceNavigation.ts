@@ -85,7 +85,7 @@ export async function scrollTimeline(page: Page) {
   return page.evaluate(async () => {
     const scroll = document
       .querySelector("[data-timeline-event]")
-      ?.closest<HTMLElement>(".calendar-sidebar__section-content");
+      ?.closest<HTMLElement>(".sidebar-section__content");
 
     if (!scroll) {
       throw new Error("Timeline scroll container not found");

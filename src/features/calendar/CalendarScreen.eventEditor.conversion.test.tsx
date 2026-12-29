@@ -6,7 +6,7 @@ import { getDateKey, getToday } from "../../shared/calendarDate";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { addCalendarDays, localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { findDetails, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -30,7 +30,7 @@ it("preserves calendar identity when a timed event becomes all-day", async () =>
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendars} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendars} />
     </PreferencesProvider>,
   );
 
@@ -74,7 +74,7 @@ it("converts an existing all-day event to timed and keeps its identity and dates
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendars} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendars} />
     </PreferencesProvider>,
   );
 

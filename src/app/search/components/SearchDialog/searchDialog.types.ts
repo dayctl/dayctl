@@ -8,6 +8,15 @@ export interface EventSearchResult {
   color?: string;
 }
 
+export interface TaskSearchResult {
+  kind: "task";
+  id: string;
+  title: string;
+  subtitle: string;
+  completed: boolean;
+  color?: string;
+}
+
 export interface CommandSearchResult {
   kind: "command";
   id: CommandId;
@@ -27,7 +36,7 @@ export interface SearchStep {
   prompt: string;
 }
 
-export type SearchResult = EventSearchResult | CommandSearchResult;
+export type SearchResult = EventSearchResult | TaskSearchResult | CommandSearchResult;
 
 export type SearchMode = "search" | "palette";
 
@@ -52,8 +61,14 @@ export interface SearchDialogProps {
   onSelect: (result: SearchResult) => boolean | void;
 }
 
+export function getSearchResultGroup(result: SearchResult): string {
+  if (result.kind === "command") return result.group;
+
+  return result.kind === "event" ? "Events" : "Tasks";
+}
+
 export function getSearchResultKey(result: SearchResult): string {
-  return result.kind === "event"
-    ? `event:${result.id}`
+  return result.kind !== "command"
+    ? `${result.kind}:${result.id}`
     : ["command", result.id, result.argument, result.group, result.title].join(":");
 }

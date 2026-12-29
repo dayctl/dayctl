@@ -1,5 +1,5 @@
 import type { SearchResult } from "./searchDialog.types";
-import { getSearchResultKey } from "./searchDialog.types";
+import { getSearchResultGroup, getSearchResultKey } from "./searchDialog.types";
 import { SearchResultRow } from "./SearchResultRow";
 
 interface SearchDialogResultsProps {
@@ -20,7 +20,7 @@ export function SearchDialogResults({
   const groups: { label: string; items: SearchResult[] }[] = [];
 
   for (const result of results) {
-    const label = result.kind === "event" ? "Events" : result.group;
+    const label = getSearchResultGroup(result);
     const group = groups[groups.length - 1];
 
     if (group?.label === label) group.items.push(result);

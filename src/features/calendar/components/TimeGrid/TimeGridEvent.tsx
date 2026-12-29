@@ -12,6 +12,7 @@ import type { PositionedEvent } from "../../utils/timeGridLayout";
 import { useCalendarColorStyle } from "../../../calendars/calendarColorContext";
 import { syncStateSuffix } from "../../../events/utils/syncState";
 import { EventRepeatIcon } from "../../../events/components/EventRepeatIcon/EventRepeatIcon";
+import { describeTaskItem, EventTaskMark } from "../EventTaskMark/EventTaskMark";
 import { EventHint } from "../EventHint/EventHint";
 
 interface TimeGridEventProps {
@@ -61,6 +62,8 @@ export function TimeGridEvent({
       data-selected={selected}
       data-past={past || undefined}
       data-sync-state={event.syncState}
+      data-task={event.task ? (event.allDay ? "due" : "block") : undefined}
+      data-task-completed={event.task?.completed || undefined}
       data-overlapping={columnCount > 1 || undefined}
       data-draggable={!event.readOnly}
       data-dragging={dragging || undefined}
@@ -68,7 +71,7 @@ export function TimeGridEvent({
       data-clipped-end={interval.clippedEnd || undefined}
       title={endMinute - startMinute <= 15 ? formatEventTitle(event.title) : undefined}
       aria-pressed={selected}
-      aria-label={`${formatEventTitle(event.title)}, ${startLabel} to ${endLabel}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
+      aria-label={`${formatEventTitle(event.title)}, ${startLabel} to ${endLabel}${describeTaskItem(event)}${event.occurrence ? ", repeats" : ""}${syncStateSuffix(event)}`}
       style={{
         ...style,
         ...calendarColorStyle,
@@ -86,6 +89,7 @@ export function TimeGridEvent({
       <span
         className={`time-grid__event-title shrink-0 overflow-hidden text-ellipsis whitespace-nowrap font-medium${event.occurrence ? " pr-4" : ""}`}
       >
+        <EventTaskMark event={event} />
         {formatEventTitle(event.title)}
       </span>
       {event.occurrence && (

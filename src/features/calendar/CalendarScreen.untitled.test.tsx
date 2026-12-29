@@ -7,7 +7,7 @@ import { createMemoryEventRepository } from "../events/repositories/memoryEventR
 import type { CalendarEvent } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
 import { validateEvent } from "../events/utils/eventValidation";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
@@ -34,7 +34,7 @@ describe("an event without a title", () => {
     const update = vi.spyOn(repository, "update").mockResolvedValue(event);
     render(
       <PreferencesProvider>
-        <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+        <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
       </PreferencesProvider>,
     );
     await flush();

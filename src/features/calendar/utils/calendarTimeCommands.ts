@@ -1,5 +1,4 @@
 import type { CommandRegistry } from "../../../app/commands/command.types";
-import type { SearchRequest } from "../../../app/search/components/SearchDialog/searchDialog.types";
 import type { useCalendarCursor } from "../hooks/useCalendarCursor";
 import type { useCalendarNavigation } from "../hooks/useCalendarNavigation";
 import { createDateCommand } from "./calendarDateCommand";
@@ -40,24 +39,5 @@ export function createCalendarTimeCommands({
       }
       cursor.setMinute(minute);
     }),
-  };
-}
-
-export function createSearchCommands({
-  enabled,
-  openSearch,
-}: {
-  enabled: boolean;
-  openSearch: (request: SearchRequest) => void;
-}): CommandRegistry {
-  const search = { enabled, unavailable: "Finish the current action first." };
-
-  return {
-    "search.open": {
-      ...search,
-      resolve: (text) => ({ ok: true, value: text, description: `Search for “${text}”` }),
-      execute: (_, query) => openSearch({ mode: "search", query }),
-    },
-    "palette.open": { ...search, execute: () => openSearch({ mode: "palette" }) },
   };
 }

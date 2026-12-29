@@ -1,7 +1,7 @@
 import { Mail, Users, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button } from "../../../../design-system/components";
+import { Button, PropertyRow } from "../../../../design-system/components";
 import type { CalendarProvider } from "../../../calendars/calendar.types";
 import type { CalendarEvent } from "../../event.types";
 import type { Invitation, InvitationRepository } from "../../repositories/eventRepository";
@@ -9,7 +9,6 @@ import { errorMessage } from "../../utils/errorMessage";
 import { describePerson, getMeetingHost } from "../../utils/invitation";
 import { EventDetailsGuests } from "./EventDetailsGuests";
 import { EventDetailsInvitationReply } from "./EventDetailsInvitationReply";
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventDetailsInvitationProps {
   event: CalendarEvent;
@@ -60,7 +59,7 @@ export function EventDetailsInvitation({ event, source, repository }: EventDetai
   return (
     <>
       {meetingUrl && (
-        <EventPropertyRow icon={Video} label="Meeting">
+        <PropertyRow icon={Video} label="Meeting">
           <Button
             size="compact"
             title={meetingUrl}
@@ -75,19 +74,19 @@ export function EventDetailsInvitation({ event, source, repository }: EventDetai
             Join meeting
           </Button>
           <span className="min-w-0 truncate text-secondary">{getMeetingHost(meetingUrl)}</span>
-        </EventPropertyRow>
+        </PropertyRow>
       )}
       {organizer && attendees.length > 0 && (
-        <EventPropertyRow icon={Mail} label="Organizer">
+        <PropertyRow icon={Mail} label="Organizer">
           <span className="min-w-0 break-words" title={organizer.email ?? undefined}>
             {organizer.me ? "You organize this" : `Invited by ${describePerson(organizer)}`}
           </span>
-        </EventPropertyRow>
+        </PropertyRow>
       )}
       {attendees.length > 0 && (
-        <EventPropertyRow icon={Users} label="Guests">
+        <PropertyRow icon={Users} label="Guests">
           <EventDetailsGuests attendees={attendees} />
-        </EventPropertyRow>
+        </PropertyRow>
       )}
       {(invitation.canRespond || invitation.stored) && (
         <EventDetailsInvitationReply

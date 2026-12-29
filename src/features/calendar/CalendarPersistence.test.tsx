@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi, beforeEach } from "vitest";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
 beforeEach(() => {
@@ -27,7 +27,7 @@ it("keeps the draft after a failed save, blocks duplicates and allows retry", as
   );
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -59,7 +59,7 @@ it("keeps the event visible when deleting fails", async () => {
   vi.spyOn(repository, "delete").mockRejectedValue(new Error("Disk full"));
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -81,7 +81,7 @@ it("offers a retry when storage cannot be opened", async () => {
   vi.spyOn(repository, "listRange").mockRejectedValueOnce(new Error("Unable to open."));
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 

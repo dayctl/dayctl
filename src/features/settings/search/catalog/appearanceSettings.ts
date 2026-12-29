@@ -27,6 +27,10 @@ export const APPEARANCE_SETTINGS: readonly SearchDefinition[] = [
     options: ACCENT_OPTIONS.map(({ label }) => label),
     keywords: ["highlight", "system accent"],
   }),
+  definition(SETTINGS_SEARCH_IDS.coloredIcons, "appearance", "Color", "Colored icons", {
+    description: "Give each task view its own icon color.",
+    keywords: ["semantic", "sidebar", "tasks"],
+  }),
   definition(SETTINGS_SEARCH_IDS.customAccent, "appearance", "Color", "Custom accent color", {
     advanced,
     keywords: ["highlight", "hex", "color picker", "custom color"],

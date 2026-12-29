@@ -104,6 +104,7 @@ export type CalendarEvent = CreateEventInput & {
   id: string;
   calendarId?: string;
   occurrence?: RecurringOccurrence;
+  task?: { id: string; completed: boolean };
   readOnly?: boolean;
   syncState?: EventSyncState;
   movingTo?: string;

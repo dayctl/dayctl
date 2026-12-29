@@ -27,7 +27,7 @@ it("opens Settings in its own window without changing the sidebar", async () => 
   await act(() => Promise.resolve());
 
   expect(native.open).toHaveBeenCalledWith("keyboard");
-  expect(result.current.panel).toBe("calendar");
+  expect(result.current.panel).toBe("workspace");
   expect(result.current.layout).toBe(before);
 });
 

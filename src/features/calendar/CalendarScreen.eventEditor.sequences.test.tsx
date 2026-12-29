@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   expectEditorMode,
   findDetails,
@@ -23,7 +23,7 @@ beforeEach(() => {
 it("cancels ga before an Escape can close a new editor and clears the pending hint", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -48,7 +48,7 @@ it("cancels ga before an Escape can close a new editor and clears the pending hi
 it("does not carry a pending sequence into a reopened editor", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -95,7 +95,7 @@ it("cancels ga before returning an existing event editor to details", async () =
 it("clears pending ga on field focus change and keeps nested pickers in control", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -145,7 +145,7 @@ it("clears pending ga on field focus change and keeps nested pickers in control"
 it.each(["Starts time", "Ends time"])("keeps valid focus when ga hides %s", (label) => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

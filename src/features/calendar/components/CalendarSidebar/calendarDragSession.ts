@@ -32,7 +32,7 @@ export function startCalendarDrag({
   accepts,
   commit,
 }: CalendarDragOptions) {
-  const scroller = container.closest<HTMLElement>(".calendar-sidebar__body");
+  const scroller = container.closest<HTMLElement>(".app-sidebar__body");
   const release = applicationOperationLock.begin();
   const overlay = createDragOverlay({
     source,

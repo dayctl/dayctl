@@ -55,9 +55,7 @@ export function AppShell({
   function handleSidebarCollapse() {
     sidebarLayout?.toggle(() =>
       requestAnimationFrame(() => {
-        shellRef.current
-          ?.querySelector<HTMLButtonElement>(".calendar-toolbar__sidebar-toggle")
-          ?.focus();
+        shellRef.current?.querySelector<HTMLButtonElement>(".app-toolbar__sidebar-toggle")?.focus();
       }),
     );
   }

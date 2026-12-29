@@ -1,10 +1,18 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 
-import { Input } from "../components";
+import { Input, SuggestionList } from "../components";
 import { ComponentShowcaseSection } from "./ComponentShowcaseSection";
+
+const SUGGESTIONS = [
+  { id: "home", label: "home", detail: "4" },
+  { id: "work", label: "work", detail: "12" },
+  { id: "new", label: "Create reading" },
+];
 
 export function ComponentShowcaseInputs() {
   const invalidId = useId();
+  const listId = useId();
+  const [active, setActive] = useState(0);
 
   return (
     <ComponentShowcaseSection title="Inputs">
@@ -42,6 +50,17 @@ export function ComponentShowcaseInputs() {
           placeholder="Add notes"
         />
       </label>
+
+      <div className="relative min-h-28">
+        <SuggestionList
+          id={listId}
+          label="Suggestions"
+          items={SUGGESTIONS}
+          active={active}
+          onHover={setActive}
+          onPick={setActive}
+        />
+      </div>
     </ComponentShowcaseSection>
   );
 }

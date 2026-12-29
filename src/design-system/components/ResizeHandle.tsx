@@ -16,6 +16,7 @@ export function ResizeHandle({
   width,
   limits,
   property,
+  edge = "end",
   disabled,
   onResize,
   onResizingChange,
@@ -25,6 +26,7 @@ export function ResizeHandle({
     width,
     limits,
     property,
+    edge,
     disabled,
     onResize,
     onResizingChange,
@@ -35,15 +37,16 @@ export function ResizeHandle({
       return;
     }
 
+    const step = edge === "end" ? limits.step : -limits.step;
     let next: number;
 
     switch (event.key) {
       case "ArrowLeft":
-        next = width - limits.step;
+        next = width - step;
         break;
 
       case "ArrowRight":
-        next = width + limits.step;
+        next = width + step;
         break;
 
       case "Home":

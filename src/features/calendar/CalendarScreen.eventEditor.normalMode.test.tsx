@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -22,7 +22,7 @@ it.each([
 ])("prevents direct changes to %s in Normal mode", (label, invalidValue) => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -53,7 +53,7 @@ it("rejects and retains an invalid chronological range before retrying", async (
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -87,7 +87,7 @@ it.each(["Event title", "Location", "Description"])(
   (label) => {
     render(
       <PreferencesProvider>
-        <CalendarScreen repository={createMemoryEventRepository()} />
+        <WorkspaceScreen repository={createMemoryEventRepository()} />
       </PreferencesProvider>,
     );
 
@@ -106,7 +106,7 @@ it.each(["Event title", "Location", "Description"])(
 it("does not run global view shortcuts from a date property control", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -130,7 +130,7 @@ it.each([
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 

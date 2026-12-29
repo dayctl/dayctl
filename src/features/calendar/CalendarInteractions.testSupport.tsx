@@ -5,7 +5,7 @@ import type { CreateEventInput } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -28,7 +28,7 @@ export async function renderDay(events: CreateEventInput[] = [event]) {
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
   await flush();

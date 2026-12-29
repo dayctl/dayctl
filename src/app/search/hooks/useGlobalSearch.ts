@@ -12,7 +12,7 @@ import type {
   SearchRequest,
   SearchResult,
 } from "../components/SearchDialog/searchDialog.types";
-import type { SearchCalendar } from "../searchResultAdapters";
+import type { SearchCalendar, SearchTasks } from "../searchResultAdapters";
 
 import { buildCommandOptions } from "../paletteResults";
 import { buildSearchResults } from "../searchResultAdapters";
@@ -42,6 +42,8 @@ interface GlobalSearchOptions {
   formatEventDate: (event: CalendarEvent) => string;
   shortcuts?: Readonly<Record<string, string>>;
   aliases?: CommandAliases;
+  searchTasks?: SearchTasks;
+  onSelectTask?: (id: string) => void;
   onSelectEvent: (event: CalendarEvent) => void;
   onExecuteCommand: (id: CommandId, argument?: string) => void;
 }
@@ -56,6 +58,8 @@ export function useGlobalSearch({
   formatEventDate,
   shortcuts,
   aliases,
+  searchTasks,
+  onSelectTask,
   onSelectEvent,
   onExecuteCommand,
 }: GlobalSearchOptions) {
@@ -96,6 +100,7 @@ export function useGlobalSearch({
         aliases,
         formatEventDate,
         shortcuts,
+        searchTasks,
       }),
     };
   }, [
@@ -110,6 +115,7 @@ export function useGlobalSearch({
     aliases,
     formatEventDate,
     shortcuts,
+    searchTasks,
   ]);
 
   function changeStep(next: CommandId | null) {
@@ -162,6 +168,12 @@ export function useGlobalSearch({
 
   function select(result: SearchResult): boolean {
     if (!open || selected.current === request) return false;
+
+    if (result.kind === "task") {
+      finish();
+      onSelectTask?.(result.id);
+      return true;
+    }
 
     return result.kind === "event" ? selectEvent(result.id) : selectCommand(result);
   }

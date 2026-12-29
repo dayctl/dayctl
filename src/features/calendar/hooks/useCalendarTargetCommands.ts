@@ -1,5 +1,6 @@
 import type { CommandRegistry } from "../../../app/commands/command.types";
 import type { CalendarEvent } from "../../events/event.types";
+import type { TasksController } from "../../tasks/hooks/useTasksController";
 import type { CalendarCommandTarget } from "../utils/calendarCommandTarget";
 import { createTargetCommands } from "../utils/calendarTargetCommands";
 import type { TargetCommandId } from "../utils/calendarTargetCommands";
@@ -15,6 +16,8 @@ interface CalendarTargetCommandsOptions {
   context: TargetContext;
   navigation: ReturnType<typeof useCalendarNavigation>;
   cancelEventHints: () => void;
+  tasks: TasksController;
+  onPlaceTask: (minute?: number) => void;
 }
 
 export function useCalendarTargetCommands({
@@ -25,6 +28,8 @@ export function useCalendarTargetCommands({
   context,
   navigation,
   cancelEventHints,
+  tasks,
+  onPlaceTask,
 }: CalendarTargetCommandsOptions) {
   function resolve(target: CalendarCommandTarget): CommandRegistry | null {
     if (blocked()) return null;
@@ -33,11 +38,11 @@ export function useCalendarTargetCommands({
 
     if (target.kind === "event") {
       const source = target.source === "timeline" ? timelineEvents : events;
-      event = source.find((item) => item.id === target.eventId) ?? null;
+      event = [...source, ...events].find((item) => item.id === target.eventId) ?? null;
       if (!event) return null;
     }
 
-    return createTargetCommands(target, event, clipboardItem, context);
+    return createTargetCommands(target, event, clipboardItem, context, tasks, onPlaceTask);
   }
 
   function getTargetActions(target: CalendarCommandTarget) {

@@ -6,8 +6,12 @@ import { openCalendarAccounts } from "./calendarAccountsFixture";
 const describe = (image: Locator) =>
   image.evaluate(async (element: HTMLImageElement) => {
     await element.decode();
-    const { width, height } = element.getBoundingClientRect();
-    return { source: new URL(element.src).pathname, width, height, natural: element.naturalWidth };
+    return {
+      source: new URL(element.src).pathname,
+      width: element.offsetWidth,
+      height: element.offsetHeight,
+      natural: element.naturalWidth,
+    };
   });
 
 for (const appearance of ["light", "dark"] as const) {

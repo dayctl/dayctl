@@ -6,7 +6,7 @@ import type { Calendar } from "../calendars/calendar.types";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import type { CalendarEvent } from "../events/event.types";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 export const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 export const press = (key: string) => fireEvent.keyDown(window, { key });
@@ -57,7 +57,7 @@ export async function setup({
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendarRepository} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendarRepository} />
     </PreferencesProvider>,
   );
   await flush();

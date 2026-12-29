@@ -3,7 +3,8 @@
   inset-inline: 1px;
   z-index: 5;
   display: flex;
-  flex-direction: column;
+  flex-flow: column wrap;
+  column-gap: 8px;
   overflow: hidden;
   border: 1.5px solid var(--calendar-color, #64748b);
   border-radius: var(--ds-radius-event);
@@ -13,6 +14,11 @@
   font-size: var(--font-size-xs);
   line-height: 1.3;
   pointer-events: none;
+}
+
+.time-grid__drag-preview > * {
+  flex-shrink: 0;
+  width: 100%;
 }
 
 [data-manipulating="move"] .time-grid__drag-preview {

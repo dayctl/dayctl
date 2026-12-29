@@ -1,0 +1,194 @@
+.app-sidebar {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-sidebar__body {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.sidebar-section {
+  display: flex;
+  min-width: 0;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 8px;
+}
+
+.sidebar-section__header {
+  display: flex;
+  min-width: 0;
+  min-height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.sidebar-section__toggle {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  cursor: pointer;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--ds-radius-control);
+  background: transparent;
+  padding-inline: 4px;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.sidebar-section__toggle:hover,
+.sidebar-section__toggle:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.app-sidebar__panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.sidebar-section__collapse {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: minmax(0, 1fr);
+  transition:
+    grid-template-rows var(--motion-duration-panel) var(--motion-easing-standard),
+    opacity var(--motion-duration-panel) ease-out,
+    visibility var(--motion-duration-panel);
+}
+
+.sidebar-section__content {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sidebar-section[data-expanded="false"] .sidebar-section__collapse {
+  grid-template-rows: minmax(0, 0fr);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sidebar-section__chevron {
+  order: 1;
+  opacity: 0;
+  transition:
+    opacity var(--motion-duration-feedback) var(--motion-easing-standard),
+    transform var(--motion-duration-panel) var(--motion-easing-standard);
+}
+
+.sidebar-section__header:hover .sidebar-section__chevron,
+.sidebar-section__toggle:focus-visible .sidebar-section__chevron,
+[aria-expanded="false"] > .sidebar-section__chevron {
+  opacity: 1;
+}
+
+[aria-expanded="true"] > .sidebar-section__chevron {
+  transform: rotate(90deg);
+}
+
+.sidebar-section[data-flexible="true"] {
+  min-height: 28px;
+  flex: 0 0 0;
+  transition: flex-grow var(--motion-duration-panel) var(--motion-easing-standard);
+}
+
+.sidebar-section[data-flexible="true"][data-expanded="true"] {
+  min-height: 112px;
+  flex-grow: 1;
+}
+
+.sidebar-section[data-flexible="true"] .sidebar-section__collapse {
+  min-height: 0;
+  flex: 1;
+}
+
+.sidebar-section[data-flexible="true"] .sidebar-section__content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.sidebar-section__grip {
+  order: 2;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.sidebar-section__header:hover .sidebar-section__grip,
+.sidebar-section__toggle:focus-visible .sidebar-section__grip {
+  opacity: 1;
+}
+
+.sidebar-section__header {
+  container-type: inline-size;
+}
+
+@container (max-width: 215px) {
+  .sidebar-section__toggle {
+    position: relative;
+  }
+
+  .sidebar-section__grip {
+    display: none;
+  }
+
+  .sidebar-section__chevron {
+    position: absolute;
+    inset-inline-end: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .sidebar-section__toggle {
+    min-height: var(--control-touch);
+    touch-action: none;
+  }
+}
+
+@media (pointer: coarse), (forced-colors: active) {
+  .sidebar-section__chevron {
+    opacity: 1;
+  }
+}
+
+.sidebar-section__shortcut {
+  order: 1;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--ds-font-weight-regular);
+  opacity: var(--shortcut-opacity, 0);
+}
+
+.sidebar-section:is(:hover, :focus-within) {
+  --shortcut-opacity: 1;
+}

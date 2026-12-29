@@ -3,9 +3,8 @@ import { CalendarDays, Clock } from "lucide-react";
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { DatePicker, TimePicker } from "../../../../design-system/components";
+import { DatePicker, TimePicker, PropertyRow } from "../../../../design-system/components";
 import type { EventFormValues } from "../../utils/eventForm";
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventEditorScheduleFieldsProps {
   values: EventFormValues;
@@ -30,7 +29,7 @@ export function EventEditorScheduleFields({
   return (
     <>
       {!values.allDay && (
-        <EventPropertyRow icon={Clock}>
+        <PropertyRow icon={Clock}>
           <div data-editor-field="startTime" className="min-w-0">
             <TimePicker
               label="Starts time"
@@ -55,10 +54,10 @@ export function EventEditorScheduleFields({
               {...pickerLock}
             />
           </div>
-        </EventPropertyRow>
+        </PropertyRow>
       )}
 
-      <EventPropertyRow icon={CalendarDays}>
+      <PropertyRow icon={CalendarDays}>
         <div data-editor-field="startDate" className="min-w-0">
           <DatePicker
             label="Starts date"
@@ -87,7 +86,7 @@ export function EventEditorScheduleFields({
             {...pickerLock}
           />
         </div>
-      </EventPropertyRow>
+      </PropertyRow>
 
       {error && (
         <p className="m-0 pl-6 text-sm text-danger" role="alert">

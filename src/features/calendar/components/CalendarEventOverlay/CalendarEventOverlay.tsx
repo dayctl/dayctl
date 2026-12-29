@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { calendarDateToLocalDate, getDateKey } from "../../../../shared/calendarDate";
@@ -10,6 +11,8 @@ import type { Calendar } from "../../../calendars/calendar.types";
 import type { useCalendarEvents } from "../../../events/hooks/useCalendarEvents";
 import type { EventOverlayController } from "../../../events/hooks/useEventOverlay";
 import { getEventStart } from "../../../events/utils/eventRange";
+import { TaskInspectorContent } from "../../../tasks/components/TaskInspector/TaskInspectorContent";
+import type { TasksController } from "../../../tasks/hooks/useTasksController";
 import { CalendarDraftProvider } from "../CalendarDraft/CalendarDraftProvider";
 
 interface CalendarEventOverlayProps {
@@ -20,6 +23,8 @@ interface CalendarEventOverlayProps {
   onRequestDelete: () => void;
   calendars: readonly Calendar[];
   invitations?: InvitationRepository;
+  tasks: TasksController;
+  taskItems: readonly CalendarEvent[];
   children: ReactNode;
 }
 
@@ -31,9 +36,13 @@ export function CalendarEventOverlay({
   onRequestDelete,
   calendars,
   invitations,
+  tasks,
+  taskItems,
   children,
 }: CalendarEventOverlayProps) {
   const { defaultReminders, allDayReminders } = usePreferences().preferences;
+
+  const events = useMemo(() => [...store.events, ...taskItems], [store.events, taskItems]);
 
   function reveal(saved: CalendarEvent) {
     const date = getEventStart(saved);
@@ -74,7 +83,12 @@ export function CalendarEventOverlay({
       <CalendarDraftProvider>{children}</CalendarDraftProvider>
       <EventOverlay
         overlay={overlay}
-        events={store.events}
+        events={events}
+        renderTask={(taskId) => (
+          <div className="overflow-y-auto overscroll-contain p-4">
+            <TaskInspectorContent tasks={tasks} taskId={taskId} />
+          </div>
+        )}
         calendars={calendars}
         compact={compact}
         invitations={invitations}

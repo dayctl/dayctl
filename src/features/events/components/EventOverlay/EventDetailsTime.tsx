@@ -1,4 +1,5 @@
 import { CalendarDays, Clock } from "lucide-react";
+import { PropertyRow } from "../../../../design-system/components";
 
 import { calendarDateToLocalDate, getDateKey, isSameDay } from "../../../../shared/calendarDate";
 import { useTimeFormat } from "../../../../app/preferences/useTimeFormat";
@@ -8,7 +9,6 @@ import { formatClockTime } from "../../../../shared/formatters";
 import type { CalendarEvent } from "../../event.types";
 import { addCalendarDays } from "../../utils/eventDate";
 import { getEventStart } from "../../utils/eventRange";
-import { EventPropertyRow } from "./EventPropertyRow";
 
 export function EventDetailsTime({ event }: { event: CalendarEvent }) {
   const timeFormat = useTimeFormat();
@@ -20,7 +20,7 @@ export function EventDetailsTime({ event }: { event: CalendarEvent }) {
   const sameDay = isSameDay(start, end);
 
   return (
-    <EventPropertyRow
+    <PropertyRow
       icon={event.allDay ? CalendarDays : Clock}
       label={event.allDay ? "All day" : "Time"}
     >
@@ -41,6 +41,6 @@ export function EventDetailsTime({ event }: { event: CalendarEvent }) {
           </>
         )}
       </span>
-    </EventPropertyRow>
+    </PropertyRow>
   );
 }

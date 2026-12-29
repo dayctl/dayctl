@@ -2,7 +2,7 @@ import { Repeat } from "lucide-react";
 
 import { useDateFormat } from "../../../../app/preferences/useDateFormat";
 import { useWeekStart } from "../../../../app/preferences/useWeekStart";
-import { DatePicker, Input, Select } from "../../../../design-system/components";
+import { DatePicker, Input, Select, PropertyRow } from "../../../../design-system/components";
 import type { SelectItem } from "../../../../design-system/components";
 import { getInputLockProps } from "../../../../design-system/utils/inputLock";
 import type { Calendar } from "../../../calendars/calendar.types";
@@ -13,7 +13,6 @@ import { canCreateRecurrence, chooseRepeatPreset } from "../../utils/recurrenceF
 import { repeatToConfig } from "../../utils/recurrenceFormConfig";
 import type { RepeatFormValues, RepeatPreset } from "../../utils/recurrenceForm";
 import { EventEditorRepeatCustom } from "./EventEditorRepeatCustom";
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventEditorRepeatFieldsProps {
   values: EventFormValues;
@@ -73,7 +72,7 @@ export function EventEditorRepeatFields({
 
   return (
     <>
-      <EventPropertyRow icon={Repeat}>
+      <PropertyRow icon={Repeat}>
         <div data-editor-field="repeat" className="min-w-0 flex-1">
           <Select
             label="Repeat"
@@ -86,7 +85,7 @@ export function EventEditorRepeatFields({
             onChange={(preset) => onChange(chooseRepeatPreset(repeat, preset, startDate))}
           />
         </div>
-      </EventPropertyRow>
+      </PropertyRow>
 
       {error && (
         <p id="event-repeat-error" className="m-0 pl-6 text-sm text-danger" role="alert">

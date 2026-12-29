@@ -2,7 +2,7 @@ mod external;
 mod timestamps;
 pub use external::{ExternalEventError, validate_external_event};
 pub use timestamps::format_timestamp;
-use timestamps::{is_calendar_date, normalize_timestamp};
+pub(crate) use timestamps::{is_calendar_date, normalize_timestamp};
 
 use uuid::Uuid;
 

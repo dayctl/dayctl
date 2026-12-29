@@ -1,0 +1,90 @@
+.ds-check-ring {
+  position: relative;
+  display: inline-grid;
+  width: var(--control-compact);
+  min-width: var(--control-compact);
+  height: var(--control-compact);
+  flex-shrink: 0;
+  cursor: pointer;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ds-radius-round);
+  background: transparent;
+  padding: 0;
+  color: var(--accent-foreground);
+}
+
+.ds-check-ring::before {
+  position: absolute;
+  inset: 0;
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  box-sizing: border-box;
+  margin: auto;
+  border: 1.5px solid color-mix(in srgb, var(--text-primary) 45%, transparent);
+  border-radius: inherit;
+  content: "";
+  transition:
+    background-color var(--motion-duration-feedback) var(--motion-easing-standard),
+    border-color var(--motion-duration-feedback) var(--motion-easing-standard);
+}
+
+.ds-check-ring svg {
+  position: relative;
+  width: 0.625rem;
+  height: 0.625rem;
+  stroke-width: 3.5;
+}
+
+.ds-check-ring:hover::before {
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.ds-check-ring[data-level="1"]::before {
+  border-width: 2px;
+  border-color: var(--text-secondary);
+}
+
+.ds-check-ring[data-level="2"]::before {
+  border-width: 2.5px;
+  border-color: var(--status-warning);
+}
+
+.ds-check-ring[data-level="3"]::before {
+  border-width: 3px;
+  border-color: var(--status-danger);
+}
+
+.ds-check-ring[data-state="checked"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.ds-check-ring:focus-visible {
+  outline: none;
+  background: var(--focus-background);
+}
+
+.ds-check-ring:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (pointer: coarse) {
+  .ds-check-ring {
+    width: var(--control-touch);
+    min-width: var(--control-touch);
+    height: var(--control-touch);
+  }
+
+  .ds-check-ring::before {
+    width: var(--icon-size-lg);
+    height: var(--icon-size-lg);
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-check-ring[data-state="checked"]::before {
+    background: Highlight;
+  }
+}

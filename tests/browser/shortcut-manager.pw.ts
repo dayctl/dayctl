@@ -119,7 +119,7 @@ test("keybinding list is keyboard operable with roving focus, groups and filter"
   await page.keyboard.press("ArrowRight");
   await expect(heading.locator("..")).toHaveAttribute("open", "");
 
-  await page.getByRole("button", { name: "Filter" }).click();
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
   await page.getByRole("menuitem", { name: "Customized" }).click();
   await expect(page.locator("[data-keymap-id]")).toHaveCount(1);
   await page.getByRole("button", { name: "Clear filter" }).click();

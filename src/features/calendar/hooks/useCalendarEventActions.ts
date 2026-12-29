@@ -28,6 +28,9 @@ export function useCalendarEventActions({
     }
 
     selectVisibleDate(date);
+    if (keyboard.planning.active) {
+      return keyboard.planning.placeAt(getDateKey(date), startMinute);
+    }
 
     if (startMinute !== undefined) {
       keyboard.setCursorMinute(startMinute);
@@ -51,7 +54,7 @@ export function useCalendarEventActions({
     overlay.show(
       event.id,
       { source, date: getDateKey(date) },
-      edit && !event.readOnly ? "edit" : "details",
+      edit && !event.readOnly && !event.task ? "edit" : "details",
     );
   }
 

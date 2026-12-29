@@ -70,10 +70,6 @@
     font-size: var(--font-size-2xs);
   }
 
-  .month-view__day:has(.month-view__draft-placeholder) > div > button[aria-label*=" more events"] {
-    min-height: 16px;
-  }
-
   .month-view__meta {
     display: none;
   }

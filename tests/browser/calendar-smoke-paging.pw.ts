@@ -80,7 +80,7 @@ test("month navigation stays covered and bounded through sustained direction cha
         pageDayCounts: [...pager.querySelectorAll<HTMLElement>("[data-pager-page]")].map(
           (page) => page.querySelectorAll(".month-view__day").length,
         ),
-        title: document.querySelector(".calendar-toolbar__leading h1")?.textContent,
+        title: document.querySelector(".app-toolbar__leading h1")?.textContent,
         activeMonth: (() => {
           const center = bounds.left + bounds.width / 2;
 

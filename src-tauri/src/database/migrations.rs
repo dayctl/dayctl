@@ -29,6 +29,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0020_provider_foundation.sql"),
     include_str!("../../migrations/0021_groups_and_invitations.sql"),
     include_str!("../../migrations/0022_calendar_order.sql"),
+    include_str!("../../migrations/0023_tasks.sql"),
 ];
 
 pub fn migrate(connection: &mut Connection, migrations: &[&str]) -> Result<()> {

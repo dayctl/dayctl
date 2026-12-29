@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildBindings, findConflicts, formatSequence, getSequences, parseKeymap } from "./keymap";
+import { yieldsToUser } from "./keymap";
 import { isValidSequence } from "./keymapSequences";
 import { getBindingToken } from "./keymapSequences";
 
@@ -48,6 +49,31 @@ describe("getBindingToken", () => {
     expect(getBindingToken(key({ key: "a", isComposing: true }))).toBeNull();
     expect(getBindingToken(key({ key: "Process", keyCode: 229 }))).toBeNull();
     expect(getBindingToken(key({ key: " " }))).toBe("Space");
+  });
+});
+
+describe("task shortcuts", () => {
+  it("may repeat calendar keys but not application or shared ones", () => {
+    expect(findConflicts("vim", {}, "tasks.next", "h")).toEqual(["tasks.collapse"]);
+    expect(findConflicts("vim", {}, "calendar.nextDay", "j")).toEqual(["calendar.nextSlot"]);
+    expect(findConflicts("vim", {}, "task.move", "b")).toEqual(["sidebar.toggle"]);
+    for (const profile of ["vim", "standard"] as const) {
+      for (const { command, keys } of buildBindings(profile, {})) {
+        if (!yieldsToUser(command)) continue;
+        expect(findConflicts(profile, {}, command, keys.join(" ")), command).toEqual([]);
+      }
+    }
+  });
+
+  it("yield to shortcuts chosen before tasks existed", () => {
+    const vim = { "sidebar.toggle": ["s"], "calendar.today": ["x"], "event.edit": ["Mod+2"] };
+
+    expect(getSequences("vim", { vim }, "task.schedule")).toEqual([]);
+    expect(getSequences("vim", { vim }, "task.delete")).toEqual(["x"]);
+    expect(getSequences("vim", { vim }, "tasks.open")).toEqual([]);
+    expect(
+      getSequences("vim", { vim: { ...vim, "task.schedule": ["w"] } }, "task.schedule"),
+    ).toEqual(["w"]);
   });
 });
 

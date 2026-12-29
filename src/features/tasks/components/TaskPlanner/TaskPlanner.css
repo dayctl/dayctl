@@ -1,0 +1,30 @@
+.task-planner {
+  position: relative;
+  display: flex;
+  width: var(--planner-width);
+  min-height: 0;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-inline-start: 1px solid var(--border);
+}
+
+.task-planner__heading {
+  display: flex;
+  min-height: var(--control-regular);
+  align-items: center;
+  padding: var(--space-2) var(--space-2) var(--space-1) var(--space-4);
+}
+
+.task-planner__heading h2 {
+  overflow: hidden;
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--ds-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-planner [data-drop="time"] {
+  background: var(--focus-background);
+}

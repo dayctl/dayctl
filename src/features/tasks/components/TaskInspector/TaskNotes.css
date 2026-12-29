@@ -1,0 +1,123 @@
+.task-notes {
+  position: relative;
+  min-width: 0;
+}
+
+.task-notes__edit {
+  cursor: text;
+  border-radius: var(--ds-radius-control);
+  padding: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: var(--font-size-sm);
+  outline: none;
+}
+
+.task-notes__edit:not(:only-child) {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+
+.task-notes__edit:is(:hover, :focus-visible),
+.task-notes:hover .task-notes__edit {
+  background: var(--surface-hover);
+}
+
+.task-notes__content {
+  position: relative;
+  cursor: text;
+  padding: var(--space-2);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.task-notes__field {
+  width: 100%;
+  min-height: 6rem;
+  field-sizing: content;
+  padding: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  resize: none;
+}
+
+.task-markdown {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.task-markdown > :first-child {
+  margin-block-start: 0;
+}
+
+.task-markdown > :last-child {
+  margin-block-end: 0;
+}
+
+.task-markdown :is(p, ul, ol, pre, blockquote) {
+  margin-block: 0 var(--space-3);
+}
+
+.task-markdown :is(ul, ol) {
+  padding-inline-start: var(--space-5);
+}
+
+.task-markdown ul {
+  list-style: disc;
+}
+
+.task-markdown ol {
+  list-style: decimal;
+}
+
+.task-markdown li > p {
+  margin-block: 0;
+}
+
+.task-markdown [data-heading] {
+  margin-block: var(--space-4) var(--space-1);
+  font-weight: var(--ds-font-weight-semibold);
+}
+
+.task-markdown [data-heading="1"] {
+  font-size: var(--font-size-md);
+}
+
+.task-markdown a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+.task-markdown blockquote {
+  border-inline-start: 2px solid var(--border-strong);
+  margin-inline: 0;
+  padding-inline-start: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.task-markdown code {
+  font-family: var(--font-family-mono);
+  font-size: 0.92em;
+}
+
+.task-markdown :not(pre) > code {
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-muted);
+  padding: 1px 4px;
+}
+
+.task-markdown pre {
+  overflow-x: auto;
+  border-radius: var(--ds-radius-control);
+  background: var(--surface-muted);
+  padding: var(--space-3);
+}
+
+.task-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin-block: var(--space-4);
+}

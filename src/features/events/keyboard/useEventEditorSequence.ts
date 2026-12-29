@@ -5,10 +5,11 @@ import {
   hasPendingKeys,
   INITIAL_KEY_STATE,
   resolveKey,
-  SEQUENCE_TIMEOUT_MS,
 } from "../../../app/keyboard/keyboardEngine";
 
 import { useKeymap } from "../../../app/keyboard/useKeymap";
+
+const EDITOR_TIMEOUT_MS = 1000;
 
 export function useEventEditorSequence() {
   const { editor } = useKeymap();
@@ -36,7 +37,7 @@ export function useEventEditorSequence() {
   const cancel = useCallback(() => {
     const state = stateRef.current;
 
-    const active = hasPendingKeys(state) && performance.now() - state.at <= SEQUENCE_TIMEOUT_MS;
+    const active = hasPendingKeys(state) && performance.now() - state.at <= EDITOR_TIMEOUT_MS;
 
     reset();
 
@@ -59,7 +60,7 @@ export function useEventEditorSequence() {
 
       if (hasPendingKeys(result.state)) {
         const elapsed = performance.now() - result.state.at;
-        const remaining = Math.max(0, SEQUENCE_TIMEOUT_MS - elapsed);
+        const remaining = Math.max(0, EDITOR_TIMEOUT_MS - elapsed);
 
         timeoutRef.current = setTimeout(reset, remaining + 1);
       }

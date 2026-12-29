@@ -1,8 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
+import { seedTasks } from "./seedTasks.mjs";
 
 const [path, reminderLead = "12"] = process.argv.slice(2);
-if (!path?.includes("webdemo")) throw new Error("Refusing to seed a non-demo database.");
+if (!/app\.dayctl\.calendar\.(webdemo|tasksdemo)\//.test(path ?? ""))
+  throw new Error("Refusing to seed a non-demo database.");
 
 const db = new DatabaseSync(path);
 const stamp = new Date().toISOString();
@@ -110,4 +112,5 @@ const reminded = add(
   new Date(start.getTime() + 3_600_000),
 );
 db.prepare("insert into event_reminders(owner,minutes) values(?,'[10]')").run(reminded);
+await seedTasks(db);
 db.close();

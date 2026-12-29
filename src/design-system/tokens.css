@@ -67,6 +67,14 @@
     0 2px 6px color-mix(in srgb, var(--overlay) 10%, transparent),
     0 12px 32px color-mix(in srgb, var(--overlay) 28%, transparent);
 
+  --accent-readable: color-mix(in oklab, var(--accent) 62%, var(--text-primary));
+  --tint-blue: color-mix(in oklab, light-dark(#2b6cc4, #7fb0f2) 80%, var(--text-primary));
+  --tint-amber: color-mix(in oklab, light-dark(#a86500, #f0b75a) 80%, var(--text-primary));
+  --tint-red: color-mix(in oklab, light-dark(#c2413a, #f0857d) 80%, var(--text-primary));
+  --tint-violet: color-mix(in oklab, light-dark(#7550bd, #b79bf0) 80%, var(--text-primary));
+  --tint-teal: color-mix(in oklab, light-dark(#14807a, #62c4bc) 80%, var(--text-primary));
+  --tint-green: color-mix(in oklab, light-dark(#2f7d43, #79c98c) 80%, var(--text-primary));
+
   --focus-background: color-mix(in srgb, var(--accent) 14%, var(--surface));
   --focus-foreground: var(--text-primary);
 

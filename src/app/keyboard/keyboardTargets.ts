@@ -23,6 +23,10 @@ const SETTINGS_SEARCH_TARGETS = [...TEXT_TARGETS, ...BLOCKING_TARGETS, '[role="c
   ",",
 );
 
+export function isTextTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(TEXT_TARGETS.join(",")) !== null;
+}
+
 export function isSettingsSearchIgnoredTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(SETTINGS_SEARCH_TARGETS) !== null;
 }
@@ -38,7 +42,7 @@ export function isVimIgnoredTarget(target: EventTarget | null, token: string): b
     target instanceof Element &&
     (target.closest(VIM_TARGETS) !== null ||
       (token !== "Escape" && target.closest("[data-keyboard-isolated]") !== null) ||
-      (token === "Enter" && target.closest(ACTIVATABLE_TARGETS) !== null))
+      ((token === "Enter" || token === "Space") && target.closest(ACTIVATABLE_TARGETS) !== null))
   );
 }
 
@@ -47,7 +51,7 @@ export function isWorkspaceTarget(target: EventTarget | null): boolean {
     !(target instanceof Element) ||
     target === document.body ||
     target === document.documentElement ||
-    target.closest('[data-keyboard-region="workspace"]') !== null
+    target.closest("[data-keyboard-region]")?.getAttribute("data-keyboard-region") === "workspace"
   );
 }
 

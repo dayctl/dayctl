@@ -76,10 +76,10 @@ export const EVENT_COMMAND_DEFINITIONS = {
     keywords: ["remove event"],
   },
   "search.open": {
-    label: "Search events",
+    label: "Search events and tasks",
     category: "Events",
     names: ["find", "search"],
-    argument: { kind: "text", name: "words", prompt: "Search events", optional: true },
+    argument: { kind: "text", name: "words", prompt: "Search events and tasks", optional: true },
   },
   "event.focus": {
     label: "Select a visible event",

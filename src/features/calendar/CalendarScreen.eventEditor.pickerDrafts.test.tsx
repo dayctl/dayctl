@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -17,7 +17,7 @@ beforeEach(() => {
 it("does not let Ctrl+Enter save invalid picker drafts", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -49,7 +49,7 @@ it("preserves invalid time input when ga would hide the time fields", () => {
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -77,7 +77,7 @@ it("keeps invalid date drafts intact when ga changes the form to all-day", () =>
   const create = vi.spyOn(repository, "create");
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -110,7 +110,7 @@ it.each([
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -153,7 +153,7 @@ it.each(["Starts date", "Ends date", "Starts time", "Ends time"])(
   (label) => {
     render(
       <PreferencesProvider>
-        <CalendarScreen repository={createMemoryEventRepository()} />
+        <WorkspaceScreen repository={createMemoryEventRepository()} />
       </PreferencesProvider>,
     );
 

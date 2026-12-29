@@ -7,17 +7,30 @@ function toMs(event: CalendarEvent, value: string): number {
   return event.allDay ? calendarDateToLocalDate(value).getTime() : Date.parse(value);
 }
 
-function compareEvents(first: CalendarEvent, second: CalendarEvent): number {
+interface OrderedEvent {
+  event: CalendarEvent;
+  start: number;
+  end: number;
+}
+
+function compareEvents(first: OrderedEvent, second: OrderedEvent): number {
   return (
-    toMs(first, first.startsAt) - toMs(second, second.startsAt) ||
-    Number(Boolean(second.allDay)) - Number(Boolean(first.allDay)) ||
-    toMs(first, first.endsAt) - toMs(second, second.endsAt) ||
-    (first.id < second.id ? -1 : first.id > second.id ? 1 : 0)
+    first.start - second.start ||
+    Number(Boolean(second.event.allDay)) - Number(Boolean(first.event.allDay)) ||
+    first.end - second.end ||
+    (first.event.id < second.event.id ? -1 : first.event.id > second.event.id ? 1 : 0)
   );
 }
 
 export function sortEvents(events: readonly CalendarEvent[]): CalendarEvent[] {
-  return [...events].sort(compareEvents);
+  return events
+    .map((event) => ({
+      event,
+      start: toMs(event, event.startsAt),
+      end: toMs(event, event.endsAt),
+    }))
+    .sort(compareEvents)
+    .map(({ event }) => event);
 }
 
 export function getEventCursor(event: CalendarEvent): CalendarCursor {

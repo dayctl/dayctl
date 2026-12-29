@@ -3,6 +3,7 @@ import { formatLocalDate } from "../../../../shared/dateFormat";
 import { formatClockTime } from "../../../../shared/formatters";
 import { SETTINGS_SEARCH_IDS } from "../../search/settingsSearchIds";
 import { DATE_FORMAT_OPTIONS, TIME_FORMAT_OPTIONS } from "../../utils/settingsOptions";
+import { STARTUP_WORKSPACE_OPTIONS } from "../../utils/taskSettingsOptions";
 import { SettingsField } from "../SettingsField";
 import { SettingsSection } from "../SettingsSection";
 import { SettingsSegmented } from "../SettingsSegmented";
@@ -18,6 +19,12 @@ export function SettingsGeneral() {
     <>
       <SettingsSection title="Startup">
         <SettingsGeneralLoginItem />
+        <SettingsSelect
+          id={SETTINGS_SEARCH_IDS.startupWorkspace}
+          value={preferences.startupWorkspace}
+          options={STARTUP_WORKSPACE_OPTIONS}
+          onChange={(startupWorkspace) => update({ startupWorkspace })}
+        />
         <SettingsSwitch
           id={SETTINGS_SEARCH_IDS.restoreSession}
           checked={preferences.restoreSession}

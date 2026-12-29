@@ -5,6 +5,7 @@ import { KEY_BINDINGS } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
 import { isVimIgnoredTarget, isWorkspaceTarget } from "./keyboardTargets";
 import { formatPendingKeys, INITIAL_KEY_STATE, resolveKey } from "./keyboardEngine";
+import { getArrowCommand, getRegionItem, runRegionCommand } from "./regions";
 import { getBindingToken } from "./keymapSequences";
 import type { KeyboardMode } from "./keyboardEngine";
 
@@ -29,7 +30,7 @@ export function useKeyboard({
   interceptKeyDown,
   onCustomBinding,
 }: UseKeyboardOptions) {
-  const [pending, setPending] = useState({ mode, text: "" });
+  const [pending, setPending] = useState({ mode, text: "", keys: [] as readonly string[] });
   const latest = useRef({
     commands,
     enabled,
@@ -61,7 +62,7 @@ export function useKeyboard({
     function reset() {
       state = INITIAL_KEY_STATE;
 
-      setPending((current) => (current.text === "" ? current : { ...current, text: "" }));
+      setPending((current) => (current.text === "" ? current : { ...current, text: "", keys: [] }));
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -74,7 +75,7 @@ export function useKeyboard({
         event.isComposing ||
         event.keyCode === 229 ||
         current.mode === "insert" ||
-        current.mode === "command" ||
+        (current.mode === "command" && token !== "Escape") ||
         isVimIgnoredTarget(event.target, token === "Escape" ? token : "") ||
         (!current.enabled && token !== "Escape")
       ) {
@@ -95,7 +96,8 @@ export function useKeyboard({
         (current.scoped &&
           token !== "Escape" &&
           !/^(?:Mod|Ctrl|Alt|Meta)\+/.test(token) &&
-          !isWorkspaceTarget(event.target)) ||
+          !isWorkspaceTarget(event.target) &&
+          !getRegionItem(event.target)) ||
         isVimIgnoredTarget(event.target, token)
       ) {
         if (state !== INITIAL_KEY_STATE) {
@@ -110,6 +112,21 @@ export function useKeyboard({
         stateMode = current.mode;
       }
 
+      if (current.mode === "command") {
+        event.preventDefault();
+        current.commands["event.escape"]?.execute();
+        return;
+      }
+
+      const item = state === INITIAL_KEY_STATE ? getRegionItem(event.target) : null;
+      const arrow = item && getArrowCommand(token, item);
+
+      if (arrow) {
+        event.preventDefault();
+        runRegionCommand(arrow, 1, item);
+        return;
+      }
+
       const result = resolveKey(current.bindings, state, {
         token,
         mode: current.mode,
@@ -121,10 +138,11 @@ export function useKeyboard({
 
       state = result.state;
 
-      setPending({
-        mode: current.mode,
-        text: formatPendingKeys(state),
-      });
+      const pendingKeys = { mode: current.mode, text: formatPendingKeys(state), keys: state.keys };
+
+      setPending((shown) =>
+        shown.mode === pendingKeys.mode && shown.text === pendingKeys.text ? shown : pendingKeys,
+      );
 
       if (outcome.type === "ignore") {
         return;
@@ -138,6 +156,11 @@ export function useKeyboard({
       if (outcome.binding.argument !== undefined) {
         event.preventDefault();
         current.onCustomBinding?.(outcome.binding);
+        return;
+      }
+
+      if (runRegionCommand(outcome.binding.command, outcome.count, event.target)) {
+        event.preventDefault();
         return;
       }
 
@@ -162,5 +185,6 @@ export function useKeyboard({
 
   return {
     pending: pending.mode === mode ? pending.text : "",
+    pendingKeys: pending.mode === mode ? pending.keys : [],
   };
 }

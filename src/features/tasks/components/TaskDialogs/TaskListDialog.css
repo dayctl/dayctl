@@ -1,0 +1,45 @@
+.task-list-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.task-list-icons legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.task-list-icons label {
+  display: grid;
+  width: var(--control-regular);
+  height: var(--control-regular);
+  cursor: pointer;
+  place-items: center;
+  border-radius: var(--ds-radius-control);
+  color: var(--text-secondary);
+}
+
+.task-list-icons label:hover {
+  background: var(--surface-hover);
+}
+
+.task-list-icons label:has(:checked) {
+  background: var(--surface-pressed);
+  color: var(--calendar-color);
+}
+
+.task-list-icons label:has(:focus-visible) {
+  background: var(--focus-background);
+}
+
+@media (pointer: coarse) {
+  .task-list-icons label {
+    width: var(--control-touch);
+    height: var(--control-touch);
+  }
+}

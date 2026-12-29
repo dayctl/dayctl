@@ -1,0 +1,28 @@
+.task-view-icon {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="inbox"] {
+  color: var(--tint-blue);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="today"] {
+  color: var(--tint-amber);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="upcoming"] {
+  color: var(--tint-red);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="anytime"] {
+  color: var(--tint-teal);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="someday"] {
+  color: var(--tint-violet);
+}
+
+:root[data-colored-icons="true"] .task-view-icon[data-view="completed"] {
+  color: var(--tint-green);
+}

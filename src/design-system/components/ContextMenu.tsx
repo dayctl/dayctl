@@ -2,6 +2,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import type { LucideIcon } from "lucide-react";
 import { Fragment, memo, useEffect, useRef } from "react";
 import type { KeyboardEventHandler, PointerEvent } from "react";
+import { createPortal } from "react-dom";
 
 export interface ContextMenuItem {
   id: string;
@@ -80,12 +81,15 @@ export function ContextMenu({
 
   return (
     <DropdownMenu.Root open={open} onOpenChange={(next) => !next && onClose()}>
-      <DropdownMenu.Trigger
-        className="pointer-events-none fixed size-0 border-0 p-0"
-        style={{ left: position.x, top: position.y }}
-        aria-label={label}
-        tabIndex={-1}
-      />
+      {createPortal(
+        <DropdownMenu.Trigger
+          className="pointer-events-none fixed size-0 border-0 p-0"
+          style={{ left: position.x, top: position.y }}
+          aria-label={label}
+          tabIndex={-1}
+        />,
+        document.body,
+      )}
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           ref={contentRef}

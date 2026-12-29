@@ -12,6 +12,25 @@ import type { Preferences } from "../preferences/preferenceDefaults";
 import { everyKey, CURRENT, save } from "./configurationDocument.testSupport";
 
 const CUSTOMIZED: Preferences = {
+  startupWorkspace: "tasks",
+  workspaceOrder: ["tasks", "calendar"],
+  taskSidebarSections: [
+    { id: "tags", visible: true },
+    { id: "views", visible: true },
+    { id: "lists", visible: false },
+  ],
+  coloredIcons: false,
+  taskView: "last",
+  taskList: "work",
+  taskLayout: "planning",
+  taskWidth: "wide",
+  taskGrouping: "priority",
+  taskSort: "due",
+  taskRowDetails: ["due", "tags"],
+  taskBlockStyle: "filled",
+  taskBlockDuration: 90,
+  showTaskBlocks: false,
+  showTaskDueDates: false,
   advancedSettings: true,
   appearance: "dark",
   theme: "nord",
@@ -53,6 +72,7 @@ const CUSTOMIZED: Preferences = {
     { id: "timeline", visible: true },
     { id: "miniCalendar", visible: false },
     { id: "calendars", visible: true },
+    { id: "tasks", visible: false },
   ],
   shortcutHints: false,
   showCursor: false,

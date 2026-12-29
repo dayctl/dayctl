@@ -3,13 +3,13 @@ import { expect, it } from "vitest";
 
 import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { selectCalendarView } from "./CalendarScreen.testSupport";
 
 it("switches between calendar views using the switch", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -31,7 +31,7 @@ it("switches between calendar views using the switch", async () => {
 it("switches calendar views with global Vim shortcuts", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 
@@ -63,7 +63,7 @@ it("switches calendar views with global Vim shortcuts", () => {
 it("offers Day, Week and Month and adds the active custom range", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   const views = () =>
@@ -91,7 +91,7 @@ it("offers Day, Week and Month and adds the active custom range", () => {
 it("names the effective shortcut of each view and ignores Vim letters when Vim mode is off", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
   const week = screen.getByRole("button", { name: "Week" });
@@ -107,7 +107,7 @@ it("names the effective shortcut of each view and ignores Vim letters when Vim m
 it("switches to custom day ranges with g and a number", () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

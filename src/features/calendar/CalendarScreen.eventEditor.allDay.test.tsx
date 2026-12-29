@@ -6,7 +6,7 @@ import { formatCalendarDate } from "../../shared/dateFormat";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { addCalendarDays } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import { expectEditorMode, overlay, pressEscape } from "./CalendarScreen.testSupport";
 import { PREFERENCES_STORAGE_KEY } from "../../app/preferences/preferences";
 
@@ -25,7 +25,7 @@ it("keeps the selected calendar when creating an all-day event", async () => {
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendars} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendars} />
     </PreferencesProvider>,
   );
 
@@ -72,7 +72,7 @@ it("creates an all-day event with ga in the selected writable calendar", async (
 
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} calendarRepository={calendars} />
+      <WorkspaceScreen repository={repository} calendarRepository={calendars} />
     </PreferencesProvider>,
   );
 

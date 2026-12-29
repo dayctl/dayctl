@@ -79,6 +79,7 @@ Use the typed components in `src/design-system/components`. Radix provides keybo
 - `Button` has `accent`, `neutral`, `quiet` and `danger` variants and `compact`, `regular` and `touch` sizes. `IconButton`, `Switch` and `Checkbox` require an `aria-label`.
 - `Select` is a Radix value listbox, not a menu. With `showShortcuts`, typing an option's shortcut while open selects it; multi-key shortcuts such as `g2` match within one second.
 - `DropdownMenu` accepts a labeled button or an accessible icon trigger. `Dialog` keeps its default Close action; dialogs with a custom footer set `showCloseButton={false}` and use `onCloseAutoFocus` when the trigger may no longer exist.
+- `SuggestionList` is the listbox under a text field that completes a word. The field keeps focus and handles the keys; the list shows the options, the active one and an empty message. Task creation, task tags and the task filter use it.
 - `ContextMenu` is a controlled menu opened at a point, with icons, shortcut hints, separators and a destructive style.
 - `DatePicker` holds ISO date-only strings. Browsing months or years never calls `onChange`; only picking a day or Today does. `dateFormat` controls the numeric display and manual entry.
 - `TimePicker` values are `HH:mm`. In `12h` format it also accepts input such as `9:30 pm`, `9p` or `12am` (12 AM is 00:00). Invalid or partial input stays in the field, marks it invalid, blocks submission and leaves the committed value unchanged. The field is one tab stop.
@@ -94,6 +95,7 @@ Use the typed components in `src/design-system/components`. Radix provides keybo
 - The sidebar is 200 to 380px wide (default 256). While Settings is open as a panel and the window is at least 1100px wide, it has its own width of 360 to 760px (default 540), always leaving 480px for the calendar. Both widths are stored separately; double-clicking the separator resets the visible one. Narrower windows keep the sidebar width and show one Settings page at a time.
 - Compact layouts show a 56px create button at the bottom right and reserve 80px of scroll space under content. Coarse-pointer utilities raise targets to the touch size.
 - On iOS the native shell disables WebView content inset adjustment, so `AppShell` is the only place that applies safe-area insets.
+- Do not style descendants through an ancestor's `:focus-within`. WebKit then recalculates the style of the whole window on every focus move. Set an inherited custom property on the element that has `:focus-within` and read it in the descendant.
 - Hover must never be the only way to reach an action. Keep keyboard access, reduced-motion behavior and every theme in both variants working. Fonts and assets stay local.
 - Plain Tailwind utilities handle ordinary layout, spacing, type and color. Component CSS files exist only for what utilities cannot express: viewport and safe-area fallbacks (`AppShell.css`), window materials (`AppShellWindow.css`), month row sizing and events (`MonthView*.css`), time grid geometry and its events, text, cursor and draft block (`TimeGrid*.css`), and the pager track (`CalendarPager.css`).
 
@@ -111,8 +113,8 @@ Views are `day`, `2` to `6` days, `week` and `month`. Behavior, ownership and pe
 - The editor is one compact column of icon rows. Event details show only filled fields.
 - After a save, a notice offers Undo. Failures are announced as alerts.
 
-- Sidebar sections can be reordered by dragging a header, with Alt+Arrow Up and Down on it, or from the sidebar context menu, which also hides, shows, collapses and resets sections. Settings does not repeat this list. A move among visible sections places the dragged one where the target was; hidden sections keep their order relative to the others.
-- The sidebar footer shows the synchronization state of connected accounts only when it is known, plus sidebar customization, Calendar and Settings.
+- Sidebar sections can be reordered by dragging a header, with Alt+Arrow Up and Down on it, or from the sidebar context menu, which also hides, shows, collapses and resets sections. Settings → Workspace has the same order and visibility for both workspaces. A move among visible sections places the dragged one where the target was; hidden sections keep their order relative to the others.
+- The sidebar footer shows the synchronization state of connected accounts only when it is known, the workspaces in the configured order, and Settings.
 - The mini calendar shows up to three calendar-colored dots per day for visible calendars.
 - The toolbar shows the time covered by timed events in the visible days, counting overlaps once. It is hidden in Month and in windows narrower than 1180px.
 

@@ -13,7 +13,7 @@ import { createUpdateCheckScheduler } from "./updateCheckScheduler";
 import type { UpdateCheckScheduler } from "./updateCheckScheduler";
 import { usePreferences } from "../preferences/PreferencesProvider";
 import { getAppInfo } from "../../platform/tauri/appInfo";
-import { quitApplication } from "../../platform/tauri/lifecycle";
+import { quitAfterWrites } from "./quitAfterWrites";
 import { createUpdateQuitController } from "./updateQuitController";
 import { tauriUpdateBackend } from "../../platform/tauri/updater";
 import { supportsAutomaticUpdates } from "./updatePolicy";
@@ -28,7 +28,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const { preferences } = usePreferences();
   const [supported, setSupported] = useState(false);
   const [manager] = useState(() => createUpdateManager(tauriUpdateBackend));
-  const [quitController] = useState(() => createUpdateQuitController(manager, quitApplication));
+  const [quitController] = useState(() => createUpdateQuitController(manager, quitAfterWrites));
   const [dismissal, setDismissal] = useState(readDismissal);
   const automatic = useRef(preferences.automaticPatchUpdates);
   const installSafety = useRef<(() => (() => void) | null) | null>(null);

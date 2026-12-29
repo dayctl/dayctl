@@ -139,12 +139,15 @@ export function useEventReschedule(
     }
   }
 
+  const canUndo: boolean = notice?.undo !== undefined && pendingEvents.length === 0 && !scopePrompt;
+
   return {
     pending,
     pendingEvents: scopePrompt
       ? [...pendingEvents.filter((event) => event.id !== scopePrompt.before.id), pending]
       : pendingEvents,
     notice,
+    canUndo,
     reschedule,
     scopePrompt,
     chooseScope,

@@ -8,7 +8,7 @@ import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { getSourceLabel } from "../../../calendars/calendarProviders";
 import type { CalendarSidebarActions } from "./calendarSidebarActions.types";
 import { getCalendarMenuItems } from "./calendarSidebarMenuItems";
-import { getMoveStep } from "./getMoveStep";
+import { getMoveStep } from "../../../../shared/interactions/getMoveStep";
 import { CalendarVisibilityToggle } from "./CalendarVisibilityToggle";
 
 interface CalendarSidebarCalendarRowProps {

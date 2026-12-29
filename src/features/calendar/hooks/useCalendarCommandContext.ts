@@ -2,14 +2,14 @@ import { useContext } from "react";
 import type { RefObject } from "react";
 import { useWeekStart } from "../../../app/preferences/useWeekStart";
 import type { useCalendars } from "../../calendars/useCalendars";
-import { useCalendarCommandLine } from "./useCalendarCommandLine";
 import { usePreferences } from "../../../app/preferences/PreferencesProvider";
 import type { KeyboardContext, KeyboardMode } from "../../../app/keyboard/keyboardEngine";
 import { getToday } from "../../../shared/calendarDate";
-import { useApplicationOperationLock } from "../../../shared/useApplicationOperationLock";
+import type { WorkspaceShell } from "../../../app/workspace/useWorkspaceShell";
 import type { CalendarEvent } from "../../events/event.types";
 import type { EventOverlayController } from "../../events/hooks/useEventOverlay";
 import { CalendarVisibleHoursContext } from "../context/calendarVisibleHoursContext";
+import type { TasksController } from "../../tasks/hooks/useTasksController";
 import type { useCalendarNavigation } from "./useCalendarNavigation";
 import { useEventClipboard } from "./useEventClipboard";
 import { useCalendarEventHints } from "./useCalendarEventHints";
@@ -27,6 +27,8 @@ export interface CalendarCommandContextOptions {
   workspaceBlocked: boolean;
   searchOpen: boolean;
   calendars: ReturnType<typeof useCalendars>;
+  shell: WorkspaceShell;
+  tasks: TasksController;
 }
 
 export function useCalendarCommandContext({
@@ -40,15 +42,14 @@ export function useCalendarCommandContext({
   workspaceBlocked,
   searchOpen,
   calendars,
+  shell: { commandLine, installationLocked },
 }: CalendarCommandContextOptions) {
-  const installationLocked = useApplicationOperationLock();
-  const { vimEnabled, eventDuration, visibleHours, dateFormat, timeFormat } =
+  const { vimEnabled, eventDuration, taskBlockDuration, visibleHours, dateFormat, timeFormat } =
     usePreferences().preferences;
   const weekStart = useWeekStart();
   const { expand } = useContext(CalendarVisibleHoursContext);
   const { selectedDate } = navigation;
   const { state, editing } = overlay;
-  const commandLine = useCalendarCommandLine(vimEnabled);
 
   const clipboard = useEventClipboard();
   const interaction = useCalendarInteractionState({
@@ -121,12 +122,11 @@ export function useCalendarCommandContext({
     (mode !== "normal" && mode !== "command");
 
   return {
-    ...interaction,
-    installationLocked,
+    interaction,
     vimEnabled,
+    taskBlockDuration,
     visibleHours,
     expand,
-    commandLine,
     clipboard,
     selectedEventId,
     selectedEvent,

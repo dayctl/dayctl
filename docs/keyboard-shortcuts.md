@@ -51,11 +51,73 @@ Vim motions accept a count prefix (e.g. `3l`, `2]`) on countable motions.
 
 Selection (Visual / Visual Line) is Vim-only; Standard mode has no modal selection.
 
+## Tasks
+
+| Action                            | Standard                    | Vim                 |
+| --------------------------------- | --------------------------- | ------------------- |
+| Open Tasks                        | `Mod+2`                     | `Mod+2`             |
+| New task in Inbox, from anywhere  | `Mod+Shift+N`               | `Mod+Shift+N`       |
+| Next / previous task              | `↓` / `↑`                   | `j` / `k`           |
+| First / last task                 | `Home` / `End`              | `gg` / `G`          |
+| Show / hide subtasks              | `→` / `←`                   | `l` / `h`           |
+| Extend the selection              | `Shift+↓` / `Shift+↑`       | `v`, then `j` / `k` |
+| Select all                        | `Mod+A`                     | `V`                 |
+| New task / new subtask            | `Mod+N` / `Mod+Shift+Enter` | `a` / `A`           |
+| Open details / edit the title     | `Enter` / `Mod+E`           | `Enter` / `e`       |
+| Toggle the details panel          | `Mod+I`                     | `i`                 |
+| Complete or reopen                | `Space`                     | `Space`             |
+| Delete                            | `Delete` / `Backspace`      | `x`                 |
+| Duplicate                         | `Mod+D`                     | `yy`                |
+| Move to a list                    | `Mod+Shift+L`               | `m`                 |
+| Move up / down                    | `Alt+↑` / `Alt+↓`           | `K` / `J`           |
+| Priority: none, low, medium, high | `0` `1` `2` `3`             | `p0` `p1` `p2` `p3` |
+| Set the due date                  | `Mod+Shift+D`               | `d`                 |
+| Schedule for a date or time       | `Mod+Shift+S`               | `s`                 |
+| Schedule for today                | `Mod+T`                     | `t`                 |
+| Move to Someday                   | `Mod+Shift+O`               | `S`                 |
+| Add or remove a tag               | `Mod+Shift+T`               | `T`                 |
+| Filter the view                   | `Mod+F`                     | `f`                 |
+| Next / previous view or list      | `Page Down` / `Page Up`     | `]` / `[`           |
+| Inbox, Today, Upcoming            | `Mod+Alt+1`, `2`, `3`       | `gi`, `gt`, `gu`    |
+| Anytime, Someday, Completed       | `Mod+Alt+4`, `5`, `6`       | `ga`, `gs`, `gc`    |
+| Undo                              | `Mod+Z`                     | `u`                 |
+
+Display, in Vim: `oo` sorts, `og` groups and `ol` changes the layout.
+
+In the calendar:
+
+| Action                                         | Standard      | Vim     |
+| ---------------------------------------------- | ------------- | ------- |
+| Place a chosen task at the cursor or selection | `Mod+Shift+S` | `s`     |
+| Move the selected time block with the cursor   | `Mod+Shift+P` | `P`     |
+| Go to the tasks in the sidebar                 | `Mod+Shift+T` | `gt`    |
+| Complete the task of a time block              | `Space`       | `Space` |
+| Remove a time block, keep the task             | `Delete`      | `x`     |
+
+`Mod+Shift+P` or Vim `P` also works on a task in Tasks. While a task is being placed, the cursor keys move it, `Alt+↓` / `Alt+↑` or Vim `J` / `K` change its length, `Enter` places it and `Escape` cancels. In the sidebar, the arrow keys or `j` / `k` move, `Enter` opens, `Space` completes and `s` starts placing.
+
+## Moving between regions
+
+| Action                                   | Standard         | Vim              |
+| ---------------------------------------- | ---------------- | ---------------- |
+| Calendar / Tasks / Settings              | `Mod+1` `2` `,`  | `Mod+1` `2` `,`  |
+| Next workspace                           |                  | `gw`             |
+| Next / previous region                   | `F6` `Shift+F6`  | `F6` `Shift+F6`  |
+| Tasks: Views, Lists, Tags                |                  | `gv` `gl` `g#`   |
+| Tasks: details                           |                  | `gd`             |
+| Tasks: search tags                       |                  | `g/`             |
+| Calendar: small calendar                 |                  | `gm`             |
+| Calendar: Timeline, Calendars            |                  | `gl` `gc`        |
+| Move in a section                        | `↓` `↑`          | `j` `k` `gg` `G` |
+| Open the row / return to the main region | `Enter` `Escape` | `Enter` `Escape` |
+
+In Tasks, Vim `h` and `l` also go to the region on the left and right once there are no subtasks to close or open. In the calendar `h` `j` `k` `l` always belong to the grid. After a prefix such as `g`, the status bar lists the keys that can follow. Actions without a Standard shortcut can be given one in Settings → Keyboard.
+
 ## Search, palette and command line
 
 | Action                  | Shortcut                     |
 | ----------------------- | ---------------------------- |
-| Search events           | `Mod+Shift+F`                |
+| Search events and tasks | `Mod+Shift+F`                |
 | Command palette         | `Mod+K`                      |
 | Command line            | `Mod+Shift+K`, `:` in Vim    |
 | Keyboard shortcuts help | `F1`, `Mod+/`, or `?` in Vim |
@@ -68,7 +130,6 @@ The palette does not open while an event is being edited or another dialog is op
 | ----------------------------------------------- | ------------------------------ |
 | Open Settings                                   | `Mod+,`                        |
 | Move a focused calendar or group in the sidebar | `Alt+↑` / `Alt+↓`              |
-| Open a calendar window                          | `Mod+1`                        |
 | Toggle the sidebar                              | `Mod+B` (Standard) / `b` (Vim) |
 | Cancel / close                                  | `Escape`                       |
 
@@ -88,12 +149,24 @@ The command line works in both keymaps. Tab completes, the arrow keys choose a s
 | `:goto <date>` (`:go`), `:tomorrow`, `:yesterday`                    | Go to a [date](#dates)                                                |
 | `:view <day, week, month or 2 to 6>`, `:day`, `:week`, `:month`      | Change the view                                                       |
 | `:new [date] [time] [title] [@calendar]`                             | Open a new event with these values                                    |
-| `:find [words]` (`:search`)                                          | Search events                                                         |
+| `:find [words]` (`:search`)                                          | Search events and tasks                                               |
 | `:open`, `:edit`, `:duplicate`, `:copy`, `:paste`                    | Act on the selected event                                             |
 | `:move <date>` (`:reschedule`)                                       | Move the selected event to a date or time                             |
 | `:calendar move <calendar>`                                          | Move the selected event to another calendar                           |
 | `:delete`                                                            | Delete the selected event after the usual confirmation                |
 | `:undo`                                                              | Undo the last reschedule                                              |
+| `:tasks [view or list]`                                              | Open Tasks                                                            |
+| `:task new [title]`, `:task inbox <title>`, `:task subtask`          | Create a task                                                         |
+| `:task open`, `edit`, `done`, `duplicate`, `delete`, `undo`          | Act on the selected task                                              |
+| `:task due <date or none>`                                           | Set the due date                                                      |
+| `:task schedule <date, time or none>`, `:task someday`               | Plan the task                                                         |
+| `:task move <list>`, `:task tag <tag>`, `:task priority <level>`     | Organize the task                                                     |
+| `:task estimate <duration or none>`                                  | Set an estimate such as `45m`                                         |
+| `:task plan`                                                         | Place the selected task with the calendar cursor                      |
+| `:task sidebar`                                                      | Go to the tasks in the calendar sidebar                               |
+| `:task place <task>`                                                 | Place a task at the calendar cursor                                   |
+| `:task filter`, `:task sort <order>`, `:task details`                | Change the list                                                       |
+| `:list new <name>`                                                   | Create a list                                                         |
 | `:calendar list` (`:calendars`)                                      | List calendars                                                        |
 | `:calendar show`, `hide` or `toggle <calendar>`                      | Change what is visible                                                |
 | `:calendar default <calendar>`                                       | Choose the calendar for new events                                    |

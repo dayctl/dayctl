@@ -1,11 +1,10 @@
 import { CalendarDays } from "lucide-react";
+import { PropertyRow } from "../../../../design-system/components";
 
 import { CalendarPicker } from "../../../calendars/CalendarPicker";
 import type { Calendar } from "../../../calendars/calendar.types";
 import { isWritableCalendar } from "../../../calendars/calendarLabels";
 import { canMoveEventBetween } from "../../../calendars/eventMove";
-
-import { EventPropertyRow } from "./EventPropertyRow";
 
 interface EventEditorCalendarFieldProps {
   calendars: readonly Calendar[];
@@ -27,7 +26,7 @@ export function EventEditorCalendarField({
   );
 
   return (
-    <EventPropertyRow icon={CalendarDays}>
+    <PropertyRow icon={CalendarDays}>
       <div data-editor-field="calendar" className="min-w-0 flex-1">
         <CalendarPicker
           label="Calendar"
@@ -41,6 +40,6 @@ export function EventEditorCalendarField({
           className="w-full"
         />
       </div>
-    </EventPropertyRow>
+    </PropertyRow>
   );
 }

@@ -4,7 +4,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 import {
   findDetails,
   overlay,
@@ -23,7 +23,7 @@ it("creates an all-day event, opens it across views, edits it, and confirms dele
   const repository = createMemoryEventRepository();
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={repository} />
+      <WorkspaceScreen repository={repository} />
     </PreferencesProvider>,
   );
 
@@ -143,7 +143,7 @@ it("creates an all-day event, opens it across views, edits it, and confirms dele
 it("opens MonthView events in details and edit modes without creating day events", async () => {
   render(
     <PreferencesProvider>
-      <CalendarScreen repository={createMemoryEventRepository()} />
+      <WorkspaceScreen repository={createMemoryEventRepository()} />
     </PreferencesProvider>,
   );
 

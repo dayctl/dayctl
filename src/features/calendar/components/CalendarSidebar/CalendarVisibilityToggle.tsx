@@ -21,6 +21,7 @@ export function CalendarVisibilityToggle({
     <button
       type="button"
       role="checkbox"
+      data-region-item
       aria-checked={visible}
       aria-label={`Show ${name}`}
       className="grid size-8 shrink-0 place-items-center rounded-sm hover:bg-surface-hover focus-visible:bg-focus-background pointer-coarse:size-control-touch"

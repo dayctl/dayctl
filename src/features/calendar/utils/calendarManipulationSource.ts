@@ -10,6 +10,17 @@ export function createManipulationSource(
   session: CalendarDragSession,
   events: readonly CalendarEvent[],
 ): CalendarManipulationSource | null {
+  if (session.incoming) {
+    return {
+      kind: "move",
+      event: session.incoming.event,
+      type: "slot",
+      date: session.sourceDate,
+      grabOffset: 0,
+      incoming: true,
+    };
+  }
+
   const origin = getDropTarget(getDropCell(root, session.origin), session.origin.y);
   const originMinute = getColumnMinute(root, session.sourceDate, session.origin.y);
   const grab = { date: session.sourceDate, minute: originMinute ?? 0 };

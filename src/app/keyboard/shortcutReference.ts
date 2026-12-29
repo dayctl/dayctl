@@ -2,7 +2,8 @@ import { isApplePlatform } from "../../shared/platform";
 import { KEY_BINDINGS, getBindingLabel } from "./keybindings";
 import type { CalendarKeyBinding } from "./keybindings";
 import { MAX_COUNT } from "./keyboardEngine";
-import type { KeyboardContext, KeyboardMode } from "./keyboardEngine";
+import type { CommandId } from "../commands/command.types";
+import type { KeyBinding, KeyboardContext, KeyboardMode } from "./keyboardEngine";
 
 export const MODE_LABELS: Readonly<Record<KeyboardMode, string>> = {
   normal: "NORMAL",
@@ -18,16 +19,6 @@ const COUNTABLE_MOTIONS = KEY_BINDINGS.filter(
 
 export const COUNT_NOTE = `Prefix countable motions (${COUNTABLE_MOTIONS.join(", ")}) with a number. Counts go up to ${MAX_COUNT}.`;
 
-export function getModeHints(
-  mode: KeyboardMode,
-  bindings: readonly CalendarKeyBinding[] = KEY_BINDINGS,
-): string {
-  return bindings
-    .filter((binding) => binding.hint && binding.modes.includes(mode))
-    .map((binding) => (binding.keys[0] === "Escape" ? "Esc" : getBindingLabel(binding)))
-    .join(" ");
-}
-
 export interface StatusBarHint {
   keys: string;
   description: string;
@@ -37,6 +28,7 @@ export function getStatusBarHints(
   mode: KeyboardMode,
   context: KeyboardContext = "calendar",
   apple: boolean = isApplePlatform(),
+  bindings: readonly KeyBinding[] = KEY_BINDINGS,
 ): readonly StatusBarHint[] {
   if (context === "eventEditor") {
     const saveKeys = apple ? "⌘ ↵" : "Ctrl+Enter";
@@ -65,32 +57,60 @@ export function getStatusBarHints(
     }
   }
 
-  switch (mode) {
-    case "normal":
-      return [
-        { keys: "h j k l", description: "Move" },
-        { keys: "a", description: "New" },
-        { keys: "f", description: "Find event" },
-        { keys: ":", description: "Command" },
-        { keys: "?", description: "Help" },
-      ];
+  return WORKSPACE_HINTS[context === "tasks" ? "tasks" : "calendar"].flatMap(
+    ([hintMode, commands, description]) => {
+      if (hintMode !== (mode === "visualLine" ? "visual" : mode)) return [];
 
-    case "visual":
-    case "visualLine":
-      return [
-        { keys: "h j k l", description: "Extend" },
-        { keys: "a", description: "Create" },
-        { keys: "Esc", description: "Cancel" },
-      ];
+      const labels = commands.map((command) => {
+        const binding = bindings.find(
+          (item) => item.command === command && item.modes.includes(mode),
+        );
+        return binding && (binding.keys[0] === "Escape" ? "Esc" : getBindingLabel(binding));
+      });
 
-    case "insert":
-    case "command":
-      return [];
-  }
+      return labels.some(Boolean) ? [{ keys: labels.filter(Boolean).join(" "), description }] : [];
+    },
+  );
 }
+
+type WorkspaceHint = readonly [KeyboardMode, readonly CommandId[], string];
+
+const WORKSPACE_HINTS: Readonly<Record<"calendar" | "tasks", readonly WorkspaceHint[]>> = {
+  calendar: [
+    [
+      "normal",
+      ["calendar.previousDay", "calendar.nextSlot", "calendar.previousSlot", "calendar.nextDay"],
+      "Move",
+    ],
+    ["normal", ["event.create"], "New"],
+    ["normal", ["event.focus"], "Find event"],
+    ["normal", ["commandLine.open"], "Command"],
+    ["normal", ["help.open"], "Help"],
+    [
+      "visual",
+      ["calendar.previousDay", "calendar.nextSlot", "calendar.previousSlot", "calendar.nextDay"],
+      "Extend",
+    ],
+    ["visual", ["selection.create"], "Create"],
+    ["visual", ["event.escape"], "Cancel"],
+  ],
+  tasks: [
+    ["normal", ["tasks.next", "tasks.previous"], "Move"],
+    ["normal", ["task.create"], "New"],
+    ["normal", ["task.toggle"], "Complete"],
+    ["normal", ["task.schedule"], "Schedule"],
+    ["normal", ["commandLine.open"], "Command"],
+    ["normal", ["help.open"], "Help"],
+    ["visual", ["tasks.next", "tasks.previous"], "Extend"],
+    ["visual", ["event.escape"], "Cancel"],
+    ["insert", ["event.escape"], "Done"],
+  ],
+};
 
 const STANDARD_HINTS = [
   ["event.create", "New"],
+  ["task.create", "New"],
+  ["task.toggle", "Complete"],
   ["event.focus", "Find event"],
   ["search.open", "Search"],
   ["help.open", "Help"],

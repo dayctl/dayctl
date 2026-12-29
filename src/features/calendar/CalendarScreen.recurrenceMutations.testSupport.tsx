@@ -5,7 +5,7 @@ import { PreferencesProvider } from "../../app/preferences/PreferencesProvider";
 import { createMemoryCalendarRepository } from "../calendars/memoryCalendarRepository";
 import { createMemoryEventRepository } from "../events/repositories/memoryEventRepository";
 import { localDateTimeToIso } from "../events/utils/eventDate";
-import { CalendarScreen } from "./CalendarScreen";
+import { WorkspaceScreen } from "../../app/workspace/WorkspaceScreen";
 
 export const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 
@@ -27,7 +27,7 @@ export async function setup() {
 
   render(
     <PreferencesProvider>
-      <CalendarScreen
+      <WorkspaceScreen
         repository={repository}
         calendarRepository={createMemoryCalendarRepository()}
       />

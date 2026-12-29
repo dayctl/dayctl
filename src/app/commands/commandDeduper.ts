@@ -3,19 +3,15 @@ import type { CommandId } from "./command.types";
 export const DUPLICATE_WINDOW_MS = 300;
 
 export function createCommandDeduper(now: () => number = () => performance.now()) {
-  const last = new Map<CommandId, number>();
+  let last: { id: CommandId; time: number } | null = null;
 
   return function accept(id: CommandId): boolean {
     if (id === "search.open" || id === "palette.open") return true;
 
     const time = now();
-    const previous = last.get(id);
+    if (last?.id === id && time - last.time < DUPLICATE_WINDOW_MS) return false;
 
-    if (previous !== undefined && time - previous < DUPLICATE_WINDOW_MS) {
-      return false;
-    }
-
-    last.set(id, time);
+    last = { id, time };
 
     return true;
   };
