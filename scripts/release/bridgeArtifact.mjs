@@ -6,7 +6,6 @@ import { macOSArtifacts, updaterBridge } from "./macosArtifacts.mjs";
 import {
   ALL_ARCHITECTURES,
   extractUpdater,
-  updaterPublicKey,
   verifyUpdater,
   withTemporaryDirectory,
 } from "./verifyMacOSApp.mjs";
@@ -82,23 +81,3 @@ export async function createBridge({ inputs, output, version, publicKey, env }) 
   await verifyUpdater({ archive, signature, publicKey }, version, ALL_ARCHITECTURES);
   return bridge;
 }
-
-async function main() {
-  const { ARTIFACTS_DIRECTORY, OUTPUT_DIRECTORY } = process.env;
-  const { version } = JSON.parse(await readFile("package.json", "utf8"));
-  const inputs = Object.fromEntries(
-    macOSArtifacts(version).map((item) => [
-      item.arch,
-      resolve(ARTIFACTS_DIRECTORY, `release-${item.suffix}`),
-    ]),
-  );
-  const bridge = await createBridge({
-    inputs,
-    output: resolve(OUTPUT_DIRECTORY),
-    version,
-    publicKey: await updaterPublicKey(),
-  });
-  console.log(`Created universal updater bridge: ${bridge.archive}`);
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

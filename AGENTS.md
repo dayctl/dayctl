@@ -38,7 +38,7 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 - Maintain the root `CHANGELOG.md`, organized by version without release dates; record completed user-visible changes under `Unreleased`, using the existing Added, Improved and Fixed entry types with short English descriptions.
 - `CHANGELOG.md` describes user-visible differences between the most recent published release and the upcoming release, not every development task, internal refactor, intermediate bug, or implementation correction. Classify changes against the last published release, not an earlier uncommitted implementation. Consolidate related entries, avoid duplicates, and don't document unfinished work as released.
 - Never manually modify historical release entries or version metadata; preserve them unless correcting a factual error. Validate changelog changes using the existing release parser.
-- Use `pnpm release:prepare patch|minor|major` for version changes, and `./deploy` for release preparation, validation, builds and tagging. Never introduce parallel release tooling.
+- Use `pnpm release:prepare patch|minor|major` for version changes, then `pnpm release:tag`, `release:draft` and `release:publish` ([release](docs/release.md)). Never introduce parallel release tooling.
 - Don't prepare, commit, tag or publish a release without explicit approval.
 
 ## Implementation conventions

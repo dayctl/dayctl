@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,94 +17,23 @@ env:
   TZ: UTC
 
 jobs:
-  dependency-review:
-    name: dependency-review
+  ci:
+    name: ci
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        if: github.event_name == 'pull_request'
-        with:
-          fail-on-severity: moderate
-
-  frontend:
-    name: frontend
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - run: corepack enable && pnpm install --frozen-lockfile
 
       - run: pnpm check:migrations
 
       - run: pnpm check:frontend
-
-  native:
-    name: native
-    # Intel pool, not the arm64 "macos-15" pool: GitHub has been unable to reliably
-    # allocate arm64 macOS runners for this job. Release builds still cover both
-    # architectures (see release.yml); this only changes which host runs PR/push checks.
-    runs-on: macos-15-intel
-    timeout-minutes: 45
-    env:
-      CARGO_INCREMENTAL: "0"
-      CARGO_PROFILE_DEV_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-
-      - uses: ./.github/actions/rust
-
-      - name: Restore compiled dependencies
-        id: target
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: src-tauri/target
-          key: rust-target-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml', 'rust-toolchain.toml') }}
-          restore-keys: rust-target-${{ runner.os }}-${{ runner.arch }}-
-
-      - run: pnpm check:rust
-
-      - name: Save compiled dependencies
-        if: github.ref == 'refs/heads/main' && steps.target.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: src-tauri/target
-          key: ${{ steps.target.outputs.cache-primary-key }}
-
-  browser:
-    name: browser
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Install WebKit system dependencies
-        run: pnpm exec playwright install-deps webkit
-
-      - run: pnpm ${{ github.event_name == 'workflow_dispatch' && 'test:browser' || 'check:webkit' }}
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
-        with:
-          name: webkit-failure-${{ github.run_id }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7

@@ -132,7 +132,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 `pnpm check:migrations`, part of `pnpm check` and CI, fails on a truncated, reordered or duplicated manifest, on a listed or released migration that was modified, removed or renumbered, and on reused or skipped numbers. Editing a released file and the manifest together still fails. Appending a migration passes. A change to the script itself is protected only by code review.
 
-A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `./deploy release tag` and the release workflow refuse a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
+A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `pnpm release:tag` refuses a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
 A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `dayctl.sqlite3` and `-wal` before upgrading if you may need to go back. Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
 

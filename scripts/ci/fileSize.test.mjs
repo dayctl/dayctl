@@ -13,7 +13,7 @@ describe("file size limit", () => {
   it.each([
     "src-tauri/src/lib.rs",
     "src/styles/global.css",
-    "scripts/ci/cli.mjs",
+    "scripts/ci/migrations.mjs",
     "src/app/commands/commandCatalog.ts",
     "src/features/settings/search/settingsSearchCatalog.ts",
   ])("counts every physical line of %s", async (path) => {

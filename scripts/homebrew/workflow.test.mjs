@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const publish = readFileSync(".github/workflows/homebrew.yml", "utf8");
-const verify = readFileSync(".github/workflows/homebrew-verify.yml", "utf8");
 
 describe("Homebrew workflows", () => {
   it("publishes from a pinned Linux runner, never macOS", () => {
@@ -42,33 +41,5 @@ describe("Homebrew workflows", () => {
     ].map((token) => publish.indexOf(token));
     expect(order.every((index) => index > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-  });
-
-  it("runs macOS audit and install checks independently, trusting only the dayctl cask", () => {
-    expect(verify).toMatch(/runs-on: macos-/);
-    expect(verify).toContain("brew trust --cask dayctl/tap/dayctl");
-    expect(verify).toContain("brew audit --cask --strict dayctl/tap/dayctl");
-    for (const arch of ["arm", "intel"])
-      expect(verify).toContain(`brew fetch --cask --arch=${arch} dayctl/tap/dayctl`);
-    expect(verify).toContain("CFBundleShortVersionString");
-    expect(verify).not.toMatch(/HOMEBREW_TAP_TOKEN|contents: write/);
-    expect(verify).not.toMatch(/xattr|quarantine/);
-  });
-
-  it("verifies the cask of the published release, never a stale or unnamed one", () => {
-    expect(publish).toContain(
-      "run-name: Homebrew cask ${{ github.event.release.tag_name || inputs.tag }}",
-    );
-    expect(verify).toContain("workflow_run.display_title");
-    expect(verify).toContain("Published run does not name a stable release tag.");
-    const wait = verify.indexOf('[ "$served" = "$EXPECTED_VERSION" ]');
-    const audit = verify.indexOf("brew audit --cask");
-
-    expect(wait).toBeGreaterThan(0);
-    expect(audit).toBeGreaterThan(wait);
-    expect(verify.slice(wait, audit)).toContain("break");
-    expect(verify.slice(wait, audit)).toContain("exit 1");
-    expect(verify).toContain('[ -n "$served" ]');
-    expect(verify).toContain("pull --ff-only");
   });
 });

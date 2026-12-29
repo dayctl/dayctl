@@ -1,6 +1,11 @@
 import path from "node:path";
 import { readdir } from "node:fs/promises";
-import { run } from "./process.mjs";
+import { spawnSync } from "node:child_process";
+
+function run(command, args) {
+  const { status, stdout, stderr } = spawnSync(command, args, { encoding: "utf8" });
+  return { code: status ?? 1, stdout: stdout ?? "", stderr: stderr ?? "" };
+}
 
 export function assertMacOSArchitectures(output, expected = ["arm64", "x86_64"]) {
   const actual = output.trim().split(/\s+/).filter(Boolean).sort();
@@ -24,18 +29,12 @@ export async function verifyBundle(
   const plistPath = path.join(app, "Contents/Info.plist");
   const [architectures, identifier, version, executableName, licenseDir, signature] =
     await Promise.all([
-      run("lipo", ["-archs", binary], { inherit: false }),
-      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleIdentifier", plistPath], {
-        inherit: false,
-      }),
-      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleShortVersionString", plistPath], {
-        inherit: false,
-      }),
-      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleExecutable", plistPath], {
-        inherit: false,
-      }),
+      run("lipo", ["-archs", binary]),
+      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleIdentifier", plistPath]),
+      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleShortVersionString", plistPath]),
+      run("/usr/libexec/PlistBuddy", ["-c", "Print :CFBundleExecutable", plistPath]),
       readdir(path.join(app, "Contents/Resources/licenses")).catch(() => []),
-      run("codesign", ["--verify", "--deep", "--strict", app], { inherit: false }),
+      run("codesign", ["--verify", "--deep", "--strict", app]),
     ]);
   if (architectures.code !== 0) {
     throw new Error(`Application architecture inspection failed: ${architectures.stderr.trim()}`);
