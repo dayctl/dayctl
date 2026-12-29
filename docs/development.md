@@ -36,11 +36,7 @@ cd dayctl
 
 corepack enable
 pnpm install --frozen-lockfile
-
-./deploy doctor
 ```
-
-`./deploy doctor` checks your toolchain against the pins above, including Xcode, the SDK, both macOS targets, Git and disk space, and tells you what's missing.
 
 From here, pick a workflow: [frontend development](#frontend-development) needs nothing further; [native development](#native-development) needs the license resources generated once.
 
@@ -62,7 +58,7 @@ pnpm licenses:generate
 pnpm tauri dev
 ```
 
-`pnpm licenses:generate` reads license and attribution data from the production frontend bundle, so the build has to exist first — the same order `pnpm check` and CI use. Skipping it leaves `src-tauri/resources/licenses/` (gitignored, not present on a fresh clone) empty or stale, which only affects the bundled license texts shown in the app's About screen, not whether dayctl starts.
+`pnpm licenses:generate` reads license and attribution data from the production frontend bundle, so the build has to exist first — the same order `pnpm check` uses. Skipping it leaves `src-tauri/resources/licenses/` (gitignored, not present on a fresh clone) empty or stale, which only affects the bundled license texts shown in the app's About screen, not whether dayctl starts.
 
 ### Development data
 
@@ -94,7 +90,7 @@ codesign --verify --deep --strict "$APP"
 ls "$APP/Contents/Resources/licenses"
 ```
 
-`./deploy release local` builds, signs and verifies both architectures for a tagged release. See [release](release.md#publishing-a-release).
+`pnpm release:draft` builds, signs and verifies both architectures for a tagged release. See [release](release.md#steps).
 
 ## Demo workspace
 
@@ -135,7 +131,7 @@ Sharing and invitations need a Google account, so those two images come from the
 pnpm check
 ```
 
-Runs, in order, the same four groups as CI: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript, then application, infrastructure and distribution Vitest projects, the latter two single-worker on Node); `pnpm check:rust` (the frontend bundle, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (the [browser smoke suite](#browser-tests)). Each group is also its own script, so `pnpm check:rust` on its own runs exactly what CI's `native` job runs.
+Runs, in order, four groups: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript, then application, infrastructure and distribution Vitest projects, the latter two single-worker on Node); `pnpm check:rust` (the frontend bundle, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (the [browser smoke suite](#browser-tests)). Each group is also its own script, so one can run alone. CI runs the first two; run the Rust and browser groups locally before merging changes they cover.
 
 Individual checks, if you want just one:
 
@@ -153,15 +149,13 @@ Calendar screen integration tests (`src/features/calendar/*.test.tsx`) and Homeb
 
 | Command                 | Runs                                                           | When                                                  |
 | ----------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| `pnpm check:webkit`     | Scenarios tagged `@smoke`, one worker, no flaky passes allowed | `pnpm check`, every pull request and `main`           |
+| `pnpm check:webkit`     | Scenarios tagged `@smoke`, one worker, no flaky passes allowed | `pnpm check`                                          |
 | `pnpm test:browser`     | Every functional scenario in `tests/browser`                   | Before merging interaction, layout or styling changes |
 | `pnpm test:performance` | [Benchmarks](#benchmarks) in `tests/performance`               | On demand                                             |
 
-The complete suite also runs on Linux when the CI workflow is started by hand: `gh workflow run ci.yml --ref <branch>`. A manual run never counts as release validation.
-
 All three use Playwright's WebKit and a bundled build. Playwright builds the application with `NODE_ENV=development` and serves it with `vite preview` on port 4173, or on `PLAYWRIGHT_PORT`. The bundle loads a few files instead of several hundred modules, and it keeps the in-memory repositories that a production build never contains. The tests do not use or disturb a running `pnpm dev`. They use fixed dates and preferences, never access the native SQLite database or a Google account, and don't cover native WKWebView behavior, trackpad momentum, or iOS gestures — see [Native testing](#native-testing) for those.
 
-Tests that need a native backend stub `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context. See [Linux-first validation](#linux-first-validation) for the one test that stays macOS-only.
+Tests that need a native backend stub `window.__TAURI_INTERNALS__.invoke` per page (`tests/browser/overlapFixture.ts`), so test data is isolated per browser context.
 
 Tag a scenario `@smoke` only if it covers a journey no other smoke scenario covers: startup, navigation, creating, editing, deleting, persistence, recurring events, drag and resize, keyboard use, configuration or essential settings. Keep variants such as themes, sizes and modifier keys in the complete suite, one test per distinct behavior, and test pure logic in Vitest. A flaky smoke test is a defect to fix, not a reason to remove its tag.
 
@@ -204,37 +198,9 @@ TZ=UTC pnpm test:performance
 
 This reports frame intervals, handler duration, DOM writes, observer callbacks, React commits and DOM size as `SIDEBAR_PROFILE`, `INTERACTION_PROFILE` and `CALENDAR_PROFILE` lines. Set `PROFILE_COMPONENTS=1` to add the components that rendered most in each scenario; this walks the fiber tree on every commit and slows the run, so use it for attribution only, not as a default. None of this fails on timing, and neither `pnpm check` nor CI runs it. Results come from Playwright's WebKit and a development-mode bundle, not the native macOS web view.
 
-## Repository tooling
+## Continuous integration
 
-`./deploy` is a small release-ops CLI, not a validation engine. Day-to-day checking is `pnpm check` against your working tree (see [Running checks](#running-checks)) — the same commands CI runs.
-
-| Command                                            | Description                                                                                     |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `./deploy doctor`                                  | Check pinned runtimes, license tools, Xcode, SDK, both macOS targets, Git and disk space.       |
-| `./deploy status`                                  | Show the branch, commit, remote CI result and release tag status for HEAD.                      |
-| `./deploy release patch\|minor\|major`             | Prepare version files after a dry run and confirmation. Does not commit, tag, push or publish.  |
-| `./deploy release tag`                             | Create and push a new version tag after migration and exact-SHA CI checks, then confirmation.   |
-| `./deploy release local`                           | Build, sign, upload and verify a draft on this Mac. Run again to resume.                        |
-| `./deploy release publish`                         | Verify the draft again and publish it after confirmation.                                       |
-| `./deploy homebrew <tag> <tap-checkout> [--apply]` | Validate a published release and show the cask diff. See [release](release.md#manual-recovery). |
-| `./deploy help`                                    | Show usage.                                                                                     |
-
-### Daily workflow
-
-Run `pnpm check` (or a single group, e.g. `pnpm check:frontend`) while editing, commit, push, and open a pull request. GitHub's required status checks are the enforcement boundary (see [Continuous integration](#continuous-integration)) — there is no local pre-push gate to install or bypass, and nothing blocks `git push` itself.
-
-### Continuous integration
-
-`ci.yml` runs each check group as its own job, installing from the lockfiles on a fresh runner. Every job runs on every push and pull request unconditionally — there is no path-based skip logic and no aggregating job; each job below is its own required GitHub status check. A prior iteration classified changed paths to skip jobs selectively and funneled every result through one aggregate `checks` job; it added roughly 1,500 lines of custom orchestration and testing to avoid work that was, in practice, rarely skippable, and it never once demonstrably reduced macOS usage on a real push. It was removed; see [git history](https://github.com/dayctl/dayctl/pull/186) if resurrecting path-based skipping is ever justified by measured need.
-
-| Job                 | Runner           | Steps                                                                      |
-| ------------------- | ---------------- | -------------------------------------------------------------------------- |
-| `dependency-review` | `ubuntu-26.04`   | Pull request dependency review only; the job always reports a status.      |
-| `frontend`          | `ubuntu-26.04`   | Migration history, lint, formatting, types and Vitest                      |
-| `native`            | `macos-15-intel` | Production build, Cargo fetch, licenses, Rust formatting, Clippy and tests |
-| `browser`           | `ubuntu-24.04`   | WebKit smoke suite; the complete suite when started by hand                |
-
-Each job calls the matching `pnpm check:*` script, so a CI failure reproduces locally with the identical command. A new push cancels the previous run of the same pull request. Runs on `main` are never cancelled by a later push, because a release needs the result for its exact commit. `gh run rerun --failed` repeats only the failed jobs; GitHub lists the other jobs again in the new attempt with their original times and results. See [Release](release.md) for publishing and distribution.
+`ci.yml` has one job, `ci`, on Linux: frozen install, `pnpm check:migrations` and `pnpm check:frontend`. It runs for every pull request and every push to `main`, and it is the one required status check. It does not build Rust, run the browser suites or package the app. Dependabot opens pull requests and never merges them. Release commands are in [release](release.md).
 
 ## Optional integrations
 
@@ -254,29 +220,9 @@ The test trusts that authority for its own connection only.
 
 ## Troubleshooting
 
-CI stages are named in the output — inspect the failing stage before rerunning.
-
-- **Toolchain error:** run `./deploy doctor` and compare your versions with the [prerequisites](#prerequisites).
-- **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check `scripts/licenses/`. Keep generated reports ignored.
+- **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check the versions of cargo-deny and cargo-about.
 - **Rust failure:** check `rust-toolchain.toml` and `Cargo.lock`, then run `cargo fetch --locked --manifest-path src-tauri/Cargo.toml`.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
-- **Playwright failure on GitHub Actions:** traces and screenshots are kept for seven days and contain only fixture data.
-
-`ubuntu-26.04`, `ubuntu-24.04`, `macos-15-intel` and `xcode-27` are standard GitHub-hosted runner images; `.github/actionlint.yaml` lists some of them under `self-hosted-runner` only because actionlint's bundled catalog doesn't yet recognize these image names, not because they're custom or self-hosted infrastructure. `macos-15-intel` does not check the Xcode version (`scripts/ci/environment.mjs` only verifies it for release-equivalent validation), so CI isn't coupled to a specific Xcode release. Both architecture release builds in `release.yml` stay on `xcode-27` (Apple Silicon), since release packaging requires that exact Xcode major version; `native` runs on the separate Intel pool described below.
-
-### Linux-first validation
-
-Only `native` requires macOS, and it holds only the Rust stages that need the macOS SDK and frameworks. Everything portable runs on Linux, so a macOS runner-allocation failure blocks one job instead of all native validation.
-
-`native` cannot move to Linux: `providers::google` (OAuth token storage) depends on the macOS Keychain through `security-framework`, so the module — and the roughly 120 tests under `sync/google_*` that exercise it — is gated `#[cfg(target_os = "macos")]` and will not compile on Linux without a cross-platform credential store, which is out of scope here. This was verified directly (a Linux container build with the Tauri/WebKitGTK system packages installed compiles cleanly until it reaches this module).
-
-The browser suite runs on `ubuntu-24.04`, pinned to the same Playwright version as `package.json`. That version publishes a matching `mcr.microsoft.com/playwright:v<version>-noble` container, which is how Linux parity was verified before the move; the job itself uses `actions/setup-node` plus `playwright install-deps webkit` rather than the container, so it keeps the repository's pinned Node.
-
-One browser test stays macOS-only: `context-menu-targets.pw.ts` asserts that Control-click is a secondary click, which WebKit implements only on macOS. It skips itself elsewhere with that reason, so CI no longer covers it — it runs in a local macOS `pnpm test:browser` and belongs on the [native testing](#native-testing) checklist. The sibling tests use the right mouse button and cover the menu on both platforms.
-
-### Runner allocation failures
-
-A job can fail with `conclusion: cancelled`, `runner_id: 0`, no runner name, and zero steps. This means GitHub never assigned the job a runner at all — the job never started, so it's not a code, test, or toolchain failure, and rerunning the exact same commit without code changes is the correct first response, not a workflow change. `native` ran on the arm64 `macos-15` pool and hit this repeatedly; it now runs on the separate `macos-15-intel` pool instead, a distinct runner pool from the one that was failing to allocate. If allocation failures recur on the Intel pool too, this is a GitHub-side capacity issue, not something this repository's workflow configuration can observe or control, and the macOS-only Google provider (see [Linux-first validation](#linux-first-validation)) means there is no Linux fallback for this job short of a credential-storage refactor.
 
 ## File size
 

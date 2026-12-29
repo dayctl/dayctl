@@ -1,5 +1,3 @@
-import { pathToFileURL } from "node:url";
-
 export const MACOS_TARGETS = Object.freeze([
   Object.freeze({
     arch: "arm64",
@@ -50,9 +48,4 @@ export function releaseAssetNames(version) {
     bridge.signature,
     UPDATER_METADATA,
   ];
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const include = MACOS_TARGETS.map(({ target, suffix }) => ({ target, suffix }));
-  console.log(`matrix=${JSON.stringify({ include })}`);
 }
