@@ -32,7 +32,11 @@ fn version_twenty_one_keeps_groups_answers_and_imports() {
     assert_eq!(grouped[0].id, "dav");
 
     let connection = fixture.raw();
-    assert_eq!(contents(&connection), with_position(&before));
+    let after: Vec<_> = contents(&connection)
+        .into_iter()
+        .filter(|(table, _)| !table.starts_with("task"))
+        .collect();
+    assert_eq!(after, with_position(&before));
     let checks: (u32, i64, String) = connection
         .query_row(
             "SELECT (SELECT user_version FROM pragma_user_version),
@@ -42,5 +46,5 @@ fn version_twenty_one_keeps_groups_answers_and_imports() {
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .unwrap();
-    assert_eq!(checks, (22, 0, "ok".to_owned()));
+    assert_eq!(checks, (23, 0, "ok".to_owned()));
 }

@@ -6,6 +6,7 @@ use uuid::Uuid;
 use super::{Database, migrations};
 use crate::events::{model::EventInput, repository as events};
 
+mod backup;
 mod compare;
 mod defaults;
 pub(crate) mod drift;

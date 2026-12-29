@@ -1,3 +1,4 @@
+mod backup;
 mod connection;
 mod diagnostics;
 mod error;

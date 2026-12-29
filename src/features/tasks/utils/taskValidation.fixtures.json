@@ -1,0 +1,104 @@
+{
+  "task": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "listId": null,
+    "parentId": null,
+    "title": "Water the plants",
+    "notes": "",
+    "priority": 0,
+    "dueDate": null,
+    "scheduledDate": null,
+    "someday": false,
+    "estimateMinutes": null,
+    "tags": [],
+    "position": 1024,
+    "completedAt": null,
+    "completedWithParent": false,
+    "createdAt": "2027-01-01T08:00:00.000Z",
+    "updatedAt": "2027-01-01T08:00:00.000Z"
+  },
+  "block": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "taskId": "11111111-1111-4111-8111-111111111111",
+    "startsAt": "2027-01-01T09:00:00.000Z",
+    "endsAt": "2027-01-01T10:00:00.000Z"
+  },
+  "tasks": [
+    { "patch": {}, "error": null },
+    { "patch": { "title": "" }, "error": "Task title is required." },
+    { "patch": { "title": "   " }, "error": "Task title is required." },
+    { "patch": { "title": " Padded" }, "error": "Task title cannot exceed 500 characters." },
+    { "patch": { "id": "task" }, "error": "Invalid task identifier." },
+    { "patch": { "priority": 3 }, "error": null },
+    { "patch": { "priority": 4 }, "error": "Choose a valid priority." },
+    { "patch": { "dueDate": "2028-02-29" }, "error": null },
+    { "patch": { "dueDate": "2027-02-29" }, "error": "Invalid task date or time." },
+    { "patch": { "scheduledDate": "2027-1-2" }, "error": "Invalid task date or time." },
+    { "patch": { "someday": true, "dueDate": "2027-01-02" }, "error": null },
+    {
+      "patch": { "someday": true, "scheduledDate": "2027-01-02" },
+      "error": "A Someday task cannot have a scheduled date."
+    },
+    { "patch": { "estimateMinutes": 5 }, "error": null },
+    { "patch": { "estimateMinutes": 1440 }, "error": null },
+    {
+      "patch": { "estimateMinutes": 4 },
+      "error": "An estimate is between 5 minutes and 24 hours."
+    },
+    {
+      "patch": { "estimateMinutes": 1441 },
+      "error": "An estimate is between 5 minutes and 24 hours."
+    },
+    { "patch": { "tags": ["errand", "příprava"] }, "error": null },
+    {
+      "patch": { "tags": ["errand", "Errand"] },
+      "error": "Tags are single words of up to 50 characters."
+    },
+    {
+      "patch": { "tags": ["two words"] },
+      "error": "Tags are single words of up to 50 characters."
+    },
+    { "patch": { "tags": ["#home"] }, "error": "Tags are single words of up to 50 characters." },
+    { "patch": { "position": -1 }, "error": "Invalid position." },
+    {
+      "patch": { "completedAt": "2027-01-01T08:00:00Z" },
+      "error": "Invalid task date or time."
+    },
+    {
+      "patch": { "completedAt": "2027-01-01T08:00:00.000Z", "completedWithParent": true },
+      "error": "Only a subtask is completed with its task."
+    },
+    { "patch": { "parentId": "33333333-3333-4333-8333-333333333333" }, "error": null },
+    {
+      "patch": { "parentId": "33333333-3333-4333-8333-333333333333", "dueDate": "2027-01-02" },
+      "error": "A subtask only has a title, notes and completion."
+    },
+    {
+      "patch": { "parentId": "33333333-3333-4333-8333-333333333333", "completedWithParent": true },
+      "error": "Only a completed subtask is completed with its task."
+    }
+  ],
+  "blocks": [
+    { "patch": {}, "error": null },
+    { "patch": { "endsAt": "2027-01-02T09:00:00.000Z" }, "error": null },
+    {
+      "patch": { "endsAt": "2027-01-02T09:00:00.001Z" },
+      "error": "A time block lasts up to 24 hours."
+    },
+    {
+      "patch": { "endsAt": "2027-01-01T09:00:00.000Z" },
+      "error": "A time block lasts up to 24 hours."
+    },
+    {
+      "patch": { "startsAt": "2027-01-01T09:00:00+01:00" },
+      "error": "Invalid task date or time."
+    },
+    { "patch": { "id": "task-block:1" }, "error": "Invalid task identifier." }
+  ],
+  "limits": [
+    { "field": "title", "count": 500, "valid": true },
+    { "field": "title", "count": 501, "valid": false },
+    { "field": "notes", "count": 20000, "valid": true },
+    { "field": "notes", "count": 20001, "valid": false }
+  ]
+}

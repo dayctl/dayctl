@@ -143,7 +143,7 @@ fn version_nineteen_keeps_every_row_and_object() {
             .all(|table| after.contains(table))
     );
     let added = after.len() - before.len();
-    assert_eq!(added, 5);
+    assert_eq!(added, 9);
     assert_eq!(
         after.iter().filter(|(_, rows)| rows.is_empty()).count(),
         added

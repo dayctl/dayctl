@@ -26,7 +26,7 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml_edit = { version = "0.25", features = ["serde"] }
-rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.43", default-features = false, features = ["backup", "bundled"] }
 uuid = { version = "1", features = ["v4"] }
 time = { version = "0.3", features = ["parsing"] }
 chrono = { version = "0.4", default-features = false, features = ["std"] }

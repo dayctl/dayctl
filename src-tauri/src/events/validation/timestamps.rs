@@ -24,7 +24,7 @@ pub(super) fn shape(value: &str) -> String {
         .collect()
 }
 
-pub(super) fn is_calendar_date(value: &str) -> bool {
+pub(crate) fn is_calendar_date(value: &str) -> bool {
     if shape(value) != "0000-00-00" {
         return false;
     }
@@ -70,7 +70,7 @@ pub(super) fn is_timestamp_shape(value: &str) -> bool {
     &offset[3..4] <= "5" && (&offset[..2] < "14" || offset == "14:00")
 }
 
-pub(super) fn normalize_timestamp(value: &str) -> Result<String> {
+pub(crate) fn normalize_timestamp(value: &str) -> Result<String> {
     if !is_timestamp_shape(value) {
         return Err(INVALID_TIMESTAMP);
     }

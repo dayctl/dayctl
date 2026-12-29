@@ -75,6 +75,8 @@ Further tables hold accounts, calendars, external event links, sync cursors, the
 
 `calendar_groups` and `calendar_group_members` hold the groups made by the user; deleting a group removes only its membership. `account_permissions` records what an account allowed beyond events, `event_responses` holds [answers to invitations](calendar-providers.md#invitations) that were not sent, and `imported_events` the UIDs that [importing](import-export.md) has seen.
 
+`tasks`, `task_lists`, `task_tags` and `task_time_blocks` hold [tasks](tasks.md). They refer to no calendar, account or outbox row.
+
 `sync_outbox.progress` holds the saved state of a change that takes several requests. `series_masters` caches the recurring events behind imported instances; it can be emptied and is filled again by synchronization.
 
 One process owns a data directory. It holds an operating system lock on `dayctl.lock` before the database, migrations, credentials or scheduler are touched, and a second instance exits. The lock is released when the process ends, however it ends. Each application identifier has its own directory and lock.
@@ -102,6 +104,13 @@ Notes on specific migrations:
 | `0020`         | Rebuilds `accounts` and `calendars` to accept the providers `outlook` and `ics`. Unknown providers, incomplete rows and a calendar whose source differs from its account are still refused. Every row, ID, index and trigger is kept. |
 | `0021`         | Adds calendar groups, account permissions, unsent invitation answers and the UIDs of imported events. Existing rows are unchanged.                                                                                                    |
 | `0022`         | Adds `calendars.position`, the order of calendars in the sidebar. It is empty until a calendar is moved. Existing rows are unchanged.                                                                                                 |
+| `0023`         | Adds `task_lists`, `tasks`, `task_tags` and `task_time_blocks`. Existing tables and rows are unchanged.                                                                                                                               |
+
+### Backup before an upgrade
+
+Before the first pending migration runs on an existing database, `database/backup.rs` writes a copy through the SQLite backup API to `backups/dayctl-schema-<version>.sqlite3` beside the database. It includes committed data that is still in the write-ahead log. The copy has the file permissions of the database, is written under a temporary name and is renamed when complete. When it cannot be written, the upgrade does not start, the database stays unchanged and the UI reports `BACKUP_FAILED`.
+
+To go back, quit dayctl, move `dayctl.sqlite3`, `-wal` and `-shm` away, copy the backup to `dayctl.sqlite3` and start the version that wrote it. Changes made after the upgrade are not in the backup.
 
 ### Schema recovery and validation
 
@@ -134,7 +143,7 @@ The test copies the file and its `-wal` into a temporary directory and runs the 
 
 A new migration becomes protected like this: `pnpm release:prepare` records every unreleased migration under the new version; `pnpm release:tag` refuses a tag whose migrations are not all recorded; once the tag exists, its contents are permanent. Do not rewrite release tags. CI checks out full history and tags for this.
 
-A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade, so copy `dayctl.sqlite3` and `-wal` before upgrading if you may need to go back. Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
+A database migrated by a newer build is rejected by older builds with `UNSUPPORTED_SCHEMA`; there is no downgrade other than restoring the [backup](#backup-before-an-upgrade). Builds with a different application identifier use a separate data directory ([development](development.md#development-data)), so development builds do not touch the installed application's database.
 
 ## Errors and validation
 
@@ -148,7 +157,7 @@ A database migrated by a newer build is rejected by older builds with `UNSUPPORT
 - `<app data directory>/dayctl.sqlite3` plus `-wal` and `-shm`. macOS: `~/Library/Application Support/app.dayctl.calendar/`. iOS: the app container's `Library/Application Support/app.dayctl.calendar/`.
 - It survives restarts and updates that keep the bundle identifier. Deleting the iOS app deletes it.
 - The database is not encrypted by dayctl. It relies on the OS sandbox and disk protection. The unsandboxed macOS build leaves it readable by other processes of the same user.
-- There is no export or backup feature. OS backups may include the file; restore has not been tested.
+- The only backup dayctl makes is the one [before an upgrade](#backup-before-an-upgrade). There is no backup command. OS backups may include the file; restoring one has not been tested.
 
 ## Loading
 

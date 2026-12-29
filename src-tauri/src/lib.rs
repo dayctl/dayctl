@@ -25,6 +25,7 @@ mod settings_window;
 mod sync;
 #[cfg(target_os = "macos")]
 mod system_appearance;
+mod tasks;
 mod transfer;
 #[cfg(desktop)]
 mod window_state;
@@ -116,6 +117,12 @@ pub fn run() {
             events::commands::responses::open_event_meeting,
             events::commands::responses::respond_to_invitation,
             events::commands::responses::withdraw_invitation_response,
+            tasks::commands::list_tasks,
+            tasks::commands::list_completed_tasks,
+            tasks::commands::list_task_range,
+            tasks::commands::change_tasks,
+            tasks::commands::rename_task_tag,
+            tasks::commands::open_task_link,
             transfer::commands::open_import,
             transfer::commands::preview_import,
             transfer::commands::confirm_import,

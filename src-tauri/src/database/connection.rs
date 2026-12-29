@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::{Error, Result, diagnostics, migrations, schema};
+use super::{Error, Result, backup, diagnostics, migrations, schema};
 
 pub struct Database {
     path: PathBuf,
@@ -62,6 +62,7 @@ impl Database {
             "enable foreign keys",
             connection.pragma_update(None, "foreign_keys", true),
         )?;
+        backup::before_upgrade(&connection, &self.path, migrations::MIGRATIONS.len())?;
         migrations::migrate(&mut connection, migrations::MIGRATIONS)?;
         schema::validate(&connection)?;
         if self.reclaim_interrupted_outbox {
