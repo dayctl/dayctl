@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
 import { parseChangelog, releaseNotes } from "./changelog.mjs";
 
 export const output = (command, args) =>
@@ -28,4 +29,19 @@ export function findRelease(tag) {
     output("gh", ["release", "list", "--limit", "100", "--json", "tagName,isDraft"]),
   );
   return listed.find((release) => release.tagName === tag);
+}
+
+export function requireSuccessfulCi(sha) {
+  const conclusion = output("gh", [
+    ...["run", "list", "--workflow=ci.yml", "--branch=main", "--event=push", `--commit=${sha}`],
+    ...["--limit=1", "--json=conclusion", "--jq=.[0].conclusion"],
+  ]);
+  if (conclusion !== "success") throw new Error(`CI has not succeeded for ${sha}.`);
+}
+
+export async function confirmTag(question, tag) {
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await prompt.question(`${question} Type ${tag} to confirm: `);
+  prompt.close();
+  return answer.trim() === tag;
 }

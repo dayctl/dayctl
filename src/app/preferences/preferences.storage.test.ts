@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { SIDEBAR_STORAGE_KEY } from "../layouts/sidebarLayout";
 
 import { beforeEach, expect, it, vi } from "vitest";
