@@ -115,5 +115,3 @@ export function createEventRangeCache(capacity: number) {
     },
   };
 }
-
-export type EventRangeCache = ReturnType<typeof createEventRangeCache>;

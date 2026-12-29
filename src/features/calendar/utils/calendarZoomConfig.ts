@@ -2,8 +2,6 @@ import type { CalendarZoomMode } from "../../../app/preferences/preferenceOption
 
 export type { CalendarZoomMode };
 
-export const DEFAULT_CALENDAR_ZOOM_MODE: CalendarZoomMode = "time-grid";
-
 export const TIME_GRID_ZOOM = {
   min: 0.5,
   max: 2.5,

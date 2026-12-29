@@ -5,7 +5,7 @@ import { addDays } from "../../../shared/calendarDate";
 import { MINUTES_PER_DAY, SNAP_MINUTES } from "./timeGridConfig";
 import { clipGridInterval, FULL_DAY_RANGE } from "./timeGridGeometry";
 import type { TimeGridRange } from "./timeGridGeometry";
-export { MINUTES_PER_DAY, HOUR_HEIGHT } from "./timeGridConfig";
+export { MINUTES_PER_DAY } from "./timeGridConfig";
 
 interface EventSegment {
   event: CalendarEvent;
