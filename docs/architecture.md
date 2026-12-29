@@ -191,7 +191,7 @@ flowchart LR
 
 `updateFailure.ts` tells failed signature checks, damaged packages, network failures and installation errors apart from the messages of the updater plugin; an unknown message stays unspecific. A release that finds settings from 0.2.7 or earlier and no recorded version treats its first launch as an upgrade.
 
-`app/updates` owns this policy and state; `platform/tauri` owns the native updater resources and lifecycle commands. Installation waits for the app's own Quit action because Tao has no hook for other terminations — Dock Force Quit and system shutdown skip the update. See [Release](release.md#signing-and-updates) for signing and distribution detail.
+`app/updates` owns this policy and state; `platform/tauri` owns the native updater resources and lifecycle commands. Installation waits for the app's own Quit action because Tao has no hook for other terminations — Dock Force Quit and system shutdown skip the update. See [Release](release.md#signing) for signing and distribution detail.
 
 ## Further reading
 

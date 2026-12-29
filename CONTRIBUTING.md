@@ -45,6 +45,6 @@ A few meaningful commits are better than one per line changed; you don't need to
 
 - Run `pnpm check` and `git diff --check`.
 - Add a `CHANGELOG.md` entry under `Unreleased` for user-visible changes.
-- There is no local pre-push gate; CI on the pull request needs to pass before merging. It covers migrations and the frontend, not Rust or the browser suites, so run `pnpm check` locally.
+- There is no local pre-push gate; CI on the pull request needs to pass before merging. It covers migrations and the frontend, not Rust or the browser suites; see [native checks](docs/development.md#native-checks) for when those are required.
 
 `main` is protected: changes land through reviewed pull requests, not direct pushes. Releases are prepared by the maintainer ([release](docs/release.md)).

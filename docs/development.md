@@ -90,7 +90,7 @@ codesign --verify --deep --strict "$APP"
 ls "$APP/Contents/Resources/licenses"
 ```
 
-`pnpm release:draft` builds, signs and verifies both architectures for a tagged release. See [release](release.md#steps).
+The `Release` workflow builds, signs and verifies both architectures for a tagged release. See [release](release.md#steps).
 
 ## Demo workspace
 
@@ -141,7 +141,7 @@ Sharing and invitations need a Google account, so those two images come from the
 pnpm check
 ```
 
-Runs, in order, four groups: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript, then application, infrastructure and distribution Vitest projects, the latter two single-worker on Node); `pnpm check:rust` (the frontend bundle, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (the [browser smoke suite](#browser-tests)). Each group is also its own script, so one can run alone. CI runs the first two; run the Rust and browser groups locally before merging changes they cover.
+Runs, in order, four groups: `pnpm check:migrations` (the [migration history check](database.md#published-migration-history)); `pnpm check:frontend` (ESLint, Prettier, TypeScript and the application tests at the same time, then the infrastructure and distribution Vitest projects, single-worker); `pnpm check:rust` (the frontend bundle, then license policy checks and resource generation in that order for the same reason as [native development](#native-development), then Rust formatting, Clippy and tests); and `pnpm check:webkit` (the [browser smoke suite](#browser-tests)). Each group is also its own script, so one can run alone. CI runs only the first two; see [when to run the native checks](#native-checks).
 
 Individual checks, if you want just one:
 
@@ -152,6 +152,8 @@ pnpm typecheck
 pnpm test
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+Vitest runs `src/**/*.test.ts` on Node and `src/**/*.test.tsx` in jsdom, because creating a DOM costs more than most of these tests. A `.test.ts` file that needs a DOM starts with `// @vitest-environment jsdom`.
 
 Calendar screen integration tests (`src/features/calendar/*.test.tsx`) and Homebrew distribution tests (`scripts/homebrew/**/*.test.*`) run with a 15-second timeout; everything else keeps the 5-second default. After changing date logic, also run the date tests under `TZ=Europe/Prague` and `TZ=America/Los_Angeles`.
 
@@ -211,7 +213,21 @@ This reports frame intervals, handler duration, DOM writes, observer callbacks, 
 
 ## Continuous integration
 
-`ci.yml` has one job, `ci`, on Linux: frozen install, `pnpm check:migrations` and `pnpm check:frontend`. It runs for every pull request and every push to `main`, and it is the one required status check. It does not build Rust, run the browser suites or package the app. Dependabot opens pull requests and never merges them. Release commands are in [release](release.md).
+`ci.yml` has one job, `ci`, on Linux: frozen install, `pnpm check:migrations` and `pnpm check:frontend`. That covers the published migration history, types, lint, formatting, the file size limit, unit and integration tests, and the release and Homebrew scripts. It runs for every pull request and every push to `main`, and it is the one required status check. A new push to a pull request cancels the previous run. Dependabot groups minor and patch updates into one pull request per ecosystem and never merges them.
+
+It uses no dependency cache: the frozen install takes about four seconds.
+
+### Native checks
+
+CI does not compile Rust, run a browser or package the app, so a green pull request says nothing about them. Run these on a Mac:
+
+| Change                                                              | Before merging                                                  |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `src-tauri`, Rust toolchain or a Cargo update, also from Dependabot | `pnpm check:rust`                                               |
+| Interaction, focus, layout, or a UI dependency update               | `pnpm check:webkit`, and `pnpm test:browser` for larger changes |
+| Performance-sensitive rendering                                     | `pnpm test:performance`                                         |
+
+`pnpm release:tag` runs `check:rust` and `check:webkit` on the exact release commit and does not tag it when one fails. The complete browser suite, the benchmarks and [native testing](#native-testing) stay manual.
 
 ## Optional integrations
 
@@ -231,7 +247,7 @@ The test trusts that authority for its own connection only.
 
 ## Troubleshooting
 
-- **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check the versions of cargo-deny and cargo-about.
+- **License failure:** confirm the frontend build passed before `pnpm licenses:generate`, and check the versions of cargo-deny and cargo-about. Copies in `~/.cargo/bin` are used before others, such as newer ones from Homebrew.
 - **Rust failure:** check `rust-toolchain.toml` and `Cargo.lock`, then run `cargo fetch --locked --manifest-path src-tauri/Cargo.toml`.
 - **Native build failure:** check for missing Rust targets or the wrong Xcode selection.
 
