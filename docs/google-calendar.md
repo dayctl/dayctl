@@ -26,7 +26,7 @@ GOOGLE_OAUTH_CLIENT_ID="<desktop-client-id>" pnpm tauri dev
 
 ## Production distribution
 
-Set GitHub Actions variable `GOOGLE_OAUTH_CLIENT_ID` for production builds. If Google requires a client secret, store it as `GOOGLE_OAUTH_CLIENT_SECRET` secret; its secrecy does not protect a public desktop client. The release workflow must fail when the client ID is missing.
+Production builds are made on the release Mac. They read the client ID from the GitHub Actions variable `GOOGLE_OAUTH_CLIENT_ID` and the client secret from Keychain ([release](release.md#credentials)), and fail when either is missing. The secret is part of every published application; its secrecy does not protect a public desktop client. Do not disable the current secret in the Google Cloud console: installed versions use it.
 
 Public users use dayctl's configured client and must not create their own Google Cloud projects. While the consent screen is in Testing, Google documents that test-user authorizations expire after seven days, including refresh tokens. Move to the appropriate production audience and complete verification before public release.
 

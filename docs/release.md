@@ -1,60 +1,75 @@
 # Release
 
-The `Release` workflow builds, signs, verifies and uploads a draft. Publishing is a separate, confirmed step. Patch, minor and major releases use the same commands.
+A release is built on a Mac. GitHub Actions signs its updater archives on Linux, because only GitHub holds the updater key. Publishing is a separate, confirmed step. Patch, minor and major releases use the same commands.
 
 ## Steps
 
 1. Finish the `Unreleased` changelog entries. On clean, current `main`, run `pnpm release:prepare patch|minor|major`, review the files, and merge them through a pull request.
-2. When CI on `main` has succeeded, update `main` and tag it:
+2. When CI on `main` has succeeded, update `main`, type the tag to confirm, and wait:
 
    ```sh
-   pnpm release:tag
+   pnpm release
    ```
 
-   It requires successful CI for this exact commit, validates versions, changelog and migrations, and runs the [native checks](development.md#native-checks). After you type the tag to confirm, it pushes the tag and starts the workflow.
-
-3. Wait for the workflow, then do the [manual checks](#manual-checks) on the draft.
+3. Do the [manual checks](#manual-checks) on the draft.
 4. Verify the uploaded files again and publish:
 
    ```sh
    pnpm release:publish
    ```
 
-`publish` works on the version in `package.json`. If `main` has moved on, run `git switch --detach vX.Y.Z` first. Publish only with `release:publish`; GitHub cannot stop a manual publication of an unverified draft.
+`pnpm release` does the following, and stops at the first problem:
+
+1. Requires clean `main` equal to `origin/main`, a version that is not published, and successful CI for the release commit.
+2. Checks out the release commit in `~/Library/Caches/dayctl-release`, so files of your working copy cannot get into the build. It validates versions, changelog and migrations there and runs the [native checks](development.md#native-checks).
+3. Builds and verifies both architectures and the universal archive. Compiled dependencies come from `src-tauri/target`.
+4. Tags the commit, if it has no tag yet, and uploads the files to a draft.
+5. Starts the `Release` workflow of `main` with the SHA-256 checksums of the files and waits for it.
+
+The workflow signs only a draft whose tag is part of `main`, has successful CI, and holds exactly the files with these checksums. It reads the archives as data and never runs them, adds the signatures and `latest.json`, and verifies them against the public key of the application before it uploads them.
 
 `CHANGELOG.md` is the source of the release notes. `release:prepare` also updates the version files and records new migrations in the [migration manifest](database.md#published-migration-history).
 
-You need a Mac with the tools from [development](development.md#prerequisites) and `gh auth login` with an account that can write to the repository. Quit `pnpm tauri dev` before tagging: license generation writes below `src-tauri`, which restarts a running development build.
+`publish` works on the version in `package.json` and refuses missing, extra, unsigned or changed files. Publish only with it; GitHub cannot stop a manual publication of an unverified draft.
 
 ## Failed releases
 
-A failed run leaves the tag in place and publishes nothing. Open the run and read which step failed:
+Run `pnpm release` again. Nothing is published, and it continues where it can:
 
-| Symptom                                                                      | Action                                                                                           |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Cancelled without steps, "The job was not acquired by Runner of type hosted" | GitHub had no macOS runner. Wait, then `gh run rerun RUN_ID`. Nothing is wrong with the release. |
-| A download, install or upload step failed                                    | `gh run rerun RUN_ID`                                                                            |
-| Compilation, license or verification failed                                  | Fix `main`, then follow [release tags](#release-tags)                                            |
-| The draft is incomplete or a file is wrong                                   | `pnpm release:draft` builds the tag again and replaces the files of the draft                    |
+| Stopped                          | The next run                                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| During checks or the build       | Starts them again. A new version has no tag yet, so a fix can still be merged.                           |
+| During the upload                | Reuses the build and uploads only missing or damaged files.                                              |
+| During signing, or while waiting | Reuses the build and the uploaded files, and signs all archives again. `gh run rerun RUN_ID` also works. |
 
-`pnpm release:draft` starts a new run for the tag of the version in `package.json`. Check [GitHub status](https://www.githubstatus.com) before a second retry, and do not start runs in parallel. `release:publish` refuses a draft with missing, extra or unverified files, so an incomplete draft cannot be published with it.
+A build is reused only for the same commit and with unchanged checksums. Run `pnpm release --rebuild` to replace it, for example after correcting a credential.
 
-The workflow uses the standard `xcode-27` runner, because the app is built with the Xcode 27 SDK. It has one job, so a release waits for one runner only.
+A tag that exists without a published release is reused: `pnpm release` builds the commit of that tag with the release scripts of the current `main`, as long as `package.json` on `main` still has the same version. It never moves a tag. If the tagged commit itself is broken, see [release tags](#release-tags).
 
-## Credentials
+## Release Mac
 
-The workflow reads these from the repository. They are passed only to the steps that need them, and not to the frontend build or license generation:
+- The tools from [development](development.md#prerequisites), with Xcode 27 and both Rust targets.
+- `gh auth login` with an account that can write to the repository.
+- About 5 GB of free disk space.
 
-| Name                                 | Kind               | Use                                               |
-| ------------------------------------ | ------------------ | ------------------------------------------------- |
-| `TAURI_SIGNING_PRIVATE_KEY`          | secret             | Signs updater archives                            |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret             | Unlocks the updater key                           |
-| `GOOGLE_OAUTH_CLIENT_SECRET`         | secret             | Google sign-in                                    |
-| `GOOGLE_OAUTH_CLIENT_ID`             | variable           | Google sign-in                                    |
-| `MICROSOFT_OAUTH_CLIENT_ID`          | variable, optional | Without it the build has no [Outlook](outlook.md) |
-| `HOMEBREW_TAP_TOKEN`                 | secret             | Pushes to the Homebrew tap                        |
+### Credentials
 
-GitHub does not show a stored secret again. Never replace, delete or regenerate the updater key: installed apps accept updates only from this key.
+| Name                                 | Source                                                                    | Used by      |
+| ------------------------------------ | ------------------------------------------------------------------------- | ------------ |
+| `GOOGLE_OAUTH_CLIENT_ID`             | environment, or GitHub Actions variable                                   | local build  |
+| `GOOGLE_OAUTH_CLIENT_SECRET`         | environment, or Keychain                                                  | local build  |
+| `MICROSOFT_OAUTH_CLIENT_ID`          | environment, or GitHub Actions variable; optional ([Outlook](outlook.md)) | local build  |
+| `TAURI_SIGNING_PRIVATE_KEY`          | GitHub Actions secret                                                     | signing step |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | GitHub Actions secret                                                     | signing step |
+| `HOMEBREW_TAP_TOKEN`                 | GitHub Actions secret                                                     | Homebrew     |
+
+Store the Google client secret once. It is the secret of the desktop OAuth client in the Google Cloud console. `security` asks for the value, so it does not reach the shell history:
+
+```sh
+security add-generic-password -a dayctl -s "dayctl release: GOOGLE_OAUTH_CLIENT_SECRET" -T "" -w
+```
+
+GitHub does not show a stored secret again, and a release does not need the updater key on the Mac. Never replace, delete or regenerate that key: installed apps accept updates only from it.
 
 ## Manual checks
 
@@ -72,7 +87,7 @@ GitHub does not show a stored secret again. Never replace, delete or regenerate 
 - `dayctl_VERSION_universal.app.tar.gz` and `.sig`
 - `latest.json`
 
-The script fails unless both updater signatures verify against the public key in `tauri.macos.conf.json`, each application has the expected identifier, version, architecture, code signature and license files, each DMG passes `hdiutil verify` and holds the same executable as its updater archive, and `latest.json` matches the files.
+A release is accepted only if every updater signature verifies against the public key in `tauri.macos.conf.json`, each application has the expected identifier, version, architecture, code signature and license files, each DMG passes `hdiutil verify` and holds the same executable as its updater archive, and `latest.json` matches the files. The build also fails if an OAuth value is missing from the application or the home directory of the Mac appears in it.
 
 ### Universal updater archive
 
@@ -81,7 +96,7 @@ dayctl 0.2.6 and earlier ask the updater for `darwin-universal` only. Every rele
 ### Signing
 
 - The updater signature proves that an update was signed with dayctl's key; the app enforces it.
-- The app is signed ad hoc and is not notarized, so macOS needs **Open Anyway** on first launch.
+- The app is signed ad hoc, which needs no certificate, and is not notarized, so macOS needs **Open Anyway** on first launch. A Developer ID signature and notarization would need Apple credentials, separate from the updater key.
 - Never modify files after signing.
 
 ## Homebrew
@@ -95,7 +110,7 @@ GITHUB_TOKEN="$(gh auth token)" node scripts/homebrew/update.mjs --tag vX.Y.Z --
 
 ## Release tags
 
-The tag of a published release is immutable: fix `main` and release a new patch version. A tag without a published release may be deleted and created again after its fix is merged, when no release run is active.
+The tag of a published release is immutable: fix `main` and release a new patch version. A tag without a published release may be deleted, by hand, when its commit is broken and no release is running; delete its draft too. After the fix is merged, `pnpm release` creates it again.
 
 ## Production database check
 
