@@ -22,7 +22,7 @@ cargo install cargo-deny --version 0.20.2 --locked
 cargo install cargo-about --version 0.9.3 --features cli --locked
 ```
 
-Release validation builds both macOS architectures:
+A release needs both macOS architectures:
 
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -90,7 +90,7 @@ codesign --verify --deep --strict "$APP"
 ls "$APP/Contents/Resources/licenses"
 ```
 
-The `Release` workflow builds, signs and verifies both architectures for a tagged release. See [release](release.md#steps).
+`pnpm release` builds and verifies both architectures of a release. See [release](release.md#steps).
 
 ## Demo workspace
 
@@ -227,7 +227,7 @@ CI does not compile Rust, run a browser or package the app, so a green pull requ
 | Interaction, focus, layout, or a UI dependency update               | `pnpm check:webkit`, and `pnpm test:browser` for larger changes |
 | Performance-sensitive rendering                                     | `pnpm test:performance`                                         |
 
-`pnpm release:tag` runs `check:rust` and `check:webkit` on the exact release commit and does not tag it when one fails. The complete browser suite, the benchmarks and [native testing](#native-testing) stay manual.
+`pnpm release` runs `check:rust` and `check:webkit` on the exact release commit and neither builds nor uploads it when one fails. The complete browser suite, the benchmarks and [native testing](#native-testing) stay manual.
 
 ## Optional integrations
 

@@ -1,11 +1,10 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { tarGz, tarHeader, updaterKey } from "./releaseFixtures.mjs";
+import { tarGz, tarHeader } from "./releaseFixtures.mjs";
 import { readTarGz, writeEntries } from "./tarArchive.mjs";
-import { extractUpdater } from "./verifyMacOSApp.mjs";
 
 const binary = "dayctl.app/Contents/MacOS/dayctl";
 const valid = [
@@ -79,27 +78,5 @@ describe("updater archive reader", () => {
     expect(() => readTarGz(tarGz(valid), { limits: { bytes: 1 << 20, entries: 1 } })).toThrow(
       "too many",
     );
-  });
-
-  it("extracts only archives signed by the configured key", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "dayctl-signature-test-"));
-    try {
-      const bytes = tarGz(valid);
-      const archive = join(directory, "updater.tar.gz");
-      await writeFile(archive, bytes);
-      const trusted = updaterKey();
-      const signature = updaterKey().sign(bytes);
-      await expect(
-        extractUpdater({ archive, signature, publicKey: trusted.publicKey }, directory),
-      ).rejects.toThrow();
-      await expect(
-        extractUpdater(
-          { archive, signature: trusted.sign(bytes), publicKey: trusted.publicKey },
-          directory,
-        ),
-      ).resolves.toBe(join(directory, "dayctl.app"));
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
   });
 });

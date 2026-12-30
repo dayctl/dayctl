@@ -40,12 +40,22 @@ export function updaterBridge(version) {
   return { ...UPDATER_BRIDGE, archive, signature };
 }
 
-export function releaseAssetNames(version) {
-  const bridge = updaterBridge(version);
-  return [
-    ...macOSArtifacts(version).flatMap((item) => [item.dmg, item.archive, item.signature]),
-    bridge.archive,
-    bridge.signature,
-    UPDATER_METADATA,
-  ];
-}
+export const updaterArtifacts = (version) => [
+  ...macOSArtifacts(version),
+  { ...updaterBridge(version), arch: "universal" },
+];
+
+export const builtAssetNames = (version) => [
+  ...macOSArtifacts(version).map((item) => item.dmg),
+  ...updaterArtifacts(version).map((item) => item.archive),
+];
+
+export const signedAssetNames = (version) => [
+  ...updaterArtifacts(version).map((item) => item.signature),
+  UPDATER_METADATA,
+];
+
+export const releaseAssetNames = (version) => [
+  ...builtAssetNames(version),
+  ...signedAssetNames(version),
+];
