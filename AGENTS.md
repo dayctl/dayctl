@@ -68,6 +68,10 @@ Details: [architecture](docs/architecture.md), [frontend](docs/frontend.md), [de
 
 ## Git workflow
 
+- One primary checkout per project. Do development on branches in it, never in a duplicate clone.
+- Avoid unnecessary dependency installs and duplicated build artifacts.
+- Remove temporary resources (containers, databases, scratch copies, dev servers) when a task is done.
+- Commit messages are short, lowercase Conventional Commits, without AI co-author trailers.
 - Use the existing repository and its existing branches by default. Create a new worktree or clone only when genuine parallel development needs it, and only with explicit authorization.
 - Inspect `git status`, `git worktree list` and `git branch -vv` before changing anything. Preserve unrelated uncommitted changes; never discard, stash or overwrite them without approval.
 - Do not run destructive commands (`reset --hard`, force push, branch or tag deletion) without explicit authorization.
