@@ -5,16 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyBundle } from "../ci/artifacts.mjs";
 import { validateResourceDirectory } from "../licenses/resources.mjs";
-import { MACOS_TARGETS } from "./macosArtifacts.mjs";
+import { MACOS_TARGETS, macOSArtifacts, updaterBridge } from "./macosArtifacts.mjs";
 import { readTarGz, writeEntries } from "./tarArchive.mjs";
-import { verifyUpdaterSignature } from "./updaterSignature.mjs";
 
 const MAX_PACKAGE_BYTES = 200 * 1024 * 1024;
-export const ALL_ARCHITECTURES = MACOS_TARGETS.map((target) => target.arch);
-
-export async function updaterPublicKey(config = "src-tauri/tauri.macos.conf.json") {
-  return JSON.parse(await readFile(config, "utf8")).plugins.updater.pubkey;
-}
 
 export async function withTemporaryDirectory(callback) {
   const directory = await mkdtemp(join(tmpdir(), "dayctl-release-"));
@@ -25,7 +19,7 @@ export async function withTemporaryDirectory(callback) {
   }
 }
 
-async function readBounded(file) {
+export async function readBounded(file) {
   if ((await stat(file)).size > MAX_PACKAGE_BYTES)
     throw new Error("Release package exceeds the safe verification size.");
   return readFile(file);
@@ -46,20 +40,17 @@ export async function verifyApp(app, version, architectures) {
     .digest("hex");
 }
 
-export async function extractUpdater({ archive, signature, publicKey }, directory) {
-  const bytes = await readBounded(archive);
-  verifyUpdaterSignature({ archive: bytes, signature, publicKey });
-  await writeEntries(readTarGz(bytes), directory);
+export async function extractArchive(archive, directory) {
+  await writeEntries(readTarGz(await readBounded(archive)), directory);
   return join(directory, "dayctl.app");
 }
 
-export function verifyUpdater(input, version, architectures) {
-  return withTemporaryDirectory(async (directory) =>
-    verifyApp(await extractUpdater(input, directory), version, architectures),
+const verifyArchive = (archive, version, architectures) =>
+  withTemporaryDirectory(async (directory) =>
+    verifyApp(await extractArchive(archive, directory), version, architectures),
   );
-}
 
-export async function verifyDmg(dmg, version, architectures) {
+async function verifyDmg(dmg, version, architectures) {
   await readBounded(dmg);
   execFileSync("hdiutil", ["verify", dmg], { stdio: "ignore" });
   return withTemporaryDirectory(async (directory) => {
@@ -74,14 +65,18 @@ export async function verifyDmg(dmg, version, architectures) {
   });
 }
 
-export async function verifyArchitecturePackages(directory, artifact, version, publicKey) {
-  const signature = await readFile(join(directory, artifact.signature), "utf8");
-  const archive = join(directory, artifact.archive);
-  const fromArchive = await verifyUpdater({ archive, signature, publicKey }, version, [
-    artifact.arch,
-  ]);
-  const fromDmg = await verifyDmg(join(directory, artifact.dmg), version, [artifact.arch]);
-  if (fromArchive !== fromDmg)
-    throw new Error(`DMG and updater executables differ for ${artifact.arch}.`);
-  return { signature, executableSha256: fromDmg };
+export async function verifyPackages(directory, version) {
+  for (const artifact of macOSArtifacts(version)) {
+    const fromArchive = await verifyArchive(join(directory, artifact.archive), version, [
+      artifact.arch,
+    ]);
+    const fromDmg = await verifyDmg(join(directory, artifact.dmg), version, [artifact.arch]);
+    if (fromArchive !== fromDmg)
+      throw new Error(`DMG and updater executables differ for ${artifact.arch}.`);
+  }
+  await verifyArchive(
+    join(directory, updaterBridge(version).archive),
+    version,
+    MACOS_TARGETS.map((target) => target.arch),
+  );
 }

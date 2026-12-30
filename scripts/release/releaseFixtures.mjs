@@ -1,5 +1,6 @@
 import { generateKeyPairSync, createHash, sign } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import { LICENSE_RESOURCE_FILES } from "../licenses/resources.mjs";
 
 export function tarHeader(name, { size = 0, type = "0", mode = 0o644, link = "" } = {}) {
   const header = Buffer.alloc(512);
@@ -53,4 +54,36 @@ export function updaterKey() {
       ]);
     },
   };
+}
+
+const CPU = { arm64: 0x0100000c, x86_64: 0x01000007 };
+
+export function machO(architectures) {
+  if (architectures.length === 1) {
+    const thin = Buffer.alloc(32);
+    thin.writeUInt32LE(0xfeedfacf, 0);
+    thin.writeUInt32LE(CPU[architectures[0]], 4);
+    return thin;
+  }
+  const fat = Buffer.alloc(8 + architectures.length * 20);
+  fat.writeUInt32BE(0xcafebabe, 0);
+  fat.writeUInt32BE(architectures.length, 4);
+  architectures.forEach((arch, index) => fat.writeUInt32BE(CPU[arch], 8 + index * 20));
+  return fat;
+}
+
+export function appArchive(version, architectures, overrides = {}) {
+  const plist = Object.entries({
+    CFBundleIdentifier: "app.dayctl.calendar",
+    CFBundleShortVersionString: version,
+    CFBundleExecutable: "dayctl",
+    ...overrides.plist,
+  }).map(([key, value]) => `<key>${key}</key>\n<string>${value}</string>`);
+  const licenses = overrides.licenses ?? LICENSE_RESOURCE_FILES;
+  return tarGz([
+    ["dayctl.app/Contents/Info.plist", plist.join("\n")],
+    ["dayctl.app/Contents/MacOS/dayctl", machO(architectures), { mode: 0o755 }],
+    ...(overrides.files ?? []),
+    ...licenses.map((name) => [`dayctl.app/Contents/Resources/licenses/${name}`, name]),
+  ]);
 }

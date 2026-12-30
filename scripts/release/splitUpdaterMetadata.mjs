@@ -1,7 +1,7 @@
-import { macOSArtifacts, updaterBridge } from "./macosArtifacts.mjs";
+import { updaterArtifacts } from "./macosArtifacts.mjs";
 
 export function createSplitUpdaterMetadata({ repository, tag, version, notes, signatures }) {
-  const artifacts = [...macOSArtifacts(version), { ...updaterBridge(version), arch: "universal" }];
+  const artifacts = updaterArtifacts(version);
 
   if (tag !== `v${version}`) {
     throw new Error("Release tag does not match version.");

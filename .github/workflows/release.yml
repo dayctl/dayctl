@@ -1,27 +1,43 @@
 name: Release
+run-name: Sign ${{ inputs.tag }}
 
-# `pnpm release:tag` and `pnpm release:draft` start this on a release tag.
-# It leaves a draft. Publishing stays manual.
+# `pnpm release` starts this after it uploaded the macOS build to a draft.
+# It signs the updater archives. Publishing stays manual.
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag of the draft
+        required: true
+        type: string
+      checksums:
+        description: SHA-256 checksums of the built files
+        required: true
+        type: string
 
 permissions:
   actions: read
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
-  draft:
-    name: draft
-    runs-on: xcode-27
-    timeout-minutes: 60
+  sign:
+    name: sign
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      CHECKSUMS: ${{ inputs.checksums }}
+      RELEASE_DIRECTORY: ${{ github.workspace }}/.release
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -29,33 +45,20 @@ jobs:
           node-version: 24.24.0
           package-manager-cache: false
 
-      - name: Install toolchain and dependencies
-        run: |
-          corepack enable && pnpm install --frozen-lockfile
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: corepack enable && pnpm install --frozen-lockfile
 
-      - name: Install license tools
-        timeout-minutes: 3
-        env:
-          DENY: cargo-deny-0.20.2-aarch64-apple-darwin
-          DENY_SHA256: fe67d82a10d8597a3549364cb733a3f9cc1bfff9031b7ae46384a9f2a72090c3
-          ABOUT: cargo-about-0.9.3-aarch64-apple-darwin
-          ABOUT_SHA256: 45520df8680978a6e7c4023ace0e3f311c73efc208cd68e5a7f4ed4822fa0349
-        run: |
-          cd "$RUNNER_TEMP"
-          github=https://github.com/EmbarkStudios
-          curl -fsSL --retry 3 -o deny.tar.gz "$github/cargo-deny/releases/download/0.20.2/$DENY.tar.gz"
-          curl -fsSL --retry 3 -o about.tar.gz "$github/cargo-about/releases/download/0.9.3/$ABOUT.tar.gz"
-          printf '%s  %s\n' "$DENY_SHA256" deny.tar.gz "$ABOUT_SHA256" about.tar.gz | shasum -a 256 -c -
-          tar -xzf deny.tar.gz --strip-components=1 -C "$HOME/.cargo/bin" "$DENY/cargo-deny"
-          tar -xzf about.tar.gz --strip-components=1 -C "$HOME/.cargo/bin" "$ABOUT/cargo-about"
-
-      - name: Build, sign, verify and upload the draft
+      - name: Download and validate the build
         env:
           GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/signDraft.mjs fetch
+
+      - name: Sign the updater archives
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
-          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
-          MICROSOFT_OAUTH_CLIENT_ID: ${{ vars.MICROSOFT_OAUTH_CLIENT_ID }}
-        run: node scripts/release/draft.mjs
+        run: node scripts/release/signDraft.mjs sign
+
+      - name: Verify and upload the signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/signDraft.mjs upload
