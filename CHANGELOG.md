@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1
+
 - **Added:** Interface scale from 80% to 150% in Appearance settings, with shortcuts, commands and a configuration key.
 - **Improved:** Settings pages can be browsed with the arrow keys, or `j` and `k` with the Vim keymap.
 - **Improved:** Resetting the workspace layout also restores the toolbar, status bar and the other interface options.
