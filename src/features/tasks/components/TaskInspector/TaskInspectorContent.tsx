@@ -59,6 +59,7 @@ function TaskInspectorTask({ tasks, task }: { tasks: TasksController; task: Task
         <TaskInspectorTitle
           task={task}
           focusRequest={inspector.focusRequest}
+          takeFocusRequest={inspector.takeFocusRequest}
           onSave={(title) => actions.edit([task.id], { title }, "Rename")}
           onLeave={() => document.getElementById(`task-${task.id}`)?.focus()}
         />

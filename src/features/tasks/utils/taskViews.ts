@@ -41,8 +41,12 @@ export function getTaskViewLabel(index: TaskIndex, view: TaskViewId): string {
   return index.data.lists.get(getViewListId(view) ?? "")?.name ?? getViewTag(view) ?? "";
 }
 
+export function isSameTag(first: string, second: string): boolean {
+  return first.toLowerCase() === second.toLowerCase();
+}
+
 export function hasTag(task: Task, tag: string): boolean {
-  return task.tags.some((other) => other.toLowerCase() === tag.toLowerCase());
+  return task.tags.some((other) => isSameTag(other, tag));
 }
 
 export function getUpcomingDay(

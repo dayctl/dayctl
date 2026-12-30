@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use rusqlite::{Connection, Row, ToSql};
 
 use super::model::{Task, TaskTimeBlock};
+use super::validation::same_tag;
 use crate::database::Result;
 
 pub const COLUMNS: &str = "tasks.id, list_id, parent_id, title, notes, priority, due_date, scheduled_date,
@@ -58,7 +59,10 @@ pub fn tag(row: &Row<'_>) -> rusqlite::Result<(String, String)> {
 pub fn attach(tasks: &mut [Task], tags: Vec<(String, String)>) {
     let mut by_task: HashMap<String, Vec<String>> = HashMap::new();
     for (task, tag) in tags {
-        by_task.entry(task).or_default().push(tag);
+        let tags = by_task.entry(task).or_default();
+        if !tags.iter().any(|other| same_tag(other, &tag)) {
+            tags.push(tag);
+        }
     }
     for task in tasks {
         task.tags = by_task.remove(&task.id).unwrap_or_default();

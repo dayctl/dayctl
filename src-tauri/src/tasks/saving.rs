@@ -1,10 +1,11 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use super::model::TaskChange;
 use super::records::{exists, save_block, save_list, save_task};
-use super::validation;
+use super::rows::{collect, tag};
+use super::validation::{self, same_tag};
 use crate::database::{Error, Result};
 
 pub fn change(connection: &mut Connection, change: &TaskChange) -> Result<()> {
@@ -89,14 +90,32 @@ pub fn rename_tag(connection: &mut Connection, from: &str, to: Option<&str>) -> 
         ));
     }
     let transaction = connection.transaction()?;
-    if let Some(to) = to {
-        transaction.execute(
-            "UPDATE OR REPLACE task_tags SET tag = ?2 WHERE tag = ?1",
-            [from, to],
-        )?;
-    } else {
-        transaction.execute("DELETE FROM task_tags WHERE tag = ?1", [from])?;
+    for (task, tags) in tasks_with_tag(&transaction, from)? {
+        let mut delete =
+            transaction.prepare("DELETE FROM task_tags WHERE task_id = ?1 AND tag = ?2")?;
+        for tag in tags {
+            if same_tag(&tag, from) || to.is_some_and(|to| same_tag(&tag, to)) {
+                delete.execute([&task, &tag])?;
+            }
+        }
+        if let Some(to) = to {
+            transaction
+                .prepare("INSERT INTO task_tags (task_id, tag) VALUES (?1, ?2)")?
+                .execute([task.as_str(), to])?;
+        }
     }
     transaction.commit()?;
     Ok(())
+}
+
+fn tasks_with_tag(
+    transaction: &Transaction<'_>,
+    wanted: &str,
+) -> Result<BTreeMap<String, Vec<String>>> {
+    let mut by_task: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (task, tag) in collect(transaction, "SELECT task_id, tag FROM task_tags", &[], tag)? {
+        by_task.entry(task).or_default().push(tag);
+    }
+    by_task.retain(|_, tags| tags.iter().any(|tag| same_tag(tag, wanted)));
+    Ok(by_task)
 }

@@ -55,6 +55,10 @@
       "error": "Tags are single words of up to 50 characters."
     },
     {
+      "patch": { "tags": ["Émile", "émile"] },
+      "error": "Tags are single words of up to 50 characters."
+    },
+    {
       "patch": { "tags": ["two words"] },
       "error": "Tags are single words of up to 50 characters."
     },

@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 
+const CONTROLS =
+  ".settings-panel__body :is(button, a[href], input:not([aria-hidden]), summary):not(:disabled)";
+
+export function focusFirstControl(content: HTMLElement | null) {
+  const controls = [...(content?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])];
+  controls.find((control) => control.tabIndex >= 0 && !control.closest("[inert]"))?.focus();
+}
+
 export function useSettingsPanelFocus(
   navigationRef: RefObject<HTMLElement | null>,
   contentRef: RefObject<HTMLElement | null>,

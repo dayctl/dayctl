@@ -53,7 +53,6 @@ export function SettingsCalendarDefault() {
       <CalendarPicker
         label="Default calendar"
         size="compact"
-        className="w-56 max-w-full"
         value={selected}
         calendars={writable}
         onChange={(id) => {

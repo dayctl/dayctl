@@ -73,6 +73,7 @@ end = 21
 | `appearance.app_icon`             | yellow, black or white                                                    | `"yellow"`        |
 | `appearance.sidebar_material`     | automatic, solid or translucent                                           | `"automatic"`     |
 | `appearance.colored_icons`        | true or false                                                             | true              |
+| `appearance.interface_scale`      | 80, 90, 100, 110, 120, 125 or 150                                         | 100               |
 | `appearance.density`              | compact, comfortable or spacious                                          | `"comfortable"`   |
 | `appearance.radius`               | 0, 2, 4, 6, 8 or 12                                                       | 6                 |
 | `typography.interface_family`     | an installed font id                                                      | `"system"`        |

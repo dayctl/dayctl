@@ -50,6 +50,7 @@ it("starts new installations with the everyday defaults", () => {
     appIcon: "yellow",
     sidebarMaterial: "automatic",
     density: "comfortable",
+    interfaceScale: 100,
     radius: 6,
     layoutPreset: "essential",
     sidebarPosition: "left",

@@ -31,6 +31,11 @@ const WORKSPACE_DEFAULTS = {
   taskWidth: DEFAULT_PREFERENCES.taskWidth,
   sidebarPosition: DEFAULT_PREFERENCES.sidebarPosition,
   layoutPreset: DEFAULT_PREFERENCES.layoutPreset,
+  activityIndicators: DEFAULT_PREFERENCES.activityIndicators,
+  showToolbar: DEFAULT_PREFERENCES.showToolbar,
+  showScheduledTime: DEFAULT_PREFERENCES.showScheduledTime,
+  showContextPanel: DEFAULT_PREFERENCES.showContextPanel,
+  showStatusBar: DEFAULT_PREFERENCES.showStatusBar,
 };
 
 function withLabels<Id extends SidebarSectionId>(

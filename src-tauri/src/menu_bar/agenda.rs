@@ -124,12 +124,13 @@ pub(super) fn controller_view(popover: &NSPopover) -> Option<Retained<NSView>> {
 }
 
 #[tauri::command]
-pub fn resize_agenda(app: AppHandle, height: f64) {
-    let height = height.clamp(*HEIGHTS.start(), *HEIGHTS.end());
+pub fn resize_agenda(app: AppHandle, height: f64, scale: f64) {
+    let height = height.clamp(*HEIGHTS.start(), *HEIGHTS.end()) * scale;
+    let width = WIDTH * scale;
 
-    if height.is_finite() {
+    if height.is_finite() && (0.5..=2.0).contains(&scale) {
         on_main(&app, move |_, _| {
-            with_popover(|popover| popover.setContentSize(NSSize::new(WIDTH, height)));
+            with_popover(|popover| popover.setContentSize(NSSize::new(width, height)));
         });
     }
 }

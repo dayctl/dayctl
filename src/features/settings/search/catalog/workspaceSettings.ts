@@ -37,7 +37,7 @@ export const WORKSPACE_SETTINGS: readonly SearchDefinition[] = [
   }),
   definition(SETTINGS_SEARCH_IDS.resetWorkspace, "workspace", "Reset", "Reset workspace layout", {
     description:
-      "Restores the order, sections, widths and layout. Tasks and events stay as they are.",
+      "Restores everything on this page and the task list layout. Tasks and events stay as they are.",
     keywords: ["default", "customize sidebar"],
   }),
   definition(SETTINGS_SEARCH_IDS.layoutPreset, "workspace", "Layout", "Layout", {

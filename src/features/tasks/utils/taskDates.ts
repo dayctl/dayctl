@@ -4,6 +4,8 @@ import type { TimeFormat } from "../../../shared/formatters";
 import { calendarDaysBetween } from "../../events/utils/eventDate";
 import type { TaskTimeBlock } from "../task.types";
 
+export const DUE_DATE_TIME_MESSAGE = "A due date has no time. Schedule the task to give it one.";
+
 const weekday = new Intl.DateTimeFormat("en", { weekday: "long" });
 const dayMonth = new Intl.DateTimeFormat("en", { day: "numeric", month: "short" });
 const YEAR_AFTER_DAYS = 300;

@@ -39,6 +39,7 @@ const CUSTOMIZED: Preferences = {
   appIcon: "black",
   sidebarMaterial: "solid",
   density: "compact",
+  interfaceScale: 125,
   radius: 12,
   layoutPreset: "focus",
   sidebarPosition: "right",

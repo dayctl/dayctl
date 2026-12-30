@@ -25,7 +25,7 @@ export function AppToolbar({
   const label = sidebarCollapsed ? "Show sidebar" : "Hide sidebar";
 
   return (
-    <div className="@container grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 compact:gap-y-1 short:flex min-[769px]:flex">
+    <div className="@container grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 compact:gap-y-1 short:min-[561px]:flex min-[769px]:flex">
       <div className="app-toolbar__leading flex min-w-0 items-center gap-2 min-[769px]:flex-1">
         <div className="app-toolbar__sidebar-toggle shrink-0 compact:hidden">
           <IconButton
@@ -45,7 +45,7 @@ export function AppToolbar({
 
       <div data-tauri-drag-region className="app-toolbar__drag-region" aria-hidden="true" />
 
-      <div className="hidden items-center justify-self-end compact:flex short:order-last">
+      <div className="hidden items-center justify-self-end compact:flex short:min-[561px]:order-last">
         {compactActions}
       </div>
 

@@ -13,6 +13,9 @@ export const SHARED_DEFAULTS: Record<string, readonly string[]> = {
   "calendar.open": ["Mod+1"],
   "tasks.open": ["Mod+2"],
   "task.capture": ["Mod+Shift+n"],
+  "scale.increase": ["Mod+=", "Mod++", "Mod+Shift++", "Mod+Shift+="],
+  "scale.decrease": ["Mod+-"],
+  "scale.reset": ["Mod+0"],
 };
 
 export const STANDARD_DEFAULTS: Record<string, readonly string[]> = {
@@ -70,6 +73,9 @@ const SHARED_META: Record<string, [string, string]> = {
   "calendar.open": ["Application", "Open calendar"],
   "tasks.open": ["Application", "Open tasks"],
   "task.capture": ["Application", "New task in Inbox"],
+  "scale.increase": ["Application", "Increase interface scale"],
+  "scale.decrease": ["Application", "Decrease interface scale"],
+  "scale.reset": ["Application", "Reset interface scale"],
 };
 
 for (const [command, [group, description]] of Object.entries(SHARED_META)) {

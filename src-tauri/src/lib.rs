@@ -10,6 +10,8 @@ mod events;
 #[cfg(target_os = "macos")]
 mod haptics;
 mod instance;
+#[cfg(desktop)]
+mod interface_scale;
 mod lifecycle;
 mod main_window;
 #[cfg(target_os = "macos")]
@@ -71,6 +73,8 @@ pub fn run() {
             window_state::set_window_restore,
             #[cfg(desktop)]
             settings_window::open_settings_window,
+            #[cfg(desktop)]
+            interface_scale::set_interface_scale,
             #[cfg(target_os = "macos")]
             system_appearance::system_appearance,
             #[cfg(target_os = "macos")]

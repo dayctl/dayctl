@@ -9,6 +9,8 @@ export interface TaskIndex {
   blocks: ReadonlyMap<string, readonly TaskTimeBlock[]>;
 }
 
+const blockDays = new WeakMap<readonly TaskTimeBlock[], readonly string[]>();
+
 export function compareTaskPosition(first: Task, second: Task): number {
   return first.position - second.position || first.createdAt.localeCompare(second.createdAt);
 }
@@ -26,20 +28,37 @@ function group<T>(records: Iterable<T>, key: (record: T) => string): Map<string,
   return groups;
 }
 
-export function createTaskIndex(data: TaskData, today: string): TaskIndex {
+function groupBlocks(data: TaskData): TaskIndex["blocks"] {
+  const blocks = [...data.blocks.values()].sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1));
+
+  return group(blocks, (block) => block.taskId);
+}
+
+export function createTaskIndex(
+  data: TaskData,
+  today: string,
+  previous?: TaskIndex | null,
+): TaskIndex {
   const top: Task[] = [];
   const nested: Task[] = [];
   for (const task of data.tasks.values()) (task.parentId ? nested : top).push(task);
-
-  const blocks = [...data.blocks.values()].sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1));
 
   return {
     data,
     today,
     top: top.sort(compareTaskPosition),
     children: group(nested.sort(compareTaskPosition), (task) => task.parentId ?? ""),
-    blocks: group(blocks, (block) => block.taskId),
+    blocks: previous?.data.blocks === data.blocks ? previous.blocks : groupBlocks(data),
   };
+}
+
+function getBlockDays(blocks: readonly TaskTimeBlock[]): readonly string[] {
+  const known = blockDays.get(blocks);
+  if (known) return known;
+
+  const days = blocks.map((block) => getDateKey(new Date(block.startsAt)));
+  blockDays.set(blocks, days);
+  return days;
 }
 
 export function getPlanDay(
@@ -50,7 +69,7 @@ export function getPlanDay(
   if (task.someday) return null;
   if (blocks.length === 0) return task.scheduledDate;
 
-  const days = blocks.map((block) => getDateKey(new Date(block.startsAt)));
+  const days = [...getBlockDays(blocks)];
   if (task.scheduledDate) days.push(task.scheduledDate);
   days.sort();
 
@@ -63,8 +82,11 @@ export function isOverdue(task: Task, today: string): boolean {
 
 export function getScheduledToday({ data, today }: TaskIndex): number {
   const start = calendarDateToLocalDate(today);
-  const end = addDays(start, 1).getTime();
+  const next = addDays(start, 1);
+  const end = next.getTime();
+  const [first, last] = [start.toISOString(), next.toISOString()];
   const open = [...data.blocks.values()]
+    .filter(({ startsAt, endsAt }) => endsAt > first && startsAt < last)
     .filter(({ taskId }) => !data.tasks.get(taskId)?.completedAt)
     .map(({ startsAt, endsAt }) => ({
       from: Math.max(Date.parse(startsAt), start.getTime()),

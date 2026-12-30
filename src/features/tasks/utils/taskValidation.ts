@@ -23,6 +23,10 @@ function isText(value: string, limit: number): boolean {
   return value.length > 0 && value.trim() === value && value.length <= limit;
 }
 
+export function cleanTag(text: string): string {
+  return text.trim().replace(/^#/, "").normalize("NFC");
+}
+
 export function isTaskTag(value: string): boolean {
   return isText(value, TASK_TAG_LIMIT) && !/[\s,#]/u.test(value);
 }

@@ -13,7 +13,7 @@ import { SettingsPanelNavigation } from "./components/SettingsPanelNavigation";
 import { SettingsPanelSubpage } from "./components/SettingsPanelSubpage";
 import type { SettingsSubpage } from "./components/SettingsPanelSubpage";
 import { SettingsPanelSection } from "./components/SettingsPanelSection";
-import { useSettingsPanelFocus } from "./hooks/useSettingsPanelFocus";
+import { focusFirstControl, useSettingsPanelFocus } from "./hooks/useSettingsPanelFocus";
 import { useSettingsTarget } from "./hooks/useSettingsTarget";
 import { useSettingsSections } from "./hooks/useSettingsSections";
 import type { SettingsSectionId } from "./settingsSections";
@@ -123,6 +123,7 @@ export function SettingsPanel({
               sections={sections}
               active={section}
               onSelect={select}
+              onEnter={() => focusFirstControl(contentRef.current)}
             />
           </SettingsSearchView>
           <SettingsAdvancedToggle />

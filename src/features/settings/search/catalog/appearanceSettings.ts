@@ -7,6 +7,7 @@ import {
   CALENDAR_FONT_SIZE_OPTIONS,
   FONT_OPTIONS,
   INTERFACE_FONT_SIZE_OPTIONS,
+  INTERFACE_SCALE_OPTIONS,
   DENSITY_OPTIONS,
   EVENT_STYLE_OPTIONS,
   RADIUS_OPTIONS,
@@ -22,6 +23,11 @@ export const APPEARANCE_SETTINGS: readonly SearchDefinition[] = [
   definition(SETTINGS_SEARCH_IDS.colorMode, "appearance", "Color mode", "Color mode", {
     options: APPEARANCE_OPTIONS.map(({ label }) => label),
     keywords: ["light", "dark", "system default"],
+  }),
+  definition(SETTINGS_SEARCH_IDS.interfaceScale, "appearance", "Interface", "Interface scale", {
+    description: "Makes everything in dayctl larger or smaller.",
+    options: INTERFACE_SCALE_OPTIONS.map(({ label }) => label),
+    keywords: ["zoom", "size", "bigger", "larger", "smaller", "magnify", "ui scale"],
   }),
   definition(SETTINGS_SEARCH_IDS.accent, "appearance", "Color", "Accent color", {
     options: ACCENT_OPTIONS.map(({ label }) => label),

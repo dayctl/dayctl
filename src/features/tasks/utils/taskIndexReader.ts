@@ -7,7 +7,8 @@ export function createTaskIndexReader() {
 
   return (data: TaskData, today: string, timeZone: string): TaskIndex => {
     if (last?.index.data !== data || last.index.today !== today || last.timeZone !== timeZone) {
-      last = { index: createTaskIndex(data, today), timeZone };
+      const previous = last?.timeZone === timeZone ? last.index : null;
+      last = { index: createTaskIndex(data, today, previous), timeZone };
     }
 
     return last.index;

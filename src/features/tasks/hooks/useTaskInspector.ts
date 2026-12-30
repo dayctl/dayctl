@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type { TaskLayout } from "../../../app/preferences/taskPreferences";
 import { clampPanelWidth } from "../../../design-system/components/resizeLimits";
@@ -28,6 +28,12 @@ export function useTaskInspector(layout: TaskLayout) {
   const [pane, setPane] = useState({ layout, open: layout === "details" });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
+  const focusPending = useRef(false);
+  const takeFocusRequest = useCallback(() => {
+    const pending = focusPending.current;
+    focusPending.current = false;
+    return pending;
+  }, []);
 
   if (pane.layout !== layout) setPane({ layout, open: layout === "details" });
 
@@ -48,12 +54,14 @@ export function useTaskInspector(layout: TaskLayout) {
     width: panel.width,
     plannerWidth: panel.plannerWidth,
     focusRequest,
+    takeFocusRequest,
     setOpen,
     setWidth: (width: number) => change({ width: clampPanelWidth(width, INSPECTOR_WIDTH) }),
     setPlannerWidth: (width: number) =>
       change({ plannerWidth: clampPanelWidth(width, PLANNER_WIDTH) }),
     show: () => {
       setOpen(true);
+      focusPending.current = true;
       setFocusRequest((request) => request + 1);
     },
   };

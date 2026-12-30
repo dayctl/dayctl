@@ -57,6 +57,8 @@ Component folders use the name of their primary component. Related child compone
 
 `WorkspaceScreen` holds one shell for the Calendar and Tasks [workspaces](tasks.md#workspaces) and composes the calendar controllers through `useCalendarScreenState` and the task controller through `useTasksController`. Individual hooks own navigation, event data, selection, gestures, and editor state.
 
+`usePaneFocus` remembers the focused control of each workspace and restores it when that workspace is shown again. Focus never stays in the hidden one.
+
 | Controller                | Responsibility                                  |
 | ------------------------- | ----------------------------------------------- |
 | `PreferencesProvider`     | Application preferences                         |

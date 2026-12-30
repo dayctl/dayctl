@@ -53,10 +53,12 @@ it("opens written and bare links through the handler", () => {
   expect(open.mock.calls).toEqual([["https://example.com/d"], ["https://example.com/a"]]);
 });
 
-it("shows notes with extreme nesting as plain text", () => {
-  const text = `${">".repeat(20_000)} end`;
+it.each([
+  ["extreme nesting", `${">".repeat(20_000)} end`],
+  ["unclosed emphasis", "*a_ ".repeat(5_000)],
+])("shows notes with %s as plain text", (_, text) => {
   const { container } = render(<TaskMarkdown text={text} onOpenLink={vi.fn()} />);
 
-  expect(container.querySelector("blockquote")).toBeNull();
+  expect(container.querySelector("blockquote, em")).toBeNull();
   expect(container.textContent).toBe(text);
 });

@@ -4,14 +4,16 @@ import type { TaskCommandId } from "../../../app/commands/taskCommand.types";
 import { createDateCommand } from "../../calendar/utils/calendarDateCommand";
 import type { DateCommandContext } from "../../calendar/utils/calendarDateCommand";
 import { getDateKey } from "../../../shared/calendarDate";
+import type { DateDestination } from "../../../shared/dateExpression";
 import type { TaskActions } from "./taskActions";
+import { DUE_DATE_TIME_MESSAGE } from "./taskDates";
 import { describeEstimate, ESTIMATE_CHOICES, parseEstimate } from "./taskEstimate";
 import { parseTaskPriority, TASK_PRIORITIES, TASK_PRIORITY_LABELS } from "./taskFilter";
 import { byPosition } from "./taskGroups";
 import type { TaskIndex } from "./taskIndex";
-import { countTasks, hasTag } from "./taskViews";
+import { countTasks, hasTag, isSameTag } from "./taskViews";
 import type { TaskPriority } from "../task.types";
-import { isTaskTag } from "./taskValidation";
+import { cleanTag, isTaskTag } from "./taskValidation";
 
 const NONE = "none";
 
@@ -59,8 +61,9 @@ export function createTaskArgumentCommands({
     label: string,
     clear: () => void,
     go: (value: string) => void,
+    check?: (destination: DateDestination) => string | null,
   ) {
-    const date = createDateCommand(dates, () => {});
+    const date = createDateCommand(dates, () => {}, check);
     const none: CommandOption = { value: NONE, label };
 
     return ask(
@@ -81,7 +84,8 @@ export function createTaskArgumentCommands({
       "task.due",
       "No due date",
       () => actions.edit(targets, { dueDate: null }, "Due date"),
-      (value) => actions.edit(targets, { dueDate: value.split(" ")[0] }, "Due date"),
+      (value) => actions.edit(targets, { dueDate: value }, "Due date"),
+      ({ minute }) => (minute === undefined ? null : DUE_DATE_TIME_MESSAGE),
     ),
     "task.schedule": askDate(
       "task.schedule",
@@ -182,10 +186,8 @@ export function createTaskArgumentCommands({
             selected: every((task) => hasTag(task, tag)),
           })),
         resolve: (text) => {
-          const tag = text.trim().replace(/^#/, "");
-          const known = countTasks(index).tags.find(
-            (entry) => entry.tag.toLowerCase() === tag.toLowerCase(),
-          );
+          const tag = cleanTag(text);
+          const known = countTasks(index).tags.find((entry) => isSameTag(entry.tag, tag));
 
           return isTaskTag(tag)
             ? { ok: true, value: known?.tag ?? tag, description: `Tag “${known?.tag ?? tag}”` }

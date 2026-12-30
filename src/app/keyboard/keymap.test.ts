@@ -77,6 +77,29 @@ describe("task shortcuts", () => {
   });
 });
 
+describe("interface scale shortcuts", () => {
+  const press = (init: Partial<KeyboardEvent>) =>
+    getBindingToken(key({ metaKey: true, ...init }), true);
+
+  it("are pressed the same way on keyboards with and without a plain plus key", () => {
+    const increase = getSequences("vim", {}, "scale.increase");
+
+    expect(increase.every((sequence) => isValidSequence(sequence, "standard"))).toBe(true);
+    expect(increase).toContain(press({ key: "=", code: "Equal" }));
+    expect(increase).toContain(press({ key: "+", code: "Equal", shiftKey: true }));
+    expect(increase).toContain(press({ key: "=", code: "Equal", shiftKey: true }));
+    expect(increase).toContain(press({ key: "+", code: "Digit1" }));
+    expect(getSequences("vim", {}, "scale.reset")).toContain(press({ key: "é", code: "Digit0" }));
+  });
+
+  it("yield to a shortcut the user already gave to another command", () => {
+    const standard = { "calendar.today": ["Mod+0"] };
+
+    expect(getSequences("standard", { standard }, "scale.reset")).toEqual([]);
+    expect(getSequences("standard", { standard }, "scale.decrease")).toEqual(["Mod+-"]);
+  });
+});
+
 describe("isValidSequence", () => {
   it("accepts Vim sequences only in the Vim profile", () => {
     expect(isValidSequence("g g", "vim")).toBe(true);

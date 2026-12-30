@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import type { EventEditorCommandId } from "../../features/events/keyboard/eventEditorBindings";
+import { tauriInterfaceScale } from "../../platform/tauri/interfaceScale";
 import { usePreferences } from "../preferences/PreferencesProvider";
 import { resolveCommandKeyboard } from "./commandBindings";
 import { getBindingLabel } from "./keybindings";
@@ -43,7 +44,9 @@ export function useKeymap() {
       hint: (command: string) => (shortcutHints ? shortcuts[command] : undefined),
       calendar: [...custom, ...inContext("calendar", "shared")],
       tasks: [...custom, ...inContext("tasks", "shared")],
-      application: inContext("app"),
+      application: inContext("app").filter(
+        ({ command }) => tauriInterfaceScale.supported() || !command.startsWith("scale."),
+      ),
       editor: inContext("editor") as unknown as readonly KeyBinding<EventEditorCommandId>[],
     };
   }, [profile, vimEnabled, keymap, commandAliases, keybindings, shortcutHints]);

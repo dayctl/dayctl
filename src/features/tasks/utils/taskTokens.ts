@@ -5,8 +5,8 @@ import type { TaskDraft } from "./taskChanges";
 import { parseTaskPriority, TASK_PRIORITIES, TASK_PRIORITY_LABELS } from "./taskFilter";
 import type { TaskIndex } from "./taskIndex";
 import { getTaskLists } from "./taskLists";
-import { isTaskTag } from "./taskValidation";
-import { countTasks } from "./taskViews";
+import { cleanTag, isTaskTag } from "./taskValidation";
+import { countTasks, isSameTag } from "./taskViews";
 
 type TaskTokenKind = "list" | "tag" | "priority" | "date";
 
@@ -117,7 +117,7 @@ export function getTokenSuggestions(
 
   const choices: TaskTokenSuggestion[] =
     kind === "tag"
-      ? tagChoices(index, query.trim(), create)
+      ? tagChoices(index, cleanTag(query), create)
       : (kind === "list"
           ? listChoices(index)
           : TASK_PRIORITIES.map((name, priority) => ({
@@ -138,8 +138,7 @@ export function getTokenSuggestions(
 
 export function addToken(tokens: readonly TaskToken[], { kind, value, label }: TaskToken) {
   const rest = tokens.filter(
-    (token) =>
-      token.kind !== kind || (kind === "tag" && token.value.toLowerCase() !== value.toLowerCase()),
+    (token) => token.kind !== kind || (kind === "tag" && !isSameTag(token.value, value)),
   );
 
   return [...rest, { kind, value, label }];
